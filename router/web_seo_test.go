@@ -111,8 +111,10 @@ func TestRenderIndexPageServesSameMetadataAndHomeCopyToEveryone(t *testing.T) {
 
 func TestShareCardFollowsVersionQuery(t *testing.T) {
 	engine := setupSEOTest(t, "", "")
+	// Redrawn cards get new file names, so the n-th card's file is read from
+	// the list rather than built from n.
 	imageTag := func(n int) string {
-		return fmt.Sprintf(`<meta property="og:image" content="https://video.example.com/share-card-v%d.jpg" />`, n)
+		return fmt.Sprintf(`<meta property="og:image" content="https://video.example.com%s" />`, seoShareCards[n-1].Path)
 	}
 
 	for n := 1; n <= len(seoShareCards); n++ {
