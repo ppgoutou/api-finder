@@ -19,21 +19,40 @@ func filterPricingByUsableGroups(pricing []model.Pricing, usableGroup map[string
 		return []model.Pricing{}
 	}
 
-	// Each kept entry lists only the groups the viewer may use: the others
-	// are internal routing or customer groups the viewer must not see.
+	// Each kept entry lists only the groups the viewer may use, plus the
+	// other half of a VIP pair one of them belongs to: the pricing page
+	// compares standard and VIP prices by both groups, and /api/membership
+	// already publishes the pairs. Other groups are internal routing or
+	// customer groups the viewer must not see.
+	shownGroup := make(map[string]bool, len(usableGroup))
+	for group := range usableGroup {
+		shownGroup[group] = true
+	}
+	for _, pair := range model.MembershipGroupPairs() {
+		_, baseUsable := usableGroup[pair.Base]
+		_, vipUsable := usableGroup[pair.Vip]
+		if baseUsable || vipUsable {
+			shownGroup[pair.Base] = true
+			shownGroup[pair.Vip] = true
+		}
+	}
 	filtered := make([]model.Pricing, 0, len(pricing))
 	for _, item := range pricing {
 		if common.StringsContains(item.EnableGroup, "all") {
 			filtered = append(filtered, item)
 			continue
 		}
+		usable := false
 		groups := make([]string, 0, len(item.EnableGroup))
 		for _, group := range item.EnableGroup {
 			if _, ok := usableGroup[group]; ok {
+				usable = true
+			}
+			if shownGroup[group] {
 				groups = append(groups, group)
 			}
 		}
-		if len(groups) == 0 {
+		if !usable {
 			continue
 		}
 		item.EnableGroup = groups

@@ -8,6 +8,7 @@ import (
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/pkg/billingexpr"
 	"github.com/QuantumNous/new-api/setting/config"
+	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"github.com/QuantumNous/new-api/setting/ratio_setting"
 
 	"github.com/gin-gonic/gin"
@@ -157,4 +158,54 @@ func TestUserGroupsPublishTheRatioMatchingPublicPrices(t *testing.T) {
 
 	requestAs(t, GetUserGroups, adminUserID, common.RoleAdminUser, &response)
 	assert.Equal(t, 2.5, response.Data["default"].Ratio)
+}
+
+func TestPricingListsUsableGroupsWithTheirVipPairs(t *testing.T) {
+	previousSetting := *operation_setting.GetMembershipSetting()
+	previousRatios := ratio_setting.GroupRatio2JSONString()
+	t.Cleanup(func() {
+		*operation_setting.GetMembershipSetting() = previousSetting
+		require.NoError(t, ratio_setting.UpdateGroupRatioByJSONString(previousRatios))
+	})
+	require.NoError(t, ratio_setting.UpdateGroupRatioByJSONString(`{"default":1,"vip":0.9,"overseas":1.2,"vip-overseas":1.1}`))
+	*operation_setting.GetMembershipSetting() = operation_setting.MembershipSetting{
+		Enabled: true, BaseGroup: "default", VipGroup: "vip",
+		ExtraGroupPairs: map[string]string{"overseas": "vip-overseas"},
+	}
+	pricing := []model.Pricing{
+		{ModelName: "shared", EnableGroup: []string{"default", "vip", "overseas", "vip-overseas", "acme-private"}},
+		{ModelName: "standard-only", EnableGroup: []string{"default", "acme-private"}},
+	}
+
+	for _, tc := range []struct {
+		name   string
+		usable map[string]string
+		want   map[string][]string
+	}{
+		{
+			// A VIP viewer still sees the standard group beside its VIP group,
+			// so the card can compare both prices.
+			name:   "vip viewer",
+			usable: map[string]string{"vip": "", "vip-overseas": ""},
+			want:   map[string][]string{"shared": {"default", "vip", "overseas", "vip-overseas"}},
+		},
+		{
+			name:   "standard viewer",
+			usable: map[string]string{"default": ""},
+			want: map[string][]string{
+				"shared":        {"default", "vip"},
+				"standard-only": {"default"},
+			},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := map[string][]string{}
+			for _, item := range filterPricingByUsableGroups(pricing, tc.usable) {
+				got[item.ModelName] = item.EnableGroup
+			}
+			assert.Equal(t, tc.want, got)
+		})
+	}
+	// The shared cache keeps every group.
+	assert.Contains(t, pricing[0].EnableGroup, "acme-private")
 }
