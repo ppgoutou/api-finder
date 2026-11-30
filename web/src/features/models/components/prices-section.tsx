@@ -37,11 +37,10 @@ import {
   useCanEditModelPricing,
   useModelPricing,
 } from '@/features/model-pricing/api'
-import { getPricing } from '@/features/pricing/api'
 import { useSystemOptions } from '@/features/system-settings/hooks/use-system-options'
 import { requireServerSuccess } from '@/lib/server-error-message'
 
-import { getUpstreamPrices } from '../api'
+import { getModels, getUpstreamPrices } from '../api'
 import { modelsQueryKeys } from '../lib'
 import { entryMarkupRows, parseGroupRatios } from '../lib/onboarding-markup'
 import {
@@ -52,6 +51,12 @@ import { OnboardingMarkupTable } from './onboarding/onboarding-markup-table'
 
 /** The group filter value that lists every priced model. */
 const ALL_GROUPS = '__all__'
+
+/** Every model with its channel groups, channel-only models included. */
+const GROUP_SOURCE_PARAMS = { page_size: 1000, include_channel_models: true }
+
+/** The name rule of a model matched by its exact name. */
+const NAME_RULE_EXACT = 0
 
 /**
  * Every priced model's price table, the one the onboarding workbench shows,
@@ -73,11 +78,13 @@ export function PricesSection() {
     queryFn: async () => requireServerSuccess(await getUpstreamPrices()).data,
     enabled: canEdit,
   })
-  // The public pricing list says which groups can call each model; it shares
-  // the pricing page's cache.
+  // The admin model list gives each model the groups of its enabled
+  // channels. The public pricing list is no source: it keeps only the groups
+  // the viewer may use. Channel models without metadata come as exact names.
   const served = useQuery({
-    queryKey: ['pricing'],
-    queryFn: async () => requireServerSuccess(await getPricing()),
+    queryKey: modelsQueryKeys.list(GROUP_SOURCE_PARAMS),
+    queryFn: async () =>
+      requireServerSuccess(await getModels(GROUP_SOURCE_PARAMS)).data,
     enabled: canEdit,
   })
   const options = useSystemOptions()
@@ -101,10 +108,9 @@ export function PricesSection() {
   const modelGroups = useMemo(
     () =>
       new Map(
-        (served.data?.data ?? []).map((model) => [
-          model.model_name,
-          model.enable_groups ?? [],
-        ])
+        (served.data?.items ?? [])
+          .filter((model) => model.name_rule === NAME_RULE_EXACT)
+          .map((model) => [model.model_name, model.enable_groups ?? []])
       ),
     [served.data]
   )

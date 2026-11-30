@@ -79,15 +79,29 @@ function mockApi() {
         },
       }
     }
-    if (url === '/api/pricing') {
+    if (url === '/api/models/') {
       return {
         data: {
           success: true,
-          data: [
-            { model_name: 'video-a', enable_groups: ['default', 'vip'] },
-            { model_name: 'video-b', enable_groups: ['default'] },
-          ],
-          vendors: [],
+          data: {
+            items: [
+              {
+                model_name: 'video-a',
+                name_rule: 0,
+                enable_groups: ['default', 'vip'],
+              },
+              {
+                model_name: 'video-b',
+                name_rule: 0,
+                enable_groups: ['default'],
+              },
+              // A prefix rule's groups do not belong to one model.
+              { model_name: 'video', name_rule: 1, enable_groups: ['vip'] },
+            ],
+            total: 3,
+            page: 1,
+            page_size: 1000,
+          },
         },
       }
     }
