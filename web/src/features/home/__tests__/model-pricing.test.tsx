@@ -111,7 +111,11 @@ const PER_VIDEO: PricingModel = {
 
 function mockPricingApi(
   models: PricingModel[],
-  categories: { name: string; models: string[] }[],
+  categories: {
+    name: string
+    models: string[]
+    badges?: Record<string, string[]>
+  }[],
   membership?: Record<string, unknown>
 ) {
   vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
@@ -390,6 +394,46 @@ describe('home model pricing', () => {
     expect(within(card).getByText(/Per video/)).toHaveTextContent(
       'Per video $1 / video · D-sd2.5'
     )
+  })
+
+  it('leads a series billed only per video with its per-video price and lists per-second prices over the longest video', async () => {
+    mockPricingApi(
+      [{ ...PER_VIDEO, model_limits: { minDuration: 4, maxDuration: 10 } }],
+      [{ name: 'MAGI-2', models: ['D-sd2.5'] }]
+    )
+    renderPricing()
+
+    expect(await seriesRows('MAGI-2')).toEqual([
+      ['480p', '$0.1'],
+      ['720p', '$0.15'],
+    ])
+    const card = screen
+      .getByRole('heading', { level: 3, name: 'MAGI-2' })
+      .closest('article') as HTMLElement
+    expect(within(card).getByText('From').parentElement).toHaveTextContent(
+      'From$1/ video'
+    )
+    expect(within(card).queryByText(/Per video/)).not.toBeInTheDocument()
+  })
+
+  it('marks a new series without a discount with a NEW corner tag instead of the name badge', async () => {
+    mockPricingApi(
+      [secondModel('G-seedance-2.5', { '480p': 0.2 })],
+      [
+        {
+          name: 'Seedance 2.5',
+          models: ['G-seedance-2.5'],
+          badges: { 'G-seedance-2.5': ['new'] },
+        },
+      ]
+    )
+    renderPricing()
+
+    const card = (
+      await screen.findByRole('heading', { level: 3, name: 'Seedance 2.5' })
+    ).closest('article') as HTMLElement
+    expect(within(card).getByText('NEW')).toBeVisible()
+    expect(within(card).queryByText('New')).not.toBeInTheDocument()
   })
 
   it('leaves an unavailable model out of the series prices', async () => {

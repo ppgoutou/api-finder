@@ -83,6 +83,11 @@ export type VideoSeriesPricing = {
   lowest: SeriesPriceRow | null
   /** Cheapest option among models billed per video. */
   perVideo: SeriesPriceRow | null
+  /**
+   * No model of the series is billed per second, so the per-video price is
+   * the headline and the rows divide it by the longest video.
+   */
+  billedPerVideo: boolean
   durationRange?: readonly [number, number]
   aspectRatioCount: number
 }
@@ -214,6 +219,9 @@ export function useVideoSeriesPricing(): VideoSeriesPricing[] {
     const bestByOption = new Map<string, PriceCandidate>()
     const officialByOption = new Map<string, number>()
     let perVideo: PriceCandidate | undefined
+    // Per-video prices spread over the longest video, used for the rows only
+    // when no model of the series is billed per second.
+    const perVideoSecondByOption = new Map<string, PriceCandidate>()
     let minDuration = Infinity
     let maxDuration = 0
     const aspectRatios = new Set<string>()
@@ -246,6 +254,22 @@ export function useVideoSeriesPricing(): VideoSeriesPricing[] {
           value,
         }
         if (isBetterPrice(candidate, perVideo)) perVideo = candidate
+        const maxSeconds = getModelDurationRange(model)?.[1]
+        if (!maxSeconds) continue
+        const secondValue = value / maxSeconds
+        const secondCandidate: PriceCandidate = {
+          ...candidate,
+          price: formatPrice(secondValue),
+          value: secondValue,
+        }
+        if (
+          isBetterPrice(
+            secondCandidate,
+            perVideoSecondByOption.get(candidate.option)
+          )
+        ) {
+          perVideoSecondByOption.set(candidate.option, secondCandidate)
+        }
       }
       // The official price is display-only, so group ratios never apply.
       for (const row of getOfficialVideoPricing(model)?.rows ?? []) {
@@ -286,6 +310,7 @@ export function useVideoSeriesPricing(): VideoSeriesPricing[] {
           rows: imageRows.map(toImageRow),
           lowest: toImageRow(cheapest),
           perVideo: null,
+          billedPerVideo: false,
           aspectRatioCount: 0,
         },
       ]
@@ -306,7 +331,9 @@ export function useVideoSeriesPricing(): VideoSeriesPricing[] {
       }
     }
 
-    const ranked = [...bestByOption.values()].sort(
+    const billedPerVideo = bestByOption.size === 0
+    const secondRows = billedPerVideo ? perVideoSecondByOption : bestByOption
+    const ranked = [...secondRows.values()].sort(
       (a, b) => resolutionRank(a.option) - resolutionRank(b.option)
     )
     const lowest = ranked.reduce<PriceCandidate | undefined>(
@@ -324,6 +351,7 @@ export function useVideoSeriesPricing(): VideoSeriesPricing[] {
         perVideo: perVideo
           ? { ...toRow(perVideo), officialPrice: null, discount: null }
           : null,
+        billedPerVideo,
         durationRange:
           maxDuration > 0 ? ([minDuration, maxDuration] as const) : undefined,
         aspectRatioCount: aspectRatios.size,
