@@ -93,6 +93,10 @@ var seoPages = map[string]seoPage{
 		Title:       "Sign Up Free",
 		Description: "Create a free account to generate AI video with ByteDance Seedance. Pay as you go, no subscription.",
 	},
+	"/faq": {
+		Title:       "FAQ",
+		Description: "Answers about billing, resolutions and durations, top-ups, VIP membership, refunds and getting help.",
+	},
 	"/about": {
 		Title:       "About",
 		Description: "About our AI video creation platform, the team behind it and how to contact us.",
@@ -187,7 +191,7 @@ var seoHomeTemplate = template.Must(template.New("seo-home").Parse(`<style>html.
         {{- if .Contact}}
         <p>{{.Contact}}</p>
         {{- end}}
-        <p><a href="/about">About</a>{{range .LegalLinks}} · <a href="{{.Href}}">{{.Label}}</a>{{end}}</p>
+        <p><a href="/faq">FAQ</a> · <a href="/about">About</a>{{range .LegalLinks}} · <a href="{{.Href}}">{{.Label}}</a>{{end}}</p>
       </footer>
     </div>
     `))
@@ -335,7 +339,7 @@ func readSEOSnapshot(c *gin.Context) seoSnapshot {
 		snap.legalLinks = append(snap.legalLinks, seoLink{Href: "/refund-policy", Label: "Refund Policy"})
 	}
 
-	snap.sitemapURLs = []string{"/", "/landing"}
+	snap.sitemapURLs = []string{"/", "/landing", "/faq"}
 	if snap.hasAbout {
 		snap.sitemapURLs = append(snap.sitemapURLs, "/about")
 	}
@@ -552,7 +556,7 @@ func redirectToCanonicalHost(c *gin.Context) bool {
 var spaRouteRoots = map[string]bool{
 	"401": true, "403": true, "404": true, "500": true, "503": true,
 	"about": true, "channels": true, "chat": true, "chat2link": true,
-	"console": true, "dashboard": true, "design": true, "docs": true, "errors": true,
+	"console": true, "dashboard": true, "design": true, "docs": true, "errors": true, "faq": true,
 	"forgot-password": true, "keys": true, "landing": true, "login": true,
 	"models": true, "my-works": true, "oauth": true, "otp": true, "playground": true,
 	"pricing": true, "privacy-policy": true, "profile": true,

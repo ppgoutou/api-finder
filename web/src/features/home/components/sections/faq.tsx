@@ -110,7 +110,7 @@ export function Faq() {
                     t('{{rule}} to upgrade automatically.', {
                       rule: vipRule,
                     })}{' '}
-                  <VipCompareButton source='home-faq' />
+                  <VipCompareButton source='faq-page' />
                 </p>
               </>
             ),
@@ -144,9 +144,9 @@ export function Faq() {
   ]
 
   return (
-    <section className='relative z-10 px-6 py-14 md:py-20'>
+    <section className='px-6 py-10 md:py-16'>
       <div className='mx-auto max-w-3xl'>
-        <h2 className='cinema-reveal text-heading-2 mb-8 text-center'>{t('FAQ')}</h2>
+        <h1 className='text-heading-1 mb-8 text-center'>{t('FAQ')}</h1>
         <Accordion
           defaultValue={['no-code']}
           className='bg-card border-border/60 rounded-2xl border px-5'

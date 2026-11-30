@@ -28,13 +28,11 @@ import { useAuthStore } from '@/stores/auth-store'
 
 import {
   ApiQuickstart,
-  Faq,
   FilmStrip,
   ImageToVideo,
   ModelPricing,
   Showcase,
   UseCases,
-  VideoCta,
   VideoHero,
   VipMembership,
 } from './components'
@@ -157,8 +155,6 @@ function HomeContent() {
       <ModelPricing />
       <VipMembership />
       <ApiQuickstart />
-      <Faq />
-      <VideoCta isAuthenticated={isAuthenticated} />
       <Footer />
     </PublicLayout>
   )
