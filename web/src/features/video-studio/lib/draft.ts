@@ -226,16 +226,6 @@ export function fitStudioSeconds(model: StudioModel, seconds: number): number {
   )
 }
 
-/** Every length the model takes, in seconds. */
-export function studioDurations(model: StudioModel): readonly number[] {
-  if (model.durations?.length) return model.durations
-  const [shortest, longest] = model.duration
-  return Array.from(
-    { length: longest - shortest + 1 },
-    (_, index) => shortest + index
-  )
-}
-
 /**
  * Keeps model, ratio, resolution and duration inside what the available
  * models support. Leaves the draft unchanged while there are no models.

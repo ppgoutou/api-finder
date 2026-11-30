@@ -16,12 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import {
-  Copy,
-  Image as ImageIcon,
-  Maximize,
-  RectangleHorizontal,
-} from 'lucide-react'
+import { Copy, Image as ImageIcon, Maximize } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -69,6 +64,7 @@ import { ChoiceMenu } from './choice-menu'
 import { ComposerCard } from './composer-card'
 import { FileProblems } from './file-notes'
 import { PromptInput } from './prompt-input'
+import { RatioIcon } from './ratio-picker'
 import { RecentDrafts } from './recent-drafts'
 import { ReferencePanel } from './reference-panel'
 import { StudioCost, StudioShortfallBadge } from './studio-cost'
@@ -240,9 +236,7 @@ export function ImageComposer(props: ImageComposerProps) {
                 options={plugin.ratios.map((value) => ({
                   value,
                   label: value,
-                  icon: (
-                    <RectangleHorizontal className='size-3.5' aria-hidden />
-                  ),
+                  icon: <RatioIcon ratio={value} />,
                 }))}
                 onChange={(value) => setPluginShape(pluginSize, value)}
               />

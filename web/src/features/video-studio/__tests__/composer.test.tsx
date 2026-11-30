@@ -233,9 +233,67 @@ describe('Composer', () => {
 
     await user.click(screen.getByRole('button', { name: 'Aspect ratio: Auto' }))
 
+    const tiles = within(
+      screen.getByRole('group', { name: 'Aspect ratio' })
+    ).getAllByRole('button')
+    expect(tiles.map((tile) => tile.textContent)).toEqual([
+      'Auto',
+      '16:9',
+      '1:1',
+      '9:16',
+    ])
+  })
+
+  it('submits the aspect ratio picked from the tiles and closes them', async () => {
+    const user = userEvent.setup()
+    render(<Composer onSubmitted={vi.fn()} />)
+
+    await user.click(screen.getByRole('button', { name: 'Aspect ratio: Auto' }))
+    await user.click(screen.getByRole('button', { name: '9:16' }))
+
     expect(
-      screen.getAllByRole('menuitemradio').map((item) => item.textContent)
-    ).toEqual(['Auto', '16:9', '1:1', '9:16'])
+      screen.queryByRole('group', { name: 'Aspect ratio' })
+    ).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Aspect ratio: 9:16' })
+    ).toBeInTheDocument()
+    await user.type(
+      screen.getByRole('textbox', { name: 'Video prompt' }),
+      'a cat runs'
+    )
+    await user.click(screen.getByRole('button', { name: 'Generate video' }))
+
+    await waitFor(() => expect(createMock).toHaveBeenCalledOnce())
+    expect(createMock).toHaveBeenCalledWith(
+      expect.objectContaining({ ratio: '9:16' })
+    )
+  })
+
+  it('sets the video length by dragging the duration slider with the keyboard', async () => {
+    const user = userEvent.setup()
+    render(<Composer onSubmitted={vi.fn()} />)
+
+    await user.click(screen.getByRole('button', { name: 'Video duration: 5s' }))
+    // jsdom has no layout, so Base UI keeps the thumb visibility: hidden.
+    const slider = screen.getByLabelText('Video duration', {
+      selector: 'input',
+    })
+    slider.focus()
+    await user.keyboard('{ArrowRight}{ArrowRight}')
+
+    expect(
+      screen.getByRole('button', { name: 'Video duration: 7s' })
+    ).toBeInTheDocument()
+    await user.type(
+      screen.getByRole('textbox', { name: 'Video prompt' }),
+      'a cat runs'
+    )
+    await user.click(screen.getByRole('button', { name: 'Generate video' }))
+
+    await waitFor(() => expect(createMock).toHaveBeenCalledOnce())
+    expect(createMock).toHaveBeenCalledWith(
+      expect.objectContaining({ seconds: 7 })
+    )
   })
 
   it('does not submit an empty prompt', async () => {
