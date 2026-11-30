@@ -16,17 +16,23 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { ArrowUp01Icon } from '@hugeicons/core-free-icons'
+import { HugeiconsIcon } from '@hugeicons/react'
 import { Link } from '@tanstack/react-router'
-import { Fragment, useMemo } from 'react'
+import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { Button } from '@/components/ui/button'
 import { useStatus } from '@/hooks/use-status'
 import { useSystemConfig } from '@/hooks/use-system-config'
+import { useTopNavLinks } from '@/hooks/use-top-nav-links'
 import { isLikelyHtml } from '@/lib/content-format'
 import { selectLanguageBlock } from '@/lib/language-blocks'
+import { parseFooterText } from '@/lib/plain-text-content'
 import { cn } from '@/lib/utils'
 
-import { FooterText } from './footer-text'
+import { FooterIconLinks } from './footer-text'
+import { SiteFooterWordmark } from './footer-wordmark'
 
 interface FooterLink {
   text: string
@@ -80,55 +86,40 @@ function FooterLinkItem(props: { link: FooterLink }) {
   )
 }
 
-// Renders User Agreement / Privacy Policy / Refund Policy links inline with the parent's
-// copyright row when either is configured in System Settings → Site. Emits
-// fragmented siblings so the parent flex container's gap controls spacing.
-function LegalLinks(props: { leadingSeparator?: boolean }) {
-  const { t } = useTranslation()
+// User Agreement / Privacy Policy / Refund Policy, each shown when enabled in
+// System Settings → Site.
+function useLegalLinks(): FooterLink[] {
   const { status } = useStatus()
-  const items: { key: string; label: string; href: string }[] = []
+  const links: FooterLink[] = []
   if (status?.user_agreement_enabled) {
-    items.push({
-      key: 'user-agreement',
-      label: t('User Agreement'),
-      href: '/user-agreement',
-    })
+    links.push({ text: 'User Agreement', href: '/user-agreement' })
   }
   if (status?.privacy_policy_enabled) {
-    items.push({
-      key: 'privacy-policy',
-      label: t('Privacy Policy'),
-      href: '/privacy-policy',
-    })
+    links.push({ text: 'Privacy Policy', href: '/privacy-policy' })
   }
   if (status?.refund_policy_enabled) {
-    items.push({
-      key: 'refund-policy',
-      label: t('Refund Policy'),
-      href: '/refund-policy',
-    })
+    links.push({ text: 'Refund Policy', href: '/refund-policy' })
   }
-  if (items.length === 0) {
+  return links
+}
+
+function FooterColumn(props: FooterColumnProps) {
+  if (props.links.length === 0) {
     return null
   }
   return (
-    <>
-      {items.map((item, index) => (
-        <Fragment key={item.key}>
-          {(props.leadingSeparator || index > 0) && (
-            <span aria-hidden='true' className='text-muted-foreground/30'>
-              ·
-            </span>
-          )}
-          <Link
-            to={item.href}
-            className='hover:text-foreground transition-colors duration-200'
-          >
-            {item.label}
-          </Link>
-        </Fragment>
-      ))}
-    </>
+    <div>
+      <p className='text-muted-foreground text-eyebrow mb-4 uppercase'>
+        {props.title}
+      </p>
+      <ul className='space-y-3'>
+        {props.links.map((link) => (
+          <li key={link.href}>
+            <FooterLinkItem link={link} />
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 
@@ -235,93 +226,123 @@ export function Footer(props: FooterProps) {
     [t]
   )
 
-  const displayColumns = props.columns ?? fallbackColumns
+  const navLinks = useTopNavLinks()
+  const legalLinks = useLegalLinks()
 
-  if (footerHtml) {
-    return (
-      <footer
-        className={cn(
-          'border-border/40 relative z-10 border-t',
-          props.className
-        )}
-      >
-        <div className='mx-auto w-full max-w-6xl px-6 py-5'>
-          <div className='bg-muted/20 border-border/50 flex flex-col items-center justify-between gap-4 rounded-2xl border px-4 py-4 backdrop-blur-sm sm:flex-row sm:px-5'>
-            {isLikelyHtml(footerHtml) ? (
-              // Saved before the footer became plain text; shown as is until
-              // an admin saves it again from System Settings.
-              <div
-                className='custom-footer text-muted-foreground min-w-0 text-center text-sm sm:text-left'
-                dangerouslySetInnerHTML={{ __html: footerHtml }}
-              />
-            ) : (
-              <FooterText text={footerHtml} />
-            )}
-            <div className='border-border/60 text-muted-foreground flex w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t pt-4 text-xs sm:w-auto sm:justify-end sm:border-t-0 sm:border-l sm:pt-0 sm:pl-5'>
-              <LegalLinks />
-              <ProjectAttribution currentYear={currentYear} inline />
-            </div>
-          </div>
-        </div>
-      </footer>
-    )
-  }
+  // Admin footer text: plain lines become the copyright row, links sit under
+  // the brand (partners), and known services become icon buttons.
+  const footerItems =
+    footerHtml && !isLikelyHtml(footerHtml) ? parseFooterText(footerHtml) : []
+  const copyrightLines = footerItems.filter((item) => item.kind === 'text')
+  const brandLinks = footerItems.filter((item) => item.kind === 'link')
+  const iconLinks = footerItems.filter((item) => item.kind === 'icon')
+
+  const siteColumns: FooterColumnProps[] = [
+    {
+      title: t('Product'),
+      links: navLinks
+        .filter((link) => link.href !== '/')
+        .map((link) => ({ text: link.title, href: link.href })),
+    },
+    { title: t('Legal'), links: legalLinks },
+  ]
+  const displayColumns = isDemoSiteMode
+    ? (props.columns ?? fallbackColumns)
+    : (props.columns ?? siteColumns)
 
   return (
     <footer
-      className={cn('border-border/40 relative z-10 border-t', props.className)}
+      className={cn(
+        'border-border/40 relative z-10 overflow-hidden border-t',
+        props.className
+      )}
     >
-      <div className='mx-auto max-w-6xl px-6 py-12 md:py-16'>
-        <div className='flex flex-col justify-between gap-10 md:flex-row md:gap-16'>
-          {/* Brand column */}
-          <div className='shrink-0'>
-            <Link to='/' className='group flex items-center gap-2.5'>
+      <div
+        aria-hidden='true'
+        className='footer-beam absolute inset-x-0 -top-px h-px'
+      />
+      <div className='mx-auto max-w-6xl px-6 pt-14 md:pt-20'>
+        <div className='flex flex-col gap-10 md:flex-row md:gap-16'>
+          <div className='min-w-0 md:flex-[1.4]'>
+            <Link to='/' className='inline-flex items-center gap-2.5'>
               <img
                 src={displayLogo}
-                alt={displayName}
-                className='size-7 rounded-lg object-contain'
+                alt=''
+                className='rounded-control size-8 object-contain'
               />
-              <span className='text-sm font-semibold tracking-tight'>
+              <span className='text-body-lg font-semibold tracking-tight'>
                 {displayName}
               </span>
             </Link>
-            <p className='text-muted-foreground mt-3 max-w-[200px] text-xs leading-relaxed'>
-              {t('Powerful API Management Platform')}
+            <p className='text-muted-foreground mt-4 max-w-xs text-sm leading-relaxed'>
+              {t(
+                'AI video from a prompt, an image or a reference clip, billed by the second.'
+              )}
             </p>
+            {footerHtml && isLikelyHtml(footerHtml) && (
+              // Saved before the footer became plain text; shown as is until
+              // an admin saves it again from System Settings.
+              <div
+                className='custom-footer text-muted-foreground mt-4 text-sm'
+                dangerouslySetInnerHTML={{ __html: footerHtml }}
+              />
+            )}
+            {brandLinks.length > 0 && (
+              <ul className='mt-4 space-y-1.5 text-sm'>
+                {brandLinks.map((item) => (
+                  <li key={item.href}>
+                    <a
+                      href={item.href}
+                      target='_blank'
+                      rel='noopener noreferrer'
+                      className='text-foreground/80 hover:text-foreground transition-colors'
+                    >
+                      {item.text}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {iconLinks.length > 0 && (
+              <div className='mt-6'>
+                <FooterIconLinks items={iconLinks} />
+              </div>
+            )}
           </div>
-
-          {/* Links columns */}
-          {isDemoSiteMode && (
-            <div className='grid grid-cols-3 gap-8 md:gap-16'>
-              {displayColumns.map((column) => (
-                <div key={column.title}>
-                  <p className='text-muted-foreground text-eyebrow mb-3 uppercase'>
-                    {t(column.title)}
-                  </p>
-                  <ul className='space-y-2.5'>
-                    {column.links.map((link) => (
-                      <li key={link.href}>
-                        <FooterLinkItem link={link} />
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          )}
+          <div className='grid grid-cols-2 gap-8 md:flex md:flex-[2] md:gap-16 [&>*]:md:flex-1'>
+            {displayColumns.map((column) => (
+              <FooterColumn
+                key={column.title}
+                title={t(column.title)}
+                links={column.links}
+              />
+            ))}
+          </div>
         </div>
 
-        {/* Copyright + optional legal links inline on the left, project
-            attribution on the right; wraps on narrow screens. */}
-        <div className='border-border/30 mt-12 flex flex-col items-center justify-between gap-x-3 gap-y-2 border-t pt-6 sm:flex-row'>
-          <div className='text-muted-foreground flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs sm:justify-start'>
-            <span>
-              &copy; {currentYear} {displayName}.{' '}
-              {props.copyright ?? t('footer.defaultCopyright')}
-            </span>
-            <LegalLinks leadingSeparator />
+        <SiteFooterWordmark name={displayName} />
+
+        <div className='border-border/30 flex flex-col items-center justify-between gap-3 border-t py-6 text-xs sm:flex-row'>
+          <p className='text-muted-foreground text-center sm:text-left'>
+            {copyrightLines.length > 0
+              ? copyrightLines.map((item) => item.text).join(' · ')
+              : `© ${currentYear} ${displayName}. ${props.copyright ?? t('footer.defaultCopyright')}`}
+          </p>
+          <div className='flex flex-wrap items-center justify-center gap-x-4 gap-y-2'>
+            <ProjectAttribution currentYear={currentYear} inline />
+            <Button
+              variant='ghost'
+              size='xs'
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            >
+              {t('Back to top')}
+              <HugeiconsIcon
+                icon={ArrowUp01Icon}
+                aria-hidden
+                data-icon='inline-end'
+              />
+            </Button>
           </div>
-          <ProjectAttribution currentYear={currentYear} />
         </div>
       </div>
     </footer>

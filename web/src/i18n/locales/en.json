@@ -1051,6 +1051,7 @@
     "Backup code must be in format XXXX-XXXX": "Backup code must be in format XXXX-XXXX",
     "Backup codes regenerated successfully": "Backup codes regenerated successfully",
     "Backup codes remaining: {{count}}": "Backup codes remaining: {{count}}",
+    "Back to top": "Back to top",
     "Bad Request": "Bad request",
     "Badge Color": "Badge color",
     "Badges for {{name}}": "Badges for {{name}}",

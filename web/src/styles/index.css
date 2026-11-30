@@ -1592,3 +1592,59 @@ For commercial licensing, please contact support@quantumnous.com
     display: none;
   }
 }
+
+/* ── Site footer ──
+ * A light that runs along the top edge, and the site name set huge at the
+ * bottom, lit where the pointer is; see SiteFooterWordmark. */
+.footer-beam {
+  background: linear-gradient(
+      90deg,
+      transparent,
+      var(--color-vip-from) 35%,
+      var(--brand-on-dark) 50%,
+      var(--color-vip-to) 65%,
+      transparent
+    )
+    0 0 / 50% 100% no-repeat;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .footer-beam {
+    animation: footer-beam 7s ease-in-out infinite;
+  }
+}
+@keyframes footer-beam {
+  from {
+    background-position: -100% 0;
+  }
+  to {
+    background-position: 200% 0;
+  }
+}
+.footer-wordmark {
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--foreground) 14%, transparent),
+    color-mix(in oklab, var(--foreground) 2%, transparent) 85%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.footer-wordmark-light {
+  background: radial-gradient(
+    320px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    var(--brand-on-dark),
+    var(--color-vip-to) 45%,
+    transparent 75%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+@media (hover: hover) {
+  .footer-wordmark-group:hover .footer-wordmark-light {
+    opacity: 1;
+  }
+}
