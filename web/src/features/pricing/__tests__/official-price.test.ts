@@ -312,6 +312,35 @@ describe('category official price table', () => {
     ).toBe('video')
   })
 
+  test('a model billed per video joins the table by its resolutions and shows its rows', () => {
+    const perVideo = model({
+      model_name: 'magi',
+      billing_mode: 'tiered_expr',
+      billing_expr: 'tier("1080p", u("videos") * 0.25)',
+      billing_usage_schema: {
+        resolution: { enum: ['1080p'] },
+        videos: { type: 'number', unit: 'count' },
+      },
+    })
+
+    const result = categoryOfficialLayout([perVideo])
+    const pricing = getOfficialVideoPricing({
+      ...perVideo,
+      official_price: {
+        kind: 'video',
+        rows: [{ option: '1080p', second: 0.08 }],
+      },
+    })
+
+    expect(result.conflicts).toEqual([])
+    expect(result.layout?.kind === 'video' && result.layout.options).toEqual([
+      '1080p',
+    ])
+    expect(pricing?.rows.map((row) => [row.option, row.secondPrice])).toEqual([
+      ['1080p', 0.08],
+    ])
+  })
+
   test('a table keeps only the filled resolutions and round-trips through the form', () => {
     const result = categoryOfficialLayout([
       model({ billing_usage_schema: TOKEN_VIDEO_SCHEMA }),

@@ -31,6 +31,7 @@ import {
 } from './tier-expr'
 import {
   getOfficialVideoPricing,
+  getPerVideoPricing,
   getVideoOptionField,
   getVideoSchemaFields,
   VIDEO_TOKENS_PER_SECOND,
@@ -157,7 +158,10 @@ export function categoryOfficialLayout(
   let cache = false
   for (const model of models) {
     const schema = model.billing_usage_schema
-    const optionField = getVideoOptionField(schema)
+    // A model billed per video takes official prices per second too, which
+    // the home page compares against its price spread over the longest video.
+    const optionField =
+      getVideoOptionField(schema) ?? getPerVideoPricing(model)?.optionField
     if (hasTaskUsageSchema(model) && schema && optionField) {
       video.push(model.model_name)
       for (const option of schema[optionField]?.enum ?? []) {
