@@ -47,6 +47,7 @@ import { PRESSED_BADGE_CLASSES } from '../../lib/pricing-categories'
 import type {
   OnboardingChannel,
   OnboardingModel,
+  UpstreamApplyMarkup,
   UpstreamPriceReport,
   Vendor,
 } from '../../types'
@@ -69,7 +70,10 @@ export function OnboardingEditor(props: {
   priceReport: UpstreamPriceReport | undefined
   groupRatios: Record<string, number>
   applyingUpstreamPrice: boolean
-  onApplyUpstreamPrice: (onApplied: () => void) => void
+  onApplyUpstreamPrice: (
+    markup: UpstreamApplyMarkup | undefined,
+    onApplied: () => void
+  ) => void
   acknowledgingUpstreamPrice: boolean
   onAcknowledgeUpstreamPrice: (onAcknowledged: () => void) => void
 }) {

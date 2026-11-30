@@ -70,6 +70,7 @@ import {
   PRICING_CATEGORIES_OPTION_KEY,
   pricingCategoryOwners,
 } from '../../lib/pricing-categories'
+import type { UpstreamApplyMarkup } from '../../types'
 import { OnboardingEditor } from './onboarding-editor'
 import { OnboardingList, type OnboardingRow } from './onboarding-list'
 import {
@@ -223,9 +224,10 @@ export function OnboardingSection() {
   })
 
   const applyPrice = useMutation({
-    mutationFn: async (modelName: string) =>
-      requireServerSuccess(await applyUpstreamPrice({ model_name: modelName }))
-        .data,
+    mutationFn: async (request: {
+      model_name: string
+      markup?: UpstreamApplyMarkup
+    }) => requireServerSuccess(await applyUpstreamPrice(request)).data,
     onSuccess: async (report) => {
       queryClient.setQueryData(modelsQueryKeys.upstreamPrices(), report)
       await refresh()
@@ -466,10 +468,13 @@ export function OnboardingSection() {
             priceReport={upstreamPrices.data}
             groupRatios={groupRatios}
             applyingUpstreamPrice={applyPrice.isPending}
-            onApplyUpstreamPrice={(onApplied) =>
-              applyPrice.mutate(current.item.model_name, {
-                onSuccess: onApplied,
-              })
+            onApplyUpstreamPrice={(markup, onApplied) =>
+              applyPrice.mutate(
+                markup
+                  ? { model_name: current.item.model_name, markup }
+                  : { model_name: current.item.model_name },
+                { onSuccess: onApplied }
+              )
             }
             acknowledgingUpstreamPrice={acknowledge.isPending}
             onAcknowledgeUpstreamPrice={(onAcknowledged) =>

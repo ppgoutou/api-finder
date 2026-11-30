@@ -16,6 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
@@ -25,6 +26,8 @@ import {
 import { Dialog } from '@/components/dialog'
 import { StatusBadge } from '@/components/status-badge'
 import { Button } from '@/components/ui/button'
+import { Label } from '@/components/ui/label'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import type { ModelPricingEntry } from '@/features/model-pricing/api'
 import { modelPricingDisplay } from '@/features/model-pricing/pricing'
 import { DynamicPricingBreakdown } from '@/features/pricing/components/dynamic-pricing-breakdown'
@@ -38,12 +41,15 @@ import { useSystemConfigStore } from '@/stores/system-config-store'
 
 import { undeclaredUsageKeys } from '../../lib/onboarding'
 import {
+  appliedFinalPrice,
   comparePriceRows,
+  keepSalePriceMarkup,
   markupRowCondition,
   type PriceComparisonRow,
 } from '../../lib/onboarding-markup'
 import type {
   OnboardingMarkup,
+  UpstreamApplyMarkup,
   UpstreamModelPrice,
   UpstreamPriceChange,
 } from '../../types'
@@ -65,7 +71,8 @@ export function UpstreamPriceDialog(props: {
   priceFactor: number
   busy: boolean
   applying: boolean
-  onApply: () => void
+  /** New adjustments when the sale price is kept; absent keeps the saved ones. */
+  onApply: (markup?: UpstreamApplyMarkup) => void
   /** Absent when there is no change to handle. */
   onAcknowledge?: () => void
 }) {
@@ -76,6 +83,29 @@ export function UpstreamPriceDialog(props: {
     props.entry?.usage_schema
   )
   const canApply = latest !== undefined && undeclared.length === 0
+  // A schema that lacks the price's fields would misread its tiers.
+  const schema = undeclared.length ? undefined : props.entry?.usage_schema
+  const rows =
+    latest && props.entry
+      ? comparePriceRows(
+          { ...props.entry, usage_schema: schema },
+          props.markup,
+          latest,
+          props.priceFactor
+        )
+      : []
+  // Keeping the sale price needs the current final price of some tier.
+  const canKeepSalePrice = rows.some(
+    (row) => row.currentFinal !== undefined && row.latestSupply !== undefined
+  )
+  const [mode, setMode] = useState<'follow' | 'keep_sale'>('follow')
+  // Each review starts from the default: the final price follows.
+  const [wasOpen, setWasOpen] = useState(props.open)
+  if (props.open !== wasOpen) {
+    setWasOpen(props.open)
+    if (props.open) setMode('follow')
+  }
+  const keepSalePrice = canKeepSalePrice && mode === 'keep_sale'
 
   return (
     <Dialog
@@ -106,7 +136,16 @@ export function UpstreamPriceDialog(props: {
             </Button>
           )}
           {canApply && (
-            <Button disabled={props.busy} onClick={props.onApply}>
+            <Button
+              disabled={props.busy}
+              onClick={() =>
+                props.onApply(
+                  keepSalePrice
+                    ? keepSalePriceMarkup(rows, props.priceFactor)
+                    : undefined
+                )
+              }
+            >
               {props.applying ? t('Saving...') : t('Apply upstream price')}
             </Button>
           )}
@@ -128,20 +167,61 @@ export function UpstreamPriceDialog(props: {
             )}
           </p>
         )}
+        {canApply && canKeepSalePrice && (
+          <RadioGroup
+            aria-label={t('How to apply')}
+            value={mode}
+            onValueChange={(value) => setMode(value as typeof mode)}
+            className='grid gap-2 sm:grid-cols-2'
+          >
+            <ApplyModeOption
+              value='follow'
+              label={t('Final price follows the supply price')}
+              description={t(
+                'Saved price adjustments stay; the final price moves with the supply price.'
+              )}
+            />
+            <ApplyModeOption
+              value='keep_sale'
+              label={t('Keep the sale price, update the cost')}
+              description={t(
+                'Customers keep paying the current final price; price adjustments are recalculated for the new supply price.'
+              )}
+            />
+          </RadioGroup>
+        )}
         {latest && (
           <PriceComparison
             modelName={props.modelName}
             entry={props.entry}
             priced={props.priced}
             latest={latest}
-            // A schema that lacks the price's fields would misread its tiers.
-            schema={undeclared.length ? undefined : props.entry?.usage_schema}
-            markup={props.markup}
-            priceFactor={props.priceFactor}
+            schema={schema}
+            rows={rows}
+            keepSalePrice={keepSalePrice}
           />
         )}
       </div>
     </Dialog>
+  )
+}
+
+function ApplyModeOption(props: {
+  value: string
+  label: string
+  description: string
+}) {
+  const id = `upstream-apply-${props.value}`
+  return (
+    <div className='has-data-checked:border-primary flex items-start gap-2 rounded-lg border p-3'>
+      <RadioGroupItem value={props.value} id={id} className='mt-0.5' />
+      <Label htmlFor={id} className='grid cursor-pointer gap-1 font-normal'>
+        <span className='font-medium'>{props.label}</span>
+        <span className='text-muted-foreground text-xs'>
+          {props.description}
+        </span>
+      </Label>
+    </div>
   )
 }
 
@@ -151,19 +231,12 @@ function PriceComparison(props: {
   priced: boolean
   latest: NonNullable<UpstreamModelPrice['pricing']>
   schema: BillingUsageSchema | undefined
-  markup: OnboardingMarkup | undefined
-  priceFactor: number
+  rows: PriceComparisonRow[]
+  keepSalePrice: boolean
 }) {
   const { t, i18n } = useTranslation()
   useSystemConfigStore((s) => s.config.currency)
-  const rows = props.entry
-    ? comparePriceRows(
-        { ...props.entry, usage_schema: props.schema },
-        props.markup,
-        props.latest,
-        props.priceFactor
-      )
-    : []
+  const rows = props.rows
   if (rows.length === 0) {
     return (
       <div className='grid gap-4 lg:grid-cols-2'>
@@ -239,18 +312,36 @@ function PriceComparison(props: {
       header: t('Final price after applying'),
       cellClassName: 'font-mono font-medium',
       cell: (row) => {
+        const final = appliedFinalPrice(row, props.keepSalePrice)
         const loss =
-          row.latestFinal !== undefined &&
+          final !== undefined &&
           row.latestSupply !== undefined &&
-          row.latestFinal < row.latestSupply
+          final < row.latestSupply
         return (
           <div className={cn(loss && 'text-destructive')}>
-            {price(row.latestFinal, row)}
+            {price(final, row)}
             {loss && (
               <div className='font-sans text-xs font-normal'>
                 {t('Below supply price')}
               </div>
             )}
+          </div>
+        )
+      },
+    },
+    {
+      id: 'margin',
+      header: t('Margin: now → after applying'),
+      cellClassName: 'font-mono',
+      cell: (row) => {
+        const before = margin(row.currentSupply, row.currentFinal)
+        const after = margin(
+          row.latestSupply,
+          appliedFinalPrice(row, props.keepSalePrice)
+        )
+        return (
+          <div>
+            {formatPercent(before)} → {formatPercent(after)}
           </div>
         )
       },
@@ -267,11 +358,20 @@ function PriceComparison(props: {
       />
       <p className='text-muted-foreground text-xs'>
         {t(
-          'Supply prices already include the key group ratio. Final prices are for the default group; saved price adjustments stay unchanged.'
+          'Supply prices already include the key group ratio. Final prices and margins are for the default group.'
         )}
       </p>
     </section>
   )
+}
+
+/** The share of the final price kept as profit, in percent. */
+function margin(
+  supply: number | undefined,
+  final: number | undefined
+): number | undefined {
+  if (supply === undefined || !final) return undefined
+  return Number((((final - supply) / final) * 100).toFixed(2))
 }
 
 /** How far the supply price moves: a rise costs more, a cut costs less. */

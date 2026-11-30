@@ -34,6 +34,7 @@ import type {
   OnboardingDraft,
   DescriptionLLMConfig,
   TierMarkup,
+  UpstreamApplyMarkup,
   UpstreamPriceReportResponse,
   PrefillGroupsResponse,
   SyncLocale,
@@ -318,6 +319,8 @@ export async function acknowledgeUpstreamPrices(request: {
  */
 export async function applyUpstreamPrice(request: {
   model_name: string
+  /** Replaces the saved adjustments; absent keeps them. */
+  markup?: UpstreamApplyMarkup
 }): Promise<UpstreamPriceReportResponse> {
   const res = await api.post(
     '/api/models/onboarding/upstream_prices/apply',

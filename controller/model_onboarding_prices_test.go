@@ -1038,13 +1038,23 @@ func TestOnboardingPriceMarkupChargesAFixedAmountAfterTheGroupRatio(t *testing.T
 	assert.InDelta(t, 2.8*1.5+1, customerCost(expression(), "none"), 1e-6, "a new ratio keeps the fixed markup")
 
 	const newSupplier = `u("video_input") == "none" ? tier("480p·none", u("tokens") * 30 / 1000000) : tier("480p·video", u("tokens") * 18 / 1000000)`
-	pricing, markup, err := markedUpPricing("video", model.PricingValues{"billing_setting.billing_mode": "tiered_expr", "billing_setting.billing_expr": newSupplier})
+	pricing, markup, err := markedUpPricing("video", model.PricingValues{"billing_setting.billing_mode": "tiered_expr", "billing_setting.billing_expr": newSupplier}, nil)
 	require.NoError(t, err)
 	require.NotNil(t, markup)
 	assert.Equal(t, newSupplier, markup.BaseExpr)
 	assert.InDelta(t, 3.0*1.5+1, customerCost(pricing["billing_setting.billing_expr"].(string), "none"), 1e-6, "a new supplier price keeps the markup")
 
-	_, _, err = markedUpPricing("video", model.PricingValues{"billing_setting.billing_mode": "tiered_expr", "billing_setting.billing_expr": `tier("720p", u("tokens") * 30 / 1000000)`})
+	// Keeping the $2.8 × 1.5 + $1 customers pay while the supplier asks $3.0:
+	// the markup shrinks to $0.07 per second.
+	pricing, markup, err = markedUpPricing("video", model.PricingValues{"billing_setting.billing_mode": "tiered_expr", "billing_setting.billing_expr": newSupplier}, &onboardingMarkup{Tiers: map[string]tierMarkup{"480p·none": {Field: "tokens", PerSecond: 0.07, TokensPerSecond: 10000}}})
+	require.NoError(t, err)
+	require.NotNil(t, markup)
+	assert.Equal(t, 0.07, markup.Tiers["480p·none"].PerSecond)
+	assert.InDelta(t, 2.8*1.5+1, customerCost(pricing["billing_setting.billing_expr"].(string), "none"), 1e-6, "given amounts replace the saved markup")
+	_, _, err = markedUpPricing("video", model.PricingValues{"billing_setting.billing_mode": "tiered_expr", "billing_setting.billing_expr": newSupplier}, &onboardingMarkup{PerRequest: 0.1})
+	assert.Error(t, err, "a per-request amount does not fit an expression price")
+
+	_, _, err = markedUpPricing("video", model.PricingValues{"billing_setting.billing_mode": "tiered_expr", "billing_setting.billing_expr": `tier("720p", u("tokens") * 30 / 1000000)`}, nil)
 	assert.Error(t, err, "a supplier price without the marked-up tier is not applied silently")
 
 	setMarkup(`{"model_name":"video","tiers":{}}`)
@@ -1094,12 +1104,15 @@ func TestOnboardingPriceMarkupAddsAFixedAmountPerImage(t *testing.T) {
 	assert.Empty(t, recomposeOnboardingMarkups())
 	assert.InDelta(t, 0.45+0.05, customerCost(), 1e-9, "a new ratio keeps the fixed markup")
 
-	pricing, markup, err := markedUpPricing("image", model.PricingValues{"ModelPrice": 0.4})
+	pricing, markup, err := markedUpPricing("image", model.PricingValues{"ModelPrice": 0.4}, nil)
 	require.NoError(t, err)
 	require.NotNil(t, markup)
 	assert.Equal(t, 0.4, markup.BasePrice)
 	assert.InDelta(t, 0.4*1.5+0.05, pricing["ModelPrice"].(float64)*1.5, 1e-9, "a new supplier price keeps the markup")
-	_, _, err = markedUpPricing("image", model.PricingValues{"billing_setting.billing_mode": "tiered_expr", "billing_setting.billing_expr": `tier("base", 1)`})
+	pricing, _, err = markedUpPricing("image", model.PricingValues{"ModelPrice": 0.4}, &onboardingMarkup{PerRequest: -0.1})
+	require.NoError(t, err)
+	assert.InDelta(t, 0.3*1.5+0.05, pricing["ModelPrice"].(float64)*1.5, 1e-9, "a given amount keeps what customers paid at $0.3")
+	_, _, err = markedUpPricing("image", model.PricingValues{"billing_setting.billing_mode": "tiered_expr", "billing_setting.billing_expr": `tier("base", 1)`}, nil)
 	assert.Error(t, err, "a supplier expression does not silently drop a fixed markup")
 
 	require.True(t, postMarkup(`{"model_name":"image","per_request":0}`))

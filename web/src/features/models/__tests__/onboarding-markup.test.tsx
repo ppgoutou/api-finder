@@ -29,9 +29,11 @@ import type {
 import { api } from '@/lib/api'
 
 import { OnboardingMarkupTable } from '../components/onboarding/onboarding-markup-table'
+import { UpstreamPriceDialog } from '../components/onboarding/onboarding-upstream-price-dialog'
 import {
   batchAdjustment,
   comparePriceRows,
+  keepSalePriceMarkup,
   markupRows,
   officialSecondPrice,
   onboardingOfficialPricing,
@@ -407,6 +409,115 @@ describe('comparePriceRows', () => {
     expect(row.latestSupply).toBeCloseTo(0.12)
     expect(row.currentFinal).toBeCloseTo(0.14)
     expect(row.latestFinal).toBeCloseTo(0.164)
+  })
+})
+
+describe('keepSalePriceMarkup', () => {
+  const latest = (expression: string) => ({
+    'billing_setting.billing_mode': 'tiered_expr',
+    'billing_setting.billing_expr': expression,
+  })
+  const markup: OnboardingMarkup = {
+    base_expr: secondExpr,
+    tiers: { '480p': { field: 'seconds', per_second: 0.05 } },
+  }
+  const entry = pricingEntry(secondExpr.replace('* 0.1)', '* 0.14)'), {
+    usage_schema: secondSchema,
+  })
+
+  it('sets each tier to its current final price minus the new ratio price', () => {
+    // 480p: $0.1 × 1.2 + $0.05 = $0.17 today; $0.2 × 1.2 = $0.24 at the new
+    // supply price, so $0.07 off keeps $0.17. 480p·video does not move.
+    const rows = comparePriceRows(
+      entry,
+      markup,
+      latest(secondExpr.replace('* 0.1)', '* 0.2)')),
+      1.2
+    )
+
+    expect(keepSalePriceMarkup(rows, 1.2)).toEqual({
+      tiers: { '480p': { field: 'seconds', per_second: -0.07 } },
+    })
+  })
+
+  it('keeps the per-request final price of a fixed price', () => {
+    const rows = comparePriceRows(
+      pricingEntry('', { configured: { ModelPrice: 0.15 } }),
+      { tiers: null, base_price: 0.1, per_request: 0.02 },
+      { ModelPrice: 0.12 },
+      1.2
+    )
+
+    expect(keepSalePriceMarkup(rows, 1.2)).toEqual({ per_request: -0.004 })
+  })
+})
+
+describe('UpstreamPriceDialog', () => {
+  function renderDialog(onApply: (markup?: unknown) => void) {
+    render(
+      <UpstreamPriceDialog
+        open
+        onOpenChange={() => undefined}
+        modelName='video'
+        entry={pricingEntry(secondExpr.replace('* 0.1)', '* 0.14)'), {
+          usage_schema: secondSchema,
+        })}
+        priced
+        upstream={{
+          channel_id: 1,
+          channel_name: 'alpha',
+          in_sync: false,
+          pricing: {
+            'billing_setting.billing_mode': 'tiered_expr',
+            'billing_setting.billing_expr': secondExpr.replace(
+              '* 0.1)',
+              '* 0.2)'
+            ),
+          },
+        }}
+        change={undefined}
+        markup={{
+          base_expr: secondExpr,
+          tiers: { '480p': { field: 'seconds', per_second: 0.05 } },
+        }}
+        priceFactor={1.2}
+        busy={false}
+        applying={false}
+        onApply={onApply}
+      />
+    )
+  }
+
+  it('keeps the saved adjustments when applied with the default choice', async () => {
+    const user = userEvent.setup()
+    const onApply = vi.fn()
+    renderDialog(onApply)
+
+    expect(
+      screen.getByRole('radio', {
+        name: /Final price follows the supply price/,
+      })
+    ).toBeChecked()
+    await user.click(
+      screen.getByRole('button', { name: 'Apply upstream price' })
+    )
+
+    expect(onApply).toHaveBeenCalledWith(undefined)
+  })
+
+  it('sends adjustments that keep the sale price when that choice is picked', async () => {
+    const user = userEvent.setup()
+    const onApply = vi.fn()
+    renderDialog(onApply)
+
+    await user.click(screen.getByRole('radio', { name: /Keep the sale price/ }))
+    await user.click(
+      screen.getByRole('button', { name: 'Apply upstream price' })
+    )
+
+    expect(onApply).toHaveBeenCalledWith({
+      tiers: { '480p': { field: 'seconds', per_second: -0.07 } },
+    })
   })
 })
 
