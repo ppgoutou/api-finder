@@ -21,6 +21,7 @@ For commercial licensing, please contact support@quantumnous.com
 @import 'shadcn/tailwind.css';
 @import '@fontsource-variable/inter';
 @import '@fontsource-variable/space-grotesk';
+@import '@fontsource-variable/orbitron';
 @import '@fontsource-variable/jetbrains-mono';
 @import '@fontsource-variable/public-sans';
 /* Editorial serif (Lora) backing the `serif` font axis and the Anthropic

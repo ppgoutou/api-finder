@@ -43,10 +43,10 @@ export function SiteFooterWordmark(props: { name: string }) {
       onPointerMove={trackWordmarkLight}
       className='footer-wordmark-group relative mt-14 overflow-hidden select-none md:mt-20'
     >
-      <p className='footer-wordmark font-display text-center text-[clamp(3rem,15vw,11rem)] leading-[0.85] font-bold tracking-[-0.05em] whitespace-nowrap'>
+      <p className='footer-wordmark font-tech text-center text-[clamp(2rem,12vw,11rem)] leading-[0.85] font-black tracking-[0.02em] whitespace-nowrap'>
         {props.name}
       </p>
-      <p className='footer-wordmark-light font-display absolute inset-0 text-center text-[clamp(3rem,15vw,11rem)] leading-[0.85] font-bold tracking-[-0.05em] whitespace-nowrap'>
+      <p className='footer-wordmark-light font-tech absolute inset-0 text-center text-[clamp(2rem,12vw,11rem)] leading-[0.85] font-black tracking-[0.02em] whitespace-nowrap'>
         {props.name}
       </p>
     </div>
