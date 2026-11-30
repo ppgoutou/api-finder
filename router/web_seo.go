@@ -61,7 +61,7 @@ var seoShareCards = []seoShareCard{
 	{"/share-card-v8.jpg", "Seedance 2.5 success rate 93.5%, measured November 18 to 25, 2026. Failed videos are refunded."},
 	{"/share-card-v9.jpg", "Average Seedance 2.5 wait 7 minutes 23 seconds, measured November 18 to 25, 2026"},
 	{"/share-card-v10.jpg", "A 10-second Seedance 2.5 clip at 720p for $0.74, list price $2.31, November 2026"},
-	{"/share-card-v11.jpg", "MAGI-2 at 1080p for $0.57 per video, official price $2.40 for a 30-second clip, November 2026"},
+	{"/share-card-v11-magi2-12s.jpg", "MAGI-2 at 1080p for $0.29 per video, 4 to 12 seconds, official price $0.99 for a 12-second clip, November 2026"},
 }
 
 var seoPages = map[string]seoPage{
