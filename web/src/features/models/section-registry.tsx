@@ -33,6 +33,11 @@ const MODELS_SECTIONS = [
     build: () => null,
   },
   {
+    id: 'prices',
+    titleKey: 'Price',
+    build: () => null,
+  },
+  {
     id: 'vendors',
     titleKey: 'Vendors',
     build: () => null,

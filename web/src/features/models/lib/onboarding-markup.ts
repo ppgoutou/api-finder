@@ -196,6 +196,44 @@ export function fixedPriceRows(
 }
 
 /**
+ * The rows a markup can raise on a priced model: the tiers of its supplier
+ * expression (the stored base of a marked-up model, else its configured
+ * expression), else its fixed price. Empty when neither applies.
+ */
+export function entryMarkupRows(
+  entry: ModelPricingEntry,
+  markup: OnboardingMarkup | undefined
+): MarkupRow[] {
+  const configured = entry.configured['billing_setting.billing_expr']
+  const baseExpr =
+    markup?.base_expr ??
+    (typeof configured === 'string' ? configured : undefined)
+  const examples =
+    entry.usage_examples ?? entry.plugin_variants?.[0]?.usage_examples
+  const tiers = markupRows(baseExpr, entry.usage_schema, examples)
+  if (tiers.length > 0) return tiers
+  return fixedPriceRows(entry.configured, markup?.base_price)
+}
+
+/** The numeric group ratios of the GroupRatio option, keyed by group. */
+export function parseGroupRatios(
+  value: string | undefined
+): Record<string, number> {
+  try {
+    const parsed: unknown = JSON.parse(value || '{}')
+    if (!parsed || typeof parsed !== 'object') return {}
+    return Object.fromEntries(
+      Object.entries(parsed).filter(
+        (entry): entry is [string, number] =>
+          typeof entry[1] === 'number' && Number.isFinite(entry[1])
+      )
+    )
+  } catch {
+    return {}
+  }
+}
+
+/**
  * The markups to send for the rows with a non-zero amount, in USD. A negative
  * amount is a discount.
  */

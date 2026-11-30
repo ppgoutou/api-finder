@@ -534,6 +534,7 @@ export type SyncSource = 'official'
 export type ModelTabCategory =
   | 'metadata'
   | 'onboarding'
+  | 'prices'
   | 'vendors'
   | 'categories'
   | 'deployments'

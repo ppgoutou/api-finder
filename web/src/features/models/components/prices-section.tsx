@@ -1,0 +1,220 @@
+/*
+Copyright (C) 2023-2026 QuantumNous
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as
+published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+For commercial licensing, please contact support@quantumnous.com
+*/
+import { useQuery } from '@tanstack/react-query'
+import { Search } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+
+import { EmptyState } from '@/components/empty-state'
+import { ErrorState } from '@/components/error-state'
+import { LoadingState } from '@/components/loading-state'
+import { Input } from '@/components/ui/input'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { TitledCard } from '@/components/ui/titled-card'
+import {
+  useCanEditModelPricing,
+  useModelPricing,
+} from '@/features/model-pricing/api'
+import { getPricing } from '@/features/pricing/api'
+import { useSystemOptions } from '@/features/system-settings/hooks/use-system-options'
+import { requireServerSuccess } from '@/lib/server-error-message'
+
+import { getUpstreamPrices } from '../api'
+import { modelsQueryKeys } from '../lib'
+import { entryMarkupRows, parseGroupRatios } from '../lib/onboarding-markup'
+import {
+  parsePricingCategories,
+  PRICING_CATEGORIES_OPTION_KEY,
+} from '../lib/pricing-categories'
+import { OnboardingMarkupTable } from './onboarding/onboarding-markup-table'
+
+/** The group filter value that lists every priced model. */
+const ALL_GROUPS = '__all__'
+
+/**
+ * Every priced model's price table, the one the onboarding workbench shows,
+ * so each model's adjustment can be changed and saved on its own; a save
+ * rewrites the charged price at once. The group picker on top sets the
+ * group whose prices every table shows and lists only the models that group
+ * can call; all models show the base group's prices.
+ * Admin only: it shows supply prices.
+ */
+export function PricesSection() {
+  const { t } = useTranslation()
+  const canEdit = useCanEditModelPricing()
+  const [group, setGroup] = useState(ALL_GROUPS)
+  const [search, setSearch] = useState('')
+
+  const pricing = useModelPricing([], canEdit)
+  const report = useQuery({
+    queryKey: modelsQueryKeys.upstreamPrices(),
+    queryFn: async () => requireServerSuccess(await getUpstreamPrices()).data,
+    enabled: canEdit,
+  })
+  // The public pricing list says which groups can call each model; it shares
+  // the pricing page's cache.
+  const served = useQuery({
+    queryKey: ['pricing'],
+    queryFn: async () => requireServerSuccess(await getPricing()),
+    enabled: canEdit,
+  })
+  const options = useSystemOptions()
+
+  const groupRatios = useMemo(
+    () =>
+      parseGroupRatios(
+        options.data?.data.find((option) => option.key === 'GroupRatio')?.value
+      ),
+    [options.data]
+  )
+  const categories = useMemo(
+    () =>
+      parsePricingCategories(
+        options.data?.data.find(
+          (option) => option.key === PRICING_CATEGORIES_OPTION_KEY
+        )?.value
+      ),
+    [options.data]
+  )
+  const modelGroups = useMemo(
+    () =>
+      new Map(
+        (served.data?.data ?? []).map((model) => [
+          model.model_name,
+          model.enable_groups ?? [],
+        ])
+      ),
+    [served.data]
+  )
+  const markups = report.data?.markups
+  const priced = useMemo(
+    () =>
+      (pricing.data?.entries ?? [])
+        .filter(
+          (entry) =>
+            entryMarkupRows(entry, markups?.[entry.model_name]).length > 0
+        )
+        .sort((a, b) => a.model_name.localeCompare(b.model_name)),
+    [pricing.data, markups]
+  )
+
+  if (!canEdit) {
+    return (
+      <p className='text-muted-foreground text-sm'>
+        {t('Only super administrators can edit pricing.')}
+      </p>
+    )
+  }
+  const failed = [pricing, report, served].find((query) => query.isError)
+  if (failed) {
+    return (
+      <ErrorState
+        description={failed.error?.message}
+        onRetry={() => void failed.refetch()}
+      />
+    )
+  }
+  if (!pricing.data || !report.data || !served.data) return <LoadingState />
+
+  const groups = Object.keys(groupRatios).sort()
+  const keyword = search.trim().toLowerCase()
+  const shown = priced.filter(
+    (entry) =>
+      (group === ALL_GROUPS ||
+        (modelGroups.get(entry.model_name) ?? []).includes(group)) &&
+      (!keyword || entry.model_name.toLowerCase().includes(keyword))
+  )
+  const groupItems = [
+    { value: ALL_GROUPS, label: t('All models') },
+    ...groups.map((name) => ({
+      value: name,
+      label: `${name} ×${groupRatios[name]}`,
+    })),
+  ]
+
+  return (
+    <div className='flex h-full min-h-0 flex-col gap-4'>
+      <div className='flex flex-wrap items-center gap-2'>
+        <Select
+          value={group}
+          items={groupItems}
+          onValueChange={(value) => {
+            if (value) setGroup(value)
+          }}
+        >
+          <SelectTrigger className='w-48' aria-label={t('Group')}>
+            <SelectValue placeholder={t('Group')} />
+          </SelectTrigger>
+          <SelectContent>
+            {groupItems.map((item) => (
+              <SelectItem key={item.value} value={item.value}>
+                {item.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <div className='relative w-full sm:w-64'>
+          <Search
+            aria-hidden
+            className='text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2'
+          />
+          <Input
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder={t('Search models...')}
+            aria-label={t('Search models...')}
+            className='pl-8'
+          />
+        </div>
+        <span className='text-muted-foreground text-sm'>
+          {t('{{count}} models', { count: shown.length })}
+        </span>
+      </div>
+      {shown.length === 0 ? (
+        <EmptyState title={t('No models found')} bordered />
+      ) : (
+        <div className='min-h-0 flex-1 space-y-4 overflow-y-auto pb-4'>
+          {shown.map((entry) => (
+            <TitledCard
+              key={entry.model_name}
+              title={entry.model_name}
+              titleClassName='font-mono'
+            >
+              <OnboardingMarkupTable
+                entry={entry}
+                markup={markups?.[entry.model_name]}
+                priceFactor={report.data?.price_factor ?? 1}
+                groupRatios={groupRatios}
+                categories={categories}
+                // An unknown group shows the base group's prices.
+                group={group === ALL_GROUPS ? '' : group}
+              />
+            </TitledCard>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}

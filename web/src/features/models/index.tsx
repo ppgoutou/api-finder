@@ -36,6 +36,7 @@ import { ModelsPrimaryButtons } from './components/models-primary-buttons'
 import { ModelsProvider, useModels } from './components/models-provider'
 import { ModelsTable } from './components/models-table'
 import { OnboardingSection } from './components/onboarding/onboarding-section'
+import { PricesSection } from './components/prices-section'
 import { PricingCategoriesSection } from './components/pricing-categories-section'
 import { VendorsTable } from './components/vendors-table'
 import { useModelDeploymentSettings } from './hooks/use-model-deployment-settings'
@@ -57,6 +58,7 @@ const SECTION_META: Record<
     tabKey: 'Models',
   },
   onboarding: { titleKey: 'Model onboarding', tabKey: 'Onboarding' },
+  prices: { titleKey: 'Model prices', tabKey: 'Price' },
   vendors: { titleKey: 'Vendor management', tabKey: 'Vendors' },
   categories: { titleKey: 'Pricing categories', tabKey: 'Categories' },
   deployments: {
@@ -115,6 +117,9 @@ function ModelsContent() {
   } else if (activeSection === 'onboarding') {
     actions = null
     content = <OnboardingSection />
+  } else if (activeSection === 'prices') {
+    actions = null
+    content = <PricesSection />
   } else if (activeSection === 'categories') {
     actions = null
     content = <PricingCategoriesSection />

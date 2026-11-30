@@ -50,10 +50,9 @@ import { useSystemConfigStore } from '@/stores/system-config-store'
 import { setPriceMarkup } from '../../api'
 import {
   batchAdjustment,
+  entryMarkupRows,
   FIXED_PRICE_ROW,
-  fixedPriceRows,
   markupRowCondition,
-  markupRows,
   officialSecondPrice,
   onboardingOfficialPricing,
   referenceTier,
@@ -88,6 +87,11 @@ export function OnboardingMarkupTable(props: {
   /** Every group's ratio, keyed by group name. */
   groupRatios: Record<string, number>
   categories: PricingCategory[]
+  /**
+   * The group whose prices to show, picked by the caller. When set, the
+   * table has no group picker of its own.
+   */
+  group?: string
 }) {
   const { t, i18n } = useTranslation()
   const queryClient = useQueryClient()
@@ -97,24 +101,13 @@ export function OnboardingMarkupTable(props: {
   const rate = meta.kind === 'tokens' ? 1 : meta.exchangeRate
   const language = i18n.resolvedLanguage || i18n.language
 
-  const configured = props.entry.configured['billing_setting.billing_expr']
-  const baseExpr =
-    props.markup?.base_expr ??
-    (typeof configured === 'string' ? configured : undefined)
   const examples =
     props.entry.usage_examples ??
     props.entry.plugin_variants?.[0]?.usage_examples
-  const rows = useMemo(() => {
-    const tiers = markupRows(baseExpr, props.entry.usage_schema, examples)
-    if (tiers.length > 0) return tiers
-    return fixedPriceRows(props.entry.configured, props.markup?.base_price)
-  }, [
-    baseExpr,
-    props.entry.usage_schema,
-    examples,
-    props.entry.configured,
-    props.markup?.base_price,
-  ])
+  const rows = useMemo(
+    () => entryMarkupRows(props.entry, props.markup),
+    [props.entry, props.markup]
+  )
   const perImage = rows[0]?.unit === 'image'
   const perVideo = rows[0]?.unit === 'video'
   const fixedPrice = rows.length > 0 && !rows[0].source
@@ -142,8 +135,9 @@ export function OnboardingMarkupTable(props: {
       ? 'default'
       : groups.find((name) => props.groupRatios[name] === props.priceFactor)
   const [pickedGroup, setPickedGroup] = useState<string>()
+  const chosenGroup = props.group ?? pickedGroup
   const group =
-    pickedGroup && pickedGroup in props.groupRatios ? pickedGroup : factorGroup
+    chosenGroup && chosenGroup in props.groupRatios ? chosenGroup : factorGroup
   const groupRatio =
     group === undefined ? props.priceFactor : props.groupRatios[group]
   const groupScale = groupRatio / props.priceFactor
@@ -456,7 +450,7 @@ export function OnboardingMarkupTable(props: {
     <section className='space-y-2'>
       <div className='flex flex-wrap items-center justify-between gap-2'>
         <h4 className='text-sm font-medium'>{priceHeading}</h4>
-        {groups.length > 1 && (
+        {props.group === undefined && groups.length > 1 && (
           <Select
             value={group ?? null}
             items={groups.map((name) => ({
