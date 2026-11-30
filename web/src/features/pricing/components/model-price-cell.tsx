@@ -25,6 +25,7 @@ import { useSystemConfigStore } from '@/stores/system-config-store'
 import { DEFAULT_TOKEN_UNIT } from '../constants'
 import { useBillingTime } from '../hooks/use-billing-time'
 import {
+  formatTaskUsageUnitPrice,
   getDynamicDisplayGroupRatio,
   getDynamicPriceUnitLabelKey,
   getDynamicPricingSummary,
@@ -32,8 +33,12 @@ import {
 } from '../lib/dynamic-price'
 import { isTokenBasedModel } from '../lib/model-helpers'
 import { formatPrice, formatRequestPrice } from '../lib/price'
-import { taskUsageUnitLabel } from '../lib/task-price-display'
-import { imagePriceFractionDigits } from '../lib/video-pricing'
+import { taskPriceLabel, taskUsageUnitLabel } from '../lib/task-price-display'
+import {
+  getMediaOptionPrices,
+  IMAGE_COUNT_FIELD,
+  imagePriceFractionDigits,
+} from '../lib/video-pricing'
 import type { PricingModel, TokenUnit } from '../types'
 
 export type ModelPriceCellOptions = {
@@ -85,6 +90,11 @@ export function ModelPriceCell(props: {
       currency,
     ]
   )
+  // Video and image models show the prices of the options a buyer can pick.
+  const mediaPrice = useMemo(
+    () => getMediaOptionPrices(props.model),
+    [props.model]
+  )
   let metrics: Array<{ label: string; value: string }>
   const providerCaption = dynamic?.providerCount
     ? t('{{count}} providers', { count: dynamic.providerCount })
@@ -97,7 +107,43 @@ export function ModelPriceCell(props: {
     unit: tokenUnitLabel,
   })
 
-  if (dynamic) {
+  if (mediaPrice) {
+    const priceOptions = {
+      now: billingTime === undefined ? undefined : new Date(billingTime),
+      tokenUnit,
+      showRechargePrice: options.showRechargePrice,
+      priceRate: options.priceRate,
+      usdExchangeRate: options.usdExchangeRate,
+      groupRatioMultiplier: getDynamicDisplayGroupRatio(
+        props.model,
+        options.selectedGroup
+      ),
+      showCurrencySymbol: false,
+      fractionDigits: mediaPrice.fractionDigits,
+    }
+    const lowest = formatTaskUsageUnitPrice(
+      Math.min(...mediaPrice.prices),
+      priceOptions
+    )
+    const highest = formatTaskUsageUnitPrice(
+      Math.max(...mediaPrice.prices),
+      priceOptions
+    )
+    const range = lowest === highest ? lowest : `${lowest} – ${highest}`
+    let unitLabel = t(mediaPrice.unit)
+    if (mediaPrice.unit === 'image') {
+      unitLabel = taskUsageUnitLabel(
+        props.model.billing_usage_schema?.[IMAGE_COUNT_FIELD],
+        i18n.language,
+        unitLabel
+      )
+    }
+    metrics = [{ label: '', value: `${range}/${unitLabel}` }]
+    caption = currencyLabel
+    if (mediaPrice.prices.length > 1) {
+      caption += ` · ${t('{{count}} tiers', { count: mediaPrice.prices.length })}`
+    }
+  } else if (dynamic) {
     if (dynamic.isSpecialExpression) {
       return (
         <span className='block max-w-full min-w-0'>
@@ -122,27 +168,40 @@ export function ModelPriceCell(props: {
     const hasRequestPrice = dynamic.primaryEntries.some(
       (entry) => entry.unit === 'request' || entry.unit === 'image'
     )
-    metrics = dynamic.primaryEntries
-      .slice(0, hasRequestPrice ? 3 : 2)
-      .map((entry) => {
-        const unit = getDynamicPriceUnitLabelKey(entry)
-        const unitLabel = taskUsageUnitLabel(
-          entry,
-          i18n.language,
-          unit ? t(unit) : ''
-        )
-        let suffix = unitLabel ? `/${unitLabel}` : ''
-        if (hasRequestPrice && entry.unit === 'token') {
-          suffix = `/${t('{{unit}} tokens', { unit: tokenUnitLabel })}`
-        }
-        return {
-          label:
-            entry.labelKind === 'schema'
-              ? entry.shortLabel
-              : t(entry.shortLabel),
-          value: `${entry.formattedRange ?? entry.formatted}${suffix}`,
-        }
-      })
+    const shownEntries = dynamic.primaryEntries.slice(
+      0,
+      hasRequestPrice ? 3 : 2
+    )
+    metrics = shownEntries.map((entry) => {
+      const unit = getDynamicPriceUnitLabelKey(entry)
+      const unitLabel = taskUsageUnitLabel(
+        entry,
+        i18n.language,
+        unit ? t(unit) : ''
+      )
+      let suffix = unitLabel ? `/${unitLabel}` : ''
+      if (hasRequestPrice && entry.unit === 'token') {
+        suffix = `/${t('{{unit}} tokens', { unit: tokenUnitLabel })}`
+      }
+      // A schema label is a raw usage field name: a lone price needs no
+      // label beside its unit, and several prices use the field's own text.
+      let label = t(entry.shortLabel)
+      if (entry.labelKind === 'schema') {
+        label =
+          shownEntries.length === 1
+            ? ''
+            : taskPriceLabel(
+                props.model.billing_usage_schema?.[entry.shortLabel]
+                  ?.description,
+                entry.shortLabel,
+                i18n.language
+              )
+      }
+      return {
+        label,
+        value: `${entry.formattedRange ?? entry.formatted}${suffix}`,
+      }
+    })
     if (metrics.length === 0) {
       return (
         <span className='text-muted-foreground text-sm'>
@@ -242,15 +301,17 @@ export function ModelPriceCell(props: {
       >
         {metrics.map((metric) => (
           <span
-            key={metric.label}
+            key={`${metric.label}-${metric.value}`}
             className='flex min-w-0 flex-col items-start gap-y-0.5 sm:flex-row sm:flex-wrap sm:items-baseline sm:gap-x-1.5'
           >
-            <span
-              className='text-muted-foreground min-w-0 truncate text-xs font-normal'
-              title={metric.label}
-            >
-              {metric.label}
-            </span>
+            {metric.label && (
+              <span
+                className='text-muted-foreground min-w-0 truncate text-xs font-normal'
+                title={metric.label}
+              >
+                {metric.label}
+              </span>
+            )}
             <span
               className='min-w-0 font-mono text-sm break-words whitespace-normal tabular-nums'
               title={metric.value}

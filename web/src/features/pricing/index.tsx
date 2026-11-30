@@ -48,6 +48,7 @@ import {
   UNCATEGORIZED_CATEGORY,
   type PricingCategorySection,
 } from './lib/categories'
+import { showsTokenPrice } from './lib/video-pricing'
 import type { PricingModel } from './types'
 
 // The drawer pulls in the VChart performance charts, so load it on first open.
@@ -318,6 +319,10 @@ export function Pricing() {
                 onTokenUnitChange={setTokenUnit}
                 showRechargePrice={showRechargePrice}
                 onRechargePriceChange={setShowRechargePrice}
+                showRechargeToggle={
+                  showRechargePrice || priceRate !== usdExchangeRate
+                }
+                showTokenUnitToggle={(models || []).some(showsTokenPrice)}
                 viewMode={viewMode}
                 onViewModeChange={setViewMode}
                 quotaTypeFilter={quotaTypeFilter}
