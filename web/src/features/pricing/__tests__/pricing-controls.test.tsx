@@ -34,6 +34,8 @@ function toolbarProps(): PricingToolbarProps {
     sortBy: 'name',
     tokenUnit: 'M',
     showRechargePrice: false,
+    showRechargeToggle: true,
+    showTokenUnitToggle: true,
     viewMode: 'card',
     quotaTypeFilter: 'all',
     modelTypeFilter: 'all',
@@ -102,12 +104,20 @@ describe('pricing controls', () => {
       screen.getByRole('button', { name: /^Image Models\s*1$/ })
     ).toBeVisible()
 
+    // A type no listed model has is left out.
     rerender(<PricingSidebar {...props} models={[models[0]]} />)
     expect(
-      screen.getByRole('button', { name: /^Duration billing\s*0$/ })
-    ).toBeVisible()
+      screen.queryByRole('button', { name: /^Duration billing/ })
+    ).not.toBeInTheDocument()
     expect(
-      screen.getByRole('button', { name: /^Video Models\s*0$/ })
+      screen.queryByRole('button', { name: /^Video Models/ })
+    ).not.toBeInTheDocument()
+    // ...unless it is the active filter, so it can still be switched off.
+    rerender(
+      <PricingSidebar {...props} quotaTypeFilter='task' models={[models[0]]} />
+    )
+    expect(
+      screen.getByRole('button', { name: /^Duration billing\s*0$/ })
     ).toBeVisible()
   })
 
@@ -197,7 +207,23 @@ describe('pricing controls', () => {
   })
 
   it('opens mobile filters from the left, selects a pricing type, and restores focus on close', async () => {
-    const props = toolbarProps()
+    const props = {
+      ...toolbarProps(),
+      models: [
+        {
+          id: 1,
+          model_name: 'per-video-model',
+          quota_type: 0,
+          model_ratio: 1,
+          completion_ratio: 1,
+          enable_groups: ['default'],
+          supported_endpoint_types: ['openai'],
+          billing_usage_schema: {
+            videos: { type: 'number' as const, unit: 'count' as const },
+          },
+        },
+      ],
+    }
     const user = userEvent.setup()
     const { rerender } = render(<PricingToolbar {...props} />)
     await user.click(screen.getByRole('button', { name: 'Filter' }))

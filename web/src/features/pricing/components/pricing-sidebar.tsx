@@ -179,6 +179,8 @@ export const PricingSidebar = memo(function PricingSidebar(
   const quotaTypeLabels = getQuotaTypeLabels(t)
   const modelTypeLabels = getModelTypeLabels(t)
 
+  // A type no listed model has is no choice at all: leave it out unless it is
+  // the active filter.
   const quotaOptions: FilterOption[] = [
     {
       value: QUOTA_TYPES.ALL,
@@ -200,7 +202,9 @@ export const PricingSidebar = memo(function PricingSidebar(
       label: quotaTypeLabels[QUOTA_TYPES.TASK],
       count: counts.quotas.task,
     },
-  ]
+  ].filter(
+    (option) => option.count > 0 || option.value === props.quotaTypeFilter
+  )
 
   const modelTypeOptions: FilterOption[] = [
     {
@@ -218,7 +222,9 @@ export const PricingSidebar = memo(function PricingSidebar(
       label: modelTypeLabels[MODEL_TYPES.IMAGE],
       count: counts.modelTypes.image,
     },
-  ]
+  ].filter(
+    (option) => option.count > 0 || option.value === props.modelTypeFilter
+  )
 
   return (
     <aside className={cn('bg-card rounded-xl border p-3', props.className)}>

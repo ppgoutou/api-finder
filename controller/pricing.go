@@ -19,18 +19,25 @@ func filterPricingByUsableGroups(pricing []model.Pricing, usableGroup map[string
 		return []model.Pricing{}
 	}
 
+	// Each kept entry lists only the groups the viewer may use: the others
+	// are internal routing or customer groups the viewer must not see.
 	filtered := make([]model.Pricing, 0, len(pricing))
 	for _, item := range pricing {
 		if common.StringsContains(item.EnableGroup, "all") {
 			filtered = append(filtered, item)
 			continue
 		}
+		groups := make([]string, 0, len(item.EnableGroup))
 		for _, group := range item.EnableGroup {
 			if _, ok := usableGroup[group]; ok {
-				filtered = append(filtered, item)
-				break
+				groups = append(groups, group)
 			}
 		}
+		if len(groups) == 0 {
+			continue
+		}
+		item.EnableGroup = groups
+		filtered = append(filtered, item)
 	}
 	return filtered
 }

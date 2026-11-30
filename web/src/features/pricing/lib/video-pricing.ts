@@ -20,6 +20,7 @@ import { getCurrencyDisplay } from '@/lib/currency'
 
 import type { BillingUsageSchema, PricingModel } from '../types'
 import { splitBillingExprAndRequestRules } from './billing-expr'
+import { isTokenBasedModel } from './model-helpers'
 import { getTaskEnumFields, getTaskNumberFields } from './task-expr'
 import { getTaskPricingDisplayTiers } from './task-matrix-display'
 import { hasSimpleTaskPricing } from './task-price-display'
@@ -747,4 +748,52 @@ export function getReferenceOrderExample(
     pricePerMillion: row.referencePricePerMillion,
     cost: (tokens * row.referencePricePerMillion) / 1_000_000,
   }
+}
+
+/** The prices a buyer can pick on a video or image model, in one unit. */
+export type MediaOptionPrices = {
+  unit: 'video' | 'second' | 'image'
+  /** USD per unit, before group and recharge adjustments. */
+  prices: number[]
+  fractionDigits: number
+}
+
+/**
+ * One price per option a buyer can pick, rounded like the model cards. Tiers
+ * of the expression that no schema option reaches are left out. Null for
+ * models priced any other way.
+ */
+export function getMediaOptionPrices(
+  model: PricingModel
+): MediaOptionPrices | null {
+  const video =
+    getVideoPricing(model) ??
+    getPerVideoPricing(model) ??
+    getTokenVideoPricing(model)
+  if (video && video.rows.length > 0) {
+    const perVideo = video.rows.every((row) => row.videoPrice !== undefined)
+    return {
+      unit: perVideo ? 'video' : 'second',
+      prices: video.rows.map((row) => row.videoPrice ?? row.secondPrice),
+      fractionDigits: VIDEO_PRICE_FRACTION_DIGITS,
+    }
+  }
+  const image = getImagePricing(model)
+  if (image && image.rows.length > 0) {
+    return {
+      unit: 'image',
+      prices: image.rows.map((row) => row.price),
+      fractionDigits: IMAGE_PRICE_FRACTION_DIGITS,
+    }
+  }
+  return null
+}
+
+/** Whether the pricing page shows this model's price per token. */
+export function showsTokenPrice(model: PricingModel): boolean {
+  if (getMediaOptionPrices(model)) return false
+  if (isTokenBasedModel(model) && !model.billing_usage_schema) return true
+  return Object.values(model.billing_usage_schema ?? {}).some(
+    (field) => field.unit === 'token'
+  )
 }

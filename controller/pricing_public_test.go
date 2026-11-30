@@ -70,6 +70,8 @@ func setupPublicPricingFixture(t *testing.T) (commonUserID, adminUserID int) {
 	for _, name := range []string{"priced-model", "unscalable-model"} {
 		require.NoError(t, db.Create(&model.Ability{Group: "default", Model: name, ChannelId: 1, Enabled: true}).Error)
 	}
+	// A customer's own group must never reach other viewers.
+	require.NoError(t, db.Create(&model.Ability{Group: "acme-private", Model: "priced-model", ChannelId: 1, Enabled: true}).Error)
 	commonUser := &model.User{Username: "pricing-user", AffCode: "pricing-user", Password: "unused", Role: common.RoleCommonUser, Status: common.UserStatusEnabled, Group: "default"}
 	require.NoError(t, db.Create(commonUser).Error)
 	adminUser := &model.User{Username: "pricing-admin", AffCode: "pricing-admin", Password: "unused", Role: common.RoleAdminUser, Status: common.UserStatusEnabled, Group: "default"}
@@ -114,6 +116,8 @@ func TestPricingHidesBasePricesFromNonAdmins(t *testing.T) {
 			assert.InDelta(t, adminModel.ModelRatio*2.5, publicModel.ModelRatio, 1e-9)
 			assert.NotContains(t, body, "p * 2 ")
 			assert.NotContains(t, body, "2.5")
+			assert.Equal(t, []string{"default"}, publicModel.EnableGroup)
+			assert.NotContains(t, body, "acme-private")
 
 			// A price that cannot be scaled is withheld, never published raw.
 			assert.Empty(t, pricingModelByName(t, public.Data, "unscalable-model").BillingExpr)

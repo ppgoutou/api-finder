@@ -59,7 +59,9 @@ describe('PricingTable optional columns', () => {
     expect(shown).not.toContain('Cached')
     expect(shown).not.toContain('Vendor')
     expect(shown).not.toContain('Tags')
-    expect(shown).toContain('Endpoints')
+    expect(shown).toContain('Groups')
+    // Endpoint types are protocol names that mean nothing to a buyer.
+    expect(shown).not.toContain('Endpoints')
   })
 
   it('shows cache, vendor and tag columns when any model has those values', () => {
