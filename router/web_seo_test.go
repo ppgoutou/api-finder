@@ -165,6 +165,7 @@ func TestRobotsAndSitemapListOnlyConfiguredPublicPages(t *testing.T) {
 	sitemap := getBody(t, engine, "/sitemap.xml")
 	assert.Contains(t, sitemap, "<loc>https://video.example.com/</loc>")
 	assert.Contains(t, sitemap, "<loc>https://video.example.com/landing</loc>")
+	assert.Contains(t, sitemap, "<loc>https://video.example.com/faq</loc>")
 	assert.Contains(t, sitemap, "<loc>https://video.example.com/privacy-policy</loc>")
 	assert.Contains(t, sitemap, "<loc>https://video.example.com/docs</loc>")
 	assert.Contains(t, sitemap, "<loc>https://video.example.com/pricing</loc>")

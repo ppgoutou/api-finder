@@ -417,6 +417,7 @@ var reservedRouteNamespaces = []string{
 	"/sitemap.xml",
 	"/user-agreement",
 	"/about",
+	"/faq",
 	"/pricing",
 	"/rankings",
 	"/user",

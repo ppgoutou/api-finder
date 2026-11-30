@@ -100,6 +100,8 @@ export function useTopNavLinks(): TopNavLink[] {
     }
   }
 
+  links.push({ title: t('Q&A'), href: '/faq' })
+
   // About
   if (modules?.about !== false) {
     links.push({ title: t('About'), href: '/about' })
