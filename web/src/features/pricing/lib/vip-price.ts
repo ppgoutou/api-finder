@@ -93,12 +93,12 @@ export function getCardVipRatios(
 }
 
 /**
- * Whether a model with a VIP price shows it: the viewer's switch once they
- * used it, else VIP prices for VIP viewers only.
+ * Whether a model with a VIP price shows it: always for VIP viewers, who pay
+ * it; for everyone else only after they switch to it.
  */
 export function showsVipPrices(
   ratios: CardVipRatios,
   view: PricingVipPriceView | null
 ): boolean {
-  return view === null ? ratios.isVip : view === 'vip'
+  return ratios.isVip || view === 'vip'
 }

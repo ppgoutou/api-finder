@@ -180,8 +180,8 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
     () => getCardVipRatios(props.model, props.selectedGroup, props.vip),
     [props.model, props.selectedGroup, props.vip]
   )
-  // One choice for every card: VIP prices by default for VIP viewers,
-  // standard prices for everyone else, until the viewer switches.
+  // VIP viewers always see their VIP prices. Everyone else starts on
+  // standard prices and can switch every card to VIP prices and back.
   const vipPriceView = usePricingPreferencesStore((state) => state.vipPriceView)
   const setVipPriceView = usePricingPreferencesStore(
     (state) => state.setVipPriceView
@@ -194,7 +194,7 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
     cardRef
   )
   const showVip = vipView.showVip
-  const vipToggle = vipRatios && (
+  const vipToggle = vipRatios && !vipRatios.isVip && (
     <CardVipToggle
       showVip={showVip}
       onShowVipChange={(next) => {
