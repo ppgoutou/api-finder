@@ -8362,6 +8362,7 @@
     "Only expression or fixed prices can take a markup. Confirm the upstream price first.": "上乗せできるのは式による価格または固定価格のみです。先に上流価格を確定してください。",
     "Your login has expired. Please sign in again.": "ログインの有効期限が切れました。再度ログインしてください",
     "/ image": "/ 枚",
+    "/ video": "/ 本",
     "Price / image": "1 枚単価",
     "Price comparison": "価格比較",
     "Same as official": "公式と同価格",

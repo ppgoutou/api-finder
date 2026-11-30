@@ -240,9 +240,16 @@ function SeriesCard(props: SeriesCardProps) {
   const series = props.series
   const first = series.rows[0]
   const last = series.rows.at(-1)
-  const lowest = series.lowest
   const bestDiscount = getBestDiscount(series)
   const isImage = series.unit === 'image'
+  // A series billed only per video leads with its per-video price; its rows
+  // spread that price over the longest video.
+  const headline =
+    series.billedPerVideo && series.perVideo ? series.perVideo : series.lowest
+  // The corner tag shows the deepest discount, or marks a new series that
+  // has none to show.
+  const showNewCorner = series.isNew && !bestDiscount
+  const hasCorner = Boolean(bestDiscount) || showNewCorner
 
   const specs = isImage
     ? [t('{{count}} models', { count: series.rows.length })]
@@ -329,9 +336,11 @@ function SeriesCard(props: SeriesCardProps) {
     return true
   })
 
-  const unitLabel = isImage ? t('/ image') : t('/ second')
+  let unitLabel = t('/ second')
+  if (isImage) unitLabel = t('/ image')
+  else if (series.billedPerVideo) unitLabel = t('/ video')
   let vipBar: ReactNode = null
-  if (lowest?.vipPrice) {
+  if (headline?.vipPrice) {
     vipBar = (
       <div
         className={cn(
@@ -345,7 +354,7 @@ function SeriesCard(props: SeriesCardProps) {
             {t('VIP from')}
           </span>
           <span className='font-display text-xl font-bold tracking-tight tabular-nums'>
-            {formatPrice({ ...lowest, price: lowest.vipPrice })}
+            {formatPrice({ ...headline, price: headline.vipPrice })}
           </span>{' '}
           <span className='text-xs'>{unitLabel}</span>
         </p>
@@ -391,16 +400,21 @@ function SeriesCard(props: SeriesCardProps) {
           </span>
         </p>
       )}
+      {showNewCorner && (
+        <p className='bg-brand font-display absolute top-0 right-0 rounded-bl-2xl px-3 py-1.5 text-base font-bold tracking-wide text-white shadow-sm'>
+          NEW
+        </p>
+      )}
       <div
         className={cn(
           'flex flex-wrap items-center gap-2',
-          bestDiscount && 'pe-20'
+          hasCorner && 'pe-20'
         )}
       >
         <h3 className='text-lg font-semibold tracking-tight sm:text-xl'>
           {series.name}
         </h3>
-        {series.isNew && <Badge>{t('New')}</Badge>}
+        {series.isNew && !showNewCorner && <Badge>{t('New')}</Badge>}
       </div>
       {series.variants.length > 0 ? (
         <p className='text-muted-foreground mt-1 min-h-4 text-xs'>
@@ -412,11 +426,11 @@ function SeriesCard(props: SeriesCardProps) {
         props.reserveVariants && <div aria-hidden='true' className='mt-1 h-4' />
       )}
 
-      {lowest && (
+      {headline && (
         <p className='mt-4 flex flex-wrap items-baseline gap-1.5'>
           <span className='text-muted-foreground text-xs'>{t('From')}</span>
           <span className='font-display text-3xl font-bold tracking-tight tabular-nums'>
-            {formatPrice(lowest)}
+            {formatPrice(headline)}
           </span>
           <span className='text-muted-foreground text-sm'>{unitLabel}</span>
         </p>
@@ -445,7 +459,7 @@ function SeriesCard(props: SeriesCardProps) {
         />
       )}
 
-      {series.perVideo && (
+      {series.perVideo && !series.billedPerVideo && (
         <p className='text-muted-foreground mt-auto pt-4 text-xs'>
           {t('Per video')}{' '}
           <span className='text-foreground font-mono font-semibold'>
