@@ -65,6 +65,7 @@ import {
   onboardingStatus,
   type OnboardingFilter,
 } from '../../lib/onboarding'
+import { parseGroupRatios } from '../../lib/onboarding-markup'
 import {
   parsePricingCategories,
   PRICING_CATEGORIES_OPTION_KEY,
@@ -120,23 +121,13 @@ export function OnboardingSection() {
       ),
     [options.data]
   )
-  const groupRatios = useMemo(() => {
-    const value = options.data?.data.find(
-      (option) => option.key === 'GroupRatio'
-    )?.value
-    try {
-      const parsed: unknown = JSON.parse(value || '{}')
-      if (!parsed || typeof parsed !== 'object') return {}
-      return Object.fromEntries(
-        Object.entries(parsed).filter(
-          (entry): entry is [string, number] =>
-            typeof entry[1] === 'number' && Number.isFinite(entry[1])
-        )
-      )
-    } catch {
-      return {}
-    }
-  }, [options.data])
+  const groupRatios = useMemo(
+    () =>
+      parseGroupRatios(
+        options.data?.data.find((option) => option.key === 'GroupRatio')?.value
+      ),
+    [options.data]
+  )
   const priced = useMemo(() => {
     if (!pricing.data) return undefined
     return new Set(

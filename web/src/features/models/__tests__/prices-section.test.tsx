@@ -1,0 +1,191 @@
+/*
+Copyright (C) 2023-2026 QuantumNous
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as
+published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+For commercial licensing, please contact support@quantumnous.com
+*/
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import { pricingOptions } from '@/features/model-pricing/pricing'
+import { api } from '@/lib/api'
+import { useAuthStore } from '@/stores/auth-store'
+
+import { PricesSection } from '../components/prices-section'
+
+const secondSchema = {
+  seconds: { type: 'number', unit: 'second' },
+  resolution: { enum: ['480p', '720p'] },
+}
+
+function secondEntry(name: string, price: number) {
+  const configured = {
+    'billing_setting.billing_mode': 'tiered_expr',
+    'billing_setting.billing_expr': `u("resolution") == "480p" ? tier("480p", u("seconds") * ${price}) : tier("720p", u("seconds") * ${price * 2})`,
+  }
+  return {
+    model_name: name,
+    version: 'v1',
+    configured,
+    effective: configured,
+    usage_schema: secondSchema,
+  }
+}
+
+function mockApi() {
+  vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
+    if (url === '/api/option/model_pricing') {
+      const ratio = { ModelRatio: 1 }
+      return {
+        data: {
+          success: true,
+          data: {
+            entries: [
+              secondEntry('video-a', 0.1),
+              secondEntry('video-b', 0.2),
+              // A token ratio price takes no adjustment, so it is not listed.
+              {
+                model_name: 'chat',
+                version: 'v1',
+                configured: ratio,
+                effective: ratio,
+              },
+            ],
+            options: pricingOptions({}),
+            empty_version: 'empty',
+          },
+        },
+      }
+    }
+    if (url === '/api/models/onboarding/upstream_prices') {
+      return {
+        data: {
+          success: true,
+          data: { channels: [], changes: [], markups: {}, price_factor: 1.2 },
+        },
+      }
+    }
+    if (url === '/api/pricing') {
+      return {
+        data: {
+          success: true,
+          data: [
+            { model_name: 'video-a', enable_groups: ['default', 'vip'] },
+            { model_name: 'video-b', enable_groups: ['default'] },
+          ],
+          vendors: [],
+        },
+      }
+    }
+    if (url === '/api/option/') {
+      return {
+        data: {
+          success: true,
+          data: [
+            {
+              key: 'GroupRatio',
+              value: JSON.stringify({ default: 1.2, vip: 2.4 }),
+            },
+          ],
+        },
+      }
+    }
+    throw new Error(`unexpected GET ${url}`)
+  })
+  return vi.spyOn(api, 'put').mockResolvedValue({
+    data: {
+      success: true,
+      data: { channels: [], changes: [], markups: {}, price_factor: 1.2 },
+    },
+  })
+}
+
+function renderSection() {
+  useAuthStore
+    .getState()
+    .auth.setUser({ id: 1, username: 'administrator', role: 100 })
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  })
+  render(
+    <QueryClientProvider client={client}>
+      <PricesSection />
+    </QueryClientProvider>
+  )
+}
+
+function modelCard(name: string): HTMLElement {
+  return screen.getByText(name).closest('[data-slot="card"]') as HTMLElement
+}
+
+afterEach(() => {
+  useAuthStore.getState().auth.setUser(null)
+  vi.restoreAllMocks()
+})
+
+describe('PricesSection', () => {
+  it('lists every model whose price takes an adjustment', async () => {
+    mockApi()
+    renderSection()
+
+    expect(await screen.findByText('video-a')).toBeTruthy()
+    expect(screen.getByText('video-b')).toBeTruthy()
+    expect(screen.queryByText('chat')).toBeNull()
+  })
+
+  it('shows only the picked group models at that group ratio', async () => {
+    mockApi()
+    renderSection()
+    await screen.findByText('video-a')
+
+    await userEvent.click(screen.getByRole('combobox', { name: 'Group' }))
+    await userEvent.click(await screen.findByRole('option', { name: /vip/ }))
+
+    expect(screen.queryByText('video-b')).toBeNull()
+    const card = modelCard('video-a')
+    expect(within(card).queryByRole('combobox')).toBeNull()
+    expect(within(card).getByText('Group ratio price (×2.4)')).toBeTruthy()
+    // 480p: 0.1 supply × 2.4, as the ratio price and, unadjusted, the final.
+    expect(within(card).getAllByText('$0.2400/s')).toHaveLength(2)
+  })
+
+  it('saves one model adjustment without touching the others', async () => {
+    const put = mockApi()
+    renderSection()
+    await screen.findByText('video-b')
+
+    const card = modelCard('video-b')
+    await userEvent.type(
+      within(card).getByRole('textbox', { name: /480p/ }),
+      '0.05'
+    )
+    await userEvent.click(
+      within(card).getByRole('button', { name: 'Save price adjustments' })
+    )
+
+    await waitFor(() => expect(put).toHaveBeenCalledTimes(1))
+    expect(put.mock.calls[0][1]).toEqual({
+      model_name: 'video-b',
+      tiers: { '480p': { field: 'seconds', per_second: 0.05 } },
+    })
+    expect(
+      within(modelCard('video-a')).getByRole<HTMLButtonElement>('button', {
+        name: 'Save price adjustments',
+      }).disabled
+    ).toBe(true)
+  })
+})
