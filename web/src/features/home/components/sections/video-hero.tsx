@@ -38,8 +38,7 @@ interface VideoHeroProps {
 export function VideoHero(props: VideoHeroProps) {
   const { t, i18n } = useTranslation()
   // Chinese and Japanese headlines are short enough to sit on one line on
-  // wide screens; other languages wrap onto two lines. Both sizes follow the
-  // viewport height too, so the copy keeps to the lower half of the clip.
+  // wide screens; other languages wrap onto two lines.
   const isCjk = /^(zh|ja)/i.test(i18n.resolvedLanguage || i18n.language || '')
   const { bestDiscount } = useSeedancePricing()
   const hero = useHeroClip()
@@ -88,15 +87,24 @@ export function VideoHero(props: VideoHeroProps) {
 
       {christmas && <HolidaySnow className='z-[2]' />}
 
-      <div className='relative z-[3] mx-auto flex w-full max-w-7xl flex-col items-start gap-4 px-6 pt-36 pb-8 md:px-8 md:pb-10'>
-        <p className='landing-animate-fade-up text-micro inline-flex items-center gap-2 font-mono tracking-[0.12em] text-white/55 uppercase opacity-0'>
+      {/*
+        The copy block scales as one piece: its base font size follows the
+        smaller of the viewport width and height, and every size inside is in
+        em. Phones and laptops keep the 16px layout; larger screens grow it so
+        the copy still covers about a third to half of the first screen.
+      */}
+      <div className='relative z-[3] mx-auto flex w-full max-w-7xl flex-col items-start gap-[1em] px-6 pt-36 pb-[2em] text-[length:clamp(1rem,min(1.15vw,2svh),1.75rem)] md:px-8 md:pb-[2.5em]'>
+        <p className='landing-animate-fade-up inline-flex items-center gap-[0.75em] font-mono text-[0.6875em] leading-[1.3] font-medium tracking-[0.12em] text-white/55 uppercase opacity-0'>
           {christmas ? (
             <Snowflake
-              className='holiday-announcement-icon size-3'
+              className='holiday-announcement-icon size-[1.1em]'
               aria-hidden
             />
           ) : (
-            <span className='cinema-rec size-1.5 rounded-full' aria-hidden />
+            <span
+              className='cinema-rec size-[0.55em] rounded-full'
+              aria-hidden
+            />
           )}
           {t('Seedance 2.5 is live · up to 30 seconds per clip')}
         </p>
@@ -104,8 +112,8 @@ export function VideoHero(props: VideoHeroProps) {
           className={cn(
             'landing-animate-fade-up font-display tracking-tight text-balance uppercase opacity-0',
             isCjk
-              ? 'text-[clamp(2.5rem,min(9vw,7.5svh),4.5rem)] leading-[1.1] lg:w-max'
-              : 'text-[clamp(2.25rem,min(6vw,7svh),4.5rem)] max-w-5xl leading-[1.02] font-bold'
+              ? 'text-[clamp(2.5rem,min(9vw,9svh),4.5em)] leading-[1.1] lg:w-max'
+              : 'text-[clamp(2.25rem,min(6vw,8.5svh),3.5em)] max-w-[14em] leading-[1.02] font-bold'
           )}
           style={{ animationDelay: '60ms' }}
         >
@@ -123,7 +131,7 @@ export function VideoHero(props: VideoHeroProps) {
           </span>
         </h1>
         <p
-          className='landing-animate-fade-up max-w-lg text-sm leading-relaxed text-white/55 opacity-0'
+          className='landing-animate-fade-up max-w-[36em] text-[0.875em] leading-relaxed text-white/55 opacity-0'
           style={{ animationDelay: '120ms' }}
         >
           {t(
@@ -139,12 +147,12 @@ export function VideoHero(props: VideoHeroProps) {
           )}
         </p>
         <div
-          className='landing-animate-fade-up mt-1 flex flex-wrap items-center gap-3 opacity-0'
+          className='landing-animate-fade-up mt-[0.25em] flex flex-wrap items-center gap-[0.75em] opacity-0'
           style={{ animationDelay: '180ms' }}
         >
           <Button
             className={cn(
-              'cinema-glow group h-12 rounded-xl px-6 text-base font-semibold',
+              'cinema-glow group h-[3em] rounded-[0.75em] px-[1.5em] text-[1em] font-semibold',
               christmas && 'holiday-glow'
             )}
             render={<Link to={startTarget} search={startSearch} />}
@@ -153,30 +161,30 @@ export function VideoHero(props: VideoHeroProps) {
               ? t('Open Video Creation')
               : t('Sign up free and start creating')}
             <ArrowRight
-              className='ml-1.5 size-4 transition-transform duration-200 group-hover:translate-x-0.5'
+              className='ml-[0.375em] size-[1em] transition-transform duration-200 group-hover:translate-x-0.5'
               aria-hidden
             />
           </Button>
           <Button
             variant='ghost'
-            className='h-12 rounded-xl px-4 text-sm text-white/65 hover:bg-white/5 hover:text-white'
+            className='h-[3em] rounded-[0.75em] px-[1em] text-[0.875em] text-white/65 hover:bg-white/5 hover:text-white'
             render={<a href='#pricing' />}
           >
             {t('View Pricing')}
           </Button>
         </div>
         {/* Short screens drop the fact line so the copy stays under half. */}
-        <ul className='text-micro flex flex-wrap gap-x-5 gap-y-1.5 font-mono tracking-wide text-white/35 uppercase [@media(max-height:720px)]:hidden'>
+        <ul className='flex flex-wrap gap-x-[1.8em] gap-y-[0.5em] font-mono text-[0.6875em] leading-[1.3] font-medium tracking-wide text-white/35 uppercase [@media(max-height:720px)]:hidden'>
           {facts.map((fact) => (
             <li key={fact}>{fact}</li>
           ))}
         </ul>
         {hero.prompt && (
-          <div className='mt-1 flex w-full max-w-xl flex-wrap items-center gap-x-3 gap-y-1 border-t border-white/10 pt-3 text-xs'>
-            <span className='text-micro font-mono tracking-wide text-white/40 uppercase'>
+          <div className='mt-[0.25em] flex w-full max-w-[48em] flex-wrap items-center gap-x-[1em] gap-y-[0.33em] border-t border-white/10 pt-[1em] text-[0.75em]'>
+            <span className='font-mono text-[0.917em] font-medium tracking-wide text-white/40 uppercase'>
               {t('Prompt used')}
             </span>
-            <span className='min-w-0 flex-[1_1_14rem] truncate text-white/50'>
+            <span className='min-w-0 flex-[1_1_18em] truncate text-white/50'>
               {hero.prompt}
             </span>
             <Link
