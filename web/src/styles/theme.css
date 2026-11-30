@@ -43,6 +43,8 @@ For commercial licensing, please contact support@quantumnous.com
 
   /* Display face for marketing headlines and large figures. */
   --font-display: 'Space Grotesk Variable', var(--font-ui-sans);
+  /* Tech face for the site name set large in the footer. */
+  --font-tech: 'Orbitron Variable', var(--font-display);
   /* Monospace face for prices on model cards: headline, tiers, struck price. */
   --font-price:
     'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;

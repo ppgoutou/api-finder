@@ -1051,6 +1051,7 @@
     "Backup code must be in format XXXX-XXXX": "Le code de sauvegarde doit être au format XXXX-XXXX",
     "Backup codes regenerated successfully": "Codes de sauvegarde régénérés avec succès",
     "Backup codes remaining: {{count}}": "Codes de secours restants : {{count}}",
+    "Back to top": "Retour en haut",
     "Bad Request": "Requête invalide",
     "Badge Color": "Couleur du badge",
     "Badges for {{name}}": "Badges de {{name}}",

@@ -1051,6 +1051,7 @@
     "Backup code must be in format XXXX-XXXX": "備用代碼必須為 XXXX-XXXX 格式",
     "Backup codes regenerated successfully": "備用代碼重新生成成功",
     "Backup codes remaining: {{count}}": "剩餘備用代碼：{{count}}",
+    "Back to top": "回到頂部",
     "Bad Request": "參數錯誤",
     "Badge Color": "徽章顏色",
     "Badges for {{name}}": "{{name}} 的標籤",

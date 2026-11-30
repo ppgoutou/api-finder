@@ -25,10 +25,7 @@ import {
 } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 
-import {
-  type FooterIconService,
-  parseFooterText,
-} from '@/lib/plain-text-content'
+import type { FooterIconService, FooterItem } from '@/lib/plain-text-content'
 
 const SERVICE_ICONS: Record<FooterIconService, typeof Link01Icon> = {
   x: NewTwitterIcon,
@@ -44,55 +41,28 @@ function externalProps(href: string) {
     : { target: '_blank', rel: 'noopener noreferrer' }
 }
 
-/** Admin-written footer text laid out in the site's fixed footer style. */
-export function FooterText(props: { text: string }) {
-  const items = parseFooterText(props.text)
-  const icons = items.filter((item) => item.kind === 'icon')
+type FooterIconItem = Extract<FooterItem, { kind: 'icon' }>
 
+/** The services listed in the admin footer text, as icon buttons. */
+export function FooterIconLinks(props: { items: FooterIconItem[] }) {
   return (
-    <div className='flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-sm sm:justify-start'>
-      {items.map((item) => {
-        if (item.kind === 'text') {
-          return (
-            <span key={item.text} className='text-muted-foreground'>
-              {item.text}
-            </span>
-          )
-        }
-        if (item.kind === 'link') {
-          return (
-            <a
-              key={item.href}
-              href={item.href}
-              {...externalProps(item.href)}
-              className='text-foreground/80 hover:text-foreground whitespace-nowrap transition-colors'
-            >
-              {item.text}
-            </a>
-          )
-        }
-        return null
-      })}
-      {icons.length > 0 && (
-        <span className='inline-flex items-center gap-2'>
-          {icons.map((item) => (
-            <a
-              key={item.href}
-              href={item.href}
-              {...externalProps(item.href)}
-              title={item.label}
-              aria-label={item.label}
-              className='border-border text-muted-foreground hover:text-foreground hover:bg-accent inline-flex size-[34px] items-center justify-center rounded-[10px] border transition-colors'
-            >
-              <HugeiconsIcon
-                icon={SERVICE_ICONS[item.service]}
-                className='size-4'
-                aria-hidden
-              />
-            </a>
-          ))}
-        </span>
-      )}
+    <div className='flex flex-wrap items-center gap-2'>
+      {props.items.map((item) => (
+        <a
+          key={item.href}
+          href={item.href}
+          {...externalProps(item.href)}
+          title={item.label}
+          aria-label={item.label}
+          className='border-border text-muted-foreground hover:text-foreground hover:bg-accent hover:border-foreground/20 rounded-control inline-flex size-9 items-center justify-center border transition-colors'
+        >
+          <HugeiconsIcon
+            icon={SERVICE_ICONS[item.service]}
+            className='size-4'
+            aria-hidden
+          />
+        </a>
+      ))}
     </div>
   )
 }

@@ -1051,6 +1051,7 @@
     "Backup code must be in format XXXX-XXXX": "バックアップコードはXXXX-XXXX形式で入力してください",
     "Backup codes regenerated successfully": "バックアップコードが正常に再生成されました",
     "Backup codes remaining: {{count}}": "残りのバックアップコード: {{count}}",
+    "Back to top": "トップへ戻る",
     "Bad Request": "不正リクエスト",
     "Badge Color": "バッジの色",
     "Badges for {{name}}": "{{name}} のラベル",
