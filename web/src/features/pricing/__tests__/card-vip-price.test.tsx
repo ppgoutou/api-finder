@@ -203,8 +203,9 @@ describe('card VIP price', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('shows a VIP user VIP prices first and standard prices after Standard is pressed', async () => {
-    const user = userEvent.setup()
+  it('always shows a VIP user VIP prices, with no switch to standard prices', () => {
+    // Even a standard view chosen before upgrading does not apply.
+    usePricingPreferencesStore.setState({ vipPriceView: 'standard' })
     render(
       <ModelCard
         model={videoModel({ group_ratio: { default: 1, vip: 0.9 } })}
@@ -213,30 +214,12 @@ describe('card VIP price', () => {
       />
     )
     expect(screen.getAllByText('$0.036').length).toBeGreaterThan(0)
-
-    await user.click(screen.getByRole('button', { name: 'Standard' }))
-
-    expect(screen.queryByText('$0.036')).not.toBeInTheDocument()
-    expect(screen.getAllByText('$0.04').length).toBeGreaterThan(0)
-    expect(screen.queryByText('Save 10%')).not.toBeInTheDocument()
-  })
-
-  it('shows a VIP user the standard group price after Standard is pressed', async () => {
-    const user = userEvent.setup()
-    render(
-      <ModelCard
-        model={videoModel()}
-        vip={{ pairs: [mainPair], viewerVipGroup: 'vip', isVip: true }}
-        onClick={vi.fn()}
-      />
-    )
-
-    await user.click(screen.getByRole('button', { name: 'Standard' }))
-
-    // 0.04 × 1.3 and 0.09 × 1.3, not the VIP group's 0.048 and 0.108.
-    expect(screen.getAllByText('$0.05').length).toBeGreaterThan(0)
-    expect(screen.getByText('$0.12')).toBeInTheDocument()
-    expect(screen.queryByText('$0.11')).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Standard' })
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'VIP' })
+    ).not.toBeInTheDocument()
   })
 
   it('switches the pressed card at once and every other card shortly after', async () => {
