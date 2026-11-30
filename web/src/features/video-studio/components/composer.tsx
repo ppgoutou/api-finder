@@ -18,14 +18,12 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import {
   Clapperboard,
-  Clock,
   Copy,
   Film,
   Image as ImageIcon,
   Images,
   Layers,
   Maximize,
-  RectangleHorizontal,
   Type,
 } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
@@ -60,7 +58,6 @@ import {
   labelReferences,
   referenceLimitsOf,
   replacementModel,
-  studioDurations,
   validateDraft,
 } from '../lib/draft'
 import { markDraftSubmitted } from '../lib/draft-storage'
@@ -75,9 +72,11 @@ import { typicalSeconds } from '../lib/work-progress'
 import type { StudioDraft, StudioMode, StudioRatio } from '../types'
 import { ChoiceMenu } from './choice-menu'
 import { ComposerCard } from './composer-card'
+import { DurationPicker } from './duration-picker'
 import { FileProblems, ReferenceUsage } from './file-notes'
 import { ParamsPopover } from './params-popover'
 import { PromptInput } from './prompt-input'
+import { RatioPicker } from './ratio-picker'
 import { RecentDrafts } from './recent-drafts'
 import { FramePanel, ReferencePanel } from './reference-panel'
 import { StudioCost, StudioShortfallBadge } from './studio-cost'
@@ -382,17 +381,15 @@ export function Composer(props: ComposerProps) {
             )}
             {model && !isMobile && (
               <>
-                <ChoiceMenu
-                  label={t('Aspect ratio')}
+                <RatioPicker
                   value={draft.ratio}
                   options={model.ratios.map((ratio) => ({
                     value: ratio,
                     label: ratioLabel(ratio),
-                    icon: (
-                      <RectangleHorizontal className='size-3.5' aria-hidden />
-                    ),
                   }))}
-                  onChange={(ratio) => studio.update({ ratio })}
+                  onChange={(ratio) =>
+                    studio.update({ ratio: ratio as StudioRatio })
+                  }
                 />
                 <ChoiceMenu
                   label={t('Resolution')}
@@ -404,17 +401,10 @@ export function Composer(props: ComposerProps) {
                   }))}
                   onChange={(resolution) => studio.update({ resolution })}
                 />
-                <ChoiceMenu
-                  label={t('Video duration')}
-                  value={String(draft.seconds)}
-                  options={studioDurations(model).map((seconds) => ({
-                    value: String(seconds),
-                    label: t('{{seconds}}s', { seconds }),
-                    icon: <Clock className='size-3.5' aria-hidden />,
-                  }))}
-                  onChange={(seconds) =>
-                    studio.update({ seconds: Number(seconds) })
-                  }
+                <DurationPicker
+                  model={model}
+                  seconds={draft.seconds}
+                  onChange={(seconds) => studio.update({ seconds })}
                 />
                 <ChoiceMenu
                   label={t('Number of videos')}

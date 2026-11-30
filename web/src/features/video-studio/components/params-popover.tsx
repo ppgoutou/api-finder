@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { Clock, RectangleHorizontal } from 'lucide-react'
+import { Clock } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -26,12 +26,12 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover'
-import { Slider } from '@/components/ui/slider'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
 import { STUDIO_MAX_COUNT, type StudioModel } from '../constants'
-import { fitStudioSeconds } from '../lib/draft'
 import type { StudioDraft, StudioRatio } from '../types'
+import { DurationSlider } from './duration-picker'
+import { RatioIcon, RatioTiles } from './ratio-picker'
 
 interface OptionRowProps {
   label: string
@@ -90,7 +90,6 @@ export function ParamsPopover(props: ParamsPopoverProps) {
   const { t } = useTranslation()
   const draft = props.draft
   const model = props.model
-  const [shortest, longest] = model.duration
   const ratioLabel = (ratio: StudioRatio) =>
     ratio === 'auto' ? t('Auto') : ratio
 
@@ -106,7 +105,7 @@ export function ParamsPopover(props: ParamsPopoverProps) {
           />
         }
       >
-        <RectangleHorizontal className='size-3.5' aria-hidden />
+        <RatioIcon ratio={draft.ratio} />
         {ratioLabel(draft.ratio)}
         <span className='text-muted-foreground'>·</span>
         {draft.resolution.toUpperCase()}
@@ -117,15 +116,22 @@ export function ParamsPopover(props: ParamsPopoverProps) {
         {t('{{count}} video(s)', { count: draft.count })}
       </PopoverTrigger>
       <PopoverContent align='start' className='flex w-80 flex-col gap-4'>
-        <OptionRow
-          label={t('Aspect ratio')}
-          value={draft.ratio}
-          options={model.ratios.map((ratio) => ({
-            value: ratio,
-            label: ratioLabel(ratio),
-          }))}
-          onChange={(ratio) => props.onChange({ ratio: ratio as StudioRatio })}
-        />
+        <div className='flex flex-col gap-1.5'>
+          <span className='text-muted-foreground text-xs font-medium'>
+            {t('Aspect ratio')}
+          </span>
+          <RatioTiles
+            label={t('Aspect ratio')}
+            value={draft.ratio}
+            options={model.ratios.map((ratio) => ({
+              value: ratio,
+              label: ratioLabel(ratio),
+            }))}
+            onChange={(ratio) =>
+              props.onChange({ ratio: ratio as StudioRatio })
+            }
+          />
+        </div>
         <OptionRow
           label={t('Resolution')}
           value={draft.resolution}
@@ -135,31 +141,11 @@ export function ParamsPopover(props: ParamsPopoverProps) {
           }))}
           onChange={(resolution) => props.onChange({ resolution })}
         />
-        <div className='flex flex-col gap-2'>
-          <div className='flex items-center justify-between text-xs'>
-            <span className='text-muted-foreground font-medium'>
-              {t('Video duration')}
-            </span>
-            <span className='font-semibold'>
-              {t('{{seconds}}s', { seconds: draft.seconds })}
-            </span>
-          </div>
-          <Slider
-            aria-label={t('Video duration')}
-            min={shortest}
-            max={longest}
-            step={1}
-            value={[draft.seconds]}
-            onValueChange={(value) => {
-              const seconds = Array.isArray(value) ? value[0] : value
-              props.onChange({ seconds: fitStudioSeconds(model, seconds) })
-            }}
-          />
-          <div className='text-muted-foreground flex justify-between text-caption'>
-            <span>{t('{{seconds}}s', { seconds: shortest })}</span>
-            <span>{t('{{seconds}}s', { seconds: longest })}</span>
-          </div>
-        </div>
+        <DurationSlider
+          model={model}
+          seconds={draft.seconds}
+          onChange={(seconds) => props.onChange({ seconds })}
+        />
         <OptionRow
           label={t('Number of videos')}
           value={String(draft.count)}
