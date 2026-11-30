@@ -261,8 +261,7 @@ describe('home promotion popup', () => {
 
     const heading = await screen.findByRole('heading', {
       name: (name) =>
-        name.replaceAll(/\s+/g, ' ') ===
-        'Top up $500 for VIP 8% off everything',
+        name.replaceAll(/\s+/g, ' ') === 'Top up $500 for VIP 8% off everything',
     })
     expect(heading.textContent).toBe(title)
     expect(heading).toHaveClass('whitespace-pre-line')
