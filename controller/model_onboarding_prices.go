@@ -935,7 +935,7 @@ func checkUpstreamPrices(ctx context.Context) (upstreamPriceCheckResult, error) 
 			if pricing == nil || price.pending || len(chargedModelPricing(entry.Configured)) > 0 {
 				continue
 			}
-			pricing, markup, err := markedUpPricing(entry.ModelName, pricing)
+			pricing, markup, err := markedUpPricing(entry.ModelName, pricing, nil)
 			if err == nil {
 				err = applyUpstreamModelPrice(entry.ModelName, entry, pricing)
 			}
@@ -973,10 +973,13 @@ func hasUpstreamPricingToken() bool {
 }
 
 // ApplyOnboardingUpstreamPrice sets one model's charged price to its latest
-// supplier price and accepts that supplier row as handled.
+// supplier price and accepts that supplier row as handled. The saved markup
+// stays unless the request gives new amounts, which the admin works out to
+// keep the price customers pay while the supply price changes.
 func ApplyOnboardingUpstreamPrice(c *gin.Context) {
 	var request struct {
-		ModelName string `json:"model_name"`
+		ModelName string            `json:"model_name"`
+		Markup    *onboardingMarkup `json:"markup"`
 	}
 	if err := common.DecodeJson(c.Request.Body, &request); err != nil || strings.TrimSpace(request.ModelName) == "" {
 		common.ApiErrorStatus(c, http.StatusBadRequest, common.NewMessage("Invalid request parameter format"))
@@ -1000,7 +1003,7 @@ func ApplyOnboardingUpstreamPrice(c *gin.Context) {
 		common.ApiError(c, err)
 		return
 	}
-	pricing, markup, err := markedUpPricing(name, price.Pricing)
+	pricing, markup, err := markedUpPricing(name, price.Pricing, request.Markup)
 	if err != nil {
 		common.ApiErrorStatus(c, http.StatusBadRequest, common.NewMessage(err.Error()))
 		return
@@ -1020,7 +1023,7 @@ func ApplyOnboardingUpstreamPrice(c *gin.Context) {
 		common.ApiError(c, err)
 		return
 	}
-	recordManageAudit(c, "model.pricing.update", map[string]any{"models": []string{name}, "source": "upstream", "channel_id": price.ChannelID})
+	recordManageAudit(c, "model.pricing.update", map[string]any{"models": []string{name}, "source": "upstream", "channel_id": price.ChannelID, "keep_final": request.Markup != nil})
 	respondUpstreamPriceReport(c, rows)
 }
 

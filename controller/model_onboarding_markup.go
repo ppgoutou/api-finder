@@ -142,11 +142,20 @@ func supplierFixedPrice(pricing model.PricingValues) float64 {
 	return price
 }
 
-// markedUpPricing applies a model's stored markup to a supplier pricing draft.
-// It returns the draft unchanged for a model without a markup, and the
-// markup with its new base otherwise.
-func markedUpPricing(name string, pricing model.PricingValues) (model.PricingValues, *onboardingMarkup, error) {
+// markedUpPricing applies a model's markup to a supplier pricing draft: the
+// stored one, or replace when it is given. It returns the draft unchanged for
+// a model without a markup, and the markup with its new base otherwise.
+func markedUpPricing(name string, pricing model.PricingValues, replace *onboardingMarkup) (model.PricingValues, *onboardingMarkup, error) {
 	markup, ok := readOnboardingOption[map[string]onboardingMarkup](onboardingMarkupOption)[name]
+	if replace != nil {
+		// The supplier price decides whether the new amounts sit on a fixed
+		// price or on tiers.
+		markup = onboardingMarkup{Tiers: replace.Tiers, PerRequest: replace.PerRequest, BasePrice: supplierFixedPrice(pricing)}
+		if (markup.fixed() && len(markup.Tiers) > 0) || (!markup.fixed() && markup.PerRequest != 0) {
+			return nil, nil, errors.New("the markup does not fit the supplier price")
+		}
+		ok = true
+	}
 	if !ok {
 		return pricing, nil, nil
 	}

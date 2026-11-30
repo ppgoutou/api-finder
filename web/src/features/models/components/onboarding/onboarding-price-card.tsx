@@ -38,7 +38,11 @@ import { cn } from '@/lib/utils'
 import { checkUpstreamPrices } from '../../api'
 import { hasEffectivePricing } from '../../lib/onboarding'
 import { modelsQueryKeys } from '../../lib/query-keys'
-import type { OnboardingModel, UpstreamPriceReport } from '../../types'
+import type {
+  OnboardingModel,
+  UpstreamApplyMarkup,
+  UpstreamPriceReport,
+} from '../../types'
 import { OnboardingMarkupTable } from './onboarding-markup-table'
 import {
   PriceSummary,
@@ -58,7 +62,10 @@ export function OnboardingPriceCard(props: {
   groupRatios: Record<string, number>
   categories: PricingCategory[]
   applying: boolean
-  onApply: (onApplied: () => void) => void
+  onApply: (
+    markup: UpstreamApplyMarkup | undefined,
+    onApplied: () => void
+  ) => void
   acknowledging: boolean
   onAcknowledge: (onAcknowledged: () => void) => void
 }) {
@@ -188,7 +195,9 @@ export function OnboardingPriceCard(props: {
             priceFactor={priceFactor}
             busy={props.applying || props.acknowledging}
             applying={props.applying}
-            onApply={() => props.onApply(() => setReviewing(false))}
+            onApply={(markup) =>
+              props.onApply(markup, () => setReviewing(false))
+            }
             onAcknowledge={
               acknowledgeable
                 ? () => props.onAcknowledge(() => setReviewing(false))

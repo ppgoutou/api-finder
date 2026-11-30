@@ -394,6 +394,12 @@ export type OnboardingMarkup = {
   per_request?: number
 }
 
+/** New adjustments sent with an applied upstream price, replacing the saved ones. */
+export type UpstreamApplyMarkup = {
+  tiers?: Record<string, TierMarkup>
+  per_request?: number
+}
+
 export type UpstreamPriceReport = {
   channels: UpstreamPriceChannel[]
   changes: UpstreamPriceChange[]

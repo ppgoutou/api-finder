@@ -34,7 +34,11 @@ import type {
   PricingModel,
 } from '@/features/pricing/types'
 
-import type { OnboardingMarkup, TierMarkup } from '../types'
+import type {
+  OnboardingMarkup,
+  TierMarkup,
+  UpstreamApplyMarkup,
+} from '../types'
 
 /** The usage field of a task plugin that prices each generated video. */
 const VIDEO_COUNT_FIELD = 'videos'
@@ -384,4 +388,45 @@ export function comparePriceRows(
     rows.push({ row, currentSupply: row.supply, currentFinal: final(row) })
   }
   return rows
+}
+
+/**
+ * The default-group final price of a row once the latest supply price is
+ * applied: it moves with the supply price, or stays at the current final price
+ * when the sale price is kept. A tier new to the latest price has no current
+ * final price, so it keeps its saved adjustment either way.
+ */
+export function appliedFinalPrice(
+  row: PriceComparisonRow,
+  keepSalePrice: boolean
+): number | undefined {
+  if (row.latestSupply === undefined) return undefined
+  if (keepSalePrice && row.currentFinal !== undefined) return row.currentFinal
+  return row.latestFinal
+}
+
+/**
+ * The adjustments that keep what customers pay while the supply price moves
+ * to the latest one: each tier's current final price minus its new
+ * group-ratio price. Tiers the latest price dropped are left out.
+ */
+export function keepSalePriceMarkup(
+  rows: PriceComparisonRow[],
+  priceFactor: number
+): UpstreamApplyMarkup {
+  const amounts: Record<string, number> = {}
+  const latestRows: MarkupRow[] = []
+  for (const row of rows) {
+    const final = appliedFinalPrice(row, true)
+    if (row.latestSupply === undefined || final === undefined) continue
+    latestRows.push(row.row)
+    // Drop float noise so an unchanged price sends no adjustment.
+    amounts[row.row.tier] = Number(
+      (final - row.latestSupply * priceFactor).toFixed(10)
+    )
+  }
+  if (latestRows.some((row) => row.tier === FIXED_PRICE_ROW)) {
+    return { per_request: amounts[FIXED_PRICE_ROW] ?? 0 }
+  }
+  return { tiers: tierMarkups(latestRows, amounts) }
 }
