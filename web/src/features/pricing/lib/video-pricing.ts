@@ -204,7 +204,9 @@ export function getOfficialVideoPricing(
   }
   const table = model.official_price
   const schema = model.billing_usage_schema
-  const optionField = getVideoOptionField(schema)
+  // A model billed per video reads the per-second table by its resolution.
+  const optionField =
+    getVideoOptionField(schema) ?? getPerVideoPricing(model)?.optionField
   if (table?.kind !== 'video' || !schema || !optionField) return null
   // Interfaces showing CNY show the vendor's CNY list price where one is set,
   // as the USD amount that displays as it.
