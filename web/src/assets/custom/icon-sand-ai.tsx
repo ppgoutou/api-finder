@@ -18,16 +18,22 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import type { SVGProps } from 'react'
 
+import { cn } from '@/lib/utils'
+
 type IconSandAiProps = SVGProps<SVGSVGElement> & {
   size?: number
 }
 
 /**
- * Sand AI (MAGI) mark, traced from its logo. It draws in the current text
- * color, so it reads dark on light surfaces, light on dark ones and takes a
- * hover or selected color where it sits.
+ * Sand AI (MAGI) mark, traced from its logo. It draws in the foreground color,
+ * black on light surfaces and white on dark ones, like the logo itself, rather
+ * than the tint of the tile it sits on.
  */
-export function IconSandAi({ size = 20, ...props }: IconSandAiProps) {
+export function IconSandAi({
+  size = 20,
+  className,
+  ...props
+}: IconSandAiProps) {
   return (
     <svg
       xmlns='http://www.w3.org/2000/svg'
@@ -36,6 +42,7 @@ export function IconSandAi({ size = 20, ...props }: IconSandAiProps) {
       height={size}
       fill='currentColor'
       aria-hidden='true'
+      className={cn('text-foreground', className)}
       {...props}
     >
       <rect x='6' y='2.5' width='16' height='3.5' rx='1' />
