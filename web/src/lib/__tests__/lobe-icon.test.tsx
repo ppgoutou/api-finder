@@ -121,6 +121,15 @@ describe('Lobe icons', () => {
     expect(screen.getByText('M')).toHaveStyle({ width: '36px', height: '36px' })
   })
 
+  it('draws the SandAI mark in the foreground color inside a tinted tile', () => {
+    const { container } = render(
+      <div className='text-brand-hover'>{getLobeIcon('SandAI', 28)}</div>
+    )
+    const icon = container.querySelector('svg')
+    expect(icon).toHaveClass('text-foreground')
+    expect(icon).toHaveAttribute('fill', 'currentColor')
+  })
+
   it('keeps placeholders for missing names and preserves custom icons', () => {
     const { rerender } = render(getLobeIcon('NotAnInstalledIcon', 30))
     expect(screen.getByText('N')).toHaveStyle({ width: '30px', height: '30px' })
