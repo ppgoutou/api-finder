@@ -488,8 +488,18 @@ func executeTaskSubmissionWith(
 	durable := false
 	stage := "start"
 	defer func() {
-		if submissionErr != nil {
+		if submissionErr == nil {
+			return
+		}
+		if common.GetContextKeyBool(c, constant.ContextKeyRelayWillRetry) {
 			service.RecordFinalRelayError(c, taskSubmissionAPIError(submissionErr), relayInfo)
+			return
+		}
+		// A rejection the gateway raised itself never passed through
+		// processChannelError, so log it here or its reason is lost. A client
+		// that left before anything happened has nothing to show.
+		if submissionErr.LocalError && submissionErr.Code != "request_cancelled" {
+			service.RecordLocalRelayError(c, taskSubmissionAPIError(submissionErr), relayInfo)
 		}
 	}()
 	defer func() {

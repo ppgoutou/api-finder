@@ -396,6 +396,51 @@ func TestExecuteTaskSubmissionRecordsTheEndOfARetriedRequest(t *testing.T) {
 	}
 }
 
+func TestExecuteTaskSubmissionLogsALocalRejection(t *testing.T) {
+	for _, tc := range []struct {
+		name        string
+		failure     *dto.TaskError
+		wantContent []string
+	}{
+		{"plugin rejection is logged", service.TaskErrorWrapperLocal(errors.New("magi-2-AM takes at most 5 reference videos"), "plugin_request_invalid", http.StatusBadRequest),
+			[]string{"status_code=400, magi-2-AM takes at most 5 reference videos"}},
+		{"upstream failure is left to the channel error log", service.TaskErrorWrapper(errors.New("refused"), "refused", http.StatusBadRequest), []string{}},
+		{"client cancellation is not logged", service.TaskErrorWrapperLocal(context.Canceled, "request_cancelled", http.StatusRequestTimeout), []string{}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			database, _ := openTaskDialectDatabase(t, &model.Task{}, &model.Log{}, &model.User{})
+			previousDB, previousLogDB := model.DB, model.LOG_DB
+			previousRetry, previousErrorLog, previousRedis := common.RetryTimes, constant.ErrorLogEnabled, common.RedisEnabled
+			model.DB, model.LOG_DB = database, database
+			common.RetryTimes, constant.ErrorLogEnabled, common.RedisEnabled = 0, true, false
+			t.Cleanup(func() {
+				model.DB, model.LOG_DB = previousDB, previousLogDB
+				common.RetryTimes, constant.ErrorLogEnabled, common.RedisEnabled = previousRetry, previousErrorLog, previousRedis
+			})
+
+			events := make([]string, 0, 1)
+			billing := &taskSubmissionTestBilling{events: &events}
+			c := taskSubmissionTestContext()
+			c.Set("id", 1)
+
+			_, taskErr := executeTaskSubmissionWith(c, taskSubmissionRelayInfo(billing), func(*gin.Context, *relaycommon.RelayInfo) (*relay.TaskSubmitResult, *dto.TaskError) {
+				return nil, tc.failure
+			})
+
+			require.NotNil(t, taskErr)
+			assert.Equal(t, 1, billing.refunds)
+			var contents []string
+			require.NoError(t, database.Model(&model.Log{}).Where("type = ?", model.LogTypeError).Order("id").Pluck("content", &contents).Error)
+			if tc.failure.LocalError {
+				assert.Equal(t, tc.wantContent, contents)
+				return
+			}
+			// processChannelError logs the upstream failure once; this path adds nothing.
+			assert.Len(t, contents, 1)
+		})
+	}
+}
+
 func TestExecuteTaskSubmissionDisconnectBeforeUpstreamAcceptanceSkipsSubmitAndRefunds(t *testing.T) {
 	events := make([]string, 0, 1)
 	setupTaskSubmissionDatabase(t, true, &events)
