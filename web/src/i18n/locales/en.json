@@ -8986,6 +8986,27 @@
     "Cash withdrawal of {{quota}} was declined and returned to your commission balance": "Cash withdrawal of {{quota}} was declined and returned to your commission balance",
     "Withdrawal failed, please try again later": "Withdrawal failed, please try again later",
     "Invitation rebate {{quota}} moved to commission balance": "Invitation rebate {{quota}} moved to commission balance",
-    "Invite": "Invite"
+    "Invite": "Invite",
+    "Limited-time offer": "Limited-time offer",
+    "{{percent}}% commission on payments made by {{time}}. After that, every payment earns {{later}}%.": "{{percent}}% commission on payments made by {{time}}. After that, every payment earns {{later}}%.",
+    "Ends in {{days}} days {{hours}} hours": "Ends in {{days}} days {{hours}} hours",
+    "Promotion period: from now until {{time}}.": "Promotion period: from now until {{time}}.",
+    "During the promotion, you earn {{percent}}% of every top-up and redemption code a referred user makes within {{days}} days of signing up.": "During the promotion, you earn {{percent}}% of every top-up and redemption code a referred user makes within {{days}} days of signing up.",
+    "What counts is when the payment is made, not when the user signs up: only payments made by {{time}} earn {{percent}}%.": "What counts is when the payment is made, not when the user signs up: only payments made by {{time}} earn {{percent}}%.",
+    "After the promotion, every payment by every referred user earns {{later}}%, for as long as they stay.": "After the promotion, every payment by every referred user earns {{later}}%, for as long as they stay.",
+    "Commission already earned is not affected: it arrives, transfers and withdraws as usual.": "Commission already earned is not affected: it arrives, transfers and withdraws as usual.",
+    "User A signs up and tops up on {{lastDay}}: that payment earns {{percent}}%.": "User A signs up and tops up on {{lastDay}}: that payment earns {{percent}}%.",
+    "User B signs up on {{lastDay}} but first tops up on {{nextDay}}: that payment earns {{later}}%.": "User B signs up on {{lastDay}} but first tops up on {{nextDay}}: that payment earns {{later}}%.",
+    "User A tops up again on {{laterDay}}: that payment earns {{later}}%, even though it is within {{days}} days of signing up.": "User A tops up again on {{laterDay}}: that payment earns {{later}}%, even though it is within {{days}} days of signing up.",
+    "{{name}} rules": "{{name}} rules",
+    "Examples": "Examples",
+    "{{name}}: {{percent}}% on payments made by {{time}}": "{{name}}: {{percent}}% on payments made by {{time}}",
+    "Promotion end time": "Promotion end time",
+    "No end time": "No end time",
+    "Payments from this time on earn the later rebate percentage, even within the higher-rate days. The affiliate page shows the end time. Leave empty for no end.": "Payments from this time on earn the later rebate percentage, even within the higher-rate days. The affiliate page shows the end time. Leave empty for no end.",
+    "Promotion name": "Promotion name",
+    "Shown with the end time on the affiliate page and in the wallet, such as a holiday special.": "Shown with the end time on the affiliate page and in the wallet, such as a holiday special.",
+    "Enter a valid promotion end time": "Enter a valid promotion end time",
+    "The promotion name can be up to {{max}} characters": "The promotion name can be up to {{max}} characters"
   }
 }

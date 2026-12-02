@@ -362,6 +362,10 @@ export interface AffiliateProgram {
   /** Smallest cash withdrawal, in quota units */
   withdraw_min_quota: number
   withdraw_methods: AffiliateWithdrawalMethod[]
+  /** Unix seconds when the limited-time promotion ends; 0 is none */
+  promo_ends_at: number
+  /** Promotion name, may hold language blocks */
+  promo_name: string
 }
 
 /** The caller's referral totals together with the program rules. */

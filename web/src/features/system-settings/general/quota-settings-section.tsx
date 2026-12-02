@@ -23,7 +23,10 @@ import type { Resolver } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import * as z from 'zod'
 
+import { DateTimePicker } from '@/components/datetime-picker'
+import { LanguageBlocksTextarea } from '@/components/language-blocks-textarea'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
 import {
   Form,
   FormControl,
@@ -36,6 +39,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { formatQuota } from '@/lib/format'
+import { LANGUAGE_BLOCKS_HINT } from '@/lib/language-blocks'
 
 import { FormDirtyIndicator } from '../components/form-dirty-indicator'
 import { FormNavigationGuard } from '../components/form-navigation-guard'
@@ -98,6 +102,8 @@ const quotaSchema = z.object({
     .min(0, {
       error: () => i18next.t('Minimum withdrawal must be 0 or more'),
     }),
+  AffPromoEndsAt: z.coerce.number().int().min(0),
+  AffPromoName: z.string(),
   TopUpLink: z.string(),
   quota_setting: z.object({
     enable_free_model_pre_consume: z.boolean(),
@@ -461,6 +467,66 @@ export function QuotaSettingsSection({
                       'Smallest amount of commission balance that can be withdrawn as cash, in quota ({{formattedQuota}})',
                       { formattedQuota: formatQuotaInputValue(field.value) }
                     )}
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name='AffPromoEndsAt'
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t('Promotion end time')}</FormLabel>
+                  <div className='flex gap-2'>
+                    <FormControl>
+                      <DateTimePicker
+                        value={
+                          field.value ? new Date(field.value * 1000) : undefined
+                        }
+                        onChange={(date) =>
+                          field.onChange(
+                            date ? Math.floor(date.getTime() / 1000) : 0
+                          )
+                        }
+                        placeholder={t('No end time')}
+                      />
+                    </FormControl>
+                    {field.value ? (
+                      <Button
+                        type='button'
+                        variant='outline'
+                        onClick={() => field.onChange(0)}
+                      >
+                        {t('Clear')}
+                      </Button>
+                    ) : null}
+                  </div>
+                  <FormDescription>
+                    {t(
+                      'Payments from this time on earn the later rebate percentage, even within the higher-rate days. The affiliate page shows the end time. Leave empty for no end.'
+                    )}
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name='AffPromoName'
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t('Promotion name')}</FormLabel>
+                  <FormControl>
+                    <LanguageBlocksTextarea rows={2} {...field} />
+                  </FormControl>
+                  <FormDescription>
+                    {t(
+                      'Shown with the end time on the affiliate page and in the wallet, such as a holiday special.'
+                    )}{' '}
+                    {t(LANGUAGE_BLOCKS_HINT)}
                   </FormDescription>
                   <FormMessage />
                 </FormItem>

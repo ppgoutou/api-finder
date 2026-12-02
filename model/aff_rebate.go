@@ -99,11 +99,22 @@ func creditAffRebate(tx *gorm.DB, inviteeId int, sourceType string, sourceRef st
 	return rebate, nil
 }
 
+// AffPromoEnded reports whether a limited-time promotion was set and its end
+// time has passed at now.
+func AffPromoEnded(now int64) bool {
+	return common.AffPromoEndsAt > 0 && now >= common.AffPromoEndsAt
+}
+
 // AffRebatePercentFor is the rebate share earned on a payment made at now by
 // an invitee who signed up at signedUpAt. Payments inside the first
 // AffRebateWindowDays earn AffRebatePercent and later ones
-// AffRebateLaterPercent. An account with no sign-up time is past the window.
+// AffRebateLaterPercent. Once a promotion end time has passed, every payment
+// earns AffRebateLaterPercent. An account with no sign-up time is past the
+// window.
 func AffRebatePercentFor(signedUpAt int64, now int64) float64 {
+	if AffPromoEnded(now) {
+		return common.AffRebateLaterPercent
+	}
 	if common.AffRebateWindowDays <= 0 {
 		return common.AffRebatePercent
 	}

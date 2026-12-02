@@ -8986,6 +8986,27 @@
     "Cash withdrawal of {{quota}} was declined and returned to your commission balance": "{{quota}} の出金は却下され、コミッション残高に戻りました",
     "Withdrawal failed, please try again later": "出金に失敗しました。しばらくしてからお試しください",
     "Invitation rebate {{quota}} moved to commission balance": "招待リベート {{quota}} がコミッション残高に入りました",
-    "Invite": "招待"
+    "Invite": "招待",
+    "Limited-time offer": "期間限定キャンペーン",
+    "{{percent}}% commission on payments made by {{time}}. After that, every payment earns {{later}}%.": "{{time}} までの支払いは {{percent}}% のコミッション。それ以降の支払いはすべて {{later}}% です。",
+    "Ends in {{days}} days {{hours}} hours": "終了まであと {{days}} 日 {{hours}} 時間",
+    "Promotion period: from now until {{time}}.": "キャンペーン期間：本日から {{time}} まで。",
+    "During the promotion, you earn {{percent}}% of every top-up and redemption code a referred user makes within {{days}} days of signing up.": "キャンペーン期間中、紹介したユーザーの登録後 {{days}} 日以内のチャージと引き換えコードごとに {{percent}}% を獲得できます。",
+    "What counts is when the payment is made, not when the user signs up: only payments made by {{time}} earn {{percent}}%.": "基準は登録日ではなく支払日です。{{time}} までに行われた支払いのみ {{percent}}% になります。",
+    "After the promotion, every payment by every referred user earns {{later}}%, for as long as they stay.": "キャンペーン終了後は、紹介したすべてのユーザーの支払いが {{later}}% になり、利用が続く限り有効です。",
+    "Commission already earned is not affected: it arrives, transfers and withdraws as usual.": "獲得済みのコミッションには影響せず、通常どおり反映・残高への移動・出金ができます。",
+    "User A signs up and tops up on {{lastDay}}: that payment earns {{percent}}%.": "ユーザー A が {{lastDay}} に登録してチャージ：この支払いは {{percent}}% です。",
+    "User B signs up on {{lastDay}} but first tops up on {{nextDay}}: that payment earns {{later}}%.": "ユーザー B が {{lastDay}} に登録し、初めてチャージしたのは {{nextDay}}：この支払いは {{later}}% です。",
+    "User A tops up again on {{laterDay}}: that payment earns {{later}}%, even though it is within {{days}} days of signing up.": "ユーザー A が {{laterDay}} に再度チャージ：登録後 {{days}} 日以内でも、この支払いは {{later}}% です。",
+    "{{name}} rules": "{{name}}のルール",
+    "Examples": "例",
+    "{{name}}: {{percent}}% on payments made by {{time}}": "{{name}}：{{time}} までの支払いは {{percent}}%",
+    "Promotion end time": "キャンペーン終了日時",
+    "No end time": "終了日時なし",
+    "Payments from this time on earn the later rebate percentage, even within the higher-rate days. The affiliate page shows the end time. Leave empty for no end.": "この日時以降の支払いは、高率期間内でも後期リベート率になります。アフィリエイトページに終了日時が表示されます。空欄なら期限なし。",
+    "Promotion name": "キャンペーン名",
+    "Shown with the end time on the affiliate page and in the wallet, such as a holiday special.": "終了日時とともにアフィリエイトページとウォレットに表示されます（例：ホリデー特別キャンペーン）。",
+    "Enter a valid promotion end time": "有効な終了日時を入力してください",
+    "The promotion name can be up to {{max}} characters": "キャンペーン名は {{max}} 文字以内です"
   }
 }

@@ -71,6 +71,8 @@ const BILLING_SECTIONS = [
           AffRebateLaterPercent: settings.AffRebateLaterPercent,
           AffWithdrawEnabled: settings.AffWithdrawEnabled,
           AffWithdrawMinQuota: settings.AffWithdrawMinQuota,
+          AffPromoEndsAt: settings.AffPromoEndsAt,
+          AffPromoName: settings.AffPromoName,
           TopUpLink: settings.TopUpLink,
           quota_setting: {
             trust_quota_usd: settings['quota_setting.trust_quota_usd'],

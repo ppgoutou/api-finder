@@ -971,6 +971,48 @@ func TestAffCommissionRateFollowsSignupWindowAndWithdrawsAsCash(t *testing.T) {
 	assert.Equal(t, -paid*2/100, wallet, "a refund after the rebate was withdrawn is taken from the wallet")
 }
 
+func TestAffPromoEndSwitchesEveryLaterPaymentToTheLaterRate(t *testing.T) {
+	db := setupManageUserTestDB(t)
+	require.NoError(t, db.AutoMigrate(&model.TopUp{}, &model.Redemption{}))
+	confirmPaymentComplianceForTest(t)
+	previous := []any{common.AffRebatePercent, common.AffRebateWindowDays, common.AffRebateLaterPercent, common.AffPromoEndsAt, common.AffPromoName}
+	t.Cleanup(func() {
+		common.AffRebatePercent, common.AffRebateWindowDays, common.AffRebateLaterPercent = previous[0].(float64), previous[1].(int), previous[2].(float64)
+		common.AffPromoEndsAt, common.AffPromoName = previous[3].(int64), previous[4].(string)
+	})
+	now := common.GetTimestamp()
+	common.AffRebatePercent, common.AffRebateWindowDays, common.AffRebateLaterPercent = 10, 30, 2
+	common.AffPromoEndsAt, common.AffPromoName = now+3600, "Christmas special"
+
+	inviter := model.User{Username: "inviter", Password: "password123", AffCode: "INVITER1", Status: common.UserStatusEnabled}
+	require.NoError(t, db.Create(&inviter).Error)
+	userA := model.User{Username: "usera", Password: "password123", AffCode: "USERA001", InviterId: inviter.Id, Status: common.UserStatusEnabled, CreatedAt: now - 60}
+	require.NoError(t, db.Create(&userA).Error)
+	userB := model.User{Username: "userb", Password: "password123", AffCode: "USERB001", InviterId: inviter.Id, Status: common.UserStatusEnabled, CreatedAt: now - 60}
+	require.NoError(t, db.Create(&userB).Error)
+	topUp := func(tradeNo string, userId int) int {
+		require.NoError(t, db.Create(&model.TopUp{UserId: userId, Amount: 10, Money: 10, TradeNo: tradeNo, PaymentMethod: model.PaymentMethodStripe, PaymentProvider: model.PaymentProviderStripe, Status: common.TopUpStatusPending}).Error)
+		require.NoError(t, model.Recharge(tradeNo, "cus_test", "127.0.0.1"))
+		var rebate model.AffRebate
+		require.NoError(t, db.Where("source_ref = ?", tradeNo).First(&rebate).Error)
+		return rebate.RebateQuota
+	}
+	paid := int(10 * common.QuotaPerUnit)
+
+	assert.Equal(t, paid*10/100, topUp("stripe-a-before-end", userA.Id), "a payment before the end earns the promotion rate")
+	terms := affProgramTerms()
+	assert.Equal(t, common.AffPromoEndsAt, terms["promo_ends_at"])
+	assert.Equal(t, 10.0, terms["rebate_percent"])
+
+	common.AffPromoEndsAt = now - 1
+	assert.Equal(t, paid*2/100, topUp("stripe-b-after-end", userB.Id), "signed up during the promotion but paid after it: later rate")
+	assert.Equal(t, paid*2/100, topUp("stripe-a-after-end", userA.Id), "a payment after the end earns the later rate even inside 30 days")
+	terms = affProgramTerms()
+	assert.Equal(t, 2.0, terms["rebate_percent"], "once over, the page shows the later rate for every payment")
+	assert.Equal(t, 0, terms["window_days"])
+	assert.Equal(t, int64(0), terms["promo_ends_at"])
+}
+
 func TestUpdateOptionRejectsInvalidAffRebateSettings(t *testing.T) {
 	confirmPaymentComplianceForTest(t)
 	cases := []struct {
@@ -986,6 +1028,7 @@ func TestUpdateOptionRejectsInvalidAffRebateSettings(t *testing.T) {
 		{`{"key":"AffRebateLaterPercent","value":"101"}`, "Invitation rebate percentage must be between 0 and 100"},
 		{`{"key":"AffRebateWindowDays","value":"-1"}`, "Higher-rate days must be a whole number from 0 to 3650"},
 		{`{"key":"AffWithdrawMinQuota","value":"-5"}`, "Minimum withdrawal must be 0 or more"},
+		{`{"key":"AffPromoEndsAt","value":"tomorrow"}`, "Enter a valid promotion end time"},
 	}
 	for _, tc := range cases {
 		recorder := httptest.NewRecorder()

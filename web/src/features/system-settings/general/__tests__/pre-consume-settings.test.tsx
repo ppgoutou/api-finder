@@ -50,6 +50,8 @@ function Fixture() {
             AffRebateLaterPercent: 0,
             AffWithdrawEnabled: false,
             AffWithdrawMinQuota: 0,
+            AffPromoEndsAt: 0,
+            AffPromoName: '',
             TopUpLink: '',
             quota_setting: {
               enable_free_model_pre_consume: true,

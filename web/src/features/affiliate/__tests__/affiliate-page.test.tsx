@@ -48,6 +48,8 @@ const program = {
   withdraw_enabled: true,
   withdraw_min_quota: 500000,
   withdraw_methods: ['alipay'],
+  promo_ends_at: 0,
+  promo_name: '',
 }
 
 function renderPage(data: Partial<typeof program>) {
@@ -98,4 +100,28 @@ test('says the program is closed when the rebate is 0', async () => {
   expect(
     await screen.findByText('The affiliate program is not open right now.')
   ).toBeInTheDocument()
+})
+
+test('shows the promotion name, end time, rules and dated examples while it runs', async () => {
+  // 2026-12-31 23:59:59 is the last moment; the promotion ends at 2027-01-01 00:00 UTC.
+  renderPage({
+    promo_ends_at: Date.UTC(2027, 0, 1) / 1000,
+    promo_name: '<!-- lang:en -->Christmas special',
+  })
+
+  expect(
+    (await screen.findAllByText('Christmas special')).length
+  ).toBeGreaterThan(0)
+  expect(screen.getByRole('timer')).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: /rules/ })).toBeInTheDocument()
+  expect(
+    screen.getByText(/User B signs up on .* but first tops up on/)
+  ).toBeInTheDocument()
+})
+
+test('hides the promotion banner and rules when there is no end time', async () => {
+  renderPage({})
+
+  await screen.findByText('Commission after that, for life')
+  expect(screen.queryByRole('timer')).toBeNull()
 })

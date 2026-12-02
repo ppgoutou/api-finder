@@ -8986,6 +8986,27 @@
     "Cash withdrawal of {{quota}} was declined and returned to your commission balance": "提现 {{quota}} 被拒绝，已退回佣金余额",
     "Withdrawal failed, please try again later": "提现失败，请稍后重试",
     "Invitation rebate {{quota}} moved to commission balance": "邀请返利 {{quota}} 已转入佣金余额",
-    "Invite": "邀请"
+    "Invite": "邀请",
+    "Limited-time offer": "限时活动",
+    "{{percent}}% commission on payments made by {{time}}. After that, every payment earns {{later}}%.": "{{time}} 前完成的付款可获 {{percent}}% 佣金，之后的每笔付款按 {{later}}% 计算。",
+    "Ends in {{days}} days {{hours}} hours": "距结束还有 {{days}} 天 {{hours}} 小时",
+    "Promotion period: from now until {{time}}.": "活动时间：即日起至 {{time}}。",
+    "During the promotion, you earn {{percent}}% of every top-up and redemption code a referred user makes within {{days}} days of signing up.": "活动期间，被推荐用户注册后 {{days}} 天内的每笔充值和兑换码，你都可获得 {{percent}}% 佣金。",
+    "What counts is when the payment is made, not when the user signs up: only payments made by {{time}} earn {{percent}}%.": "以付款时间为准，而不是注册时间：只有在 {{time}} 前完成的付款才按 {{percent}}% 计算。",
+    "After the promotion, every payment by every referred user earns {{later}}%, for as long as they stay.": "活动结束后，所有被推荐用户的每笔付款都按 {{later}}% 计算，长期有效。",
+    "Commission already earned is not affected: it arrives, transfers and withdraws as usual.": "已获得的佣金不受影响，照常到账、转入余额或提现。",
+    "User A signs up and tops up on {{lastDay}}: that payment earns {{percent}}%.": "用户 A 在 {{lastDay}} 注册并充值：这笔付款按 {{percent}}% 计算。",
+    "User B signs up on {{lastDay}} but first tops up on {{nextDay}}: that payment earns {{later}}%.": "用户 B 在 {{lastDay}} 注册，但 {{nextDay}} 才首次充值：这笔付款按 {{later}}% 计算。",
+    "User A tops up again on {{laterDay}}: that payment earns {{later}}%, even though it is within {{days}} days of signing up.": "用户 A 在 {{laterDay}} 再次充值：虽然仍在注册后 {{days}} 天内，这笔付款也按 {{later}}% 计算。",
+    "{{name}} rules": "{{name}}活动规则",
+    "Examples": "举例",
+    "{{name}}: {{percent}}% on payments made by {{time}}": "{{name}}：{{time}} 前完成的付款可获 {{percent}}%",
+    "Promotion end time": "推广活动截止时间",
+    "No end time": "不设截止时间",
+    "Payments from this time on earn the later rebate percentage, even within the higher-rate days. The affiliate page shows the end time. Leave empty for no end.": "从这个时间起的付款一律按后续返利比例计算，即使仍在高比例天数内。推广页会显示截止时间。留空表示长期活动。",
+    "Promotion name": "推广活动名称",
+    "Shown with the end time on the affiliate page and in the wallet, such as a holiday special.": "与截止时间一起显示在推广页和钱包里，例如节日特惠。",
+    "Enter a valid promotion end time": "请填写有效的活动截止时间",
+    "The promotion name can be up to {{max}} characters": "活动名称最多 {{max}} 个字符"
   }
 }
