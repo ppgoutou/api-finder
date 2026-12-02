@@ -164,12 +164,7 @@ function MaterialsDialog(props: MaterialsDialogProps) {
               className='flex items-center gap-3 rounded-md border p-2'
             >
               {isImageKind(reference.kind) ? (
-                <img
-                  src={reference.url}
-                  alt=''
-                  loading='lazy'
-                  className='bg-muted size-12 shrink-0 rounded object-cover'
-                />
+                <ReferenceThumbnail url={reference.url} />
               ) : (
                 <span className='bg-muted text-muted-foreground text-micro flex size-12 shrink-0 items-center justify-center rounded'>
                   {t(kindLabelKey(reference.kind))}
@@ -206,5 +201,31 @@ function MaterialsDialog(props: MaterialsDialogProps) {
         )}
       </section>
     </Dialog>
+  )
+}
+
+/**
+ * An image reference's thumbnail. Once the file is gone (deleted by whoever
+ * hosted it, or past its retention) it reads as unavailable instead of a
+ * broken image.
+ */
+function ReferenceThumbnail(props: { url: string }) {
+  const { t } = useTranslation()
+  const [failed, setFailed] = useState(false)
+  if (failed) {
+    return (
+      <span className='bg-muted text-muted-foreground text-micro flex size-12 shrink-0 items-center justify-center rounded text-center'>
+        {t('File unavailable')}
+      </span>
+    )
+  }
+  return (
+    <img
+      src={props.url}
+      alt=''
+      loading='lazy'
+      onError={() => setFailed(true)}
+      className='bg-muted size-12 shrink-0 rounded object-cover'
+    />
   )
 }
