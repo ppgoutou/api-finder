@@ -325,14 +325,14 @@ describe('ImageWorksList image tasks', () => {
       imageTask({
         status: 'FAILURE',
         fail_reason:
-          'Generation failed. Your charge has been refunded. Please submit again later. If it keeps failing, send the request ID to support.',
+          'Generation failed and your charge has been refunded. Please send the request ID to support and we will tell you the cause.',
       })
     )
     renderList()
 
     expect(await screen.findByText('Generation failed')).toBeInTheDocument()
     expect(
-      screen.getByText(/^Generation failed\. Your charge/)
+      screen.getByText(/^Generation failed and your charge/)
     ).toBeInTheDocument()
   })
 

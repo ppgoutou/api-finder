@@ -550,3 +550,57 @@ export function parseTaskResult() { return {status:"SUCCESS"}; }
 		})
 	}
 }
+
+func TestRelayTaskSubmitDeclaresPluginClassifiedRejection(t *testing.T) {
+	service.InitHttpClient()
+	const source = `
+export const meta = {apiVersion:1,key:"status-classify",name:"Status Echo",version:"1.0.0",author:{name:"Test"},models:["declared-model"],fetchMode:"per_task"};
+export function buildSubmitRequest(ctx) { return {url: ctx.baseUrl+"/submit", method:"POST", body:{model: ctx.model}, action:"text_to_video"}; }
+export function parseSubmitResponse(ctx, response) { return {taskId: response.body.id, taskData: {status: response.statusCode}}; }
+export function buildQueryRequest(ctx) { return {url: ctx.baseUrl+"/query"}; }
+export function parseTaskResult() { return {status:"SUCCESS"}; }
+export function classifySubmitError(ctx, response) { return response.statusCode === 400 ? "moderation_prompt" : ""; }
+`
+	for _, tc := range []struct {
+		status     int
+		wantPrefix string
+	}{
+		{status: http.StatusBadRequest, wantPrefix: "[user_error:moderation_prompt] "},
+		{status: http.StatusBadGateway},
+	} {
+		t.Run(strconv.Itoa(tc.status), func(t *testing.T) {
+			saveBillingConfig(t)
+			require.NoError(t, config.GlobalConfig.LoadFromDB(map[string]string{
+				"billing_setting.billing_mode": `{"declared-model":"tiered_expr"}`,
+				"billing_setting.billing_expr": `{"declared-model":"tier(\"flat\", 3)"}`,
+			}))
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(tc.status)
+				_, _ = w.Write([]byte(`{"id":"job-42","message":"upstream body"}`))
+			}))
+			defer server.Close()
+
+			c, info := newTaskSubmitContext(t, "declared-model", "")
+			common.SetContextKey(c, constant.ContextKeyChannelBaseUrl, server.URL)
+			c.Set("group", "default")
+			info.UserGroup, info.UsingGroup = "default", "default"
+			info.OriginModelName = "declared-model"
+			// An existing reservation skips pre-consume so the fixture reaches the upstream call.
+			info.Billing = &imageReservation{limit: 1 << 30}
+			pinMappingOrderPlugin(t, c, source)
+
+			result, taskErr := RelayTaskSubmit(c, info)
+			require.NotNil(t, taskErr)
+			assert.Nil(t, result)
+			assert.Equal(t, "fail_to_fetch_task", taskErr.Code)
+			assert.Equal(t, tc.status, taskErr.StatusCode)
+			assert.Contains(t, taskErr.Message, "upstream body")
+			if tc.wantPrefix != "" {
+				assert.True(t, strings.HasPrefix(taskErr.Message, tc.wantPrefix), taskErr.Message)
+			} else {
+				assert.NotContains(t, taskErr.Message, "[user_error:")
+			}
+		})
+	}
+}

@@ -2495,3 +2495,76 @@ export function parseSubmitResponse(){return {taskId:"1"}} export function build
 		})
 	}
 }
+
+func TestTaskAdaptorDeclaresPluginErrorCodes(t *testing.T) {
+	source := `
+export const meta = {apiVersion:1,key:"coded",name:"Coded",version:"1.0.0",author:{name:"Test"},models:["m"],fetchMode:"per_task"};
+export function buildSubmitRequest(ctx) { return {url: ctx.baseUrl+"/submit", method:"POST", body:{}}; }
+export function parseSubmitResponse(ctx, r) { return {taskId:"1"}; }
+export function buildQueryRequest(ctx) { return {url: ctx.baseUrl+"/q"}; }
+export function parseTaskResult(ctx, body) { return {status: body.status, reason: body.reason, errorCode: body.code}; }
+export function classifySubmitError(ctx, response) {
+  if (response.body && response.body.code === "SENSITIVE_CONTENT") return "moderation_prompt";
+  return "";
+}
+`
+	plugin, err := pluginruntime.NewRegistry().Register(source, pluginruntime.Options{})
+	require.NoError(t, err)
+	adaptor := New(plugin)
+	info := &relaycommon.RelayInfo{ChannelMeta: &relaycommon.ChannelMeta{ChannelBaseUrl: "https://provider.example"}, TaskRelayInfo: &relaycommon.TaskRelayInfo{}}
+	adaptor.Init(info)
+
+	for _, tc := range []struct {
+		name string
+		body string
+		want string
+	}{
+		{name: "declared failure", body: `{"status":"FAILURE","reason":"内容不合规","code":"moderation_prompt"}`, want: "[user_error:moderation_prompt] 内容不合规"},
+		{name: "unknown code is dropped", body: `{"status":"FAILURE","reason":"boom","code":"not_a_code"}`, want: "boom"},
+		{name: "code ignored on success", body: `{"status":"SUCCESS","reason":"","code":"moderation_prompt"}`, want: ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			result, err := adaptor.ParseTaskResult(&model.Task{}, &http.Response{StatusCode: http.StatusOK}, []byte(tc.body))
+			require.NoError(t, err)
+			assert.Equal(t, tc.want, result.Reason)
+		})
+	}
+
+	c, _ := gin.CreateTestContext(httptest.NewRecorder())
+	c.Request = httptest.NewRequest(http.MethodPost, "/v1/videos", nil)
+	assert.Equal(t, "moderation_prompt", adaptor.ClassifySubmitError(c, info, http.StatusBadRequest, http.Header{}, []byte(`{"code":"SENSITIVE_CONTENT"}`)))
+	assert.Empty(t, adaptor.ClassifySubmitError(c, info, http.StatusBadRequest, http.Header{}, []byte(`not json`)))
+
+	plain, err := pluginruntime.NewRegistry().Register(mockPlugin, pluginruntime.Options{})
+	require.NoError(t, err)
+	assert.Empty(t, New(plain).ClassifySubmitError(c, info, http.StatusBadRequest, http.Header{}, []byte(`{}`)))
+}
+
+func TestDoubaoPluginDeclaresArkErrorCodes(t *testing.T) {
+	source, err := plugins.Source("doubao")
+	require.NoError(t, err)
+	plugin, err := pluginruntime.NewRegistry().Register(source, pluginruntime.Options{})
+	require.NoError(t, err)
+	adaptor := New(plugin)
+	info := &relaycommon.RelayInfo{ChannelMeta: &relaycommon.ChannelMeta{ChannelBaseUrl: "https://ark.example"}, OriginModelName: "doubao-seedance-1-0-pro-250528", TaskRelayInfo: &relaycommon.TaskRelayInfo{}}
+	adaptor.Init(info)
+
+	result, err := adaptor.ParseTaskResult(&model.Task{}, &http.Response{StatusCode: http.StatusOK},
+		[]byte(`{"id":"cgt-1","status":"failed","error":{"code":"OutputVideoSensitiveContentDetected","message":"The generated video may contain sensitive content."}}`))
+	require.NoError(t, err)
+	assert.Equal(t, "[user_error:moderation_output] The generated video may contain sensitive content.", result.Reason)
+
+	result, err = adaptor.ParseTaskResult(&model.Task{}, &http.Response{StatusCode: http.StatusOK},
+		[]byte(`{"id":"cgt-2","status":"failed","error":{"code":"QuotaExceeded","message":"quota"}}`))
+	require.NoError(t, err)
+	assert.Equal(t, "quota", result.Reason)
+
+	c, _ := gin.CreateTestContext(httptest.NewRecorder())
+	c.Request = httptest.NewRequest(http.MethodPost, "/v1/videos", nil)
+	assert.Equal(t, "moderation_real_person", adaptor.ClassifySubmitError(c, info, http.StatusBadRequest, http.Header{},
+		[]byte(`{"error":{"code":"InputImageSensitiveContentDetected.PrivacyInformation","message":"real person"}}`)))
+	assert.Equal(t, "moderation_prompt", adaptor.ClassifySubmitError(c, info, http.StatusBadRequest, http.Header{},
+		[]byte(`{"error":{"code":"InputTextSensitiveContentDetected","message":"text"}}`)))
+	assert.Empty(t, adaptor.ClassifySubmitError(c, info, http.StatusUnauthorized, http.Header{},
+		[]byte(`{"error":{"code":"AuthenticationError","message":"bad key"}}`)))
+}

@@ -34,6 +34,13 @@ type Adaptor interface {
 	ConvertGeminiRequest(c *gin.Context, info *relaycommon.RelayInfo, request *dto.GeminiChatRequest) (any, error)
 }
 
+// SubmitErrorClassifier is a task adaptor that can name the customer error
+// code of a submission the upstream rejected, from the upstream's own error
+// code. It returns "" when it cannot.
+type SubmitErrorClassifier interface {
+	ClassifySubmitError(c *gin.Context, info *relaycommon.RelayInfo, statusCode int, header http.Header, body []byte) string
+}
+
 type TaskAdaptor interface {
 	Init(info *relaycommon.RelayInfo)
 

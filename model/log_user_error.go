@@ -70,14 +70,18 @@ func classifyErrorLog(log *Log, values map[string]any) usererror.Result {
 
 // userErrorMessage is what the owner of an error log reads: the text a
 // rejected request was answered with, or the classified form of the error.
-func userErrorMessage(log *Log, values map[string]any) (*common.Message, string) {
+func userErrorMessage(log *Log, values map[string]any) (*common.Message, string, bool) {
 	if shown, _ := values[LogOtherShownMessageKey].(string); shown != "" {
 		errorCode, _ := values["error_code"].(string)
-		return common.NewMessage(shown), errorCode
+		return common.NewMessage(shown), errorCode, false
 	}
 	result := classifyErrorLog(log, values)
-	return result.Message(), result.Code
+	return result.Message(), result.Code, result.Unrecognized()
 }
+
+// logOtherUserErrorUnrecognizedKey flags, for administrators, an error log
+// whose owner got a general message because no rule recognized the error.
+const logOtherUserErrorUnrecognizedKey = "user_error_unrecognized"
 
 // applyUserErrorView replaces raw error text with what a log's owner may read.
 // It runs when logs are read, so logs written earlier are covered too.
@@ -85,7 +89,7 @@ func applyUserErrorView(log *Log) {
 	switch log.Type {
 	case LogTypeError:
 		values := parseLogOtherValues(log.Other)
-		message, code := userErrorMessage(log, values)
+		message, code, _ := userErrorMessage(log, values)
 		log.Content = message.Error()
 		values[logOtherContentPartsKey] = []*common.Message{message}
 		values["error_code"] = code
@@ -111,7 +115,10 @@ func attachUserErrorPreview(log *Log) {
 		return
 	}
 	values := parseLogOtherValues(log.Other)
-	message, _ := userErrorMessage(log, values)
+	message, _, unrecognized := userErrorMessage(log, values)
 	values[logOtherUserContentPartsKey] = []*common.Message{message}
+	if unrecognized {
+		values[logOtherUserErrorUnrecognizedKey] = true
+	}
 	marshalLogOtherValues(log, values)
 }

@@ -224,3 +224,34 @@ func TestEveryCodeHasAnAlertClass(t *testing.T) {
 	assert.Equal(t, SeverityCritical, Result{Code: CodeServiceCannotProcess}.AlertSeverity())
 	assert.Equal(t, SeverityUpstream, Result{Code: "not_a_code"}.AlertSeverity())
 }
+
+func TestDeclaredCodeWinsOverTextRules(t *testing.T) {
+	// The raw text alone would read as a moderation refusal; the plugin knows better.
+	raw := Declare(CodeServiceUnavailable, "sensitive_content: line under maintenance")
+	assert.True(t, strings.HasPrefix(raw, "[user_error:service_unavailable] "))
+
+	assert.Equal(t, CodeServiceUnavailable, Classify(Input{Raw: raw, StatusCode: 400}).Code)
+	assert.Equal(t, CodeServiceUnavailable, ClassifyFailReason(raw).Code)
+	assert.Equal(t, CodeServiceUnavailable, ClassifyTaskFailure(raw, 400).Code)
+	known, ok := ClassifyKnown(Input{Raw: raw})
+	require.True(t, ok)
+	assert.Equal(t, CodeServiceUnavailable, known.Code)
+
+	without := "sensitive_content: line under maintenance"
+	assert.Equal(t, CodeModerationPrompt, Classify(Input{Raw: without, StatusCode: 400}).Code)
+}
+
+func TestDeclareIgnoresUndeclarableCodes(t *testing.T) {
+	for _, code := range []string{"", "not_a_code", CodeFallback, CodeGenerationFailed, CodeBalanceInsufficientDetail} {
+		assert.Equal(t, "raw text", Declare(code, "raw text"), code)
+	}
+	assert.Equal(t, "[user_error:moderation_prompt] raw", Declare(" moderation_prompt ", "raw"))
+}
+
+func TestUnrecognizedMarksFallbacks(t *testing.T) {
+	assert.True(t, Classify(Input{Raw: "something nobody has seen before"}).Unrecognized())
+	assert.True(t, ClassifyFailReason("something nobody has seen before").Unrecognized())
+	assert.False(t, Classify(Input{Raw: "涉及敏感内容", StatusCode: 400}).Unrecognized())
+	assert.Equal(t, AlertCategoryUnrecognized, Result{Code: CodeFallback}.AlertCategory())
+	assert.Equal(t, AlertCategoryUnrecognized, Result{Code: CodeGenerationFailed}.AlertCategory())
+}

@@ -364,6 +364,15 @@ func TestErrorLogViewsSeparateOwnerAndAdmin(t *testing.T) {
 	assert.Equal(t, "bad_response_status_code", adminOther["error_code"])
 	assert.NotContains(t, adminOther, logOtherContentPartsKey)
 	assert.Equal(t, wantKey, adminOther[logOtherUserContentPartsKey].([]any)[0].(map[string]any)["key"])
+	assert.NotContains(t, adminOther, logOtherUserErrorUnrecognizedKey)
+
+	unknown := []*Log{{Type: LogTypeError, Content: "status_code=500, something nobody has seen", Other: other}}
+	FormatAdminLogs(unknown)
+	require.NoError(t, common.UnmarshalJsonStr(unknown[0].Other, &adminOther))
+	assert.Equal(t, true, adminOther[logOtherUserErrorUnrecognizedKey])
+	ownerUnknown := &Log{Type: LogTypeError, Content: "status_code=500, something nobody has seen", Other: other}
+	formatUserLog(ownerUnknown)
+	assert.NotContains(t, ownerUnknown.Other, logOtherUserErrorUnrecognizedKey)
 }
 
 func TestRefundLogHidesRawReasonFromOwner(t *testing.T) {

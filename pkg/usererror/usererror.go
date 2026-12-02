@@ -116,7 +116,7 @@ var messages = map[string]string{
 	CodeTaskTimeoutLegacy:         "The task timed out before finishing, and this charge was not refunded. Contact support if you have questions.",
 	CodeTaskServiceUnavailable:    "The service was temporarily unavailable and the task did not finish. Your charge has been refunded. Please submit again later or use another model.",
 	CodeGenerationMaybeContent:    "Generation failed, possibly because of the prompt or assets. Your charge has been refunded. Please adjust and submit again.",
-	CodeGenerationFailed:          "Generation failed. Your charge has been refunded. Please submit again later. If it keeps failing, send the request ID to support.",
+	CodeGenerationFailed:          "Generation failed and your charge has been refunded. Please send the request ID to support and we will tell you the cause.",
 	CodeTaskCancelledByAdmin:      "This task was cancelled. Your charge has been refunded. Contact support if you have questions.",
 	CodeTaskResultUnavailable:     "The task result could not be retrieved, so the task has ended. Your charge has been refunded. Please submit again.",
 	CodeRequestCancelled:          "The request was cancelled.",
@@ -124,13 +124,58 @@ var messages = map[string]string{
 	CodeConnectionFailed:          "The service could not be reached. You were not charged. Please try again later.",
 	CodeInternalError:             "A system error occurred. You were not charged. Please try again later. If it keeps happening, send the request ID to support.",
 	CodeSettlementError:           "A system error occurred. Please send the request ID to support, and we will check the charge and task status.",
-	CodeFallback:                  "The service is temporarily unusual and this request did not succeed. Please try again later. If it keeps happening, send the request ID to support.",
+	CodeFallback:                  "This request did not succeed. Please send the request ID to support and we will tell you the cause.",
 }
 
 // Result is the customer-facing form of one error.
 type Result struct {
 	Code   string
 	Params map[string]any
+}
+
+// Unrecognized reports a result no rule chose: the raw error matched nothing,
+// so the customer got a general message. Operators are alerted to these so the
+// supplier's wording gets a rule or a declared code.
+func (r Result) Unrecognized() bool {
+	return r.Code == CodeFallback || r.Code == CodeGenerationFailed
+}
+
+// declaredRegexp finds a code a task plugin declared for a supplier error. The
+// plugin knows the supplier's own error codes, so its code wins over the text
+// rules. See Declare.
+var declaredRegexp = regexp.MustCompile(`\[user_error:([a-z0-9_]+)\]`)
+
+// DeclarableCode reports whether a plugin may declare code: any code with a
+// customer message, except the general ones and those that need parameters the
+// plugin cannot supply.
+func DeclarableCode(code string) bool {
+	if _, ok := messages[code]; !ok {
+		return false
+	}
+	switch code {
+	case CodeFallback, CodeGenerationFailed, CodeBalanceInsufficientDetail:
+		return false
+	}
+	return true
+}
+
+// Declare marks raw with a code a plugin declared for it. The mark travels
+// with the text into fail reasons, error logs and refund logs, which keep the
+// raw text for administrators. An undeclarable code leaves raw unchanged.
+func Declare(code string, raw string) string {
+	code = strings.TrimSpace(code)
+	if !DeclarableCode(code) {
+		return raw
+	}
+	return "[user_error:" + code + "] " + raw
+}
+
+func declaredCode(raw string) string {
+	match := declaredRegexp.FindStringSubmatch(raw)
+	if match == nil || !DeclarableCode(match[1]) {
+		return ""
+	}
+	return match[1]
 }
 
 // Key returns the English source text, which is the web locale key.
@@ -388,6 +433,9 @@ func resultFromStatus(status int) Result {
 // Classify maps an error to its customer-facing form. Anything it does not
 // recognize becomes the fallback, so unknown upstream text never reaches users.
 func Classify(input Input) Result {
+	if code := declaredCode(input.Raw); code != "" {
+		return withModel(code, input.Model)
+	}
 	text := strings.ToLower(statusPrefix.ReplaceAllString(input.Raw, ""))
 	if isQuotaRefusal(input, text) {
 		if isOurUpstreamWallet(input, text) {
@@ -410,7 +458,10 @@ func Classify(input Input) Result {
 // ClassifyKnown is Classify for text the gateway or a plugin wrote itself, which
 // is safe to show: it only replaces what it recognizes by content.
 func ClassifyKnown(input Input) (Result, bool) {
-	code := matchRules(textRules, strings.ToLower(input.Raw))
+	code := declaredCode(input.Raw)
+	if code == "" {
+		code = matchRules(textRules, strings.ToLower(input.Raw))
+	}
 	if code == "" {
 		return Result{}, false
 	}
@@ -422,6 +473,9 @@ func ClassifyKnown(input Input) (Result, bool) {
 func ClassifyFailReason(reason string) Result {
 	if strings.TrimSpace(reason) == "" {
 		return Result{}
+	}
+	if code := declaredCode(reason); code != "" {
+		return withModel(code, "")
 	}
 	if code := matchRules(failReasonRules, strings.ToLower(reason)); code != "" {
 		return Result{Code: code}

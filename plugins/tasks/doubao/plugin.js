@@ -373,7 +373,7 @@ export const meta = {
     en: "Volcengine Doubao Seedance video generation and Seedream image generation",
     zh: "火山引擎豆包 Seedance 视频生成与 Seedream 图片生成",
   },
-  version: "1.6.1",
+  version: "1.7.0",
   author: { name: "QuantumNous" },
   channelTypes: [54, 45], // VolcEngine-type channels serve Ark video models with the same wire format
   models: Object.keys(VIDEO_MODELS).concat(Object.keys(IMAGE_MODELS)),
@@ -953,6 +953,38 @@ export function buildSubmitRequest(ctx) {
   };
 }
 
+// Ark error codes, mapped to the gateway's customer error codes (plugin API
+// "Customer error codes"). Quota and authentication codes are left to the
+// host: they are this gateway's account problems, not the customer's.
+const ARK_ERROR_CODES = [
+  ["InputImageSensitiveContentDetected.PrivacyInformation", "moderation_real_person"],
+  ["InputVideoSensitiveContentDetected.PrivacyInformation", "moderation_real_person"],
+  ["InputTextSensitiveContentDetected", "moderation_prompt"],
+  ["InputTextRiskDetection", "moderation_prompt"],
+  ["InputImageSensitiveContentDetected", "moderation_input"],
+  ["InputVideoSensitiveContentDetected", "moderation_input"],
+  ["InputAudioSensitiveContentDetected", "moderation_input"],
+  ["OutputTextSensitiveContentDetected", "moderation_output"],
+  ["OutputImageSensitiveContentDetected", "moderation_output"],
+  ["OutputVideoSensitiveContentDetected", "moderation_output"],
+  ["OutputAudioSensitiveContentDetected", "moderation_output"],
+  ["ServerOverloaded", "service_busy"],
+];
+
+function customerErrorCode(error) {
+  const code = error && typeof error === "object" ? trimmed(error.code) : "";
+  if (!code) return "";
+  for (const [prefix, customer] of ARK_ERROR_CODES) {
+    if (code === prefix || code.indexOf(prefix + ".") === 0) return customer;
+  }
+  return "";
+}
+
+export function classifySubmitError(ctx, resp) {
+  const body = resp && resp.body;
+  return body && typeof body === "object" ? customerErrorCode(body.error) : "";
+}
+
 export function parseSubmitResponse(ctx, resp) {
   if (imageTask(ctx)) {
     const body = resp.body;
@@ -1037,7 +1069,10 @@ export function parseTaskResult(ctx, body) {
   }
   if (body.status === "failed" || body.status === "expired" || body.status === "cancelled") {
     const reason = body.error && body.error.message ? body.error.message : body.status;
-    return { status: "FAILURE", progress: "100%", reason: reason };
+    const failure = { status: "FAILURE", progress: "100%", reason: reason };
+    const errorCode = customerErrorCode(body.error);
+    if (errorCode) failure.errorCode = errorCode;
+    return failure;
   }
   return { status: "UNKNOWN", reason: "unrecognized status: " + String(body.status || "") };
 }

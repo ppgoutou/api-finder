@@ -31,6 +31,7 @@ import (
 	"github.com/QuantumNous/new-api/logger"
 	"github.com/QuantumNous/new-api/model"
 	pluginruntime "github.com/QuantumNous/new-api/pkg/jsplugin"
+	"github.com/QuantumNous/new-api/pkg/usererror"
 	"github.com/QuantumNous/new-api/relay/channel"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
 	kitdto "github.com/QuantumNous/new-api/relaykit/dto"
@@ -91,6 +92,7 @@ type taskResult struct {
 	Status           string  `json:"status"`
 	Progress         string  `json:"progress"`
 	Reason           string  `json:"reason"`
+	ErrorCode        string  `json:"errorCode"`
 	URL              string  `json:"url"`
 	RemoteURL        string  `json:"remoteUrl"`
 	CompletionTokens float64 `json:"completionTokens"`
@@ -697,7 +699,8 @@ func (a *TaskAdaptor) ParseResponse(c *gin.Context, resp *http.Response, info *r
 	immediate := &relaycommon.TaskInfo{
 		Code: parsed.Immediate.Code, TaskID: parsed.Immediate.TaskID,
 		Status: parsed.Immediate.Status, Progress: parsed.Immediate.Progress,
-		Reason: parsed.Immediate.Reason, Url: parsed.Immediate.URL, RemoteUrl: parsed.Immediate.RemoteURL,
+		Reason: failureReason(parsed.Immediate.Status, parsed.Immediate.ErrorCode, parsed.Immediate.Reason),
+		Url:    parsed.Immediate.URL, RemoteUrl: parsed.Immediate.RemoteURL,
 		CompletionTokens: positiveInt(parsed.Immediate.CompletionTokens), TotalTokens: positiveInt(parsed.Immediate.TotalTokens),
 	}
 	response.Immediate = immediate
@@ -889,6 +892,7 @@ func (a *TaskAdaptor) ParseBatchResult(tasks []*model.Task, resp *http.Response,
 		Status     string `json:"status"`
 		Progress   string `json:"progress"`
 		Reason     string `json:"reason"`
+		ErrorCode  string `json:"errorCode"`
 		URL        string `json:"url"`
 		SubmitTime int64  `json:"submitTime"`
 		StartTime  int64  `json:"startTime"`
@@ -911,7 +915,7 @@ func (a *TaskAdaptor) ParseBatchResult(tasks []*model.Task, resp *http.Response,
 		if strings.TrimSpace(item.TaskID) == "" {
 			continue
 		}
-		info := relaycommon.TaskInfo{TaskID: item.TaskID, Status: item.Status, Progress: item.Progress, Reason: item.Reason, Url: item.URL}
+		info := relaycommon.TaskInfo{TaskID: item.TaskID, Status: item.Status, Progress: item.Progress, Reason: failureReason(item.Status, item.ErrorCode, item.Reason), Url: item.URL}
 		if item.State != nil {
 			pluginState, marshalErr := common.Marshal(item.State)
 			if marshalErr != nil || len(pluginState) > maxTaskPluginPersistedJSONBytes {
@@ -983,7 +987,7 @@ func (a *TaskAdaptor) ParseTaskResult(task *model.Task, resp *http.Response, bod
 		TaskID:           parsed.TaskID,
 		Status:           parsed.Status,
 		Progress:         parsed.Progress,
-		Reason:           parsed.Reason,
+		Reason:           failureReason(parsed.Status, parsed.ErrorCode, parsed.Reason),
 		Url:              parsed.URL,
 		RemoteUrl:        parsed.RemoteURL,
 		CompletionTokens: positiveInt(parsed.CompletionTokens),
@@ -1936,6 +1940,40 @@ func canonicalUsageLimit(key string) (int, bool) {
 
 func (a *TaskAdaptor) logRejectedUsage(hook string, _ error) {
 	common.SysError(common.LogText("task plugin %s rejected invalid %s billing facts", a.plugin.Meta.Key, hook))
+}
+
+// failureReason is the fail reason of a terminal failure, marked with the
+// customer error code the plugin declared for it. The plugin maps the
+// supplier's own error codes, which the host could only guess from text.
+func failureReason(status string, errorCode string, reason string) string {
+	if status != model.TaskStatusFailure || errorCode == "" {
+		return reason
+	}
+	return usererror.Declare(errorCode, reason)
+}
+
+// ClassifySubmitError asks the plugin's optional classifySubmitError hook which
+// customer error code a rejected submission carries. It returns "" when the
+// plugin has no hook, the hook fails, or it names no code.
+func (a *TaskAdaptor) ClassifySubmitError(c *gin.Context, info *relaycommon.RelayInfo, statusCode int, header http.Header, body []byte) string {
+	if !a.hasHook(c.Request.Context(), "classifySubmitError") {
+		return ""
+	}
+	var responseBody any = string(body)
+	var decoded any
+	if common.Unmarshal(body, &decoded) == nil {
+		responseBody = decoded
+	}
+	headers := make(map[string][]string, len(header))
+	maps.Copy(headers, header)
+	value, err := a.plugin.Engine.Call(c.Request.Context(), "classifySubmitError", a.submitContext(c, info),
+		map[string]any{"statusCode": statusCode, "headers": headers, "body": responseBody})
+	if err != nil {
+		logger.LogDebug(c, "task_plugin subsystem=adaptor event=classify_submit_error_failed plugin=%q status=%d", a.plugin.Meta.Key, statusCode)
+		return ""
+	}
+	code, _ := value.(string)
+	return strings.TrimSpace(code)
 }
 
 func (a *TaskAdaptor) hasHook(_ context.Context, hook string) bool {

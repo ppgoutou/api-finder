@@ -33,6 +33,9 @@ const (
 	AlertCategoryMaterial       = "material"
 	AlertCategoryModeration     = "moderation"
 	AlertCategoryCancelled      = "cancelled"
+	// AlertCategoryUnrecognized is an error no rule recognized, so the
+	// customer got a general message; it needs a rule or a declared code.
+	AlertCategoryUnrecognized = "unrecognized"
 )
 
 // AlertCategories lists every category in the order alerts show them.
@@ -40,7 +43,7 @@ var AlertCategories = []string{
 	AlertCategoryUpstreamWallet, AlertCategoryUpstreamAuth, AlertCategorySettlement, AlertCategoryInternal,
 	AlertCategoryNoLine, AlertCategoryUnavailable, AlertCategoryTimeout, AlertCategoryGeneration,
 	AlertCategoryBalance, AlertCategoryParameter, AlertCategoryMaterial, AlertCategoryModeration,
-	AlertCategoryCancelled,
+	AlertCategoryCancelled, AlertCategoryUnrecognized,
 }
 
 type alertClass struct {
@@ -71,8 +74,8 @@ var alertClasses = map[string]alertClass{
 	CodeTaskTimeout:            {SeverityUpstream, AlertCategoryTimeout},
 	CodeTaskTimeoutLegacy:      {SeverityUpstream, AlertCategoryTimeout},
 	CodeTaskResultUnavailable:  {SeverityUpstream, AlertCategoryTimeout},
-	CodeGenerationFailed:       {SeverityUpstream, AlertCategoryGeneration},
-	CodeFallback:               {SeverityUpstream, AlertCategoryGeneration},
+	CodeGenerationFailed:       {SeverityUpstream, AlertCategoryUnrecognized},
+	CodeFallback:               {SeverityUpstream, AlertCategoryUnrecognized},
 
 	CodeBalanceInsufficient:       {SeverityUser, AlertCategoryBalance},
 	CodeBalanceInsufficientDetail: {SeverityUser, AlertCategoryBalance},
