@@ -8983,6 +8983,7 @@
     "Cash withdrawal of {{quota}} was paid": "提現 {{quota}} 已匯款",
     "Cash withdrawal of {{quota}} was declined and returned to your commission balance": "提現 {{quota}} 被拒絕，已退回佣金餘額",
     "Withdrawal failed, please try again later": "提現失敗，請稍後重試",
-    "Invitation rebate {{quota}} moved to commission balance": "邀請返利 {{quota}} 已轉入佣金餘額"
+    "Invitation rebate {{quota}} moved to commission balance": "邀請返利 {{quota}} 已轉入佣金餘額",
+    "Invite": "邀請"
   }
 }

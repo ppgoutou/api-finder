@@ -8983,6 +8983,7 @@
     "Cash withdrawal of {{quota}} was paid": "Вывод {{quota}} выплачен",
     "Cash withdrawal of {{quota}} was declined and returned to your commission balance": "Вывод {{quota}} отклонён, сумма возвращена на баланс комиссий",
     "Withdrawal failed, please try again later": "Не удалось вывести средства, попробуйте позже",
-    "Invitation rebate {{quota}} moved to commission balance": "Бонус за приглашение {{quota}} зачислен на баланс комиссий"
+    "Invitation rebate {{quota}} moved to commission balance": "Бонус за приглашение {{quota}} зачислен на баланс комиссий",
+    "Invite": "Пригласить"
   }
 }
