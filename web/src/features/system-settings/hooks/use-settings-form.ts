@@ -200,6 +200,11 @@ export function useSettingsForm<T extends FieldValues>({
     flattenValues((expandedDefaults ?? ({} as T)) as T)
   )
 
+  // Each saved option refetches the settings, so new defaults arrive while a
+  // multi-field save is still running and hold only the fields saved so far.
+  // Those must not replace what the user submitted.
+  const submittingRef = useRef(false)
+
   /* eslint-disable react-hooks/refs */
   const serializedDefaultsRef = useRef<string>(
     JSON.stringify(baselineRef.current)
@@ -207,7 +212,7 @@ export function useSettingsForm<T extends FieldValues>({
   /* eslint-enable react-hooks/refs */
 
   useEffect(() => {
-    if (!expandedDefaults) return
+    if (!expandedDefaults || submittingRef.current) return
 
     const flattened = flattenValues(expandedDefaults as T)
     const serialized = JSON.stringify(flattened)
@@ -261,7 +266,12 @@ export function useSettingsForm<T extends FieldValues>({
       {}
     )
 
-    await onSubmit(data, changedFields)
+    submittingRef.current = true
+    try {
+      await onSubmit(data, changedFields)
+    } finally {
+      submittingRef.current = false
+    }
 
     const flattenedValues = flattenValues(data)
     baselineRef.current = flattenedValues
