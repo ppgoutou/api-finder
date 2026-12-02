@@ -187,6 +187,9 @@ export interface LogOtherData {
     key: string
     params?: Record<string, string | number | boolean>
   }[]
+  // Admin views only: no rule recognized this error, so its owner got a
+  // general message.
+  user_error_unrecognized?: boolean
   // Language-independent operation descriptor (audit/login logs).
   // Frontend renders localized content from action + params via i18n templates.
   op?: {

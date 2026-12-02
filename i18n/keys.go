@@ -122,6 +122,7 @@ const (
 	MsgTaskErrorAlertCategoryMaterial       = "task_error_alert.category.material"
 	MsgTaskErrorAlertCategoryModeration     = "task_error_alert.category.moderation"
 	MsgTaskErrorAlertCategoryCancelled      = "task_error_alert.category.cancelled"
+	MsgTaskErrorAlertCategoryUnrecognized   = "task_error_alert.category.unrecognized"
 )
 
 // Hourly task report sent to the balance alert's Feishu bot, always in zh-CN.
