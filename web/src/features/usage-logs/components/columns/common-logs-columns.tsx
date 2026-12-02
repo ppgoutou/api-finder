@@ -30,6 +30,7 @@ import { useTranslation } from 'react-i18next'
 import { GroupBadge } from '@/components/group-badge'
 import { StatusBadge, type StatusBadgeProps } from '@/components/status-badge'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -104,7 +105,6 @@ import { MaterialsCell } from '../materials-cell'
 import { ModelBadge } from '../model-badge'
 import { TimingMetricsCell, StreamTpsCell } from '../timing-metrics-cell'
 import { useUsageLogsContext } from '../usage-logs-provider'
-import { Button } from '@/components/ui/button'
 
 interface DetailSegment {
   text: string
@@ -502,7 +502,9 @@ export function useCommonLogsColumns(
                         <Popover>
                           <PopoverTrigger
                             render={
-                              <Button variant='plain' size='inline'
+                              <Button
+                                variant='plain'
+                                size='inline'
                                 type='button'
                                 className='text-muted-foreground hover:text-foreground focus-visible:ring-ring inline-flex size-5 shrink-0 items-center justify-center rounded-full transition-colors focus-visible:ring-2 focus-visible:outline-none'
                                 aria-label={t('Retry Chain')}
@@ -511,7 +513,7 @@ export function useCommonLogsColumns(
                             }
                           >
                             <GitBranch
-                              className='size-3.5 text-warning'
+                              className='text-warning size-3.5'
                               aria-hidden='true'
                             />
                           </PopoverTrigger>
@@ -530,9 +532,11 @@ export function useCommonLogsColumns(
                         </Popover>
                       )}
                       {affinity && (
-                        <Button variant='plain' size='inline'
+                        <Button
+                          variant='plain'
+                          size='inline'
                           type='button'
-                          className='absolute -top-1 -right-1 leading-none text-warning'
+                          className='text-warning absolute -top-1 -right-1 leading-none'
                           onClick={(e) => {
                             e.stopPropagation()
                             setAffinityTarget({
@@ -614,7 +618,9 @@ export function useCommonLogsColumns(
               <DropdownMenu>
                 <DropdownMenuTrigger
                   render={
-                    <Button variant='plain' size='inline'
+                    <Button
+                      variant='plain'
+                      size='inline'
                       type='button'
                       aria-label={
                         sensitiveVisible
@@ -782,10 +788,16 @@ export function useCommonLogsColumns(
               id: 'materials',
               header: t('Materials'),
               cell: ({ row }) => {
-                const materials = parseLogOther(row.original.other)?.admin_info
-                  ?.materials
+                const other = parseLogOther(row.original.other)
+                const materials = other?.admin_info?.materials
                 if (!materials) return null
-                return <MaterialsCell materials={materials} />
+                return (
+                  <MaterialsCell
+                    materials={materials}
+                    model={row.original.model_name}
+                    requestPath={other?.request_path}
+                  />
+                )
               },
               size: 220,
             } satisfies ColumnDef<UsageLog>,
@@ -847,7 +859,7 @@ export function useCommonLogsColumns(
                 {completionTokens.toLocaleString()}
               </span>
               {(cacheReadTokens > 0 || cacheWriteTokens > 0) && (
-                <div className='flex items-center gap-1 text-caption'>
+                <div className='text-caption flex items-center gap-1'>
                   {cacheReadTokens > 0 && (
                     <span className='text-muted-foreground/60'>
                       {t('Cache')}↓ {cacheReadTokens.toLocaleString()}
@@ -887,9 +899,7 @@ export function useCommonLogsColumns(
                 <span
                   className={cn(
                     'text-xs tabular-nums',
-                    margin.profitQuota < 0
-                      ? 'text-destructive'
-                      : 'text-success'
+                    margin.profitQuota < 0 ? 'text-destructive' : 'text-success'
                   )}
                   title={t('Supply cost {{supply}}, gross profit {{profit}}', {
                     supply: formatLogQuota(margin.supplyQuota),
@@ -993,7 +1003,9 @@ export function useCommonLogsColumns(
 
           return (
             <>
-              <Button variant='plain' size='inline'
+              <Button
+                variant='plain'
+                size='inline'
                 type='button'
                 className={cn(
                   'group flex items-center gap-1 text-left text-xs',
