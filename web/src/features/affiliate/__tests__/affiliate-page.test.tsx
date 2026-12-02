@@ -34,6 +34,9 @@ vi.mock('@/components/layout', () => ({
     <main>{props.children}</main>
   ),
 }))
+vi.mock('@/components/layout/components/footer', () => ({
+  Footer: () => null,
+}))
 vi.mock('@tanstack/react-router', () => ({
   Link: (props: { to: string; children?: ReactNode }) => (
     <a href={props.to}>{props.children}</a>
@@ -77,8 +80,8 @@ test('shows the first-days rate, the later rate and the arrival days', async () 
   expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(
     '10'
   )
-  expect(screen.getByText('10%')).toBeInTheDocument()
-  expect(screen.getByText('2%')).toBeInTheDocument()
+  expect(screen.getAllByText('10%').length).toBeGreaterThan(0)
+  expect(screen.getAllByText('2%').length).toBeGreaterThan(0)
   expect(
     screen.getByText('Commission after that, for life')
   ).toBeInTheDocument()
@@ -112,7 +115,7 @@ test('shows the promotion name, end time, rules and dated examples while it runs
   expect(
     (await screen.findAllByText('Christmas special')).length
   ).toBeGreaterThan(0)
-  expect(screen.getByRole('timer')).toBeInTheDocument()
+  expect(screen.getAllByRole('timer').length).toBeGreaterThan(0)
   expect(screen.getByRole('heading', { name: /rules/ })).toBeInTheDocument()
   expect(
     screen.getByText(/User B signs up on .* but first tops up on/)
@@ -124,4 +127,20 @@ test('hides the promotion banner and rules when there is no end time', async () 
 
   await screen.findByText('Commission after that, for life')
   expect(screen.queryByRole('timer')).toBeNull()
+})
+
+test('keeps the sticky countdown bar hidden until the visitor scrolls', async () => {
+  renderPage({ promo_ends_at: Math.floor(Date.now() / 1000) + 3 * 86_400 })
+
+  const label = await screen.findByText(/commission ends in/)
+  expect(label.closest('[aria-hidden="true"]')).not.toBeNull()
+})
+
+test('estimates commission from the calculator inputs', async () => {
+  renderPage({})
+
+  expect(
+    (await screen.findAllByText('People you refer')).length
+  ).toBeGreaterThan(0)
+  expect(screen.getByText(/Your commission at/)).toBeInTheDocument()
 })

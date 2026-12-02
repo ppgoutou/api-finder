@@ -35,15 +35,16 @@ export function usePromoName(program: AffiliateProgram): string {
   return name || t('Limited-time offer')
 }
 
-export function useNowSeconds(): number {
+/** The current time in seconds, refreshed every `intervalMs`. */
+export function useNowSeconds(intervalMs = 30_000): number {
   const [now, setNow] = useState(() => Math.floor(Date.now() / 1000))
   useEffect(() => {
     const timer = window.setInterval(
       () => setNow(Math.floor(Date.now() / 1000)),
-      30_000
+      intervalMs
     )
     return () => window.clearInterval(timer)
-  }, [])
+  }, [intervalMs])
   return now
 }
 

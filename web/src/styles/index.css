@@ -1649,3 +1649,61 @@ For commercial licensing, please contact support@quantumnous.com
     opacity: 1;
   }
 }
+
+/* ── Affiliate page ──
+ * Snow drifting over the hero, and countdown digits that drop in as they
+ * change. Background-position moves by one tile so the loop is seamless. */
+.affiliate-snow {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.affiliate-snow::before,
+.affiliate-snow::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(2px 2px at 20px 30px, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 90px 120px, #fff, transparent),
+    radial-gradient(2.5px 2.5px at 160px 60px, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 60px 190px, #fff, transparent),
+    radial-gradient(2px 2px at 190px 160px, #fff, transparent);
+  background-size: 220px 220px;
+  opacity: 0.55;
+  animation: affiliate-snow-near 14s linear infinite;
+}
+.affiliate-snow::after {
+  background-size: 340px 340px;
+  opacity: 0.3;
+  filter: blur(1px);
+  animation: affiliate-snow-far 26s linear infinite;
+}
+@keyframes affiliate-snow-near {
+  to {
+    background-position: 0 220px;
+  }
+}
+@keyframes affiliate-snow-far {
+  to {
+    background-position: 0 340px;
+  }
+}
+.affiliate-tick {
+  display: inline-block;
+  animation: affiliate-tick 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes affiliate-tick {
+  from {
+    opacity: 0;
+    transform: translateY(-45%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .affiliate-snow::before,
+  .affiliate-snow::after,
+  .affiliate-tick {
+    animation: none;
+  }
+}
