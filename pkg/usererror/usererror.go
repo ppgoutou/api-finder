@@ -201,9 +201,12 @@ var (
 	// A reference the supplier could not fetch or open, in its own words.
 	materialUnreachablePatterns = []string{"material_unreachable", "上传素材无法访问", "参考素材下载失败",
 		"source video could not be resolved", "video file cannot be read"}
-	noFramesPatterns          = []string{"不支持首帧", "takes reference media only"}
-	materialFrameRatePatterns = []string{"frame rate must", "参考视频帧率"}
-	materialPixelsPatterns    = []string{"pixel count must", "宽高或像素数量不符合"}
+	// An asset the supplier could not take in, including one it calls not ready,
+	// expired or of the wrong type.
+	materialProcessingPatterns = []string{"上传资产库失败", "参考图片传输失败", "参考图片确认上传失败", "素材文件尚未就绪", "已失效或类型不匹配"}
+	noFramesPatterns           = []string{"不支持首帧", "takes reference media only"}
+	materialFrameRatePatterns  = []string{"frame rate must", "参考视频帧率"}
+	materialPixelsPatterns     = []string{"pixel count must", "宽高或像素数量不符合"}
 	// Checked after copyright, which names an asset: these name neither side,
 	// and a supplier uses them for the result.
 	generalModerationPatterns = []string{"审核判定", "敏感画面", "content moderation", "内容审核未通过",
@@ -226,7 +229,8 @@ var textRules = []rule{
 	{CodeModerationOutput, outputModerationPatterns},
 	{CodeModerationCopyright, []string{"copyright", "版权"}},
 	{CodeModerationOutput, generalModerationPatterns},
-	{CodeModerationPrompt, []string{"prompt_blocked", "sensitive_words_detected", "datainspectionfailed"}},
+	// "sensitive_content" is a supplier refusing the submission before it starts.
+	{CodeModerationPrompt, []string{"prompt_blocked", "sensitive_words_detected", "datainspectionfailed", "sensitive_content", "涉及敏感内容"}},
 	{CodePromptTooLong, promptTooLongPatterns},
 	{CodeTaskTypeMismatch, taskTypeMismatchPatterns},
 	{CodeMaterialDownloadTimeout, []string{"外部素材下载超时"}},
@@ -235,6 +239,7 @@ var textRules = []rule{
 	{CodeMaterialFrameRate, materialFrameRatePatterns},
 	{CodeMaterialPixels, materialPixelsPatterns},
 	{CodeMaterialRequirements, []string{"请检查上传素材"}},
+	{CodeMaterialProcessing, materialProcessingPatterns},
 	{CodeFramesPaired, []string{"must be provided together"}},
 	{CodePromptRequired, []string{"prompt is required", "missing `prompt`", "prompt 不能为空"}},
 	{CodeModelRequired, []string{"model field is required", "model_name_required"}},
@@ -287,7 +292,7 @@ var failReasonRules = []rule{
 	{CodeMaterialRequirements, []string{"请检查上传素材"}},
 	{CodeMaterialDuration30s, []string{"要求大于 0 且不超过 30 秒"}},
 	{CodeMaterialDuration, []string{"素材时长"}},
-	{CodeMaterialProcessing, []string{"上传资产库失败", "参考图片传输失败", "参考图片确认上传失败"}},
+	{CodeMaterialProcessing, materialProcessingPatterns},
 	// Last: a busy line can wrap a specific reason, which wins.
 	{CodeTaskServiceUnavailable, []string{"all_platforms_paused", "暂不可用", "生成服务暂时不可用", "线路繁忙"}},
 }
