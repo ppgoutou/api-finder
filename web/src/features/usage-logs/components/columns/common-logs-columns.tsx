@@ -114,6 +114,7 @@ interface DetailSegment {
 
 // Filled only by consume, error and refund logs.
 const USAGE_COLUMN_IDS = new Set([
+  'materials',
   'channel',
   'token_name',
   'model_name',
