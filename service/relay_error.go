@@ -87,6 +87,16 @@ func RecordFinalRelayError(c *gin.Context, err *types.NewAPIError, relayInfo *re
 	recordRelayErrorLog(c, common.GetContextKeyInt(c, constant.ContextKeyChannelId), err, relayInfo)
 }
 
+// RecordLocalRelayError records an error the gateway raised itself, such as a
+// task plugin rejecting the request. Owners see it classified; admins see the
+// raw text, which is the only trace of why the request failed.
+func RecordLocalRelayError(c *gin.Context, err *types.NewAPIError, relayInfo *relaycommon.RelayInfo) {
+	if err == nil {
+		return
+	}
+	recordRelayErrorLog(c, common.GetContextKeyInt(c, constant.ContextKeyChannelId), err, relayInfo)
+}
+
 func recordRelayErrorLog(c *gin.Context, channelId int, err *types.NewAPIError, relayInfo *relaycommon.RelayInfo) {
 	if constant.ErrorLogEnabled && types.IsRecordErrorLog(err) {
 		userId := c.GetInt("id")
