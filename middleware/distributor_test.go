@@ -356,6 +356,14 @@ func TestDistributeRefusesUnavailableModelBeforeRelay(t *testing.T) {
 	require.NoError(t, db.Create(&model.Model{ModelName: "model-out-of-stock-reason", Status: model.ModelStatusUnavailable, UnavailableReason: "上游缺货", NameRule: model.NameRuleExact}).Error)
 	model.InitChannelCache()
 	model.InvalidatePricingCache()
+	// The refusal is also an error log its owner can read.
+	require.NoError(t, db.AutoMigrate(&model.Log{}, &model.User{}))
+	require.NoError(t, db.Create(&model.User{Id: 7, Username: "owner", Group: "default"}).Error)
+	previousLogDB, previousErrorLog, previousRedis := model.LOG_DB, constant.ErrorLogEnabled, common.RedisEnabled
+	model.LOG_DB, constant.ErrorLogEnabled, common.RedisEnabled = db, true, false
+	t.Cleanup(func() {
+		model.LOG_DB, constant.ErrorLogEnabled, common.RedisEnabled = previousLogDB, previousErrorLog, previousRedis
+	})
 
 	for _, tc := range []struct{ model, message string }{
 		{"model-out-of-stock", "模型 model-out-of-stock 暂时不可用，请稍后重试或换一个模型。"},
@@ -364,6 +372,7 @@ func TestDistributeRefusesUnavailableModelBeforeRelay(t *testing.T) {
 		t.Run(tc.model, func(t *testing.T) {
 			router := gin.New()
 			router.POST("/v1/chat/completions", func(c *gin.Context) {
+				c.Set("id", 7)
 				common.SetContextKey(c, constant.ContextKeyUsingGroup, "default")
 			}, Distribute(), func(c *gin.Context) {
 				t.Error("unavailable models must stop before the relay handler")
@@ -377,6 +386,12 @@ func TestDistributeRefusesUnavailableModelBeforeRelay(t *testing.T) {
 			require.Equal(t, http.StatusServiceUnavailable, recorder.Code)
 			assert.Contains(t, recorder.Body.String(), tc.message)
 			assert.Contains(t, recorder.Body.String(), `"code":"model_unavailable"`)
+
+			logs, _, err := model.GetUserLogs(7, model.LogFilter{Type: model.LogTypeError, ModelName: tc.model}, 0, 10)
+			require.NoError(t, err)
+			require.Len(t, logs, 1)
+			assert.Contains(t, logs[0].Content, tc.message)
+			assert.Contains(t, recorder.Body.String(), logs[0].Content, "the owner reads what they were answered")
 		})
 	}
 }

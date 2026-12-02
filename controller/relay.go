@@ -118,12 +118,15 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 		} else {
 			newAPIError = types.NewError(err, types.ErrorCodeInvalidRequest, types.ErrOptionWithStatusCode(http.StatusBadRequest), types.ErrOptionWithSkipRetry())
 		}
+		// Errors raised before any upstream call reach the client as written.
+		service.RecordRejectedRequest(c, newAPIError, nil, "", newAPIError.Error())
 		return
 	}
 
 	relayInfo, err := relaycommon.GenRelayInfo(c, relayFormat, request, ws)
 	if err != nil {
 		newAPIError = types.NewError(err, types.ErrorCodeGenRelayInfoFailed)
+		service.RecordRejectedRequest(c, newAPIError, nil, "", newAPIError.Error())
 		return
 	}
 
@@ -142,6 +145,7 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 	}()
 
 	if newAPIError = relay.PrepareRequestBilling(c, relayInfo); newAPIError != nil {
+		service.RecordRejectedRequest(c, newAPIError, relayInfo, "", newAPIError.Error())
 		return
 	}
 	defer func() {
@@ -172,6 +176,7 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 		service.AppendUsedChannel(c, channel.Id)
 		if billingErr := service.PrepareTieredBillingForSelectedGroup(c, relayInfo); billingErr != nil {
 			newAPIError = billingErr
+			service.RecordRejectedRequest(c, newAPIError, relayInfo, "", newAPIError.Error())
 			break
 		}
 

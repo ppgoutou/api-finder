@@ -1,6 +1,7 @@
 package service
 
 import (
+	"strings"
 	"time"
 
 	"github.com/QuantumNous/new-api/common"
@@ -97,31 +98,60 @@ func RecordLocalRelayError(c *gin.Context, err *types.NewAPIError, relayInfo *re
 	recordRelayErrorLog(c, common.GetContextKeyInt(c, constant.ContextKeyChannelId), err, relayInfo)
 }
 
-func recordRelayErrorLog(c *gin.Context, channelId int, err *types.NewAPIError, relayInfo *relaycommon.RelayInfo) {
-	if constant.ErrorLogEnabled && types.IsRecordErrorLog(err) {
-		userId := c.GetInt("id")
-		tokenName := c.GetString("token_name")
-		modelName := c.GetString("original_model")
-		tokenId := c.GetInt("token_id")
-		userGroup := c.GetString("group")
-		other := model.NewLogOther()
-		if c.Request != nil && c.Request.URL != nil {
-			other.SetPublic("request_path", c.Request.URL.Path)
-		}
-		other.SetPublic("error_type", err.GetErrorType())
-		other.SetPublic("error_code", err.GetErrorCode())
-		other.SetPublic("status_code", err.StatusCode)
-		AppendRelayLogAdminInfo(c, relayInfo, other)
-		AppendResponseModelLogInfo(relayInfo, other)
-		AppendTaskPluginContextAuditInfo(c, other)
-		if common.GetContextKeyBool(c, constant.ContextKeyRelayWillRetry) {
-			other.SetAdmin(model.LogOtherWillRetryKey, true)
-		}
-		startTime := common.GetContextKeyTime(c, constant.ContextKeyRequestStartTime)
-		if startTime.IsZero() {
-			startTime = time.Now()
-		}
-		useTimeSeconds := int(time.Since(startTime).Seconds())
-		model.RecordErrorLog(c, userId, channelId, modelName, tokenName, err.MaskSensitiveErrorWithStatusCode(), tokenId, useTimeSeconds, common.GetContextKeyBool(c, constant.ContextKeyIsStream), userGroup, other)
+// RecordRejectedRequest records a request the gateway refused before it reached
+// an upstream: a model it will not serve, a request a task plugin rejected, a
+// balance too low to reserve. The customer was answered with shown, which the
+// log keeps for them; admins also see the raw error. It records refusals that
+// are marked to skip the error log, such as the balance check, because without
+// this the request leaves no trace outside the server log.
+func RecordRejectedRequest(c *gin.Context, err *types.NewAPIError, relayInfo *relaycommon.RelayInfo, modelName string, shown string) {
+	if err == nil || !constant.ErrorLogEnabled || c.GetInt("id") == 0 {
+		return
 	}
+	if modelName == "" {
+		modelName = c.GetString("original_model")
+	}
+	// This refusal ends the request, so RecordFinalRelayError has nothing left
+	// to add for an earlier retried attempt.
+	common.SetContextKey(c, constant.ContextKeyRelayWillRetry, false)
+	other := relayErrorLogOther(c, err, relayInfo)
+	if shown = strings.TrimSpace(shown); shown != "" {
+		other.SetPublic(model.LogOtherShownMessageKey, shown)
+	}
+	writeRelayErrorLog(c, common.GetContextKeyInt(c, constant.ContextKeyChannelId), modelName, err, other)
+}
+
+func recordRelayErrorLog(c *gin.Context, channelId int, err *types.NewAPIError, relayInfo *relaycommon.RelayInfo) {
+	if !constant.ErrorLogEnabled || !types.IsRecordErrorLog(err) {
+		return
+	}
+	other := relayErrorLogOther(c, err, relayInfo)
+	if common.GetContextKeyBool(c, constant.ContextKeyRelayWillRetry) {
+		other.SetAdmin(model.LogOtherWillRetryKey, true)
+	}
+	writeRelayErrorLog(c, channelId, c.GetString("original_model"), err, other)
+}
+
+func relayErrorLogOther(c *gin.Context, err *types.NewAPIError, relayInfo *relaycommon.RelayInfo) *model.LogOther {
+	other := model.NewLogOther()
+	if c.Request != nil && c.Request.URL != nil {
+		other.SetPublic("request_path", c.Request.URL.Path)
+	}
+	other.SetPublic("error_type", err.GetErrorType())
+	other.SetPublic("error_code", err.GetErrorCode())
+	other.SetPublic("status_code", err.StatusCode)
+	AppendRelayLogAdminInfo(c, relayInfo, other)
+	AppendResponseModelLogInfo(relayInfo, other)
+	AppendTaskPluginContextAuditInfo(c, other)
+	return other
+}
+
+func writeRelayErrorLog(c *gin.Context, channelId int, modelName string, err *types.NewAPIError, other *model.LogOther) {
+	startTime := common.GetContextKeyTime(c, constant.ContextKeyRequestStartTime)
+	if startTime.IsZero() {
+		startTime = time.Now()
+	}
+	useTimeSeconds := int(time.Since(startTime).Seconds())
+	model.RecordErrorLog(c, c.GetInt("id"), channelId, modelName, c.GetString("token_name"), err.MaskSensitiveErrorWithStatusCode(),
+		c.GetInt("token_id"), useTimeSeconds, common.GetContextKeyBool(c, constant.ContextKeyIsStream), c.GetString("group"), other)
 }

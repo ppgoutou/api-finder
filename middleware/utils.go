@@ -1,11 +1,15 @@
 package middleware
 
 import (
+	"errors"
+	"net/http"
+
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/dto"
 	"github.com/QuantumNous/new-api/logger"
 	pluginruntime "github.com/QuantumNous/new-api/pkg/jsplugin"
 	"github.com/QuantumNous/new-api/relaykit/types"
+	"github.com/QuantumNous/new-api/service"
 	"github.com/gin-gonic/gin"
 )
 
@@ -31,6 +35,19 @@ func abortWithOpenAiMessage(c *gin.Context, statusCode int, message string, code
 	}
 	c.Abort()
 	logger.LogError(c.Request.Context(), common.LogText("user %d | %s", userId, message))
+}
+
+// abortAndRecordRejection is abortWithOpenAiMessage for a request refused before
+// any upstream call that its owner and admins should find in the error log:
+// the model will not be served, or a task plugin rejected the request.
+func abortAndRecordRejection(c *gin.Context, statusCode int, message string, modelName string, code types.ErrorCode) {
+	shown := message
+	if _, pinnedRoute := c.Get(pluginruntime.ContextKeyPinnedRoute); pinnedRoute && statusCode >= http.StatusInternalServerError {
+		// A plugin route hides 5xx details, so the owner saw other text.
+		shown = ""
+	}
+	service.RecordRejectedRequest(c, types.NewErrorWithStatusCode(errors.New(message), code, statusCode), nil, modelName, shown)
+	abortWithOpenAiMessage(c, statusCode, message, code)
 }
 
 func abortWithMidjourneyMessage(c *gin.Context, statusCode int, code int, description string) {

@@ -36,6 +36,10 @@ var errTaskPluginUnsupportedMediaType = errors.New("unsupported task plugin medi
 
 const taskPluginInvalidRouteResult = "plugin returned an invalid route result"
 
+// taskPluginRejectionCode is the error code of a request a task plugin endpoint
+// refused before submission, the same code a submit-time rejection carries.
+const taskPluginRejectionCode = types.ErrorCode("plugin_request_invalid")
+
 const (
 	maxTaskPluginFormFields      = 256
 	maxTaskPluginMultipartParts  = 256
@@ -416,7 +420,7 @@ func PinTaskPluginEndpoint() gin.HandlerFunc {
 				}
 			}
 			if len(filtered) == 0 {
-				abortWithOpenAiMessage(c, http.StatusBadRequest, unsupportedProtocolFormMessage(unfiltered, binding.Protocol, stream, background))
+				abortAndRecordRejection(c, http.StatusBadRequest, unsupportedProtocolFormMessage(unfiltered, binding.Protocol, stream, background), pinModel, taskPluginRejectionCode)
 				return
 			}
 			candidates = filtered
@@ -551,7 +555,7 @@ func PrepareTaskPluginEndpoint() gin.HandlerFunc {
 			if errors.Is(err, errTaskPluginUnsupportedMediaType) {
 				status = http.StatusUnsupportedMediaType
 			}
-			abortWithOpenAiMessage(c, status, err.Error())
+			abortAndRecordRejection(c, status, err.Error(), pinned.Model, taskPluginRejectionCode)
 			return
 		}
 		if body, ok := requestContext.Body.(map[string]any); ok {
@@ -582,7 +586,7 @@ func PrepareTaskPluginEndpoint() gin.HandlerFunc {
 			if len(pinned.Operation.BodyKinds) == 1 && pinned.Operation.BodyKinds[0] == pluginruntime.BodyJSON {
 				detail = "this route requires a JSON body"
 			}
-			abortWithOpenAiMessage(c, http.StatusUnsupportedMediaType, detail)
+			abortAndRecordRejection(c, http.StatusUnsupportedMediaType, detail, pinned.Model, taskPluginRejectionCode)
 			return
 		}
 		stream := false
@@ -597,7 +601,7 @@ func PrepareTaskPluginEndpoint() gin.HandlerFunc {
 							pinned.Generation.Number,
 							pinned.Plugin.Meta.Key),
 					)
-					abortWithOpenAiMessage(c, http.StatusBadRequest, "stream must be a boolean")
+					abortAndRecordRejection(c, http.StatusBadRequest, "stream must be a boolean", pinned.Model, taskPluginRejectionCode)
 					return
 				}
 			}
@@ -675,7 +679,7 @@ func PrepareTaskPluginEndpoint() gin.HandlerFunc {
 					failures[index] = strings.Join(rejectedPlugins[detail], ", ") + ": " + detail
 				}
 			}
-			abortWithOpenAiMessage(c, http.StatusBadRequest, strings.Join(failures, "; "))
+			abortAndRecordRejection(c, http.StatusBadRequest, strings.Join(failures, "; "), pinned.Model, taskPluginRejectionCode)
 			return
 		}
 		pinned.Candidates = accepted
@@ -697,7 +701,7 @@ func PrepareTaskPluginEndpoint() gin.HandlerFunc {
 						pinned.Generation.Number,
 						pinned.Plugin.Meta.Key),
 				)
-				abortWithOpenAiMessage(c, http.StatusBadRequest, taskPluginInvalidRouteResult)
+				abortAndRecordRejection(c, http.StatusBadRequest, taskPluginInvalidRouteResult, pinned.Model, taskPluginRejectionCode)
 				return
 			}
 		}
@@ -727,7 +731,7 @@ func PrepareTaskPluginEndpoint() gin.HandlerFunc {
 					pinned.Plugin.Meta.Key,
 					intentErr.Code),
 			)
-			abortWithOpenAiMessage(c, intentErr.StatusCode, intentErr.Message, types.ErrorCode(intentErr.Code))
+			abortAndRecordRejection(c, intentErr.StatusCode, intentErr.Message, pinned.Model, types.ErrorCode(intentErr.Code))
 			return
 		}
 		logger.LogDebug(
