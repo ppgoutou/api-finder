@@ -9035,6 +9035,14 @@
     "An estimate; actual commission follows what referred users pay.": "An estimate; actual commission follows what referred users pay.",
     "Now until {{time}}": "Now until {{time}}",
     "After the promotion": "After the promotion",
-    "{{percent}}% commission ends in": "{{percent}}% commission ends in"
+    "{{percent}}% commission ends in": "{{percent}}% commission ends in",
+    "Payments made by {{time}} earn {{percent}}%": "Payments made by {{time}} earn {{percent}}%",
+    "{{percent}}% of every top-up and redemption code": "{{percent}}% of every top-up and redemption code",
+    "{{later}}% of every payment after that, for life": "{{later}}% of every payment after that, for life",
+    "Referral rebate": "Referral rebate",
+    "Invite friends, earn {{percent}}% commission": "Invite friends, earn {{percent}}% commission",
+    "Ends in": "Ends in",
+    "See the offer": "See the offer",
+    "Before it ends": "Before it ends"
   }
 }

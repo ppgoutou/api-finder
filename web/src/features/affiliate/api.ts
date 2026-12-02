@@ -23,9 +23,10 @@ import { api } from '@/lib/api'
 import { requireServerSuccess } from '@/lib/server-error-message'
 
 /** The public referral program rules. */
-export function useAffiliateProgram() {
+export function useAffiliateProgram(enabled = true) {
   return useQuery({
     queryKey: ['affiliate-program'],
+    enabled,
     queryFn: async () => {
       const res = await api.get<AffiliateProgramResponse>('/api/aff/program')
       return requireServerSuccess(res.data).data

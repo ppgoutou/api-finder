@@ -9035,6 +9035,14 @@
     "An estimate; actual commission follows what referred users pay.": "Estimation ; la commission réelle dépend des paiements des filleuls.",
     "Now until {{time}}": "Jusqu'au {{time}}",
     "After the promotion": "Après l'offre",
-    "{{percent}}% commission ends in": "Fin des {{percent}} % dans"
+    "{{percent}}% commission ends in": "Fin des {{percent}} % dans",
+    "Payments made by {{time}} earn {{percent}}%": "{{percent}} % sur les paiements avant le {{time}}",
+    "{{percent}}% of every top-up and redemption code": "{{percent}} % de chaque recharge et code d'échange",
+    "{{later}}% of every payment after that, for life": "Puis {{later}} % de chaque paiement, à vie",
+    "Referral rebate": "Parrainage",
+    "Invite friends, earn {{percent}}% commission": "Invitez vos amis, gagnez {{percent}} % de commission",
+    "Ends in": "Fin dans",
+    "See the offer": "Voir l'offre",
+    "Before it ends": "Avant la fin"
   }
 }

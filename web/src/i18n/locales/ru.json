@@ -9035,6 +9035,14 @@
     "An estimate; actual commission follows what referred users pay.": "Это оценка; фактическая комиссия зависит от платежей приглашённых.",
     "Now until {{time}}": "С сегодняшнего дня до {{time}}",
     "After the promotion": "После акции",
-    "{{percent}}% commission ends in": "{{percent}}% комиссии ещё"
+    "{{percent}}% commission ends in": "{{percent}}% комиссии ещё",
+    "Payments made by {{time}} earn {{percent}}%": "{{percent}}% с платежей до {{time}}",
+    "{{percent}}% of every top-up and redemption code": "{{percent}}% с каждого пополнения и кода",
+    "{{later}}% of every payment after that, for life": "Затем {{later}}% с каждого платежа, бессрочно",
+    "Referral rebate": "Бонус за приглашение",
+    "Invite friends, earn {{percent}}% commission": "Приглашайте друзей и получайте {{percent}}% комиссии",
+    "Ends in": "До окончания",
+    "See the offer": "Подробнее об акции",
+    "Before it ends": "До окончания"
   }
 }

@@ -113,7 +113,7 @@ func promoPopupHrefAllowed(href string) bool {
 }
 
 func promoPopupCardAllowed(card promoPopupCard) bool {
-	if !slices.Contains([]string{"model", "recharge", "list", "vip"}, card.Kind) {
+	if !slices.Contains([]string{"model", "recharge", "list", "vip", "affiliate"}, card.Kind) {
 		return false
 	}
 	if card.EndsAt != "" {
