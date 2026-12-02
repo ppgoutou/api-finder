@@ -114,6 +114,21 @@ export interface ToolSurchargeItem {
   price: number
 }
 
+export type RequestMaterialKind =
+  | 'image'
+  | 'video'
+  | 'audio'
+  | 'first_frame'
+  | 'last_frame'
+  | 'file'
+
+export interface RequestMaterials {
+  prompt?: string
+  references?: { kind: RequestMaterialKind | string; url: string }[]
+  inline_files?: number
+  truncated?: boolean
+}
+
 export interface LogOtherData {
   admin_info?: {
     request_policy?: PolicyEvent[]
@@ -153,6 +168,8 @@ export interface LogOtherData {
       revenue_quota: number
       supply_quota: number
     }
+    // Prompt and reference media addresses of a generation request.
+    materials?: RequestMaterials
   }
   root_info?: {
     task_plugin?: TaskPluginRuntimeInfo

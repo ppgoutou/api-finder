@@ -77,6 +77,7 @@ func LogTaskConsumption(c *gin.Context, info *relaycommon.RelayInfo, task *model
 		setTaskImageCount(other, info.PriceData.OtherRatios()["image_count"])
 	}
 	appendTaskLogInfo(task, other)
+	AppendRequestMaterialsAdminInfo(c, other)
 	attachQuotaSaturation(c, info, other)
 	taskModelPrice := 0.0
 	if info.PriceData.UsePrice {

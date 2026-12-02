@@ -1,5 +1,12 @@
 {
   "translation": {
+    "Materials": "素材",
+    "View materials": "素材を表示",
+    "The prompt and reference files this request was sent with": "このリクエストで送信されたプロンプトと参照ファイル",
+    "Reference files": "参照ファイル",
+    "No reference files": "参照ファイルなし",
+    "{{count}} inline files are not shown": "埋め込みファイル {{count}} 件は表示されません",
+    "Some materials were cut off because they were too long": "一部の素材は長すぎるため省略されました",
     "AI video from a prompt, an image or a reference clip, billed by the second.": "プロンプト、画像、参考動画から AI 動画を生成。秒単位で課金。",
     "Hourly task report": "毎時タスク統計",
     "Send payment notices": "入金通知を送信",

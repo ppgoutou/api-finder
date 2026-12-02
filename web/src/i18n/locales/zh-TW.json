@@ -1,5 +1,12 @@
 {
   "translation": {
+    "Materials": "素材",
+    "View materials": "查看素材",
+    "The prompt and reference files this request was sent with": "本次請求提交的提示詞和參考素材",
+    "Reference files": "參考素材",
+    "No reference files": "無參考素材",
+    "{{count}} inline files are not shown": "另有 {{count}} 個內嵌檔案未顯示",
+    "Some materials were cut off because they were too long": "部分素材過長，已截斷",
     "AI video from a prompt, an image or a reference clip, billed by the second.": "用一句提示詞、一張圖或一段參考影片生成 AI 影片，按秒計費。",
     "Hourly task report": "每小時任務統計",
     "Send payment notices": "傳送收款通知",
