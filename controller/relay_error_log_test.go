@@ -11,6 +11,7 @@ import (
 	"github.com/QuantumNous/new-api/constant"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/relaykit/types"
+	"github.com/QuantumNous/new-api/service"
 
 	"github.com/gin-gonic/gin"
 	"github.com/glebarez/sqlite"
@@ -19,7 +20,9 @@ import (
 	"gorm.io/gorm"
 )
 
-func TestProcessChannelErrorUsesSnapshotWithoutLeakingChannelMetadata(t *testing.T) {
+// newErrorLogTestContext opens an in-memory log database with error logs on
+// and returns a relay context for user 7 together with that database.
+func newErrorLogTestContext(t *testing.T) (*gin.Context, *gorm.DB) {
 	gin.SetMode(gin.TestMode)
 	previousDB, previousLogDB := model.DB, model.LOG_DB
 	previousRedisEnabled := common.RedisEnabled
@@ -60,6 +63,11 @@ func TestProcessChannelErrorUsesSnapshotWithoutLeakingChannelMetadata(t *testing
 	ctx.Set("channel_type", 9)
 	ctx.Set("use_channel", []string{"101"})
 	common.SetContextKey(ctx, constant.ContextKeyRequestStartTime, time.Now().Add(-time.Second))
+	return ctx, database
+}
+
+func TestProcessChannelErrorUsesSnapshotWithoutLeakingChannelMetadata(t *testing.T) {
+	ctx, database := newErrorLogTestContext(t)
 
 	channelSnapshot := types.ChannelError{
 		ChannelId:   101,
@@ -96,4 +104,30 @@ func TestProcessChannelErrorUsesSnapshotWithoutLeakingChannelMetadata(t *testing
 	for _, key := range []string{"channel_id", "channel_name", "channel_type"} {
 		assert.NotContains(t, userOther, key)
 	}
+}
+
+func TestRecordRejectedRequestKeepsTheAnswerTheOwnerSaw(t *testing.T) {
+	ctx, database := newErrorLogTestContext(t)
+	common.SetContextKey(ctx, constant.ContextKeyRelayWillRetry, true)
+	shown := "余额不足：当前余额 ¥0.10，本次需要 ¥0.50"
+	// The balance check marks its refusal to skip the error log.
+	apiErr := types.NewErrorWithStatusCode(errors.New(shown), types.ErrorCodeInsufficientUserQuota, http.StatusForbidden,
+		types.ErrOptionWithSkipRetry(), types.ErrOptionWithNoRecordErrorLog())
+
+	service.RecordRejectedRequest(ctx, apiErr, nil, "", apiErr.Error())
+	service.RecordFinalRelayError(ctx, apiErr, nil)
+
+	var stored []model.Log
+	require.NoError(t, database.Find(&stored).Error)
+	require.Len(t, stored, 1, "the rejection ends the request, so no final retry log follows")
+	assert.Equal(t, "gpt-test", stored[0].ModelName)
+
+	logs, _, err := model.GetUserLogs(7, model.LogFilter{Type: model.LogTypeError}, 0, 10)
+	require.NoError(t, err)
+	require.Len(t, logs, 1)
+	assert.Equal(t, shown, logs[0].Content)
+	userOther, err := common.StrToMap(logs[0].Other)
+	require.NoError(t, err)
+	assert.Equal(t, string(types.ErrorCodeInsufficientUserQuota), userOther["error_code"])
+	assert.NotContains(t, userOther, model.LogOtherShownMessageKey)
 }

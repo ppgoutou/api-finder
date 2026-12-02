@@ -104,7 +104,7 @@ func Distribute() func(c *gin.Context) {
 				if reason = strings.TrimSpace(reason); reason != "" {
 					message = i18n.T(c, i18n.MsgDistributorModelUnavailableReason, map[string]any{"Model": modelRequest.Model, "Reason": reason})
 				}
-				abortWithOpenAiMessage(c, http.StatusServiceUnavailable, message, types.ErrorCode("model_unavailable"))
+				abortAndRecordRejection(c, http.StatusServiceUnavailable, message, modelRequest.Model, types.ErrorCode("model_unavailable"))
 				return
 			}
 		}
@@ -128,7 +128,7 @@ func Distribute() func(c *gin.Context) {
 				} else if selectErr.MessageID != "" {
 					message = i18n.T(c, selectErr.MessageID, selectErr.Params)
 				}
-				abortWithOpenAiMessage(c, selectErr.StatusCode, message, selectErr.Code)
+				abortAndRecordRejection(c, selectErr.StatusCode, message, modelRequest.Model, selectErr.Code)
 				return
 			}
 		}

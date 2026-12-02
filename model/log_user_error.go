@@ -21,6 +21,11 @@ func excludeRetriedAttemptErrors(tx *gorm.DB) *gorm.DB {
 		LogTypeError, `%"`+LogOtherWillRetryKey+`":true%`)
 }
 
+// LogOtherShownMessageKey holds the text the gateway answered a rejected
+// request with, before any upstream call. Its owner already saw that text, so
+// the log shows it as written instead of a classified message.
+const LogOtherShownMessageKey = "shown_message"
+
 // LogOtherTaskElapsedKey is how many seconds a refunded task ran, which its
 // failure reason is classified with.
 const LogOtherTaskElapsedKey = "task_elapsed_seconds"
@@ -63,17 +68,29 @@ func classifyErrorLog(log *Log, values map[string]any) usererror.Result {
 	})
 }
 
+// userErrorMessage is what the owner of an error log reads: the text a
+// rejected request was answered with, or the classified form of the error.
+func userErrorMessage(log *Log, values map[string]any) (*common.Message, string) {
+	if shown, _ := values[LogOtherShownMessageKey].(string); shown != "" {
+		errorCode, _ := values["error_code"].(string)
+		return common.NewMessage(shown), errorCode
+	}
+	result := classifyErrorLog(log, values)
+	return result.Message(), result.Code
+}
+
 // applyUserErrorView replaces raw error text with what a log's owner may read.
 // It runs when logs are read, so logs written earlier are covered too.
 func applyUserErrorView(log *Log) {
 	switch log.Type {
 	case LogTypeError:
 		values := parseLogOtherValues(log.Other)
-		result := classifyErrorLog(log, values)
-		log.Content = result.Message().Error()
-		values[logOtherContentPartsKey] = []*common.Message{result.Message()}
-		values["error_code"] = result.Code
+		message, code := userErrorMessage(log, values)
+		log.Content = message.Error()
+		values[logOtherContentPartsKey] = []*common.Message{message}
+		values["error_code"] = code
 		delete(values, "error_type")
+		delete(values, LogOtherShownMessageKey)
 		marshalLogOtherValues(log, values)
 	case LogTypeRefund:
 		values := parseLogOtherValues(log.Other)
@@ -94,6 +111,7 @@ func attachUserErrorPreview(log *Log) {
 		return
 	}
 	values := parseLogOtherValues(log.Other)
-	values[logOtherUserContentPartsKey] = []*common.Message{classifyErrorLog(log, values).Message()}
+	message, _ := userErrorMessage(log, values)
+	values[logOtherUserContentPartsKey] = []*common.Message{message}
 	marshalLogOtherValues(log, values)
 }
