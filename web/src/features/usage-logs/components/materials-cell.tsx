@@ -16,13 +16,17 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { useNavigate } from '@tanstack/react-router'
+import { Wand2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { CopyButton } from '@/components/copy-button'
 import { Dialog } from '@/components/dialog'
 import { Button } from '@/components/ui/button'
+import { useStudioHandoff } from '@/stores/studio-handoff-store'
 
+import { handoffFromMaterials } from '../lib/make-same'
 import type { RequestMaterials } from '../types'
 
 const KIND_LABELS: Record<string, string> = {
@@ -44,6 +48,10 @@ function isImageKind(kind: string): boolean {
 
 interface MaterialsCellProps {
   materials: RequestMaterials
+  /** Model the request was made with. */
+  model: string
+  /** API path of the request, telling image from video generation. */
+  requestPath?: string
 }
 
 /**
@@ -79,6 +87,8 @@ export function MaterialsCell(props: MaterialsCellProps) {
       </Button>
       <MaterialsDialog
         materials={props.materials}
+        model={props.model}
+        requestPath={props.requestPath}
         open={open}
         onOpenChange={setOpen}
       />
@@ -88,6 +98,8 @@ export function MaterialsCell(props: MaterialsCellProps) {
 
 interface MaterialsDialogProps {
   materials: RequestMaterials
+  model: string
+  requestPath?: string
   open: boolean
   onOpenChange: (open: boolean) => void
 }
@@ -96,16 +108,36 @@ function MaterialsDialog(props: MaterialsDialogProps) {
   const { t } = useTranslation()
   const references = props.materials.references ?? []
   const prompt = props.materials.prompt ?? ''
+  const navigate = useNavigate()
+  const setHandoff = useStudioHandoff((state) => state.set)
+  const makeSame = () => {
+    const handoff = handoffFromMaterials(
+      props.materials,
+      props.model,
+      props.requestPath
+    )
+    setHandoff(handoff)
+    props.onOpenChange(false)
+    void navigate({ to: '/video-studio', search: { kind: handoff.kind } })
+  }
 
   return (
     <Dialog
       open={props.open}
       onOpenChange={props.onOpenChange}
       title={t('Materials')}
-      description={t('The prompt and reference files this request was sent with')}
+      description={t(
+        'The prompt and reference files this request was sent with'
+      )}
       contentClassName='sm:max-w-2xl'
       contentHeight='auto'
       bodyClassName='space-y-4'
+      footer={
+        <Button onClick={makeSame} disabled={!prompt}>
+          <Wand2 aria-hidden />
+          {t('Make the same')}
+        </Button>
+      }
     >
       <section className='space-y-2'>
         <div className='flex items-center justify-between'>
@@ -139,7 +171,7 @@ function MaterialsDialog(props: MaterialsDialogProps) {
                   className='bg-muted size-12 shrink-0 rounded object-cover'
                 />
               ) : (
-                <span className='bg-muted text-muted-foreground flex size-12 shrink-0 items-center justify-center rounded text-micro'>
+                <span className='bg-muted text-muted-foreground text-micro flex size-12 shrink-0 items-center justify-center rounded'>
                   {t(kindLabelKey(reference.kind))}
                 </span>
               )}
