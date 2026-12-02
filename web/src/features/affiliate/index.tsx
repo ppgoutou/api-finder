@@ -42,6 +42,11 @@ import { useAuthStore } from '@/stores/auth-store'
 import { useSystemConfigStore } from '@/stores/system-config-store'
 
 import { useAffiliateProgram } from './api'
+import {
+  AffiliatePromoBanner,
+  AffiliatePromoRules,
+} from './components/promo-rules'
+import { usePromoName } from './hooks/use-promo'
 
 const ATTRIBUTION_DAYS = Math.round(AFFILIATE_CODE_TTL_MS / 86_400_000)
 
@@ -74,6 +79,8 @@ function AffiliateContent(props: { program: AffiliateProgram }) {
   const signedIn = useAuthStore((state) => Boolean(state.auth.user?.id))
   const siteName = useSystemConfigStore((state) => state.config.systemName)
   const program = props.program
+  const promoName = usePromoName(program)
+  const promoActive = program.promo_ends_at > 0
   const percent = program.rebate_percent
   const windowDays = program.window_days
   const laterPercent = program.later_percent
@@ -220,7 +227,7 @@ function AffiliateContent(props: { program: AffiliateProgram }) {
     <div className='mx-auto max-w-5xl px-6 pt-10 pb-20 md:pt-16'>
       <section className='mx-auto max-w-3xl text-center'>
         <span className='text-eyebrow text-brand-hover dark:text-brand-on-dark uppercase'>
-          {t('Affiliate program')}
+          {promoActive ? promoName : t('Affiliate program')}
         </span>
         <h1 className='text-page-title mt-3 md:text-5xl'>
           {t('Promote {{name}}, earn {{percent}}% commission', {
@@ -232,6 +239,7 @@ function AffiliateContent(props: { program: AffiliateProgram }) {
         <div className='mt-8 flex flex-wrap justify-center gap-3'>
           {primaryCta}
         </div>
+        {promoActive ? <AffiliatePromoBanner program={program} /> : null}
       </section>
 
       <section aria-labelledby='affiliate-steps' className='mt-16'>
@@ -288,6 +296,8 @@ function AffiliateContent(props: { program: AffiliateProgram }) {
           {payoutText}
         </p>
       </section>
+
+      {promoActive ? <AffiliatePromoRules program={program} /> : null}
 
       <section
         aria-labelledby='affiliate-faq'

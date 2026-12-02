@@ -23,8 +23,16 @@ func affProgramTerms() gin.H {
 		"withdraw_enabled":   false,
 		"withdraw_min_quota": max(common.AffWithdrawMinQuota, 1),
 		"withdraw_methods":   model.AffWithdrawalMethods,
+		"promo_ends_at":      int64(0),
+		"promo_name":         "",
 	}
 	if !confirmed {
+		return terms
+	}
+	terms["withdraw_enabled"] = common.AffWithdrawEnabled
+	if model.AffPromoEnded(common.GetTimestamp()) {
+		// The promotion is over: every payment earns the later rate.
+		terms["rebate_percent"] = common.AffRebateLaterPercent
 		return terms
 	}
 	terms["rebate_percent"] = common.AffRebatePercent
@@ -32,7 +40,8 @@ func affProgramTerms() gin.H {
 	if common.AffRebateWindowDays > 0 {
 		terms["later_percent"] = common.AffRebateLaterPercent
 	}
-	terms["withdraw_enabled"] = common.AffWithdrawEnabled
+	terms["promo_ends_at"] = common.AffPromoEndsAt
+	terms["promo_name"] = common.AffPromoName
 	return terms
 }
 

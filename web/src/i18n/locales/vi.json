@@ -8985,6 +8985,27 @@
     "Cash withdrawal of {{quota}} was declined and returned to your commission balance": "Yêu cầu rút {{quota}} bị từ chối và đã hoàn về số dư hoa hồng",
     "Withdrawal failed, please try again later": "Rút tiền thất bại, vui lòng thử lại sau",
     "Invitation rebate {{quota}} moved to commission balance": "Hoàn tiền mời {{quota}} đã vào số dư hoa hồng",
-    "Invite": "Mời bạn"
+    "Invite": "Mời bạn",
+    "Limited-time offer": "Ưu đãi có hạn",
+    "{{percent}}% commission on payments made by {{time}}. After that, every payment earns {{later}}%.": "Hoa hồng {{percent}}% cho các khoản thanh toán trước {{time}}. Sau đó, mỗi khoản thanh toán nhận {{later}}%.",
+    "Ends in {{days}} days {{hours}} hours": "Còn {{days}} ngày {{hours}} giờ",
+    "Promotion period: from now until {{time}}.": "Thời gian chương trình: từ nay đến {{time}}.",
+    "During the promotion, you earn {{percent}}% of every top-up and redemption code a referred user makes within {{days}} days of signing up.": "Trong thời gian chương trình, bạn nhận {{percent}}% từ mỗi lần nạp tiền và mã đổi thưởng của người được giới thiệu trong {{days}} ngày sau khi đăng ký.",
+    "What counts is when the payment is made, not when the user signs up: only payments made by {{time}} earn {{percent}}%.": "Tính theo thời điểm thanh toán, không phải thời điểm đăng ký: chỉ các khoản thanh toán trước {{time}} mới được {{percent}}%.",
+    "After the promotion, every payment by every referred user earns {{later}}%, for as long as they stay.": "Sau chương trình, mọi khoản thanh toán của mọi người được giới thiệu đều nhận {{later}}%, miễn là họ còn sử dụng.",
+    "Commission already earned is not affected: it arrives, transfers and withdraws as usual.": "Hoa hồng đã nhận không bị ảnh hưởng: vẫn về tài khoản, chuyển sang số dư và rút như bình thường.",
+    "User A signs up and tops up on {{lastDay}}: that payment earns {{percent}}%.": "Người dùng A đăng ký và nạp tiền vào {{lastDay}}: khoản này nhận {{percent}}%.",
+    "User B signs up on {{lastDay}} but first tops up on {{nextDay}}: that payment earns {{later}}%.": "Người dùng B đăng ký vào {{lastDay}} nhưng nạp tiền lần đầu vào {{nextDay}}: khoản này nhận {{later}}%.",
+    "User A tops up again on {{laterDay}}: that payment earns {{later}}%, even though it is within {{days}} days of signing up.": "Người dùng A nạp tiền lại vào {{laterDay}}: khoản này nhận {{later}}%, dù vẫn trong {{days}} ngày sau khi đăng ký.",
+    "{{name}} rules": "Thể lệ {{name}}",
+    "Examples": "Ví dụ",
+    "{{name}}: {{percent}}% on payments made by {{time}}": "{{name}}: {{percent}}% cho các khoản thanh toán trước {{time}}",
+    "Promotion end time": "Thời gian kết thúc chương trình",
+    "No end time": "Không có thời hạn",
+    "Payments from this time on earn the later rebate percentage, even within the higher-rate days. The affiliate page shows the end time. Leave empty for no end.": "Các khoản thanh toán từ thời điểm này nhận tỷ lệ về sau, kể cả trong số ngày tỷ lệ cao. Trang tiếp thị liên kết sẽ hiển thị thời gian kết thúc. Để trống nếu không có hạn.",
+    "Promotion name": "Tên chương trình",
+    "Shown with the end time on the affiliate page and in the wallet, such as a holiday special.": "Hiển thị cùng thời gian kết thúc trên trang tiếp thị liên kết và trong ví, ví dụ ưu đãi dịp lễ.",
+    "Enter a valid promotion end time": "Hãy nhập thời gian kết thúc hợp lệ",
+    "The promotion name can be up to {{max}} characters": "Tên chương trình tối đa {{max}} ký tự"
   }
 }

@@ -167,6 +167,8 @@ func InitOptionMap() {
 	common.OptionMap["AffRebateWindowDays"] = strconv.Itoa(common.AffRebateWindowDays)
 	common.OptionMap["AffRebateLaterPercent"] = strconv.FormatFloat(common.AffRebateLaterPercent, 'f', -1, 64)
 	common.OptionMap["AffWithdrawEnabled"] = strconv.FormatBool(common.AffWithdrawEnabled)
+	common.OptionMap["AffPromoEndsAt"] = strconv.FormatInt(common.AffPromoEndsAt, 10)
+	common.OptionMap["AffPromoName"] = common.AffPromoName
 	common.OptionMap["AffWithdrawMinQuota"] = strconv.Itoa(common.AffWithdrawMinQuota)
 	common.OptionMap["QuotaRemindThreshold"] = strconv.Itoa(common.QuotaRemindThreshold)
 	common.OptionMap["PreConsumedQuota"] = strconv.Itoa(common.PreConsumedQuota)
@@ -671,6 +673,10 @@ func updateOptionMap(key string, value string) (err error) {
 		common.AffRebateLaterPercent, _ = strconv.ParseFloat(value, 64)
 	case "AffWithdrawEnabled":
 		common.AffWithdrawEnabled = value == "true"
+	case "AffPromoEndsAt":
+		common.AffPromoEndsAt, _ = strconv.ParseInt(value, 10, 64)
+	case "AffPromoName":
+		common.AffPromoName = value
 	case "AffWithdrawMinQuota":
 		common.AffWithdrawMinQuota, _ = strconv.Atoi(value)
 	case "QuotaRemindThreshold":

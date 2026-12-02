@@ -24,6 +24,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
+import { AffiliatePromoNote } from '@/features/affiliate/components/promo-rules'
 import { formatQuota } from '@/lib/format'
 
 import type { AffiliateSummary, UserWalletData } from '../types'
@@ -134,6 +135,9 @@ export function AffiliateRewardsCard(props: AffiliateRewardsCardProps) {
                     {t('Program details')}
                   </Link>
                 </p>
+                {props.summary && props.summary.promo_ends_at > 0 ? (
+                  <AffiliatePromoNote program={props.summary} />
+                ) : null}
               </>
             ) : (
               <>

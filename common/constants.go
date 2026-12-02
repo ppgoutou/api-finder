@@ -145,6 +145,15 @@ var AffRebateWindowDays = 0
 // AffRebateWindowDays. 0 stops rebates once the window ends.
 var AffRebateLaterPercent = 0.0
 
+// AffPromoEndsAt (unix seconds) ends a limited-time referral promotion:
+// payments made from then on earn AffRebateLaterPercent, whatever the
+// invitee's sign-up date. 0 means no end.
+var AffPromoEndsAt int64 = 0
+
+// AffPromoName names the promotion on the affiliate page and in the wallet;
+// it may hold language blocks.
+var AffPromoName = ""
+
 // AffWithdrawEnabled sends settled rebates to the inviter's commission
 // balance (aff_quota), from which they can be moved to the wallet or
 // withdrawn as cash. When off, settled rebates go straight to the wallet.

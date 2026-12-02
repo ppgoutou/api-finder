@@ -8985,6 +8985,27 @@
     "Cash withdrawal of {{quota}} was declined and returned to your commission balance": "Le retrait de {{quota}} a été refusé et rendu à votre solde de commissions",
     "Withdrawal failed, please try again later": "Échec du retrait, réessayez plus tard",
     "Invitation rebate {{quota}} moved to commission balance": "Remise de parrainage de {{quota}} versée sur le solde de commissions",
-    "Invite": "Parrainage"
+    "Invite": "Parrainage",
+    "Limited-time offer": "Offre limitée",
+    "{{percent}}% commission on payments made by {{time}}. After that, every payment earns {{later}}%.": "{{percent}} % de commission sur les paiements effectués avant le {{time}}. Ensuite, chaque paiement rapporte {{later}} %.",
+    "Ends in {{days}} days {{hours}} hours": "Fin dans {{days}} j {{hours}} h",
+    "Promotion period: from now until {{time}}.": "Période de l'offre : dès maintenant jusqu'au {{time}}.",
+    "During the promotion, you earn {{percent}}% of every top-up and redemption code a referred user makes within {{days}} days of signing up.": "Pendant l'offre, vous gagnez {{percent}} % de chaque recharge et code d'échange d'un utilisateur parrainé dans les {{days}} jours suivant son inscription.",
+    "What counts is when the payment is made, not when the user signs up: only payments made by {{time}} earn {{percent}}%.": "C'est la date du paiement qui compte, pas celle de l'inscription : seuls les paiements effectués avant le {{time}} rapportent {{percent}} %.",
+    "After the promotion, every payment by every referred user earns {{later}}%, for as long as they stay.": "Après l'offre, chaque paiement de chaque utilisateur parrainé rapporte {{later}} %, tant qu'il reste client.",
+    "Commission already earned is not affected: it arrives, transfers and withdraws as usual.": "Les commissions déjà gagnées ne changent pas : elles arrivent, se transfèrent et se retirent comme d'habitude.",
+    "User A signs up and tops up on {{lastDay}}: that payment earns {{percent}}%.": "L'utilisateur A s'inscrit et recharge le {{lastDay}} : ce paiement rapporte {{percent}} %.",
+    "User B signs up on {{lastDay}} but first tops up on {{nextDay}}: that payment earns {{later}}%.": "L'utilisateur B s'inscrit le {{lastDay}} mais recharge pour la première fois le {{nextDay}} : ce paiement rapporte {{later}} %.",
+    "User A tops up again on {{laterDay}}: that payment earns {{later}}%, even though it is within {{days}} days of signing up.": "L'utilisateur A recharge à nouveau le {{laterDay}} : ce paiement rapporte {{later}} %, même s'il est dans les {{days}} jours suivant l'inscription.",
+    "{{name}} rules": "Règles : {{name}}",
+    "Examples": "Exemples",
+    "{{name}}: {{percent}}% on payments made by {{time}}": "{{name}} : {{percent}} % sur les paiements effectués avant le {{time}}",
+    "Promotion end time": "Fin de l'offre",
+    "No end time": "Sans date de fin",
+    "Payments from this time on earn the later rebate percentage, even within the higher-rate days. The affiliate page shows the end time. Leave empty for no end.": "Les paiements à partir de ce moment rapportent le pourcentage ultérieur, même pendant les jours à taux majoré. La page d'affiliation affiche cette date. Laissez vide pour ne pas fixer de fin.",
+    "Promotion name": "Nom de l'offre",
+    "Shown with the end time on the affiliate page and in the wallet, such as a holiday special.": "Affiché avec la date de fin sur la page d'affiliation et dans le portefeuille, par exemple une offre de fêtes.",
+    "Enter a valid promotion end time": "Saisissez une date de fin valide",
+    "The promotion name can be up to {{max}} characters": "Le nom de l'offre peut compter {{max}} caractères maximum"
   }
 }

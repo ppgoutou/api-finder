@@ -61,6 +61,8 @@ const summary: AffiliateSummary = {
   withdraw_methods: ['alipay', 'wechat', 'usdt_trc20', 'paypal'],
   commission_quota: 0,
   withdrawing_quota: 0,
+  promo_ends_at: 0,
+  promo_name: '',
 }
 
 function renderCard(

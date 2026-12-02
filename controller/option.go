@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
@@ -226,6 +227,17 @@ func UpdateOption(c *gin.Context) {
 		days, err := strconv.Atoi(strings.TrimSpace(option.Value.(string)))
 		if err != nil || days < 0 || days > 3650 {
 			common.ApiErrorT(c, "Higher-rate days must be a whole number from 0 to 3650")
+			return
+		}
+	case "AffPromoEndsAt":
+		endsAt, err := strconv.ParseInt(strings.TrimSpace(option.Value.(string)), 10, 64)
+		if err != nil || endsAt < 0 {
+			common.ApiErrorT(c, "Enter a valid promotion end time")
+			return
+		}
+	case "AffPromoName":
+		if utf8.RuneCountInString(option.Value.(string)) > 2000 {
+			common.ApiErrorT(c, "The promotion name can be up to {{max}} characters", map[string]any{"max": 2000})
 			return
 		}
 	case "AffWithdrawMinQuota":
