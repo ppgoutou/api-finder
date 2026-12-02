@@ -115,8 +115,8 @@ var messages = map[string]string{
 	CodeTaskTimeout:               "The task timed out before finishing. Your charge has been refunded. Please submit again.",
 	CodeTaskTimeoutLegacy:         "The task timed out before finishing, and this charge was not refunded. Contact support if you have questions.",
 	CodeTaskServiceUnavailable:    "The service was temporarily unavailable and the task did not finish. Your charge has been refunded. Please submit again later or use another model.",
-	CodeGenerationMaybeContent:    "Video generation failed, possibly because of the prompt or assets. Your charge has been refunded. Please adjust and submit again.",
-	CodeGenerationFailed:          "Video generation failed. Your charge has been refunded. Please submit again later. If it keeps failing, send the request ID to support.",
+	CodeGenerationMaybeContent:    "Generation failed, possibly because of the prompt or assets. Your charge has been refunded. Please adjust and submit again.",
+	CodeGenerationFailed:          "Generation failed. Your charge has been refunded. Please submit again later. If it keeps failing, send the request ID to support.",
 	CodeTaskCancelledByAdmin:      "This task was cancelled. Your charge has been refunded. Contact support if you have questions.",
 	CodeTaskResultUnavailable:     "The task result could not be retrieved, so the task has ended. Your charge has been refunded. Please submit again.",
 	CodeRequestCancelled:          "The request was cancelled.",
@@ -263,12 +263,15 @@ var textRules = []rule{
 var failReasonRules = []rule{
 	{CodeSubmitTimeout, []string{"视频任务提交超时", "提交10分钟", "请求超时"}},
 	{CodeTaskTimeoutLegacy, []string{"not refunded"}},
-	{CodeTaskTimeout, []string{"task timed out", "系统自动熔断", "生成超时"}},
+	// "出片超时" is AiMasker's timeout; "aborted due to timeout" is a supplier's
+	// own request to its model timing out, for images too.
+	{CodeTaskTimeout, []string{"task timed out", "系统自动熔断", "生成超时", "出片超时", "aborted due to timeout"}},
 	{CodeTaskCancelledByAdmin, []string{"按管理员要求驳回"}},
 	{CodeTaskResultUnavailable, []string{"upstream task not found", "failed to query the upstream task status"}},
 	{CodeNoFrames, noFramesPatterns},
-	// "shark block" is the supplier's risk control refusing the prompt or assets.
-	{CodeGenerationMaybeContent, []string{checkPromptAndAssets, "shark block"}},
+	// "shark block" is the supplier's risk control refusing the prompt or assets;
+	// "safety requirements" is a refusal that names neither prompt, asset nor result.
+	{CodeGenerationMaybeContent, []string{checkPromptAndAssets, "shark block", "did not meet safety requirements"}},
 	{CodePromptTooLong, promptTooLongPatterns},
 	{CodeTaskTypeMismatch, taskTypeMismatchPatterns},
 	{CodeModerationRealPerson, []string{"privacyinformation", "real person", "真人人脸", "隐私信息"}},
