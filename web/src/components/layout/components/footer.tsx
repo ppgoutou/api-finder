@@ -226,7 +226,7 @@ export function Footer(props: FooterProps) {
     [t]
   )
 
-  const navLinks = useTopNavLinks()
+  const navLinks = useTopNavLinks({ includeAbout: true })
   const legalLinks = useLegalLinks()
 
   // Admin footer text: plain lines become the copyright row, links sit under
@@ -240,12 +240,9 @@ export function Footer(props: FooterProps) {
   const siteColumns: FooterColumnProps[] = [
     {
       title: t('Product'),
-      links: [
-        ...navLinks
-          .filter((link) => link.href !== '/')
-          .map((link) => ({ text: link.title, href: link.href })),
-        { text: t('Affiliate program'), href: '/affiliate' },
-      ],
+      links: navLinks
+        .filter((link) => link.href !== '/')
+        .map((link) => ({ text: link.title, href: link.href })),
     },
     { title: t('Legal'), links: legalLinks },
   ]

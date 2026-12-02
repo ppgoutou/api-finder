@@ -32,11 +32,19 @@ vi.mock('@/stores/auth-store', () => ({
 }))
 
 describe('useTopNavLinks', () => {
-  it('links the Q&A page right before About', () => {
+  it('ends the header with Q&A then Invite, without About', () => {
     const { result } = renderHook(() => useTopNavLinks())
 
     const hrefs = result.current.map((link) => link.href)
-    expect(hrefs.slice(-2)).toEqual(['/faq', '/about'])
-    expect(result.current.at(-2)?.title).toBe('Q&A')
+    expect(hrefs.slice(-2)).toEqual(['/faq', '/affiliate'])
+    expect(result.current.at(-1)?.title).toBe('Invite')
+    expect(hrefs).not.toContain('/about')
+  })
+
+  it('adds About after Invite for the footer', () => {
+    const { result } = renderHook(() => useTopNavLinks({ includeAbout: true }))
+
+    const hrefs = result.current.map((link) => link.href)
+    expect(hrefs.slice(-3)).toEqual(['/faq', '/affiliate', '/about'])
   })
 })

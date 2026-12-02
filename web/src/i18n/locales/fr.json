@@ -8983,6 +8983,7 @@
     "Cash withdrawal of {{quota}} was paid": "Le retrait de {{quota}} a été versé",
     "Cash withdrawal of {{quota}} was declined and returned to your commission balance": "Le retrait de {{quota}} a été refusé et rendu à votre solde de commissions",
     "Withdrawal failed, please try again later": "Échec du retrait, réessayez plus tard",
-    "Invitation rebate {{quota}} moved to commission balance": "Remise de parrainage de {{quota}} versée sur le solde de commissions"
+    "Invitation rebate {{quota}} moved to commission balance": "Remise de parrainage de {{quota}} versée sur le solde de commissions",
+    "Invite": "Parrainage"
   }
 }

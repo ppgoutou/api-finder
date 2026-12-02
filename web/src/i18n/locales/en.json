@@ -8983,6 +8983,7 @@
     "Cash withdrawal of {{quota}} was paid": "Cash withdrawal of {{quota}} was paid",
     "Cash withdrawal of {{quota}} was declined and returned to your commission balance": "Cash withdrawal of {{quota}} was declined and returned to your commission balance",
     "Withdrawal failed, please try again later": "Withdrawal failed, please try again later",
-    "Invitation rebate {{quota}} moved to commission balance": "Invitation rebate {{quota}} moved to commission balance"
+    "Invitation rebate {{quota}} moved to commission balance": "Invitation rebate {{quota}} moved to commission balance",
+    "Invite": "Invite"
   }
 }
