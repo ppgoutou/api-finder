@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import i18next from 'i18next'
 import { useState, useEffect, useCallback } from 'react'
 import { toast } from 'sonner'
@@ -34,9 +34,12 @@ import {
   getAffiliateInvitees,
   getAffiliateRebates,
   getAffiliateSummary,
+  getAffiliateWithdrawals,
+  createAffiliateWithdrawal,
   transferAffiliateQuota,
 } from '../api'
 import { generateAffiliateLink } from '../lib'
+import type { AffiliateWithdrawalRequest } from '../types'
 
 // ============================================================================
 // Affiliate Hook
@@ -141,5 +144,31 @@ export function useAffiliateSummary() {
   return useQuery({
     queryKey: ['wallet', 'affiliate-summary'],
     queryFn: async () => requireServerSuccess(await getAffiliateSummary()).data,
+  })
+}
+
+/** One page of the caller's cash withdrawals. */
+export function useAffiliateWithdrawals(page: number) {
+  return useQuery({
+    queryKey: ['wallet', 'affiliate-withdrawals', page],
+    queryFn: async () =>
+      requireServerSuccess(
+        await getAffiliateWithdrawals(page, AFFILIATE_PAGE_SIZE)
+      ).data,
+    placeholderData: (previous) => previous,
+  })
+}
+
+/** Withdraws commission balance as cash and refreshes the referral totals. */
+export function useCreateAffiliateWithdrawal() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (request: AffiliateWithdrawalRequest) =>
+      requireServerSuccess(await createAffiliateWithdrawal(request)).data,
+    onSuccess: () => {
+      toast.success(i18next.t('Withdrawal requested'))
+      void queryClient.invalidateQueries({ queryKey: ['wallet'] })
+    },
+    onError: (error) => handleServerError(error),
   })
 }

@@ -22,8 +22,9 @@ const (
 	AffRebateStatusPending  = "pending"
 	AffRebateStatusSettled  = "settled"
 	AffRebateStatusReversed = "reversed"
-	// AffRebateStatusCredited marks rebates written before the holding
-	// period existed; their quota was added to the inviter's aff_quota.
+	// AffRebateStatusCredited marks rebates whose quota was added to the
+	// inviter's aff_quota (commission balance): those written before the
+	// holding period existed, and those settled while withdrawals are on.
 	AffRebateStatusCredited = "credited"
 )
 
@@ -51,14 +52,19 @@ type AffRebate struct {
 // It returns nil when nothing is owed: rebates are off, compliance is
 // unconfirmed, the invitee has no live inviter, or the share rounds to zero.
 func creditAffRebate(tx *gorm.DB, inviteeId int, sourceType string, sourceRef string, sourceQuota int) (*AffRebate, error) {
-	if common.AffRebatePercent <= 0 || !operation_setting.IsPaymentComplianceConfirmed() {
+	if !operation_setting.IsPaymentComplianceConfirmed() {
 		return nil, nil
 	}
 	var invitee User
-	if err := tx.Select("id", "inviter_id").First(&invitee, inviteeId).Error; err != nil {
+	if err := tx.Select("id", "inviter_id", "created_at").First(&invitee, inviteeId).Error; err != nil {
 		return nil, err
 	}
 	if invitee.InviterId == 0 || invitee.InviterId == inviteeId {
+		return nil, nil
+	}
+	now := common.GetTimestamp()
+	percent := AffRebatePercentFor(invitee.CreatedAt, now)
+	if percent <= 0 {
 		return nil, nil
 	}
 	var inviterCount int64
@@ -70,13 +76,12 @@ func creditAffRebate(tx *gorm.DB, inviteeId int, sourceType string, sourceRef st
 		return nil, nil
 	}
 	rebateQuota := int(decimal.NewFromInt(int64(sourceQuota)).
-		Mul(decimal.NewFromFloat(common.AffRebatePercent)).
+		Mul(decimal.NewFromFloat(percent)).
 		Div(decimal.NewFromInt(100)).
 		IntPart())
 	if rebateQuota <= 0 {
 		return nil, nil
 	}
-	now := common.GetTimestamp()
 	rebate := &AffRebate{
 		InviterId:   invitee.InviterId,
 		InviteeId:   inviteeId,
@@ -92,6 +97,21 @@ func creditAffRebate(tx *gorm.DB, inviteeId int, sourceType string, sourceRef st
 		return nil, err
 	}
 	return rebate, nil
+}
+
+// AffRebatePercentFor is the rebate share earned on a payment made at now by
+// an invitee who signed up at signedUpAt. Payments inside the first
+// AffRebateWindowDays earn AffRebatePercent and later ones
+// AffRebateLaterPercent. An account with no sign-up time is past the window.
+func AffRebatePercentFor(signedUpAt int64, now int64) float64 {
+	if common.AffRebateWindowDays <= 0 {
+		return common.AffRebatePercent
+	}
+	windowEnd := signedUpAt + int64(common.AffRebateWindowDays)*24*60*60
+	if signedUpAt > 0 && now < windowEnd {
+		return common.AffRebatePercent
+	}
+	return common.AffRebateLaterPercent
 }
 
 func recordAffRebateLog(rebate *AffRebate) {
@@ -193,7 +213,7 @@ func SettleDueAffRebates(now int64) (int, error) {
 	settled := 0
 	for _, id := range ids {
 		var rebate AffRebate
-		settledNow := false
+		settledNow, toCommission := false, false
 		err := DB.Transaction(func(tx *gorm.DB) error {
 			if err := lockForUpdate(tx).First(&rebate, id).Error; err != nil {
 				return err
@@ -201,12 +221,24 @@ func SettleDueAffRebates(now int64) (int, error) {
 			if rebate.Status != AffRebateStatusPending || rebate.AvailableAt > now {
 				return nil
 			}
-			if err := creditTopUpQuota(tx, rebate.InviterId, rebate.RebateQuota, nil); err != nil {
+			toCommission = common.AffWithdrawEnabled
+			status := AffRebateStatusSettled
+			if toCommission {
+				// The commission balance can be moved to the wallet or
+				// withdrawn; a later refund takes it from there first.
+				status = AffRebateStatusCredited
+				if err := tx.Model(&User{}).Where("id = ?", rebate.InviterId).Updates(map[string]any{
+					"aff_quota":   gorm.Expr("aff_quota + ?", rebate.RebateQuota),
+					"aff_history": gorm.Expr("aff_history + ?", rebate.RebateQuota),
+				}).Error; err != nil {
+					return err
+				}
+			} else if err := creditTopUpQuota(tx, rebate.InviterId, rebate.RebateQuota, nil); err != nil {
 				return err
 			}
 			settledNow = true
 			return tx.Model(&AffRebate{}).Where("id = ?", rebate.Id).Updates(map[string]any{
-				"status":     AffRebateStatusSettled,
+				"status":     status,
 				"settled_at": now,
 			}).Error
 		})
@@ -218,6 +250,10 @@ func SettleDueAffRebates(now int64) (int, error) {
 			continue
 		}
 		settled++
+		if toCommission {
+			RecordLog(rebate.InviterId, LogTypeSystem, common.NewMessage("Invitation rebate {{quota}} moved to commission balance", map[string]any{"quota": logger.FormatQuota(rebate.RebateQuota)}))
+			continue
+		}
 		syncCreditUserQuotaCache(rebate.InviterId, rebate.RebateQuota, common.LogText("invitation rebate settlement"))
 		RecordLog(rebate.InviterId, LogTypeSystem, common.NewMessage("Invitation rebate {{quota}} moved to balance", map[string]any{"quota": logger.FormatQuota(rebate.RebateQuota)}))
 	}

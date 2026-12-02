@@ -34,10 +34,12 @@ import { cn } from '@/lib/utils'
 import { AffiliateInviteesCard } from './components/affiliate-invitees-card'
 import { AffiliateRebatesCard } from './components/affiliate-rebates-card'
 import { AffiliateRewardsCard } from './components/affiliate-rewards-card'
+import { AffiliateWithdrawalsCard } from './components/affiliate-withdrawals-card'
 import { BillingHistoryDialog } from './components/dialogs/billing-history-dialog'
 import { CreemConfirmDialog } from './components/dialogs/creem-confirm-dialog'
 import { PaymentConfirmDialog } from './components/dialogs/payment-confirm-dialog'
 import { TransferDialog } from './components/dialogs/transfer-dialog'
+import { WithdrawDialog } from './components/dialogs/withdraw-dialog'
 import { RechargeFormCard } from './components/recharge-form-card'
 import { RedemptionCard } from './components/redemption-card'
 import { SubscriptionPlansCard } from './components/subscription-plans-card'
@@ -94,6 +96,7 @@ export function Wallet(props: WalletProps) {
   const [paymentLoading, setPaymentLoading] = useState<string | null>(null)
   const [confirmDialogOpen, setConfirmDialogOpen] = useState(false)
   const [transferDialogOpen, setTransferDialogOpen] = useState(false)
+  const [withdrawDialogOpen, setWithdrawDialogOpen] = useState(false)
   const [billingDialogOpen, setBillingDialogOpen] = useState(false)
   const [redemptionCode, setRedemptionCode] = useState('')
   const [creemDialogOpen, setCreemDialogOpen] = useState(false)
@@ -243,6 +246,9 @@ export function Wallet(props: WalletProps) {
   const handleTransfer = async (amount: number) => {
     const success = await transferQuota(amount)
     if (success) {
+      void queryClient.invalidateQueries({
+        queryKey: ['wallet', 'affiliate-summary'],
+      })
       await fetchUser()
     }
     return success
@@ -409,6 +415,7 @@ export function Wallet(props: WalletProps) {
                 affiliateLink={affiliateLink}
                 summary={affiliateSummary}
                 onTransfer={() => setTransferDialogOpen(true)}
+                onWithdraw={() => setWithdrawDialogOpen(true)}
                 complianceConfirmed={
                   topupInfo?.payment_compliance_confirmed !== false
                 }
@@ -428,6 +435,17 @@ export function Wallet(props: WalletProps) {
                 <AffiliateRebatesCard holdDays={affiliateSummary?.hold_days} />
               </Card>
             </WalletTiltCard>
+
+            {affiliateSummary?.withdraw_enabled ? (
+              <WalletTiltCard>
+                <Card
+                  data-card-hover='false'
+                  className={cn('py-0', WALLET_SURFACE_CLASS)}
+                >
+                  <AffiliateWithdrawalsCard />
+                </Card>
+              </WalletTiltCard>
+            ) : null}
           </CardStaggerContainer>
         </SectionPageLayout.Content>
       </SectionPageLayout>
@@ -450,8 +468,18 @@ export function Wallet(props: WalletProps) {
         open={transferDialogOpen}
         onOpenChange={setTransferDialogOpen}
         onConfirm={handleTransfer}
-        availableQuota={user?.aff_quota ?? 0}
+        availableQuota={
+          affiliateSummary?.commission_quota ?? user?.aff_quota ?? 0
+        }
         transferring={transferring}
+      />
+
+      <WithdrawDialog
+        open={withdrawDialogOpen}
+        onOpenChange={setWithdrawDialogOpen}
+        availableQuota={affiliateSummary?.commission_quota ?? 0}
+        minimumQuota={Math.max(affiliateSummary?.withdraw_min_quota ?? 1, 1)}
+        methods={affiliateSummary?.withdraw_methods ?? []}
       />
 
       <BillingHistoryDialog

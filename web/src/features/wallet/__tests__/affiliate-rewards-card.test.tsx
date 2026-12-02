@@ -16,8 +16,9 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { createInstance } from 'i18next'
+import type { ReactNode } from 'react'
 import { I18nextProvider, initReactI18next } from 'react-i18next'
 import { beforeEach, expect, it, vi } from 'vitest'
 
@@ -26,6 +27,14 @@ import { formatQuota } from '@/lib/format'
 
 import { AffiliateRewardsCard } from '../components/affiliate-rewards-card'
 import type { AffiliateSummary, UserWalletData } from '../types'
+
+vi.mock('@tanstack/react-router', () => ({
+  Link: (props: { to: string; className?: string; children: ReactNode }) => (
+    <a href={props.to} className={props.className}>
+      {props.children}
+    </a>
+  ),
+}))
 
 const i18n = createInstance()
 
@@ -45,12 +54,20 @@ const summary: AffiliateSummary = {
   earned_quota: 180000,
   rebate_percent: 3,
   hold_days: 7,
+  window_days: 0,
+  later_percent: 0,
+  withdraw_enabled: false,
+  withdraw_min_quota: 1,
+  withdraw_methods: ['alipay', 'wechat', 'usdt_trc20', 'paypal'],
+  commission_quota: 0,
+  withdrawing_quota: 0,
 }
 
 function renderCard(
   overrides: { summary?: AffiliateSummary; affQuota?: number } = {}
 ) {
   const onTransfer = vi.fn()
+  const onWithdraw = vi.fn()
   render(
     <I18nextProvider i18n={i18n}>
       <AffiliateRewardsCard
@@ -59,10 +76,11 @@ function renderCard(
         affiliateLink='https://api-finder.com/?aff=V72X9N6C'
         summary={overrides.summary ?? summary}
         onTransfer={onTransfer}
+        onWithdraw={onWithdraw}
       />
     </I18nextProvider>
   )
-  return onTransfer
+  return { onTransfer, onWithdraw }
 }
 
 it('explains the rebate rules with the configured percentage and days', () => {
@@ -109,7 +127,57 @@ it('offers manual transfer only for earlier invitation rewards', () => {
 })
 
 it('shows the transfer button when earlier rewards remain', () => {
-  renderCard({ affQuota: 500000 })
+  renderCard({ summary: { ...summary, commission_quota: 500000 } })
 
   expect(screen.getByRole('button', { name: '转移到余额' })).toBeVisible()
+})
+
+it('states the higher first-days rate and the later rate', () => {
+  renderCard({
+    summary: {
+      ...summary,
+      rebate_percent: 10,
+      window_days: 30,
+      later_percent: 2,
+    },
+  })
+
+  const guide = screen.getByRole('region', { name: '邀请返利规则' })
+  expect(guide).toHaveTextContent('前 30 天')
+  expect(guide).toHaveTextContent('10%')
+  expect(guide).toHaveTextContent('2%')
+  expect(screen.getByRole('link', { name: '计划详情' })).toHaveAttribute(
+    'href',
+    '/affiliate'
+  )
+})
+
+it('offers transfer and cash withdrawal of the commission balance when withdrawals are on', () => {
+  const handlers = renderCard({
+    summary: {
+      ...summary,
+      withdraw_enabled: true,
+      withdraw_min_quota: 1000000,
+      commission_quota: 1500000,
+    },
+  })
+
+  fireEvent.click(screen.getByRole('button', { name: '提现' }))
+  expect(handlers.onWithdraw).toHaveBeenCalledTimes(1)
+  fireEvent.click(screen.getByRole('button', { name: '转移到余额' }))
+  expect(handlers.onTransfer).toHaveBeenCalledTimes(1)
+})
+
+it('disables cash withdrawal below the minimum', () => {
+  renderCard({
+    summary: {
+      ...summary,
+      withdraw_enabled: true,
+      withdraw_min_quota: 1000000,
+      commission_quota: 999999,
+    },
+  })
+
+  expect(screen.getByRole('button', { name: '提现' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: '转移到余额' })).toBeEnabled()
 })

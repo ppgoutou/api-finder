@@ -1,0 +1,101 @@
+/*
+Copyright (C) 2023-2026 QuantumNous
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as
+published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+For commercial licensing, please contact support@quantumnous.com
+*/
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render, screen } from '@testing-library/react'
+import type { ReactNode } from 'react'
+import { beforeEach, expect, test, vi } from 'vitest'
+
+import { api } from '@/lib/api'
+import { useAuthStore } from '@/stores/auth-store'
+
+import { AffiliatePage } from '..'
+
+vi.mock('@/lib/api', () => ({
+  api: { get: vi.fn() },
+}))
+vi.mock('@/components/layout', () => ({
+  PublicLayout: (props: { children: ReactNode }) => (
+    <main>{props.children}</main>
+  ),
+}))
+vi.mock('@tanstack/react-router', () => ({
+  Link: (props: { to: string; children?: ReactNode }) => (
+    <a href={props.to}>{props.children}</a>
+  ),
+}))
+
+const program = {
+  rebate_percent: 10,
+  window_days: 30,
+  later_percent: 2,
+  hold_days: 15,
+  withdraw_enabled: true,
+  withdraw_min_quota: 500000,
+  withdraw_methods: ['alipay'],
+}
+
+function renderPage(data: Partial<typeof program>) {
+  vi.mocked(api.get).mockResolvedValue({
+    data: { success: true, data: { ...program, ...data } },
+  })
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  })
+  render(
+    <QueryClientProvider client={client}>
+      <AffiliatePage />
+    </QueryClientProvider>
+  )
+}
+
+beforeEach(() => {
+  vi.mocked(api.get).mockReset()
+  useAuthStore.getState().auth.reset?.()
+})
+
+test('shows the first-days rate, the later rate and the arrival days', async () => {
+  renderPage({})
+
+  expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(
+    '10'
+  )
+  expect(screen.getByText('10%')).toBeInTheDocument()
+  expect(screen.getByText('2%')).toBeInTheDocument()
+  expect(
+    screen.getByText('Commission after that, for life')
+  ).toBeInTheDocument()
+  expect(
+    screen.getAllByRole('link', { name: 'Join for free' })[0]
+  ).toHaveAttribute('href', '/sign-up')
+})
+
+test('leaves out the later rate when there is no higher-rate window', async () => {
+  renderPage({ window_days: 0, later_percent: 0 })
+
+  expect(await screen.findByText('Commission rate')).toBeInTheDocument()
+  expect(screen.queryByText('Commission after that, for life')).toBeNull()
+})
+
+test('says the program is closed when the rebate is 0', async () => {
+  renderPage({ rebate_percent: 0 })
+
+  expect(
+    await screen.findByText('The affiliate program is not open right now.')
+  ).toBeInTheDocument()
+})

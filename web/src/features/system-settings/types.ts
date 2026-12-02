@@ -282,6 +282,10 @@ export type BillingSettings = {
   QuotaForInvitee: number
   AffRebatePercent: number
   AffRebateHoldDays: number
+  AffRebateWindowDays: number
+  AffRebateLaterPercent: number
+  AffWithdrawEnabled: boolean
+  AffWithdrawMinQuota: number
   TopUpLink: string
   'quota_setting.enable_free_model_pre_consume': boolean
   'quota_setting.trust_quota_usd': number

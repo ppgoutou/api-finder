@@ -355,6 +355,7 @@ func migrateDB() error {
 		&Midjourney{},
 		&TopUp{},
 		&AffRebate{},
+		&AffWithdrawal{},
 		&TestCredit{},
 		&USDTOrder{},
 		&USDTReceipt{},

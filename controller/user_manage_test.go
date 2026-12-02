@@ -884,6 +884,93 @@ func TestAffRebateHoldsEachRebateThenSettlesAndFollowsRefunds(t *testing.T) {
 	assert.NotContains(t, recorder.Body.String(), "stripe-held", "the invitee's order number stays private")
 }
 
+func TestAffCommissionRateFollowsSignupWindowAndWithdrawsAsCash(t *testing.T) {
+	db := setupManageUserTestDB(t)
+	require.NoError(t, db.AutoMigrate(&model.TopUp{}, &model.Redemption{}, &model.AffWithdrawal{}))
+	confirmPaymentComplianceForTest(t)
+	previous := []any{common.AffRebatePercent, common.AffRebateWindowDays, common.AffRebateLaterPercent, common.AffRebateHoldDays, common.AffWithdrawEnabled, common.AffWithdrawMinQuota}
+	common.AffRebatePercent, common.AffRebateWindowDays, common.AffRebateLaterPercent = 10, 30, 2
+	common.AffRebateHoldDays, common.AffWithdrawEnabled, common.AffWithdrawMinQuota = 0, true, 1000
+	t.Cleanup(func() {
+		common.AffRebatePercent, common.AffRebateWindowDays, common.AffRebateLaterPercent = previous[0].(float64), previous[1].(int), previous[2].(float64)
+		common.AffRebateHoldDays, common.AffWithdrawEnabled, common.AffWithdrawMinQuota = previous[3].(int), previous[4].(bool), previous[5].(int)
+	})
+
+	now := common.GetTimestamp()
+	inviter := model.User{Username: "inviter", Password: "password123", AffCode: "INVITER1", Status: common.UserStatusEnabled}
+	require.NoError(t, db.Create(&inviter).Error)
+	fresh := model.User{Username: "fresh", Password: "password123", AffCode: "FRESH001", InviterId: inviter.Id, Status: common.UserStatusEnabled, CreatedAt: now - 29*24*60*60}
+	require.NoError(t, db.Create(&fresh).Error)
+	veteran := model.User{Username: "veteran", Password: "password123", AffCode: "VETERAN1", InviterId: inviter.Id, Status: common.UserStatusEnabled, CreatedAt: now - 31*24*60*60}
+	require.NoError(t, db.Create(&veteran).Error)
+
+	topUp := func(tradeNo string, userId int) {
+		require.NoError(t, db.Create(&model.TopUp{UserId: userId, Amount: 10, Money: 10, TradeNo: tradeNo, PaymentMethod: model.PaymentMethodStripe, PaymentProvider: model.PaymentProviderStripe, Status: common.TopUpStatusPending}).Error)
+		require.NoError(t, model.Recharge(tradeNo, "cus_test", "127.0.0.1"))
+	}
+	inviterBalances := func() (int, int) {
+		var user model.User
+		require.NoError(t, db.First(&user, inviter.Id).Error)
+		return user.AffQuota, user.Quota
+	}
+	paid := int(10 * common.QuotaPerUnit)
+
+	topUp("stripe-fresh", fresh.Id)
+	topUp("stripe-veteran", veteran.Id)
+	var rebates []model.AffRebate
+	require.NoError(t, db.Order("id").Find(&rebates).Error)
+	require.Len(t, rebates, 2)
+	assert.Equal(t, paid*10/100, rebates[0].RebateQuota, "a payment inside the first 30 days earns the higher rate")
+	assert.Equal(t, paid*2/100, rebates[1].RebateQuota, "a payment after the window earns the later rate")
+
+	settled, err := model.SettleDueAffRebates(now + 1)
+	require.NoError(t, err)
+	assert.Equal(t, 2, settled)
+	commission, wallet := inviterBalances()
+	assert.Equal(t, paid*12/100, commission, "with withdrawals on, rebates settle into the commission balance")
+	assert.Zero(t, wallet)
+	require.NoError(t, db.First(&rebates[0], rebates[0].Id).Error)
+	assert.Equal(t, model.AffRebateStatusCredited, rebates[0].Status)
+
+	request := model.AffWithdrawalRequest{Quota: 999, Method: "alipay", Account: "payee@example.com", AccountName: "Payee"}
+	_, err = model.CreateAffWithdrawal(inviter.Id, request)
+	assert.ErrorContains(t, err, "Minimum withdrawal is")
+	request.Quota = commission + 1
+	_, err = model.CreateAffWithdrawal(inviter.Id, request)
+	assert.EqualError(t, err, "Commission balance is insufficient")
+	request.Quota, request.Method = 50000, "bank"
+	_, err = model.CreateAffWithdrawal(inviter.Id, request)
+	assert.EqualError(t, err, "Choose a payout method")
+
+	request.Method = "alipay"
+	declined, err := model.CreateAffWithdrawal(inviter.Id, request)
+	require.NoError(t, err)
+	commission, _ = inviterBalances()
+	assert.Equal(t, paid*12/100-50000, commission, "a request takes the quota out of the commission balance at once")
+	_, err = model.ProcessAffWithdrawal(declined.Id, false, "wrong account")
+	require.NoError(t, err)
+	commission, _ = inviterBalances()
+	assert.Equal(t, paid*12/100, commission, "a declined withdrawal returns its quota")
+
+	request.Quota = paid * 12 / 100
+	withdrawn, err := model.CreateAffWithdrawal(inviter.Id, request)
+	require.NoError(t, err)
+	done, err := model.ProcessAffWithdrawal(withdrawn.Id, true, "alipay 2026120200001")
+	require.NoError(t, err)
+	assert.Equal(t, model.AffWithdrawalStatusPaid, done.Status)
+	_, err = model.ProcessAffWithdrawal(withdrawn.Id, false, "")
+	assert.EqualError(t, err, "This withdrawal has already been processed")
+	pending, err := model.SumPendingAffWithdrawals(inviter.Id)
+	require.NoError(t, err)
+	assert.Zero(t, pending)
+
+	_, err = model.ReverseStripeTopUp("stripe-veteran", common.TopUpStatusRefunded, "127.0.0.1")
+	require.NoError(t, err)
+	commission, wallet = inviterBalances()
+	assert.Zero(t, commission)
+	assert.Equal(t, -paid*2/100, wallet, "a refund after the rebate was withdrawn is taken from the wallet")
+}
+
 func TestUpdateOptionRejectsInvalidAffRebateSettings(t *testing.T) {
 	confirmPaymentComplianceForTest(t)
 	cases := []struct {
@@ -896,6 +983,9 @@ func TestUpdateOptionRejectsInvalidAffRebateSettings(t *testing.T) {
 		{`{"key":"AffRebateHoldDays","value":"-1"}`, "Rebate holding days must be a whole number from 0 to 365"},
 		{`{"key":"AffRebateHoldDays","value":"1.5"}`, "Rebate holding days must be a whole number from 0 to 365"},
 		{`{"key":"AffRebateHoldDays","value":"400"}`, "Rebate holding days must be a whole number from 0 to 365"},
+		{`{"key":"AffRebateLaterPercent","value":"101"}`, "Invitation rebate percentage must be between 0 and 100"},
+		{`{"key":"AffRebateWindowDays","value":"-1"}`, "Higher-rate days must be a whole number from 0 to 3650"},
+		{`{"key":"AffWithdrawMinQuota","value":"-5"}`, "Minimum withdrawal must be 0 or more"},
 	}
 	for _, tc := range cases {
 		recorder := httptest.NewRecorder()
