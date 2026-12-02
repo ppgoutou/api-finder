@@ -1702,13 +1702,34 @@ func (a *TaskAdaptor) validateResolvedUsageValue(value any, usageSchema map[stri
 					continue
 				}
 			}
-			if schema, declared := usageSchema[key]; declared {
-				if _, err := validateUsageValue(item, schema, true); err != nil {
-					return err
+			// A usage name can also name a list or object in the request, such
+			// as `videos` holding reference video URLs next to a `videos` count
+			// fact. Only its numeric members can be quantities; they keep the
+			// same bound, and nested objects are walked below.
+			members := []any{item}
+			switch typedItem := item.(type) {
+			case map[string]any:
+				members = nil
+			case []any:
+				members = members[:0]
+				for _, member := range typedItem {
+					if _, numeric := usageNumber(member, true); numeric {
+						members = append(members, member)
+					}
 				}
-			} else if canonical {
-				if err := validateUsageLimit(item, limit, true); err != nil {
-					return err
+			}
+			for _, member := range members {
+				if schema, declared := usageSchema[key]; declared {
+					if _, isList := item.([]any); isList && (len(schema.Enum) > 0 || schema.Type == "boolean") {
+						continue
+					}
+					if _, err := validateUsageValue(member, schema, true); err != nil {
+						return err
+					}
+				} else if canonical {
+					if err := validateUsageLimit(member, limit, true); err != nil {
+						return err
+					}
 				}
 			}
 			if err := a.validateResolvedUsageValue(item, usageSchema); err != nil {

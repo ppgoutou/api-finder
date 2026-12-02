@@ -977,6 +977,24 @@ export function extractUsageOnComplete(task, result, body) { return (body || {})
 		})
 	}
 
+	t.Run("reference lists named like a usage fact are not quantities", func(t *testing.T) {
+		adaptor, context, info := newRequest(t, map[string]any{
+			"duration": []any{"https://example.com/a.mp4"},
+			"count":    []any{"https://example.com/a.png", "https://example.com/b.png"},
+			"metadata": map[string]any{"count": map[string]any{"url": "https://example.com/c.png"}},
+		})
+		assert.Nil(t, adaptor.ValidateRequestAndSetAction(context, info))
+	})
+
+	t.Run("numbers inside a list named like a usage fact stay bounded", func(t *testing.T) {
+		adaptor, context, info := newRequest(t, map[string]any{
+			"metadata": map[string]any{"duration": []any{"https://example.com/a.mp4", relaycommon.MaxTaskDurationSeconds + 1}},
+		})
+		taskErr := adaptor.ValidateRequestAndSetAction(context, info)
+		require.NotNil(t, taskErr)
+		assert.Equal(t, "plugin_usage_invalid", taskErr.Code)
+	})
+
 	t.Run("numeric strings remain valid in vendor request fields", func(t *testing.T) {
 		adaptor, context, info := newRequest(t, map[string]any{
 			"metadata": map[string]any{
