@@ -26,6 +26,7 @@ import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
 import { PublicLayout } from '@/components/layout'
+import { Footer } from '@/components/layout/components/footer'
 import {
   Accordion,
   AccordionContent,
@@ -33,22 +34,27 @@ import {
   AccordionTrigger,
 } from '@/components/ui/accordion'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AFFILIATE_CODE_TTL_MS } from '@/features/auth/lib/storage'
 import type { AffiliateProgram } from '@/features/wallet/types'
 import { formatQuota } from '@/lib/format'
+import { trackSpotlight } from '@/lib/spotlight'
+import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
 import { useSystemConfigStore } from '@/stores/system-config-store'
 
 import { useAffiliateProgram } from './api'
-import {
-  AffiliatePromoBanner,
-  AffiliatePromoRules,
-} from './components/promo-rules'
+import { AffiliateHero } from './components/affiliate-hero'
+import { Countdown } from './components/countdown'
+import { EarningsCalculator } from './components/earnings-calculator'
+import { AffiliatePromoRules } from './components/promo-rules'
+import { PromoStickyBar } from './components/promo-sticky-bar'
 import { usePromoName } from './hooks/use-promo'
 
 const ATTRIBUTION_DAYS = Math.round(AFFILIATE_CODE_TTL_MS / 86_400_000)
+
+const PANEL =
+  'rounded-panel border border-white/10 bg-gradient-to-b from-white/[0.07] to-white/[0.02] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
 
 /** The public affiliate program page: commission, how it works and the rules. */
 export function AffiliatePage() {
@@ -56,14 +62,14 @@ export function AffiliatePage() {
   const { data: program, isLoading } = useAffiliateProgram()
 
   let content = (
-    <div className='mx-auto max-w-4xl space-y-4 px-6 pt-16'>
+    <div className='mx-auto max-w-4xl space-y-4 px-6 pt-32'>
       <Skeleton className='h-12 w-2/3' />
       <Skeleton className='h-40 w-full' />
     </div>
   )
   if (!isLoading && !(program && program.rebate_percent > 0)) {
     content = (
-      <p className='text-muted-foreground px-6 pt-24 pb-24 text-center'>
+      <p className='px-6 pt-32 pb-24 text-center text-white/60'>
         {t('The affiliate program is not open right now.')}
       </p>
     )
@@ -71,7 +77,17 @@ export function AffiliatePage() {
   if (program && program.rebate_percent > 0) {
     content = <AffiliateContent program={program} />
   }
-  return <PublicLayout>{content}</PublicLayout>
+  return (
+    <PublicLayout
+      showMainContainer={false}
+      headerProps={{ className: 'dark text-foreground' }}
+    >
+      <div className='dark bg-night relative isolate min-h-screen text-white'>
+        {content}
+        <Footer />
+      </div>
+    </PublicLayout>
+  )
 }
 
 function AffiliateContent(props: { program: AffiliateProgram }) {
@@ -213,117 +229,180 @@ function AffiliateContent(props: { program: AffiliateProgram }) {
     },
   ]
 
-  const primaryCta = signedIn ? (
-    <Button size='lg' render={<Link to='/wallet' />}>
-      {t('Get my referral link')}
-    </Button>
-  ) : (
-    <Button size='lg' render={<Link to='/sign-up' />}>
-      {t('Join for free')}
+  const ctaLabel = signedIn ? t('Get my referral link') : t('Join for free')
+  const ctaTarget = signedIn ? '/wallet' : '/sign-up'
+  const primaryCta = (
+    <Button
+      size='xl'
+      className='cinema-glow bg-destructive hover:bg-destructive/90 text-white'
+      render={<Link to={ctaTarget} />}
+    >
+      {ctaLabel}
     </Button>
   )
+  const perks = [
+    t('Free to join, no review'),
+    t('Link ready right after sign-up'),
+    program.withdraw_enabled
+      ? t('Cash out from {{min}}', {
+          min: formatQuota(program.withdraw_min_quota),
+        })
+      : t('Spend it on any model'),
+  ]
 
   return (
-    <div className='mx-auto max-w-5xl px-6 pt-10 pb-20 md:pt-16'>
-      <section className='mx-auto max-w-3xl text-center'>
-        <span className='text-eyebrow text-brand-hover dark:text-brand-on-dark uppercase'>
-          {promoActive ? promoName : t('Affiliate program')}
-        </span>
-        <h1 className='text-page-title mt-3 md:text-5xl'>
-          {t('Promote {{name}}, earn {{percent}}% commission', {
-            name: siteName,
-            percent,
-          })}
-        </h1>
-        <p className='text-muted-foreground text-body-lg mt-4'>{rateSummary}</p>
-        <div className='mt-8 flex flex-wrap justify-center gap-3'>
-          {primaryCta}
-        </div>
-        {promoActive ? <AffiliatePromoBanner program={program} /> : null}
-      </section>
+    <>
+      <AffiliateHero
+        program={program}
+        siteName={siteName}
+        eyebrow={promoActive ? promoName : t('Affiliate program')}
+        rateSummary={rateSummary}
+        primaryCta={primaryCta}
+        perks={perks}
+      />
 
-      <section aria-labelledby='affiliate-steps' className='mt-16'>
-        <h2 id='affiliate-steps' className='text-heading-2 text-center'>
-          {t('How it works')}
-        </h2>
-        <ol className='mt-8 grid gap-4 md:grid-cols-3'>
-          {steps.map((step, index) => (
-            <li key={step.title}>
-              <Card className='h-full'>
-                <CardContent className='p-6'>
-                  <div className='flex items-center gap-3'>
-                    <span className='bg-brand-soft text-brand-hover dark:text-brand-on-dark flex size-10 items-center justify-center rounded-full'>
-                      <HugeiconsIcon
-                        icon={step.icon}
-                        className='size-5'
-                        aria-hidden
-                      />
-                    </span>
-                    <span className='text-muted-foreground text-caption tabular-nums'>
-                      {String(index + 1).padStart(2, '0')}
-                    </span>
-                  </div>
-                  <h3 className='text-heading-3 mt-4'>{step.title}</h3>
-                  <p className='text-muted-foreground mt-2 text-sm'>
-                    {step.text}
-                  </p>
-                </CardContent>
-              </Card>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <section aria-labelledby='affiliate-details' className='mt-16'>
-        <h2 id='affiliate-details' className='text-heading-2 text-center'>
-          {t('Commission details')}
-        </h2>
-        <dl className='mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
+      <section className='px-6'>
+        <dl
+          className={cn(
+            PANEL,
+            'mx-auto grid max-w-5xl grid-cols-2 divide-white/10 md:grid-cols-4 md:divide-x'
+          )}
+        >
           {stats.map((stat) => (
-            <Card key={stat.label}>
-              <CardContent className='p-6'>
-                <dd className='font-display text-4xl font-bold tabular-nums'>
-                  {stat.value}
-                </dd>
-                <dt className='text-muted-foreground mt-2 text-sm'>
-                  {stat.label}
-                </dt>
-              </CardContent>
-            </Card>
+            <div
+              key={stat.label}
+              className='flex flex-col-reverse items-center gap-1 p-6 text-center'
+            >
+              <dt className='text-sm text-white/55'>{stat.label}</dt>
+              <dd className='font-display text-3xl font-bold text-white md:text-4xl'>
+                {stat.value}
+              </dd>
+            </div>
           ))}
         </dl>
-        <p className='text-muted-foreground mx-auto mt-6 max-w-3xl text-center text-sm'>
+        <p className='mx-auto mt-4 max-w-3xl text-center text-sm text-white/50'>
           {payoutText}
         </p>
       </section>
 
+      <section
+        aria-labelledby='affiliate-steps'
+        className='px-6 py-16 md:py-20'
+      >
+        <div className='mx-auto max-w-5xl'>
+          <h2
+            id='affiliate-steps'
+            className='cinema-reveal text-heading-2 text-center text-white'
+          >
+            {t('How it works')}
+          </h2>
+          <ol
+            onPointerMove={trackSpotlight}
+            className='spotlight-group mt-10 grid gap-4 md:grid-cols-3'
+          >
+            {steps.map((step, index) => (
+              <li
+                key={step.title}
+                className={cn(
+                  PANEL,
+                  'spotlight-card cinema-reveal relative overflow-hidden p-6'
+                )}
+              >
+                <span
+                  aria-hidden
+                  className='font-display pointer-events-none absolute -top-4 right-2 text-8xl font-bold text-white/[0.05]'
+                >
+                  {index + 1}
+                </span>
+                <span className='bg-destructive/15 text-destructive flex size-11 items-center justify-center rounded-full'>
+                  <HugeiconsIcon
+                    icon={step.icon}
+                    className='size-5'
+                    aria-hidden
+                  />
+                </span>
+                <h3 className='text-heading-3 mt-5 text-white'>{step.title}</h3>
+                <p className='mt-2 text-sm leading-relaxed text-white/60'>
+                  {step.text}
+                </p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <EarningsCalculator program={program} />
+
       {promoActive ? <AffiliatePromoRules program={program} /> : null}
 
-      <section
-        aria-labelledby='affiliate-faq'
-        className='mx-auto mt-16 max-w-3xl'
-      >
-        <h2 id='affiliate-faq' className='text-heading-2 text-center'>
-          {t('Frequently asked questions')}
-        </h2>
-        <Accordion defaultValue={['join']} className='mt-8'>
-          {faqs.map((item) => (
-            <AccordionItem key={item.id} value={item.id}>
-              <AccordionTrigger className='py-5 text-base'>
-                {item.question}
-              </AccordionTrigger>
-              <AccordionContent className='text-muted-foreground pb-5 leading-relaxed'>
-                {item.answer}
-              </AccordionContent>
-            </AccordionItem>
-          ))}
-        </Accordion>
+      <section aria-labelledby='affiliate-faq' className='px-6 py-16 md:py-20'>
+        <div className='mx-auto max-w-3xl'>
+          <h2
+            id='affiliate-faq'
+            className='cinema-reveal text-heading-2 text-center text-white'
+          >
+            {t('Frequently asked questions')}
+          </h2>
+          <Accordion
+            defaultValue={['join']}
+            className={cn(PANEL, 'mt-10 px-6')}
+          >
+            {faqs.map((item) => (
+              <AccordionItem
+                key={item.id}
+                value={item.id}
+                className='border-white/10'
+              >
+                <AccordionTrigger className='py-5 text-base text-white'>
+                  {item.question}
+                </AccordionTrigger>
+                <AccordionContent className='pb-5 leading-relaxed text-white/60'>
+                  {item.answer}
+                </AccordionContent>
+              </AccordionItem>
+            ))}
+          </Accordion>
+        </div>
       </section>
 
-      <section className='bg-brand-soft rounded-panel mt-16 px-6 py-12 text-center'>
-        <h2 className='text-heading-2'>{t('Ready to start?')}</h2>
-        <div className='mt-6 flex justify-center'>{primaryCta}</div>
+      <section className='px-6 pt-8 pb-24 md:pb-32'>
+        <div className='border-destructive/35 rounded-panel bg-night-raised relative mx-auto flex max-w-5xl flex-col items-center gap-5 overflow-hidden border px-6 py-14 text-center shadow-[0_0_100px_-30px_rgba(239,68,68,0.55)]'>
+          <div
+            aria-hidden
+            className='pointer-events-none absolute inset-0 bg-[radial-gradient(80%_90%_at_50%_0%,rgba(239,68,68,0.25),transparent_65%)]'
+          />
+          {promoActive ? <div aria-hidden className='affiliate-snow' /> : null}
+          <h2 className='text-heading-2 relative text-white md:text-4xl'>
+            {promoActive
+              ? t('Lock in {{percent}}% before it ends', { percent })
+              : t('Ready to start?')}
+          </h2>
+          {promoActive ? (
+            <Countdown
+              endsAt={program.promo_ends_at}
+              size='sm'
+              className='text-warning relative text-2xl md:text-3xl'
+            />
+          ) : null}
+          <div className='relative'>{primaryCta}</div>
+        </div>
       </section>
-    </div>
+
+      {promoActive ? (
+        <PromoStickyBar
+          endsAt={program.promo_ends_at}
+          percent={percent}
+          cta={
+            <Button
+              size='sm'
+              className='bg-destructive hover:bg-destructive/90 rounded-full text-white'
+              render={<Link to={ctaTarget} />}
+            >
+              {ctaLabel}
+            </Button>
+          }
+        />
+      ) : null}
+    </>
   )
 }
