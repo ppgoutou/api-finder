@@ -240,9 +240,12 @@ export function Footer(props: FooterProps) {
   const siteColumns: FooterColumnProps[] = [
     {
       title: t('Product'),
-      links: navLinks
-        .filter((link) => link.href !== '/')
-        .map((link) => ({ text: link.title, href: link.href })),
+      links: [
+        ...navLinks
+          .filter((link) => link.href !== '/')
+          .map((link) => ({ text: link.title, href: link.href })),
+        { text: t('Affiliate program'), href: '/affiliate' },
+      ],
     },
     { title: t('Legal'), links: legalLinks },
   ]

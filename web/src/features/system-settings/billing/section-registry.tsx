@@ -18,6 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { parseCurrencyDisplayType } from '@/lib/currency'
 
+import { AffiliateWithdrawalsSection } from '../general/affiliate-withdrawals-section'
 import { CheckinSettingsSection } from '../general/checkin-settings-section'
 import { MembershipSettingsSection } from '../general/membership-settings-section'
 import { PricingSection } from '../general/pricing-section'
@@ -66,6 +67,10 @@ const BILLING_SECTIONS = [
           QuotaForInvitee: settings.QuotaForInvitee,
           AffRebatePercent: settings.AffRebatePercent,
           AffRebateHoldDays: settings.AffRebateHoldDays,
+          AffRebateWindowDays: settings.AffRebateWindowDays,
+          AffRebateLaterPercent: settings.AffRebateLaterPercent,
+          AffWithdrawEnabled: settings.AffWithdrawEnabled,
+          AffWithdrawMinQuota: settings.AffWithdrawMinQuota,
           TopUpLink: settings.TopUpLink,
           quota_setting: {
             trust_quota_usd: settings['quota_setting.trust_quota_usd'],
@@ -81,6 +86,11 @@ const BILLING_SECTIONS = [
         }
       />
     ),
+  },
+  {
+    id: 'affiliate-withdrawals',
+    titleKey: 'Cash withdrawals',
+    build: () => <AffiliateWithdrawalsSection />,
   },
   {
     id: 'currency',

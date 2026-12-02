@@ -73,6 +73,31 @@ const quotaSchema = z.object({
       error: () =>
         i18next.t('Rebate holding days must be a whole number from 0 to 365'),
     }),
+  AffRebateWindowDays: z.coerce
+    .number({ error: () => i18next.t('Please enter a valid number') })
+    .int({
+      error: () =>
+        i18next.t('Higher-rate days must be a whole number from 0 to 3650'),
+    })
+    .min(0, {
+      error: () =>
+        i18next.t('Higher-rate days must be a whole number from 0 to 3650'),
+    })
+    .max(3650, {
+      error: () =>
+        i18next.t('Higher-rate days must be a whole number from 0 to 3650'),
+    }),
+  AffRebateLaterPercent: z.coerce
+    .number({ error: () => i18next.t('Please enter a valid number') })
+    .min(0)
+    .max(100),
+  AffWithdrawEnabled: z.boolean(),
+  AffWithdrawMinQuota: z.coerce
+    .number({ error: () => i18next.t('Please enter a valid number') })
+    .int()
+    .min(0, {
+      error: () => i18next.t('Minimum withdrawal must be 0 or more'),
+    }),
   TopUpLink: z.string(),
   quota_setting: z.object({
     enable_free_model_pre_consume: z.boolean(),
@@ -354,6 +379,119 @@ export function QuotaSettingsSection({
                 </FormItem>
               )}
             />
+
+            <FormField
+              control={form.control}
+              name='AffRebateWindowDays'
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t('Higher-rate days')}</FormLabel>
+                  <FormControl>
+                    <Input
+                      type='number'
+                      min={0}
+                      max={3650}
+                      step={1}
+                      value={field.value ?? ''}
+                      onChange={handleNumberChange(field.onChange)}
+                      name={field.name}
+                      onBlur={field.onBlur}
+                      ref={field.ref}
+                    />
+                  </FormControl>
+                  <FormDescription>
+                    {t(
+                      'Payments within this many days of an invitee signing up earn the invitation rebate percentage; later payments earn the later percentage. 0 applies the invitation rebate percentage to every payment.'
+                    )}
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name='AffRebateLaterPercent'
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t('Later rebate percentage')}</FormLabel>
+                  <FormControl>
+                    <Input
+                      type='number'
+                      min={0}
+                      max={100}
+                      step='any'
+                      value={field.value ?? ''}
+                      onChange={handleNumberChange(field.onChange)}
+                      name={field.name}
+                      onBlur={field.onBlur}
+                      ref={field.ref}
+                    />
+                  </FormControl>
+                  <FormDescription>
+                    {t(
+                      'Share of each payment made after the higher-rate days. 0 stops rebates once those days end.'
+                    )}
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name='AffWithdrawMinQuota'
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t('Minimum cash withdrawal')}</FormLabel>
+                  <FormControl>
+                    <Input
+                      type='number'
+                      min={0}
+                      step={1}
+                      value={field.value ?? ''}
+                      onChange={handleNumberChange(field.onChange)}
+                      name={field.name}
+                      onBlur={field.onBlur}
+                      ref={field.ref}
+                    />
+                  </FormControl>
+                  <FormDescription>
+                    {t(
+                      'Smallest amount of commission balance that can be withdrawn as cash, in quota ({{formattedQuota}})',
+                      { formattedQuota: formatQuotaInputValue(field.value) }
+                    )}
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <SettingsFormGridItem span='full'>
+              <FormField
+                control={form.control}
+                name='AffWithdrawEnabled'
+                render={({ field }) => (
+                  <SettingsSwitchItem>
+                    <SettingsSwitchContent>
+                      <FormLabel>{t('Cash withdrawal of rebates')}</FormLabel>
+                      <FormDescription>
+                        {t(
+                          'When on, settled rebates go to the inviter commission balance instead of the wallet. Inviters can move it to their wallet or request a cash withdrawal, which you pay by hand and mark as paid in Cash withdrawals.'
+                        )}
+                      </FormDescription>
+                    </SettingsSwitchContent>
+                    <FormControl>
+                      <Switch
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                        disabled={updateOption.isPending}
+                      />
+                    </FormControl>
+                  </SettingsSwitchItem>
+                )}
+              />
+            </SettingsFormGridItem>
 
             <SettingsFormGridItem span='full'>
               <FormField

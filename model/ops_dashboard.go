@@ -498,7 +498,9 @@ func opsOtherCredit(scope opsScope, start int64, end int64) (OpsOtherCredit, err
 	var credit OpsOtherCredit
 	redemptions := opsUsedRedemptions(scope)
 	rebates := scope.excludeUsers(
-		DB.Model(&AffRebate{}).Where("status = ?", AffRebateStatusSettled),
+		// Credited rebates with a settlement time went to the commission
+		// balance; older credited ones (settled_at 0) were counted before.
+		DB.Model(&AffRebate{}).Where("status = ? OR (status = ? AND settled_at > 0)", AffRebateStatusSettled, AffRebateStatusCredited),
 		"inviter_id",
 	)
 	checkins := scope.excludeUsers(DB.Model(&Checkin{}), "user_id")

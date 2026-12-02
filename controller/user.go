@@ -551,17 +551,23 @@ func GetAffSummary(c *gin.Context) {
 		common.ApiError(c, err)
 		return
 	}
-	rebatePercent := 0.0
-	if operation_setting.IsPaymentComplianceConfirmed() {
-		rebatePercent = common.AffRebatePercent
+	pendingWithdrawQuota, err := model.SumPendingAffWithdrawals(inviterId)
+	if err != nil {
+		common.ApiError(c, err)
+		return
 	}
-	common.ApiSuccess(c, gin.H{
-		"invitee_count":  inviteeCount,
-		"pending_quota":  summary.PendingQuota,
-		"earned_quota":   summary.EarnedQuota,
-		"rebate_percent": rebatePercent,
-		"hold_days":      max(common.AffRebateHoldDays, 0),
-	})
+	var inviter model.User
+	if err := model.DB.Select("id", "aff_quota").First(&inviter, inviterId).Error; err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	data := affProgramTerms()
+	data["invitee_count"] = inviteeCount
+	data["pending_quota"] = summary.PendingQuota
+	data["earned_quota"] = summary.EarnedQuota
+	data["commission_quota"] = inviter.AffQuota
+	data["withdrawing_quota"] = pendingWithdrawQuota
+	common.ApiSuccess(c, data)
 }
 
 type affRebateItem struct {

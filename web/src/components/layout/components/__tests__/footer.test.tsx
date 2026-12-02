@@ -65,7 +65,7 @@ afterEach(() => {
 })
 
 describe('Footer', () => {
-  it('lists the header pages except home under Product', () => {
+  it('lists the header pages except home, then the affiliate program, under Product', () => {
     render(<Footer />)
 
     const product = screen.getByText('Product').parentElement as HTMLElement
@@ -74,6 +74,7 @@ describe('Footer', () => {
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       '/pricing',
       'https://example.com/docs',
+      '/affiliate',
     ])
     expect(links[1]).toHaveAttribute('target', '_blank')
   })

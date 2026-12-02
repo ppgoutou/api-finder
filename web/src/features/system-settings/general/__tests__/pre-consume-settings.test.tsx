@@ -46,6 +46,10 @@ function Fixture() {
             QuotaForInvitee: 0,
             AffRebatePercent: 0,
             AffRebateHoldDays: 7,
+            AffRebateWindowDays: 0,
+            AffRebateLaterPercent: 0,
+            AffWithdrawEnabled: false,
+            AffWithdrawMinQuota: 0,
             TopUpLink: '',
             quota_setting: {
               enable_free_model_pre_consume: true,

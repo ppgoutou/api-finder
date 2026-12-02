@@ -204,8 +204,8 @@ func UpdateOption(c *gin.Context) {
 				return
 			}
 		}
-	case "QuotaForInviter", "QuotaForInvitee", "AffRebatePercent":
-		if option.Key == "AffRebatePercent" {
+	case "QuotaForInviter", "QuotaForInvitee", "AffRebatePercent", "AffRebateLaterPercent":
+		if option.Key == "AffRebatePercent" || option.Key == "AffRebateLaterPercent" {
 			percent, err := strconv.ParseFloat(strings.TrimSpace(option.Value.(string)), 64)
 			if err != nil || percent < 0 || percent > 100 {
 				common.ApiErrorT(c, "Invitation rebate percentage must be between 0 and 100")
@@ -220,6 +220,23 @@ func UpdateOption(c *gin.Context) {
 		days, err := strconv.Atoi(strings.TrimSpace(option.Value.(string)))
 		if err != nil || days < 0 || days > 365 {
 			common.ApiErrorT(c, "Rebate holding days must be a whole number from 0 to 365")
+			return
+		}
+	case "AffRebateWindowDays":
+		days, err := strconv.Atoi(strings.TrimSpace(option.Value.(string)))
+		if err != nil || days < 0 || days > 3650 {
+			common.ApiErrorT(c, "Higher-rate days must be a whole number from 0 to 3650")
+			return
+		}
+	case "AffWithdrawMinQuota":
+		quota, err := strconv.Atoi(strings.TrimSpace(option.Value.(string)))
+		if err != nil || quota < 0 {
+			common.ApiErrorT(c, "Minimum withdrawal must be 0 or more")
+			return
+		}
+	case "AffWithdrawEnabled":
+		if option.Value.(string) == "true" && !operation_setting.IsPaymentComplianceConfirmed() {
+			common.ApiErrorT(c, "Payment, redemption, subscription, and invitation reward features are disabled. The administrator must confirm compliance terms before enabling them.")
 			return
 		}
 	default:

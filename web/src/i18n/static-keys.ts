@@ -19,6 +19,17 @@ For commercial licensing, please contact support@quantumnous.com
 // Static translation keys that don't get picked up by the t('...') regex.
 // These cover dynamic labels (e.g. constants, configs) that are passed into t at runtime.
 export const STATIC_I18N_KEYS = [
+  // AFFILIATE_WITHDRAWAL_METHOD_LABELS and _ACCOUNT_HINTS in wallet/lib/affiliate
+  'Alipay',
+  'WeChat Pay',
+  'USDT (TRC-20)',
+  'PayPal',
+  'Alipay account (phone or email)',
+  'WeChat ID or phone number',
+  'TRON (TRC-20) wallet address',
+  'PayPal email',
+  // STATUS_FILTERS in system-settings/general/affiliate-withdrawals-section
+  'Waiting to pay',
   // BONUS_LOG_TYPE_LABEL in usage-logs/constants
   'Bonus Credit',
   // promptGuide hints in video-studio/lib/prompt-guide, and the limit the

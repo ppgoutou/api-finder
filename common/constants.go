@@ -132,8 +132,26 @@ var QuotaForInviter = 0
 var QuotaForInvitee = 0
 
 // AffRebatePercent is the share (0-100) of an invitee's top-up or
-// redemption credited to the inviter's pending invitation quota.
+// redemption credited to the inviter's pending invitation quota. With
+// AffRebateWindowDays set it applies only to payments made within that many
+// days of the invitee signing up; later payments earn AffRebateLaterPercent.
 var AffRebatePercent = 0.0
+
+// AffRebateWindowDays is how many days after sign-up an invitee's payments
+// earn AffRebatePercent. 0 means every payment does.
+var AffRebateWindowDays = 0
+
+// AffRebateLaterPercent is the share (0-100) earned on payments made after
+// AffRebateWindowDays. 0 stops rebates once the window ends.
+var AffRebateLaterPercent = 0.0
+
+// AffWithdrawEnabled sends settled rebates to the inviter's commission
+// balance (aff_quota), from which they can be moved to the wallet or
+// withdrawn as cash. When off, settled rebates go straight to the wallet.
+var AffWithdrawEnabled = false
+
+// AffWithdrawMinQuota is the smallest cash withdrawal, in quota units.
+var AffWithdrawMinQuota = 0
 
 // AffRebateHoldDays is how many days each rebate stays pending (and can be
 // taken back by a refund) before it moves into the inviter's wallet.

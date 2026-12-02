@@ -35,6 +35,10 @@ import type {
   AffiliateInviteesResponse,
   AffiliateRebatesResponse,
   AffiliateSummaryResponse,
+  AffiliateProgramResponse,
+  AffiliateWithdrawalRequest,
+  AffiliateWithdrawalResponse,
+  AffiliateWithdrawalsResponse,
   AffiliateTransferResponse,
   BillingHistoryResponse,
   CompleteOrderRequest,
@@ -249,6 +253,37 @@ export async function getAffiliateRebates(
  */
 export async function getAffiliateSummary(): Promise<AffiliateSummaryResponse> {
   const res = await api.get('/api/user/aff/summary')
+  return res.data
+}
+
+/**
+ * Get the public referral program rules
+ */
+export async function getAffiliateProgram(): Promise<AffiliateProgramResponse> {
+  const res = await api.get('/api/aff/program')
+  return res.data
+}
+
+/**
+ * List the caller's cash withdrawals of commission balance
+ */
+export async function getAffiliateWithdrawals(
+  page: number,
+  pageSize: number
+): Promise<AffiliateWithdrawalsResponse> {
+  const res = await api.get('/api/user/aff/withdrawals', {
+    params: { p: page, page_size: pageSize },
+  })
+  return res.data
+}
+
+/**
+ * Withdraw commission balance as cash
+ */
+export async function createAffiliateWithdrawal(
+  request: AffiliateWithdrawalRequest
+): Promise<AffiliateWithdrawalResponse> {
+  const res = await api.post('/api/user/aff/withdrawals', request)
   return res.data
 }
 

@@ -16,6 +16,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import type { AffiliateWithdrawalMethod } from '../types'
+
 // ============================================================================
 // Affiliate Functions
 // ============================================================================
@@ -27,4 +29,26 @@ For commercial licensing, please contact support@quantumnous.com
 export function generateAffiliateLink(affCode: string): string {
   if (typeof window === 'undefined') return ''
   return `${window.location.origin}/?aff=${encodeURIComponent(affCode)}`
+}
+
+/** Display label keys for each cash withdrawal method. */
+export const AFFILIATE_WITHDRAWAL_METHOD_LABELS: Record<
+  AffiliateWithdrawalMethod,
+  string
+> = {
+  alipay: 'Alipay',
+  wechat: 'WeChat Pay',
+  usdt_trc20: 'USDT (TRC-20)',
+  paypal: 'PayPal',
+}
+
+/** Placeholder key for the payout account field of each method. */
+export const AFFILIATE_WITHDRAWAL_ACCOUNT_HINTS: Record<
+  AffiliateWithdrawalMethod,
+  string
+> = {
+  alipay: 'Alipay account (phone or email)',
+  wechat: 'WeChat ID or phone number',
+  usdt_trc20: 'TRON (TRC-20) wallet address',
+  paypal: 'PayPal email',
 }

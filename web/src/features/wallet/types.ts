@@ -52,6 +52,9 @@ export type AffiliateTransferResponse = ApiResponse
 export type AffiliateInviteesResponse = ApiResponse<AffiliateInviteesPage>
 export type AffiliateRebatesResponse = ApiResponse<AffiliateRebatesPage>
 export type AffiliateSummaryResponse = ApiResponse<AffiliateSummary>
+export type AffiliateProgramResponse = ApiResponse<AffiliateProgram>
+export type AffiliateWithdrawalsResponse = ApiResponse<AffiliateWithdrawalsPage>
+export type AffiliateWithdrawalResponse = ApiResponse<AffiliateWithdrawal>
 export type CreemPaymentResponse = ApiResponse<{ checkout_url: string }>
 export type WaffoPaymentResponse = ApiResponse<
   { payment_url?: string } | string
@@ -324,8 +327,9 @@ export interface AffiliateInviteesPage {
 /**
  * One invitation rebate: a share of an invitee's top-up ('topup') or
  * redemption code ('redemption'). It stays 'pending' until available_at,
- * then moves into the balance ('settled'); a refunded payment turns it
- * 'reversed'. 'credited' marks rebates paid before the holding period.
+ * then moves into the balance ('settled') or, while cash withdrawal is on,
+ * the commission balance ('credited'); a refunded payment turns it
+ * 'reversed'.
  */
 export interface AffiliateRebate {
   invitee_name: string
@@ -343,15 +347,63 @@ export interface AffiliateRebatesPage {
   total: number
 }
 
-/** The caller's referral totals and the current rebate rules. */
-export interface AffiliateSummary {
+/** The public referral program rules. */
+export interface AffiliateProgram {
+  /** Share (0-100) of each invitee payment paid as a rebate; 0 is off */
+  rebate_percent: number
+  /** Days after sign-up that payments earn rebate_percent; 0 is every payment */
+  window_days: number
+  /** Share (0-100) earned on payments after window_days */
+  later_percent: number
+  /** Days each rebate stays pending before reaching the balance */
+  hold_days: number
+  /** Whether settled rebates can be withdrawn as cash */
+  withdraw_enabled: boolean
+  /** Smallest cash withdrawal, in quota units */
+  withdraw_min_quota: number
+  withdraw_methods: AffiliateWithdrawalMethod[]
+}
+
+/** The caller's referral totals together with the program rules. */
+export interface AffiliateSummary extends AffiliateProgram {
   invitee_count: number
   /** Rebates still in their holding period (locked) */
   pending_quota: number
   /** Every rebate earned, reversed ones excluded */
   earned_quota: number
-  /** Share (0-100) of each invitee top-up paid as a rebate; 0 is off */
-  rebate_percent: number
-  /** Days each rebate stays pending before reaching the balance */
-  hold_days: number
+  /** Commission balance that can be moved to the wallet or withdrawn */
+  commission_quota: number
+  /** Cash withdrawals requested but not paid yet */
+  withdrawing_quota: number
+}
+
+export type AffiliateWithdrawalMethod =
+  | 'alipay'
+  | 'wechat'
+  | 'usdt_trc20'
+  | 'paypal'
+
+/** One cash withdrawal of commission balance. */
+export interface AffiliateWithdrawal {
+  id: number
+  quota: number
+  method: AffiliateWithdrawalMethod
+  account: string
+  account_name: string
+  status: 'pending' | 'paid' | 'rejected'
+  admin_note: string
+  created_at: number
+  processed_at: number
+}
+
+export interface AffiliateWithdrawalsPage {
+  items: AffiliateWithdrawal[]
+  total: number
+}
+
+export interface AffiliateWithdrawalRequest {
+  quota: number
+  method: AffiliateWithdrawalMethod
+  account: string
+  account_name: string
 }

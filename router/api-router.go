@@ -86,6 +86,15 @@ func SetApiRouter(router *gin.Engine) {
 		apiRouter.GET("/verify/methods", middleware.UserAuth(), middleware.DisableCache(), controller.GetVerificationMethods)
 		apiRouter.POST("/verify", middleware.UserAuth(), middleware.CriticalRateLimit(), middleware.UserCriticalRateLimit("security-verification"), middleware.DisableCache(), controller.UniversalVerify)
 
+		apiRouter.GET("/aff/program", controller.GetAffProgram)
+		affWithdrawalRoute := apiRouter.Group("/aff_withdrawal")
+		affWithdrawalRoute.Use(middleware.RootAuth())
+		{
+			affWithdrawalRoute.GET("", controller.GetAllAffWithdrawals)
+			affWithdrawalRoute.POST("/:id/pay", middleware.CriticalRateLimit(), controller.PayAffWithdrawal)
+			affWithdrawalRoute.POST("/:id/reject", middleware.CriticalRateLimit(), controller.RejectAffWithdrawal)
+		}
+
 		userRoute := apiRouter.Group("/user")
 		{
 			userRoute.POST("/auth/refresh", middleware.SessionCookieOriginGuard(), middleware.CriticalRateLimit(), middleware.DisableCache(), controller.RefreshAuth)
@@ -136,6 +145,8 @@ func SetApiRouter(router *gin.Engine) {
 				selfRoute.GET("/aff/invitees", controller.GetAffInvitees)
 				selfRoute.GET("/aff/rebates", controller.GetAffRebates)
 				selfRoute.GET("/aff/summary", controller.GetAffSummary)
+				selfRoute.GET("/aff/withdrawals", controller.GetSelfAffWithdrawals)
+				selfRoute.POST("/aff/withdrawals", middleware.UserCriticalRateLimit("aff-withdraw"), controller.CreateAffWithdrawal)
 				selfRoute.GET("/topup/info", controller.GetTopUpInfo)
 				selfRoute.GET("/topup/self", controller.GetUserTopUps)
 				selfRoute.POST("/topup", middleware.CriticalRateLimit(), controller.TopUp)

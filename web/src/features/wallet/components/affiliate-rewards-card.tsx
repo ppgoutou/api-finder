@@ -16,6 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
 import { CopyButton } from '@/components/copy-button'
@@ -37,6 +38,7 @@ interface AffiliateRewardsCardProps {
   /** Referral totals and the current rebate rules */
   summary?: AffiliateSummary
   onTransfer: () => void
+  onWithdraw: () => void
   complianceConfirmed?: boolean
   loading?: boolean
 }
@@ -61,9 +63,36 @@ export function AffiliateRewardsCard(props: AffiliateRewardsCardProps) {
   const complianceConfirmed = props.complianceConfirmed ?? true
   const rebatePercent = props.summary?.rebate_percent ?? 0
   const holdDays = props.summary?.hold_days ?? 0
-  // Older invitation rewards still sit in aff_quota and may be transferred
-  // by hand; rebates never do.
-  const legacyRewards = props.user?.aff_quota ?? 0
+  const windowDays = props.summary?.window_days ?? 0
+  const laterPercent = props.summary?.later_percent ?? 0
+  const withdrawEnabled = props.summary?.withdraw_enabled ?? false
+  const withdrawMinQuota = props.summary?.withdraw_min_quota ?? 0
+  const withdrawingQuota = props.summary?.withdrawing_quota ?? 0
+  // The commission balance (aff_quota) holds settled rebates while cash
+  // withdrawal is on, and older invitation rewards either way.
+  const commissionQuota =
+    props.summary?.commission_quota ?? props.user?.aff_quota ?? 0
+
+  let earnStep = t(
+    'Every time a friend tops up or uses a redemption code, you earn {{percent}}% of it as a rebate.',
+    { percent: rebatePercent }
+  )
+  let earnSummary = t(
+    'Friends who sign up with your code or link earn you a rebate on every top-up and redemption code they use.'
+  )
+  if (windowDays > 0 && laterPercent > 0) {
+    earnStep = t(
+      "You earn {{percent}}% of every top-up and redemption code in a friend's first {{days}} days, then {{later}}% of each one after that.",
+      { percent: rebatePercent, days: windowDays, later: laterPercent }
+    )
+    earnSummary = earnStep
+  } else if (windowDays > 0) {
+    earnStep = t(
+      "You earn {{percent}}% of every top-up and redemption code in a friend's first {{days}} days.",
+      { percent: rebatePercent, days: windowDays }
+    )
+    earnSummary = earnStep
+  }
 
   let arrivalStep = t(
     'Each rebate moves into your balance within 10 minutes. A refund by your friend takes it back.'
@@ -71,6 +100,12 @@ export function AffiliateRewardsCard(props: AffiliateRewardsCardProps) {
   if (holdDays > 0) {
     arrivalStep = t(
       'Each rebate moves into your balance automatically {{days}} days after it is earned. It cannot be transferred early, and a refund by your friend in the meantime takes it back.',
+      { days: holdDays }
+    )
+  }
+  if (withdrawEnabled) {
+    arrivalStep = t(
+      'Each rebate reaches your commission balance {{days}} days after it is earned, unless your friend gets a refund first. Move it to your balance or withdraw it as cash.',
       { days: holdDays }
     )
   }
@@ -91,9 +126,13 @@ export function AffiliateRewardsCard(props: AffiliateRewardsCardProps) {
                   })}
                 </h3>
                 <p className='text-muted-foreground mt-2 text-sm'>
-                  {t(
-                    'Friends who sign up with your code or link earn you a rebate on every top-up and redemption code they use.'
-                  )}
+                  {earnSummary}{' '}
+                  <Link
+                    to='/affiliate'
+                    className='text-brand-hover dark:text-brand-on-dark font-medium underline-offset-4 hover:underline'
+                  >
+                    {t('Program details')}
+                  </Link>
                 </p>
               </>
             ) : (
@@ -143,7 +182,7 @@ export function AffiliateRewardsCard(props: AffiliateRewardsCardProps) {
                 aria-label={t('Invitation link')}
                 value={props.affiliateLink}
                 readOnly
-                className='bg-background dark:bg-background h-12 min-w-0 flex-1 rounded-xl border-0 font-mono text-body-sm'
+                className='bg-background dark:bg-background text-body-sm h-12 min-w-0 flex-1 rounded-xl border-0 font-mono'
               />
               <CopyButton
                 value={props.affiliateLink}
@@ -180,15 +219,12 @@ export function AffiliateRewardsCard(props: AffiliateRewardsCardProps) {
             {t('How referral rebates work')}
           </h4>
           {rebatePercent > 0 ? (
-            <ol className='mt-3 grid gap-3 text-body-sm sm:grid-cols-3 sm:gap-6'>
+            <ol className='text-body-sm mt-3 grid gap-3 sm:grid-cols-3 sm:gap-6'>
               {[
                 t(
                   'Share your invitation link, or have friends enter your invitation code when they sign up.'
                 ),
-                t(
-                  'Every time a friend tops up or uses a redemption code, you earn {{percent}}% of it as a rebate.',
-                  { percent: rebatePercent }
-                ),
+                earnStep,
                 arrivalStep,
               ].map((step, index) => (
                 <li key={step} className='flex gap-2.5'>
@@ -200,7 +236,7 @@ export function AffiliateRewardsCard(props: AffiliateRewardsCardProps) {
               ))}
             </ol>
           ) : (
-            <p className='text-muted-foreground mt-1 text-body-sm'>
+            <p className='text-muted-foreground text-body-sm mt-1'>
               {t(
                 'Referral rebates are not open yet. Friends who sign up with your code still appear in your invitees.'
               )}
@@ -208,12 +244,56 @@ export function AffiliateRewardsCard(props: AffiliateRewardsCardProps) {
           )}
         </section>
 
-        {legacyRewards > 0 ? (
+        {withdrawEnabled ? (
+          <div className='bg-background/70 flex flex-wrap items-center justify-between gap-3 rounded-xl p-3 sm:p-4'>
+            <div className='min-w-0'>
+              <div className='text-muted-foreground text-body-sm'>
+                {t('Commission balance')}
+              </div>
+              <div className='text-xl font-semibold break-all tabular-nums'>
+                {formatQuota(commissionQuota)}
+              </div>
+              {withdrawingQuota > 0 ? (
+                <div className='text-muted-foreground text-xs'>
+                  {t('{{quota}} being withdrawn', {
+                    quota: formatQuota(withdrawingQuota),
+                  })}
+                </div>
+              ) : null}
+            </div>
+            <div className='flex flex-wrap gap-2'>
+              <Button
+                variant='outline'
+                size='sm'
+                onClick={props.onTransfer}
+                disabled={!complianceConfirmed || commissionQuota <= 0}
+              >
+                {t('Transfer to Balance')}
+              </Button>
+              <Button
+                size='sm'
+                onClick={props.onWithdraw}
+                disabled={
+                  !complianceConfirmed ||
+                  commissionQuota < Math.max(withdrawMinQuota, 1)
+                }
+              >
+                {t('Withdraw cash')}
+              </Button>
+            </div>
+            <p className='text-muted-foreground w-full text-xs'>
+              {t('Cash withdrawals start from {{quota}}.', {
+                quota: formatQuota(withdrawMinQuota),
+              })}
+            </p>
+          </div>
+        ) : null}
+        {!withdrawEnabled && commissionQuota > 0 ? (
           <div className='flex flex-wrap items-center justify-between gap-2 text-xs'>
             <span className='text-muted-foreground'>
               {t(
                 'Earlier invitation rewards of {{quota}} can be transferred to your balance.',
-                { quota: formatQuota(legacyRewards) }
+                { quota: formatQuota(commissionQuota) }
               )}
             </span>
             <Button
@@ -226,7 +306,7 @@ export function AffiliateRewardsCard(props: AffiliateRewardsCardProps) {
             </Button>
           </div>
         ) : null}
-        {!complianceConfirmed && legacyRewards > 0 ? (
+        {!complianceConfirmed && commissionQuota > 0 ? (
           <p className='text-muted-foreground text-xs'>
             {t(
               'Referral reward transfer is disabled until the administrator confirms compliance terms.'
