@@ -555,7 +555,7 @@ func redirectToCanonicalHost(c *gin.Context) bool {
 // A test keeps this list in step with web/src/routes.
 var spaRouteRoots = map[string]bool{
 	"401": true, "403": true, "404": true, "500": true, "503": true,
-	"about": true, "channels": true, "chat": true, "chat2link": true,
+	"about": true, "affiliate": true, "channels": true, "chat": true, "chat2link": true,
 	"console": true, "dashboard": true, "design": true, "docs": true, "errors": true, "faq": true,
 	"forgot-password": true, "keys": true, "landing": true, "login": true,
 	"models": true, "my-works": true, "oauth": true, "otp": true, "playground": true,
