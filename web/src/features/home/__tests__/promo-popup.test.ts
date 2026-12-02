@@ -71,6 +71,18 @@ describe('promo popup settings', () => {
     ).toEqual(['vip'])
   })
 
+  it('keeps a referral card, which takes its content from the referral program', () => {
+    const stored = JSON.stringify({
+      enabled: true,
+      cards: [{ kind: 'affiliate' }, { kind: 'vip' }],
+    })
+    const settings = parsePromoPopup(stored)
+
+    expect(
+      selectPromoCards(settings, 'en', '2026-12-02').map((card) => card.kind)
+    ).toEqual(['affiliate', 'vip'])
+  })
+
   it('stores only the fields of the card kind and reads them back', () => {
     const card: PromoCard = {
       ...emptyPromoCard('recharge'),

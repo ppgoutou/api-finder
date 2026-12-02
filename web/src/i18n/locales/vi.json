@@ -9035,6 +9035,14 @@
     "An estimate; actual commission follows what referred users pay.": "Chỉ là ước tính; hoa hồng thực tế theo số tiền người được giới thiệu trả.",
     "Now until {{time}}": "Từ nay đến {{time}}",
     "After the promotion": "Sau chương trình",
-    "{{percent}}% commission ends in": "{{percent}}% hoa hồng còn"
+    "{{percent}}% commission ends in": "{{percent}}% hoa hồng còn",
+    "Payments made by {{time}} earn {{percent}}%": "Thanh toán trước {{time}} nhận {{percent}}%",
+    "{{percent}}% of every top-up and redemption code": "{{percent}}% mỗi lần nạp và mã đổi thưởng",
+    "{{later}}% of every payment after that, for life": "Sau đó {{later}}% mỗi khoản, trọn đời",
+    "Referral rebate": "Hoàn tiền giới thiệu",
+    "Invite friends, earn {{percent}}% commission": "Mời bạn bè, nhận {{percent}}% hoa hồng",
+    "Ends in": "Kết thúc sau",
+    "See the offer": "Xem chương trình",
+    "Before it ends": "Trước khi kết thúc"
   }
 }

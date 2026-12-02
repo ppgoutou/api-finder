@@ -22,6 +22,12 @@ import type { MouseEventHandler, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { buttonVariants } from '@/components/ui/button'
+import { useAffiliateProgram } from '@/features/affiliate/api'
+import { Countdown } from '@/features/affiliate/components/countdown'
+import {
+  useEndLabels,
+  usePromoName,
+} from '@/features/affiliate/hooks/use-promo'
 import {
   getVipBenefits,
   getVipSavingPercent,
@@ -30,10 +36,13 @@ import {
   useVipCompare,
 } from '@/features/membership'
 import { useModelDisplayName } from '@/features/pricing/hooks'
+import type { AffiliateProgram } from '@/features/wallet/types'
 import { toIntlLocale } from '@/i18n/languages'
 import { trackEvent } from '@/lib/analytics'
+import { formatQuota } from '@/lib/format'
 import { getLobeIcon } from '@/lib/lobe-icon'
 import { cn } from '@/lib/utils'
+import { useAuthStore } from '@/stores/auth-store'
 
 import {
   getPromoBonusShare,
@@ -511,7 +520,152 @@ function VipPromoCard(props: PromoCardProps) {
   )
 }
 
+/**
+ * The referral program with its live terms: the rate, the promotion's end
+ * and a countdown; the admin's title and description replace the default
+ * copy.
+ */
+function AffiliatePromoCard(props: PromoCardProps) {
+  const { data: program } = useAffiliateProgram()
+  if (!program || program.rebate_percent <= 0) return null
+  return <AffiliatePromoCardBody {...props} program={program} />
+}
+
+function AffiliatePromoCardBody(
+  props: PromoCardProps & { program: AffiliateProgram }
+) {
+  const { t } = useTranslation()
+  const card = props.card
+  const program = props.program
+  const promoActive = program.promo_ends_at > 0
+  const promoName = usePromoName(program)
+  const labels = useEndLabels(program.promo_ends_at)
+  const signedIn = useAuthStore((state) => Boolean(state.auth.user?.id))
+
+  const points = [
+    promoActive
+      ? t('Payments made by {{time}} earn {{percent}}%', {
+          time: labels.endTime,
+          percent: program.rebate_percent,
+        })
+      : t('{{percent}}% of every top-up and redemption code', {
+          percent: program.rebate_percent,
+        }),
+    program.later_percent > 0
+      ? t('{{later}}% of every payment after that, for life', {
+          later: program.later_percent,
+        })
+      : t('Free to join, no review'),
+    program.withdraw_enabled
+      ? t('Cash out from {{min}}', {
+          min: formatQuota(program.withdraw_min_quota),
+        })
+      : t('Spend it on any model'),
+  ]
+
+  return (
+    <article className={CARD_CLASS}>
+      <div
+        className={cn(MEDIA_CLASS, 'bg-linear-135 from-destructive to-warning')}
+      >
+        <div className='flex flex-wrap items-center gap-2 pr-10 sm:pr-8'>
+          <span className='text-destructive rounded-full bg-white px-2.5 py-1 text-xs font-semibold'>
+            {t('Referral rebate')}
+          </span>
+          {promoActive && (
+            <span className='text-body-sm font-semibold'>{promoName}</span>
+          )}
+        </div>
+        <h3
+          className={cn(
+            'mt-4 line-clamp-3 text-[32px] leading-10 font-bold max-sm:mt-3 max-sm:text-[24px] max-sm:leading-8',
+            TITLE_CLASS
+          )}
+        >
+          {card.title ||
+            t('Invite friends, earn {{percent}}% commission', {
+              percent: program.rebate_percent,
+            })}
+        </h3>
+        {promoActive && (
+          <p className='mt-2 flex flex-wrap items-center gap-x-2 text-sm text-white/95'>
+            <span>{t('Ends in')}</span>
+            <Countdown endsAt={program.promo_ends_at} size='sm' />
+          </p>
+        )}
+      </div>
+      <div className={BODY_CLASS}>
+        <div className='min-h-0 flex-1 overflow-y-auto'>
+          {card.description ? (
+            <p
+              className={cn(
+                'text-muted-foreground whitespace-pre-line',
+                DESCRIPTION_SIZE_CLASS[
+                  getPromoDescriptionSize(card.description)
+                ]
+              )}
+            >
+              {card.description}
+            </p>
+          ) : (
+            <>
+              {promoActive && program.later_percent > 0 && (
+                <div className='mb-5 grid grid-cols-2 gap-3 max-sm:hidden'>
+                  <div className='border-destructive/40 bg-destructive/10 rounded-card border px-4 py-3'>
+                    <div className='text-destructive font-display text-3xl font-bold max-sm:text-2xl'>
+                      {program.rebate_percent}%
+                    </div>
+                    <div className='text-muted-foreground text-sm'>
+                      {t('Before it ends')}
+                    </div>
+                  </div>
+                  <div className='bg-muted/50 rounded-card px-4 py-3'>
+                    <div className='text-muted-foreground font-display text-3xl font-bold max-sm:text-2xl'>
+                      {program.later_percent}%
+                    </div>
+                    <div className='text-muted-foreground text-sm'>
+                      {t('After the promotion')}
+                    </div>
+                  </div>
+                </div>
+              )}
+              <ul className='grid gap-2.5'>
+                {points.map((point) => (
+                  <li key={point} className='flex items-center gap-2'>
+                    <HugeiconsIcon
+                      icon={CheckmarkCircle02Icon}
+                      className='text-destructive size-4 shrink-0'
+                      aria-hidden
+                    />
+                    <span className='font-medium'>{point}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+        <div className='mt-4 flex shrink-0 gap-3'>
+          <PromoLink
+            href={card.href || PROMO_DEFAULT_HREF.affiliate}
+            onNavigate={props.onNavigate}
+          >
+            {t('See the offer')}
+          </PromoLink>
+          <PromoLink
+            href={signedIn ? '/wallet' : '/sign-up'}
+            variant='outline'
+            onNavigate={props.onNavigate}
+          >
+            {signedIn ? t('Get my referral link') : t('Join for free')}
+          </PromoLink>
+        </div>
+      </div>
+    </article>
+  )
+}
+
 export function PromoCardView(props: PromoCardProps) {
+  if (props.card.kind === 'affiliate') return <AffiliatePromoCard {...props} />
   if (props.card.kind === 'vip') return <VipPromoCard {...props} />
   if (props.card.kind === 'model') return <ModelPromoCard {...props} />
   if (props.card.kind === 'recharge') return <RechargePromoCard {...props} />

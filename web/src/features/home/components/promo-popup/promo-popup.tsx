@@ -18,6 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 
+import { useAffiliateProgram } from '@/features/affiliate/api'
 import { useMembership } from '@/features/membership'
 
 import { usePromoPopup } from '../../hooks/use-promo-popup'
@@ -38,12 +39,20 @@ export function PromoPopup() {
   const { data: membership, isPending: membershipPending } = useMembership()
   // VIP cards invite standard members only; wait for the tier before deciding.
   const showVipCards = membership?.enabled === true && !membership.is_vip
-  const cards = popup.cards.filter(
-    (card) => card.kind !== 'vip' || showVipCards
-  )
+  // Referral cards show only while the referral program pays a rebate.
+  const hasAffiliateCard = popup.cards.some((card) => card.kind === 'affiliate')
+  const { data: program, isPending: programPending } =
+    useAffiliateProgram(hasAffiliateCard)
+  const showAffiliateCards = (program?.rebate_percent ?? 0) > 0
+  const cards = popup.cards.filter((card) => {
+    if (card.kind === 'vip') return showVipCards
+    if (card.kind === 'affiliate') return showAffiliateCards
+    return true
+  })
   const waitForTier =
     membershipPending && popup.cards.some((card) => card.kind === 'vip')
-  const hasCards = cards.length > 0 && !waitForTier
+  const waitForProgram = hasAffiliateCard && programPending
+  const hasCards = cards.length > 0 && !waitForTier && !waitForProgram
   const decided = useRef(false)
   const [shown, setShown] = useState(false)
   const [closed, setClosed] = useState(false)

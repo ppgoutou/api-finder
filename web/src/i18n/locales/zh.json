@@ -9035,6 +9035,14 @@
     "An estimate; actual commission follows what referred users pay.": "仅为估算，实际佣金以被推荐用户的付款为准。",
     "Now until {{time}}": "即日起至 {{time}}",
     "After the promotion": "活动结束后",
-    "{{percent}}% commission ends in": "{{percent}}% 佣金倒计时"
+    "{{percent}}% commission ends in": "{{percent}}% 佣金倒计时",
+    "Payments made by {{time}} earn {{percent}}%": "{{time}} 前的付款可获 {{percent}}% 佣金",
+    "{{percent}}% of every top-up and redemption code": "每笔充值和兑换码返 {{percent}}%",
+    "{{later}}% of every payment after that, for life": "之后每笔付款 {{later}}%，长期有效",
+    "Referral rebate": "邀请返利",
+    "Invite friends, earn {{percent}}% commission": "邀请好友，赚 {{percent}}% 佣金",
+    "Ends in": "距结束",
+    "See the offer": "查看活动详情",
+    "Before it ends": "截止前"
   }
 }

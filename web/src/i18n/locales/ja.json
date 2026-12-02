@@ -9035,6 +9035,14 @@
     "An estimate; actual commission follows what referred users pay.": "概算です。実際のコミッションは紹介ユーザーの支払いによります。",
     "Now until {{time}}": "本日から {{time}} まで",
     "After the promotion": "キャンペーン終了後",
-    "{{percent}}% commission ends in": "{{percent}}% コミッション終了まで"
+    "{{percent}}% commission ends in": "{{percent}}% コミッション終了まで",
+    "Payments made by {{time}} earn {{percent}}%": "{{time}} までの支払いは {{percent}}%",
+    "{{percent}}% of every top-up and redemption code": "チャージと引き換えコードごとに {{percent}}%",
+    "{{later}}% of every payment after that, for life": "その後も毎回 {{later}}%（無期限）",
+    "Referral rebate": "紹介リベート",
+    "Invite friends, earn {{percent}}% commission": "友だちを招待して {{percent}}% のコミッション",
+    "Ends in": "終了まで",
+    "See the offer": "詳細を見る",
+    "Before it ends": "終了前"
   }
 }

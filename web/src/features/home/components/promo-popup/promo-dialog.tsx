@@ -98,6 +98,7 @@ export function PromoDialog(props: PromoDialogProps) {
     recharge: t('Top-up offer'),
     list: t('Limited-time deals'),
     vip: t('VIP membership'),
+    affiliate: t('Referral rebate'),
   }
 
   return (
