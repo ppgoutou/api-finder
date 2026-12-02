@@ -1,5 +1,7 @@
 {
   "translation": {
+    "File unavailable": "已失效",
+    "Make the same": "制作同款",
     "Materials": "素材",
     "View materials": "查看素材",
     "The prompt and reference files this request was sent with": "本次请求提交的提示词和参考素材",
@@ -8984,6 +8986,7 @@
     "Cash withdrawal of {{quota}} was paid": "提现 {{quota}} 已打款",
     "Cash withdrawal of {{quota}} was declined and returned to your commission balance": "提现 {{quota}} 被拒绝，已退回佣金余额",
     "Withdrawal failed, please try again later": "提现失败，请稍后重试",
-    "Invitation rebate {{quota}} moved to commission balance": "邀请返利 {{quota}} 已转入佣金余额"
+    "Invitation rebate {{quota}} moved to commission balance": "邀请返利 {{quota}} 已转入佣金余额",
+    "Invite": "邀请"
   }
 }

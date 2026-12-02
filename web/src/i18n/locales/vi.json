@@ -1,5 +1,7 @@
 {
   "translation": {
+    "File unavailable": "Không còn",
+    "Make the same": "Tạo giống vậy",
     "Materials": "Tư liệu",
     "View materials": "Xem tư liệu",
     "The prompt and reference files this request was sent with": "Prompt và tệp tham chiếu gửi kèm yêu cầu này",
@@ -8984,6 +8986,7 @@
     "Cash withdrawal of {{quota}} was paid": "Đã chuyển khoản rút {{quota}}",
     "Cash withdrawal of {{quota}} was declined and returned to your commission balance": "Yêu cầu rút {{quota}} bị từ chối và đã hoàn về số dư hoa hồng",
     "Withdrawal failed, please try again later": "Rút tiền thất bại, vui lòng thử lại sau",
-    "Invitation rebate {{quota}} moved to commission balance": "Hoàn tiền mời {{quota}} đã vào số dư hoa hồng"
+    "Invitation rebate {{quota}} moved to commission balance": "Hoàn tiền mời {{quota}} đã vào số dư hoa hồng",
+    "Invite": "Mời bạn"
   }
 }

@@ -1,5 +1,7 @@
 {
   "translation": {
+    "File unavailable": "Недоступен",
+    "Make the same": "Сделать такое же",
     "Materials": "Материалы",
     "View materials": "Посмотреть материалы",
     "The prompt and reference files this request was sent with": "Промпт и файлы-референсы, отправленные с этим запросом",
@@ -8984,6 +8986,7 @@
     "Cash withdrawal of {{quota}} was paid": "Вывод {{quota}} выплачен",
     "Cash withdrawal of {{quota}} was declined and returned to your commission balance": "Вывод {{quota}} отклонён, сумма возвращена на баланс комиссий",
     "Withdrawal failed, please try again later": "Не удалось вывести средства, попробуйте позже",
-    "Invitation rebate {{quota}} moved to commission balance": "Бонус за приглашение {{quota}} зачислен на баланс комиссий"
+    "Invitation rebate {{quota}} moved to commission balance": "Бонус за приглашение {{quota}} зачислен на баланс комиссий",
+    "Invite": "Пригласить"
   }
 }

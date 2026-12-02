@@ -36,10 +36,12 @@ vi.mock('react-i18next', () => ({
   }),
 }))
 vi.mock('@/hooks/use-top-nav-links', () => ({
-  useTopNavLinks: () => [
+  useTopNavLinks: (options?: { includeAbout?: boolean }) => [
     { title: 'Home', href: '/' },
     { title: 'Model Square', href: '/pricing' },
     { title: 'Docs', href: 'https://example.com/docs', external: true },
+    { title: 'Invite', href: '/affiliate' },
+    ...(options?.includeAbout ? [{ title: 'About', href: '/about' }] : []),
   ],
 }))
 
@@ -65,7 +67,7 @@ afterEach(() => {
 })
 
 describe('Footer', () => {
-  it('lists the header pages except home, then the affiliate program, under Product', () => {
+  it('lists the header pages except home, plus About, under Product', () => {
     render(<Footer />)
 
     const product = screen.getByText('Product').parentElement as HTMLElement
@@ -75,6 +77,7 @@ describe('Footer', () => {
       '/pricing',
       'https://example.com/docs',
       '/affiliate',
+      '/about',
     ])
     expect(links[1]).toHaveAttribute('target', '_blank')
   })

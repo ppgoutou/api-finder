@@ -1,5 +1,7 @@
 {
   "translation": {
+    "File unavailable": "無効",
+    "Make the same": "同じものを作る",
     "Materials": "素材",
     "View materials": "素材を表示",
     "The prompt and reference files this request was sent with": "このリクエストで送信されたプロンプトと参照ファイル",
@@ -8984,6 +8986,7 @@
     "Cash withdrawal of {{quota}} was paid": "{{quota}} の出金を送金しました",
     "Cash withdrawal of {{quota}} was declined and returned to your commission balance": "{{quota}} の出金は却下され、コミッション残高に戻りました",
     "Withdrawal failed, please try again later": "出金に失敗しました。しばらくしてからお試しください",
-    "Invitation rebate {{quota}} moved to commission balance": "招待リベート {{quota}} がコミッション残高に入りました"
+    "Invitation rebate {{quota}} moved to commission balance": "招待リベート {{quota}} がコミッション残高に入りました",
+    "Invite": "招待"
   }
 }

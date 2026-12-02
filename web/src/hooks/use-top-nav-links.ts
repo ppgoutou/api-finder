@@ -43,7 +43,12 @@ export type TopNavLink = {
  *   about: true
  * }
  */
-export function useTopNavLinks(): TopNavLink[] {
+type TopNavLinkOptions = {
+  /** The footer keeps About; the header leaves it out. */
+  includeAbout?: boolean
+}
+
+export function useTopNavLinks(options?: TopNavLinkOptions): TopNavLink[] {
   const { t } = useTranslation()
   const { status } = useStatus()
   const { auth } = useAuthStore()
@@ -101,9 +106,10 @@ export function useTopNavLinks(): TopNavLink[] {
   }
 
   links.push({ title: t('Q&A'), href: '/faq' })
+  links.push({ title: t('Invite'), href: '/affiliate' })
 
-  // About
-  if (modules?.about !== false) {
+  // About (footer only)
+  if (options?.includeAbout && modules?.about !== false) {
     links.push({ title: t('About'), href: '/about' })
   }
 
