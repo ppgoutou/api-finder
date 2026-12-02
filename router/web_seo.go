@@ -62,6 +62,10 @@ var seoShareCards = []seoShareCard{
 	{"/share-card-v9.jpg", "Average Seedance 2.5 wait 7 minutes 23 seconds, measured November 18 to 25, 2026"},
 	{"/share-card-v10.jpg", "A 10-second Seedance 2.5 clip at 720p for $0.74, list price $2.31, November 2026"},
 	{"/share-card-v11-magi2-12s.jpg", "MAGI-2 at 1080p for $0.29 per video, 4 to 12 seconds, official price $0.99 for a 12-second clip, November 2026"},
+	{"/share-card-v12-affiliate-1000.jpg", "Christmas referral special: friends top up $10,000, you earn $1,000 at 10% commission until December 31, 2026. Cash out from $100."},
+	{"/share-card-v13-affiliate-prices.jpg", "AI video from $0.030 per second, up to 85% below official prices, and 10% referral commission until December 31, 2026"},
+	{"/share-card-v14-affiliate-ladder.jpg", "Referral earnings at 10%: 10 friends spending $100 earn you $100, 50 friends spending $200 earn you $1,000, until December 31, 2026"},
+	{"/share-card-v15-affiliate-christmas.jpg", "Merry Christmas: share AI video at up to 85% off and keep 10% of your friends' top-ups until December 31, 2026"},
 }
 
 var seoPages = map[string]seoPage{
@@ -92,6 +96,10 @@ var seoPages = map[string]seoPage{
 	"/sign-up": {
 		Title:       "Sign Up Free",
 		Description: "Create a free account to generate AI video with ByteDance Seedance. Pay as you go, no subscription.",
+	},
+	"/affiliate": {
+		Title:       "Affiliate Program: Earn 10% Referral Commission",
+		Description: "Share your referral link and earn 10% of your friends' top-ups in their first 30 days during the Christmas special, then 2% for life. Cash out from $100 by PayPal, USDT or Alipay.",
 	},
 	"/faq": {
 		Title:       "FAQ",
@@ -339,7 +347,7 @@ func readSEOSnapshot(c *gin.Context) seoSnapshot {
 		snap.legalLinks = append(snap.legalLinks, seoLink{Href: "/refund-policy", Label: "Refund Policy"})
 	}
 
-	snap.sitemapURLs = []string{"/", "/landing", "/faq"}
+	snap.sitemapURLs = []string{"/", "/landing", "/faq", "/affiliate"}
 	if snap.hasAbout {
 		snap.sitemapURLs = append(snap.sitemapURLs, "/about")
 	}
