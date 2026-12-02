@@ -112,14 +112,7 @@ export function ImageTaskCards(props: {
         </span>
         {task.fail_reason && (
           <span className='line-clamp-3'>
-            {translateServerText(
-              t,
-              // The server words general failures for videos.
-              task.fail_reason.replace(
-                /^Video generation failed/,
-                'Image generation failed'
-              )
-            )}
+            {translateServerText(t, task.fail_reason)}
           </span>
         )}
         {task.refunded_quota ? (
