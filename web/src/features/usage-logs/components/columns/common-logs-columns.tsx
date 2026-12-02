@@ -100,6 +100,7 @@ import {
 import type { LogOtherData } from '../../types'
 import { DetailsDialog } from '../dialogs/details-dialog'
 import { LogCostDisplay } from '../log-cost-display'
+import { MaterialsCell } from '../materials-cell'
 import { ModelBadge } from '../model-badge'
 import { TimingMetricsCell, StreamTpsCell } from '../timing-metrics-cell'
 import { useUsageLogsContext } from '../usage-logs-provider'
@@ -774,6 +775,21 @@ export function useCommonLogsColumns(
         },
         meta: { mobileTitle: true },
       },
+      ...(isAdmin
+        ? [
+            {
+              id: 'materials',
+              header: t('Materials'),
+              cell: ({ row }) => {
+                const materials = parseLogOther(row.original.other)?.admin_info
+                  ?.materials
+                if (!materials) return null
+                return <MaterialsCell materials={materials} />
+              },
+              size: 220,
+            } satisfies ColumnDef<UsageLog>,
+          ]
+        : []),
       {
         accessorKey: 'is_stream',
         header: t('Stream'),
