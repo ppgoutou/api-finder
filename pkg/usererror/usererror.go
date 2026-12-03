@@ -249,9 +249,10 @@ var (
 	// An asset the supplier could not take in, including one it calls not ready,
 	// expired or of the wrong type.
 	materialProcessingPatterns = []string{"上传资产库失败", "参考图片传输失败", "参考图片确认上传失败", "素材文件尚未就绪", "已失效或类型不匹配"}
-	noFramesPatterns           = []string{"不支持首帧", "takes reference media only"}
-	materialFrameRatePatterns  = []string{"frame rate must", "参考视频帧率"}
-	materialPixelsPatterns     = []string{"pixel count must", "宽高或像素数量不符合"}
+	// "不支持的「首帧…」" is a relay's capability_unsupported text, nested in a supplier's UPSTREAM_ERROR.
+	noFramesPatterns          = []string{"不支持首帧", "takes reference media only", "不支持的「首帧", "不支持的「首尾帧", "不支持的「尾帧"}
+	materialFrameRatePatterns = []string{"frame rate must", "参考视频帧率"}
+	materialPixelsPatterns    = []string{"pixel count must", "宽高或像素数量不符合"}
 	// Checked after copyright, which names an asset: these name neither side,
 	// and a supplier uses them for the result.
 	generalModerationPatterns = []string{"审核判定", "敏感画面", "content moderation", "内容审核未通过",
@@ -263,10 +264,12 @@ var (
 var textRules = []rule{
 	{CodeServiceCannotProcess, []string{"insufficient_balance", "insufficient_credits", "平台积分不足", "余额不足"}},
 	{CodeViolationFee, []string{"violation_fee"}},
-	{CodeNoReferenceVideo, []string{"line_no_refvideo"}},
+	{CodeNoReferenceVideo, []string{"line_no_refvideo", "不支持的「参考视频"}},
 	{CodeNoFrames, noFramesPatterns},
 	{CodeLineNoDuration, []string{"line_no_seconds"}},
-	{CodeNoLineForSpec, []string{"no_line_for_request", "没有线路能接这一单"}},
+	// capability_unsupported names any other feature no line offers; the
+	// specific ones above win.
+	{CodeNoLineForSpec, []string{"no_line_for_request", "没有线路能接这一单", "capability_unsupported", "当前线路不支持的"}},
 	{CodeModelUnavailable, []string{"model_not_found", "no available channel", "无可用渠道", "無可用管道", "可用渠道不存在"}},
 	{CodeModerationRealPerson, []string{"privacyinformation", "real person", "真人人脸", "隐私信息"}},
 	{CodeModerationMusicCopyright, musicCopyrightPatterns},
