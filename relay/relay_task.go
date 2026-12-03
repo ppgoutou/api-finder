@@ -336,6 +336,15 @@ func RelayTaskSubmit(c *gin.Context, info *relaycommon.RelayInfo) (*TaskSubmitRe
 		noteTaskQuotaClamp(info, clamp)
 	}
 
+	// Too many submissions of this model already wait for the upstream task
+	// ID: answer busy before anything is charged or sent. The slot is held
+	// until the upstream answered this attempt.
+	submitSlot, busyErr := service.AcquireTaskSubmitSlot(platform, info.UpstreamModelName)
+	if busyErr != nil {
+		return nil, busyErr
+	}
+	defer submitSlot.Release()
+
 	// 7. 预扣费（仅首次 — 重试时 info.Billing 已存在，跳过）
 	if info.Billing == nil && !info.PriceData.FreeModel {
 		info.ForcePreConsume = true
