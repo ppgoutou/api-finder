@@ -217,9 +217,10 @@ func TestUpdateVideoTasksDefaultSleepWaitsBetweenTasks(t *testing.T) {
 	second := seedPollingTask(t, channelID, "task_public_2", "upstream_2")
 
 	adaptor := &taskPollingFetchAdaptor{}
-	previousFactory := GetTaskAdaptorFunc
+	previousFactory, previousLimit := GetTaskAdaptorFunc, constant.TaskQueryLimit
 	GetTaskAdaptorFunc = func(constant.TaskPlatform) TaskPollingAdaptor { return adaptor }
-	t.Cleanup(func() { GetTaskAdaptorFunc = previousFactory })
+	constant.TaskQueryLimit = 100
+	t.Cleanup(func() { GetTaskAdaptorFunc, constant.TaskQueryLimit = previousFactory, previousLimit })
 
 	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
 	defer cancel()
@@ -727,6 +728,44 @@ func TestRunTaskPollingOnceDoesNotRefundHistoricalFailedTask(t *testing.T) {
 	assert.Equal(t, initialQuota, getUserQuota(t, userID))
 	assert.Equal(t, taskQuota, getTaskQuota(t, task.ID))
 	assert.Equal(t, int64(0), countLogs(t))
+}
+
+// A queued task whose submission is still running has no upstream ID yet and
+// is left alone; one stranded past the submission bound is failed.
+func TestRunTaskPollingOnceLeavesRunningSubmissionsAlone(t *testing.T) {
+	truncate(t)
+
+	const userID, initialQuota = 403, 10_000
+	seedUser(t, userID, initialQuota)
+	running := makeTask(userID, 0, 0, 0, BillingSourceWallet, 0)
+	running.TaskID = "task_submission_running"
+	running.Status = model.TaskStatusSubmitted
+	running.SubmitTime = time.Now().Unix()
+	running.PrivateData.SubmissionPending = true
+	stranded := makeTask(userID, 0, 0, 0, BillingSourceWallet, 0)
+	stranded.TaskID = "task_submission_stranded"
+	stranded.Status = model.TaskStatusSubmitted
+	stranded.SubmitTime = time.Now().Add(-time.Hour).Unix()
+	stranded.PrivateData.SubmissionPending = true
+	require.NoError(t, model.DB.Create(running).Error)
+	require.NoError(t, model.DB.Create(stranded).Error)
+
+	adaptor := &taskPollingFetchAdaptor{}
+	previousFactory, previousLimit := GetTaskAdaptorFunc, constant.TaskQueryLimit
+	GetTaskAdaptorFunc = func(constant.TaskPlatform) TaskPollingAdaptor { return adaptor }
+	constant.TaskQueryLimit = 100
+	t.Cleanup(func() { GetTaskAdaptorFunc, constant.TaskQueryLimit = previousFactory, previousLimit })
+
+	RunTaskPollingOnce(context.Background(), nil)
+
+	var got []model.Task
+	require.NoError(t, model.DB.Order("id").Find(&got).Error)
+	require.Len(t, got, 2)
+	assert.Equal(t, model.TaskStatus(model.TaskStatusSubmitted), got[0].Status)
+	assert.Equal(t, model.TaskStatus(model.TaskStatusFailure), got[1].Status)
+	assert.Equal(t, "Task submission did not finish", got[1].FailReason)
+	assert.Empty(t, adaptor.taskIDs)
+	assert.Equal(t, initialQuota, getUserQuota(t, userID))
 }
 
 func TestSweepTimedOutTasksHonorsRefundRolloutBoundary(t *testing.T) {

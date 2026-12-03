@@ -148,6 +148,10 @@ type TaskPrivateData struct {
 	// RefundedQuota is what a failed task gave back to its owner, kept after
 	// Quota is cleared so the owner can be told the amount.
 	RefundedQuota int `json:"refunded_quota,omitempty"`
+	// SubmissionPending marks a task whose public ID was returned before the
+	// upstream accepted it. It has no upstream ID yet, so polling leaves it to
+	// the submission that is still running.
+	SubmissionPending bool `json:"submission_pending,omitempty"`
 }
 
 // TaskStoredMedia records where a task's video was copied in this site's

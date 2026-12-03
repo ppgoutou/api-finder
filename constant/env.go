@@ -20,6 +20,15 @@ var TaskQueryLimit int
 var TaskTimeoutMinutes int
 var TaskPollMaxFailures = 20
 var TaskPluginProtocolTimeoutSeconds int
+
+// TaskSubmitAckSeconds is how long a native task submission waits for the
+// upstream task ID before the client gets the public task ID and the
+// submission finishes in the background. Zero answers only when it finishes.
+var TaskSubmitAckSeconds int
+
+// TaskSubmitTimeoutSeconds bounds one task submission, which no longer ends
+// when the client disconnects.
+var TaskSubmitTimeoutSeconds int
 var TaskPluginProtocolTickMilliseconds int
 var TaskPluginProtocolTickJitterMilliseconds int
 var TaskPluginProtocolHeartbeatSeconds int

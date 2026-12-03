@@ -461,12 +461,36 @@ func RelayTask(c *gin.Context) {
 		return
 	}
 
-	outcome, taskErr := executeTaskSubmission(c, relayInfo)
+	outcome, taskErr, answered := submitTaskWithAck(c, relayInfo, relay.RelayTaskSubmit, time.Duration(constant.TaskSubmitAckSeconds)*time.Second)
+	if answered {
+		// The client already holds the public task ID; the task row carries
+		// the outcome from here on.
+		if taskErr != nil {
+			service.RecordRequestPolicyTermination(c, taskSubmissionAPIError(taskErr))
+		}
+		return
+	}
 	if taskErr != nil {
 		respondTaskSubmissionError(c, taskErr)
 		return
 	}
 	presentTaskSubmission(c, outcome)
+}
+
+// newSubmittedTask builds the task row a submission persists, without the
+// upstream result.
+func newSubmittedTask(c *gin.Context, relayInfo *relaycommon.RelayInfo, platform constant.TaskPlatform) *model.Task {
+	task := model.InitTask(platform, relayInfo)
+	if relayInfo.IsPlayground && system_setting.GetLegalSettings().StorePrompts {
+		task.Properties.Input, task.Properties.ConsoleRequest = service.ConsoleTaskRequest(c)
+	}
+	task.PrivateData.Execution = service.TaskExecutionSnapshotFromContext(c)
+	task.PrivateData.BillingSource = relayInfo.BillingSource
+	task.PrivateData.SubscriptionId = relayInfo.SubscriptionId
+	task.PrivateData.TokenId = relayInfo.TokenId
+	task.PrivateData.NodeName = common.NodeName
+	task.Action = relayInfo.Action
+	return task
 }
 
 // executeTaskSubmission owns the retry, billing, and persistence lifecycle.
@@ -641,16 +665,8 @@ func executeTaskSubmissionWith(
 	}
 
 	stage = "insert"
-	task := model.InitTask(result.Platform, relayInfo)
-	if relayInfo.IsPlayground && system_setting.GetLegalSettings().StorePrompts {
-		task.Properties.Input, task.Properties.ConsoleRequest = service.ConsoleTaskRequest(c)
-	}
-	task.PrivateData.Execution = service.TaskExecutionSnapshotFromContext(c)
+	task := newSubmittedTask(c, relayInfo, result.Platform)
 	task.PrivateData.UpstreamTaskID = result.UpstreamTaskID
-	task.PrivateData.BillingSource = relayInfo.BillingSource
-	task.PrivateData.SubscriptionId = relayInfo.SubscriptionId
-	task.PrivateData.TokenId = relayInfo.TokenId
-	task.PrivateData.NodeName = common.NodeName
 	task.PrivateData.BillingContext = &model.TaskBillingContext{
 		ModelPrice:      relayInfo.PriceData.ModelPrice,
 		GroupRatio:      relayInfo.PriceData.GroupRatioInfo.GroupRatio,
@@ -665,7 +681,6 @@ func executeTaskSubmissionWith(
 	if len(result.PluginState) > 0 {
 		task.PrivateData.PluginState = result.PluginState
 	}
-	task.Action = relayInfo.Action
 	if immediate := result.Immediate; immediate != nil {
 		task.Status = model.TaskStatus(immediate.Status)
 		task.Progress = immediate.Progress
@@ -709,7 +724,15 @@ func executeTaskSubmissionWith(
 		}
 	}
 	diagnostics.insertStart(task)
-	if insertErr := task.InsertWithContext(c.Request.Context(), insertOmits...); insertErr != nil {
+	// A submission the client stopped waiting for already has a queued row
+	// under the same public ID; the result completes that row.
+	var insertErr error
+	if placeholder := taskSubmitAckFrom(c).finish(); placeholder != nil {
+		insertErr = completeAcknowledgedTask(task, placeholder)
+	} else {
+		insertErr = task.InsertWithContext(c.Request.Context(), insertOmits...)
+	}
+	if insertErr != nil {
 		common.SysError(common.LogText("insert task error: %s", insertErr.Error()))
 		taskErr = service.TaskErrorWrapperLocal(errors.New("failed to persist task"), "task_insert_failed", http.StatusInternalServerError)
 		diagnostics.failed("insert", "database_error", taskErr, false)
