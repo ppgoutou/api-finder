@@ -67,7 +67,7 @@ export function VipTierCards(props: VipTierCardsProps) {
           to='/sign-up'
           onClick={() =>
             trackEvent('vip_cta_click', {
-              source: 'vip-page-tiers',
+              placement: 'vip-page-tiers',
               target: 'sign-up',
             })
           }

@@ -188,7 +188,7 @@ export function MembershipPriceCard(props: MembershipPriceCardProps) {
                 to='/vip'
                 onClick={() =>
                   trackEvent('vip_cta_click', {
-                    source: 'pricing-banner',
+                    placement: 'pricing-banner',
                     target: 'vip-page',
                   })
                 }
