@@ -16,7 +16,27 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-type AnalyticsParams = Record<string, string | number | boolean>
+/**
+ * GA4 reads these event parameters as the session's traffic source, so an
+ * in-page click that sends one starts a new session credited to that value.
+ * Name where a click happened `placement` instead.
+ */
+type TrafficSourceParam =
+  | 'source'
+  | 'medium'
+  | 'campaign'
+  | 'term'
+  | 'content'
+  | 'campaign_id'
+  | 'campaign_source'
+  | 'campaign_medium'
+  | 'campaign_name'
+  | 'campaign_term'
+  | 'campaign_content'
+
+type AnalyticsParams = Record<string, string | number | boolean> & {
+  [K in TrafficSourceParam]?: never
+}
 
 type GtagWindow = Window & {
   gtag?: (command: 'event', name: string, params?: AnalyticsParams) => void

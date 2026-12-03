@@ -51,7 +51,7 @@ export function VipActions(props: VipActionsProps) {
   const primaryVariant = props.night ? 'night' : 'vip'
   const buttonSize = props.night ? 'xl' : 'lg'
   const follow = (target: string) => {
-    trackEvent('vip_cta_click', { source: props.source, target })
+    trackEvent('vip_cta_click', { placement: props.source, target })
     props.onNavigate?.()
   }
 

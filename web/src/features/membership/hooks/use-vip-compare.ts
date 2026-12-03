@@ -33,7 +33,7 @@ export const useVipCompare = create<VipCompareState>()((set) => ({
   open: false,
   source: '',
   openCompare: (source) => {
-    trackEvent('vip_compare_open', { source })
+    trackEvent('vip_compare_open', { placement: source })
     set({ open: true, source })
   },
   closeCompare: () => set({ open: false }),

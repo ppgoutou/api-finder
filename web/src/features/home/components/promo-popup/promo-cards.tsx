@@ -496,7 +496,7 @@ function VipPromoCard(props: PromoCardProps) {
             href={card.href || PROMO_DEFAULT_HREF.vip}
             onNavigate={(event) => {
               trackEvent('vip_cta_click', {
-                source: 'promo-popup',
+                placement: 'promo-popup',
                 target: 'vip-page',
               })
               props.onNavigate?.(event)
