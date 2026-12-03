@@ -146,6 +146,8 @@ func RunTaskPollingOnce(ctx context.Context, report func(processed, total int)) 
 	sweepTimedOutTasks(ctx)
 	allTasks := model.GetAllUnFinishSyncTasks(constant.TaskQueryLimit)
 	summary.UnfinishedTasks = len(allTasks)
+	submitBound := max(constant.TaskSubmitTimeoutSeconds, 600)
+	strandedSubmitCutoff := time.Now().Unix() - int64(submitBound) - 300
 	platformTask := make(map[constant.TaskPlatform][]*model.Task)
 	for _, t := range allTasks {
 		platformTask[t.Platform] = append(platformTask[t.Platform], t)
@@ -168,7 +170,17 @@ func RunTaskPollingOnce(ctx context.Context, report func(processed, total int)) 
 		taskChannelM := make(map[int][]string)
 		taskM := make(map[string]*model.Task)
 		nullTasks := make([]*model.Task, 0)
+		strandedTasks := make([]*model.Task, 0)
 		for _, task := range tasks {
+			// A queued task whose submission is still running has no upstream
+			// ID yet; that submission completes or fails it. One left behind
+			// by a restart is failed once the submission bound has passed.
+			if task.PrivateData.SubmissionPending {
+				if task.SubmitTime < strandedSubmitCutoff {
+					strandedTasks = append(strandedTasks, task)
+				}
+				continue
+			}
 			upstreamID := task.GetUpstreamTaskID()
 			if upstreamID == "" {
 				// 统计失败的未完成任务
@@ -181,6 +193,9 @@ func RunTaskPollingOnce(ctx context.Context, report func(processed, total int)) 
 		if len(nullTasks) > 0 {
 			summary.NullTasksFailed += len(nullTasks)
 			failTasksAndRefund(ctx, nullTasks, "The task has no upstream task ID")
+		}
+		if len(strandedTasks) > 0 {
+			failTasksAndRefund(ctx, strandedTasks, "Task submission did not finish")
 		}
 		if len(taskChannelM) == 0 {
 			continue

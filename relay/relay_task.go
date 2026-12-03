@@ -351,6 +351,9 @@ func RelayTaskSubmit(c *gin.Context, info *relaycommon.RelayInfo) (*TaskSubmitRe
 	}
 
 	// 9. 发送请求
+	if info.TaskRelayInfo != nil && info.BeforeUpstreamSubmit != nil {
+		info.BeforeUpstreamSubmit(platform)
+	}
 	resp, err := adaptor.DoRequest(c, info, requestBody)
 	if err != nil {
 		statusCode := http.StatusInternalServerError

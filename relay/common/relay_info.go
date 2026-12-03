@@ -1027,6 +1027,10 @@ type TaskRelayInfo struct {
 	// a specific channel (e.g., remix on origin task's channel). Stored as any
 	// to avoid an import cycle with model; callers type-assert to *model.Channel.
 	LockedChannel any
+
+	// BeforeUpstreamSubmit, when set, runs right before each upstream submit
+	// request, after pricing and pre-consume, on the submitting goroutine.
+	BeforeUpstreamSubmit func(platform constant.TaskPlatform)
 }
 
 type TaskSubmitReq struct {

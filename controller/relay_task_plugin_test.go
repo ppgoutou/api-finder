@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -858,4 +859,122 @@ func TestExecuteTaskSubmissionRefundsWhenFinalReserveFails(t *testing.T) {
 	assert.Equal(t, []string{"reserve", "refund"}, events)
 	assert.Equal(t, 1, billing.refunds)
 	assert.False(t, c.Writer.Written())
+}
+
+// A submission the client stopped waiting for keeps one row under the public
+// task ID: queued while the upstream holds the request, then completed or
+// failed by the submission itself, and billed or refunded exactly once.
+func TestSlowTaskSubmissionGoesOnWithoutItsClient(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		// disconnect makes the client leave instead of waiting for the answer.
+		disconnect   bool
+		submitFails  bool
+		wantAnswered bool
+		wantStatus   model.TaskStatus
+		wantEvents   []string
+	}{
+		{name: "answered then accepted", wantAnswered: true, wantStatus: model.TaskStatusNotStart, wantEvents: []string{"insert", "reserve", "settle"}},
+		{name: "answered then refused", submitFails: true, wantAnswered: true, wantStatus: model.TaskStatusFailure, wantEvents: []string{"insert", "refund"}},
+		{name: "client left then accepted", disconnect: true, wantStatus: model.TaskStatusNotStart, wantEvents: []string{"insert", "reserve", "settle"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			database, _ := openTaskDialectDatabase(t, &model.Task{}, &model.Log{}, &model.User{})
+			events := make([]string, 0, 3)
+			require.NoError(t, database.Callback().Create().Before("gorm:create").Register("test:task-ack-order", func(tx *gorm.DB) {
+				if _, ok := tx.Statement.Model.(*model.Task); ok {
+					events = append(events, "insert")
+				}
+			}))
+			previousDB, previousLogDB := model.DB, model.LOG_DB
+			previousRetry, previousLogConsume, previousRedis := common.RetryTimes, common.LogConsumeEnabled, common.RedisEnabled
+			model.DB, model.LOG_DB = database, database
+			common.RetryTimes, common.LogConsumeEnabled, common.RedisEnabled = 0, false, false
+			t.Cleanup(func() {
+				model.DB, model.LOG_DB = previousDB, previousLogDB
+				common.RetryTimes, common.LogConsumeEnabled, common.RedisEnabled = previousRetry, previousLogConsume, previousRedis
+			})
+
+			billing := &taskSubmissionTestBilling{events: &events}
+			recorder := httptest.NewRecorder()
+			c, _ := gin.CreateTestContext(recorder)
+			c.Set("id", 1)
+			c.Set(pluginruntime.ContextKeyPinnedEndpoint, pluginruntime.PinnedEndpoint{
+				Protocol:  "openai_video",
+				Operation: pluginruntime.HostProtocolOperation{Name: "create"},
+			})
+			clientContext, leave := context.WithCancel(context.Background())
+			t.Cleanup(leave)
+			c.Request = httptest.NewRequest(http.MethodPost, "/v1/videos", strings.NewReader(`{}`)).WithContext(clientContext)
+			info := taskSubmissionRelayInfo(billing)
+			ackAfter := 10 * time.Millisecond
+			if tc.disconnect {
+				ackAfter = time.Hour
+			}
+
+			outcome, taskErr, answered := submitTaskWithAck(c, info, func(c *gin.Context, info *relaycommon.RelayInfo) (*relay.TaskSubmitResult, *dto.TaskError) {
+				info.BeforeUpstreamSubmit(constant.TaskPlatform("plugin"))
+				if tc.disconnect {
+					leave()
+				}
+				// The upstream holds the request until the queued row exists.
+				require.Eventually(t, func() bool {
+					var count int64
+					return database.Model(&model.Task{}).Where("task_id = ?", "task_public").Count(&count).Error == nil && count == 1
+				}, 2*time.Second, 5*time.Millisecond)
+				require.NoError(t, c.Request.Context().Err(), "the submission must outlive its client")
+				if tc.submitFails {
+					return nil, service.TaskErrorWrapperLocal(errors.New("upstream refused the order"), "plugin_request_invalid", http.StatusBadRequest)
+				}
+				return &relay.TaskSubmitResult{UpstreamTaskID: "upstream_private", Platform: constant.TaskPlatform("plugin")}, nil
+			}, ackAfter)
+
+			assert.Equal(t, tc.wantAnswered, answered)
+			assert.Equal(t, tc.submitFails, taskErr != nil)
+			assert.Equal(t, !tc.submitFails, outcome != nil)
+			assert.Equal(t, tc.wantEvents, events)
+			if tc.wantAnswered {
+				assert.Equal(t, strconv.Itoa(len(recorder.Body.Bytes())), recorder.Header().Get("Content-Length"))
+				assert.Contains(t, recorder.Body.String(), `"id":"task_public"`)
+				assert.Contains(t, recorder.Body.String(), `"status":"queued"`)
+			}
+			var tasks []model.Task
+			require.NoError(t, database.Where("task_id = ?", "task_public").Find(&tasks).Error)
+			require.Len(t, tasks, 1)
+			task := tasks[0]
+			assert.Equal(t, tc.wantStatus, task.Status)
+			assert.False(t, task.PrivateData.SubmissionPending)
+			if tc.submitFails {
+				assert.Equal(t, "[user_error:invalid_format] upstream refused the order", task.FailReason)
+				assert.Zero(t, task.Quota)
+				return
+			}
+			assert.Equal(t, "upstream_private", task.PrivateData.UpstreamTaskID)
+		})
+	}
+}
+
+// A client that leaves before the upstream request is sent cancels the
+// submission as before: nothing was ordered and nothing is saved.
+func TestTaskSubmissionStopsWhenItsClientLeavesBeforeTheUpstreamRequest(t *testing.T) {
+	events := make([]string, 0, 1)
+	database := setupTaskSubmissionDatabase(t, true, &events)
+	billing := &taskSubmissionTestBilling{events: &events}
+	c := taskSubmissionTestContext()
+	clientContext, leave := context.WithCancel(c.Request.Context())
+	c.Request = c.Request.WithContext(clientContext)
+
+	_, taskErr, answered := submitTaskWithAck(c, taskSubmissionRelayInfo(billing), func(c *gin.Context, _ *relaycommon.RelayInfo) (*relay.TaskSubmitResult, *dto.TaskError) {
+		leave()
+		<-c.Request.Context().Done()
+		return nil, service.TaskErrorWrapperLocal(c.Request.Context().Err(), "do_request_failed", http.StatusInternalServerError)
+	}, time.Hour)
+
+	assert.False(t, answered)
+	require.NotNil(t, taskErr)
+	assert.Equal(t, "request_cancelled", taskErr.Code)
+	assert.Equal(t, []string{"refund"}, events)
+	var count int64
+	require.NoError(t, database.Model(&model.Task{}).Count(&count).Error)
+	assert.Zero(t, count)
 }
