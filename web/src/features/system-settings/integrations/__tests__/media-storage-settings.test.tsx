@@ -51,6 +51,7 @@ const savedSettings: MediaStorageFormValues = {
   object_prefix: 'videos',
   retention_days: 0,
   video_watermark: false,
+  video_watermark_admin_only: true,
 }
 
 function Fixture() {

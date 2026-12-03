@@ -8342,6 +8342,8 @@
     "Stop serving copies older than this. Set the same age in the bucket lifecycle rule. 0 keeps them forever.": "超过该天数的副本不再提供访问。请在存储桶生命周期规则中设置相同天数。0 表示永久保留。",
     "Store generated videos": "存储生成的视频",
     "Watermark videos made on this site": "给本站生成的视频加水印",
+    "Watermark admin videos only": "仅给管理员的视频加水印",
+    "Only videos made by admin accounts get the watermark, so you can check it before customers see it.": "只有管理员账户生成的视频会加水印，方便在客户看到之前先检查效果。",
     "Add the site logo and model name to the corner of each video made on the web console, and a 1.5-second end card. Videos requested through the API are not changed. Needs ffmpeg on the server.": "在网页控制台生成的视频角落加上本站 logo 和模型名，并在结尾加 1.5 秒片尾。通过 API 请求的视频不做改动。服务器需要安装 ffmpeg。",
     "The saved key is never shown; leave blank to keep it.": "已保存的密钥不会显示；留空则保持不变。",
     "Virtual-hosted addressing": "虚拟主机样式访问",

@@ -74,6 +74,7 @@ const createMediaStorageSchema = (t: (key: string) => string) => {
     object_prefix: z.string(),
     retention_days: z.number().int().min(0),
     video_watermark: z.boolean(),
+    video_watermark_admin_only: z.boolean(),
   })
 }
 
@@ -251,6 +252,11 @@ export function MediaStorageSettingsSection(
             'video_watermark',
             'Watermark videos made on this site',
             'Add the site logo and model name to the corner of each video made on the web console, and a 1.5-second end card. Videos requested through the API are not changed. Needs ffmpeg on the server.'
+          )}
+          {renderSwitch(
+            'video_watermark_admin_only',
+            'Watermark admin videos only',
+            'Only videos made by admin accounts get the watermark, so you can check it before customers see it.'
           )}
           <h3 className='text-sm font-medium'>{t('Overseas storage')}</h3>
           <SettingsFormGrid>

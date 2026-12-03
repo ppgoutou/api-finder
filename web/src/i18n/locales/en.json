@@ -8342,6 +8342,8 @@
     "Stop serving copies older than this. Set the same age in the bucket lifecycle rule. 0 keeps them forever.": "Stop serving copies older than this. Set the same age in the bucket lifecycle rule. 0 keeps them forever.",
     "Store generated videos": "Store generated videos",
     "Watermark videos made on this site": "Watermark videos made on this site",
+    "Watermark admin videos only": "Watermark admin videos only",
+    "Only videos made by admin accounts get the watermark, so you can check it before customers see it.": "Only videos made by admin accounts get the watermark, so you can check it before customers see it.",
     "Add the site logo and model name to the corner of each video made on the web console, and a 1.5-second end card. Videos requested through the API are not changed. Needs ffmpeg on the server.": "Add the site logo and model name to the corner of each video made on the web console, and a 1.5-second end card. Videos requested through the API are not changed. Needs ffmpeg on the server.",
     "The saved key is never shown; leave blank to keep it.": "The saved key is never shown; leave blank to keep it.",
     "Virtual-hosted addressing": "Virtual-hosted addressing",

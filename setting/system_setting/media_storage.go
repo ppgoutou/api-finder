@@ -56,6 +56,9 @@ type MediaStorageSettings struct {
 	// on the web console as they are copied. Videos of API requests are kept
 	// as they came.
 	VideoWatermark bool `json:"video_watermark"`
+	// VideoWatermarkAdminOnly limits the watermark to videos of admin accounts,
+	// to try it before customers see it.
+	VideoWatermarkAdminOnly bool `json:"video_watermark_admin_only"`
 }
 
 const (
@@ -64,9 +67,11 @@ const (
 )
 
 var defaultMediaStorageSettings = MediaStorageSettings{
-	OverseasRegion:    "auto",
-	MainlandCountries: "CN",
-	ObjectPrefix:      "videos",
+	OverseasRegion:          "auto",
+	MainlandCountries:       "CN",
+	ObjectPrefix:            "videos",
+	VideoWatermark:          true,
+	VideoWatermarkAdminOnly: true,
 }
 
 func init() {
