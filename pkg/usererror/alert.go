@@ -63,6 +63,7 @@ var alertClasses = map[string]alertClass{
 	CodeNoLineForSpec:          {SeverityUpstream, AlertCategoryNoLine},
 	CodeLineNoDuration:         {SeverityUpstream, AlertCategoryNoLine},
 	CodeNoFrames:               {SeverityUpstream, AlertCategoryNoLine},
+	CodeNoFramesRefunded:       {SeverityUpstream, AlertCategoryNoLine},
 	CodeNoReferenceVideo:       {SeverityUpstream, AlertCategoryNoLine},
 	CodeServiceUnavailable:     {SeverityUpstream, AlertCategoryUnavailable},
 	CodeTaskServiceUnavailable: {SeverityUpstream, AlertCategoryUnavailable},
