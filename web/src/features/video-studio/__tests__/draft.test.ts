@@ -278,6 +278,24 @@ describe('studioModelsFromPricing', () => {
     expect(model.referenceLimits).toEqual({ image: 30, video: 10, audio: 3 })
   })
 
+  it('keeps only the declared modes, in canvas order', () => {
+    const [model] = studioModelsFromPricing([
+      videoModel('wan3-YH', ['720p'], {
+        model_limits: { modes: ['reference', 'text'] },
+      }),
+    ])
+    expect(model.modes).toEqual(['text', 'reference'])
+  })
+
+  it('leaves modes unset when the model declares none', () => {
+    const [model] = studioModelsFromPricing([
+      videoModel('seedance-2.0-YH', ['720p'], {
+        model_limits: { minDuration: 4, maxDuration: 15 },
+      }),
+    ])
+    expect(model.modes).toBeUndefined()
+  })
+
   it('leaves reference limits to the defaults when none are declared', () => {
     const [model] = studioModelsFromPricing([
       videoModel('seedance2.0-T', ['720p'], {
@@ -425,6 +443,49 @@ describe('fitDraftToModel', () => {
       fitDraftToModel(draft({ model: square.name, ratio: '1:1' }), [square])
         .ratio
     ).toBe('1:1')
+  })
+
+  it('moves a frames draft to references when the model takes no frame images', () => {
+    const referenceOnly: StudioModel = {
+      ...models[1],
+      modes: ['text', 'reference'],
+    }
+    expect(
+      fitDraftToModel(draft({ model: referenceOnly.name, mode: 'frames' }), [
+        referenceOnly,
+      ]).mode
+    ).toBe('reference')
+    expect(
+      fitDraftToModel(draft({ model: referenceOnly.name, mode: 'text' }), [
+        referenceOnly,
+      ]).mode
+    ).toBe('text')
+  })
+
+  it('carries the frame images over as references when the model takes no frames', () => {
+    const referenceOnly: StudioModel = {
+      ...models[1],
+      modes: ['text', 'reference'],
+    }
+    const first = asset('first', 'image')
+    const last = asset('last', 'image')
+    const fitted = fitDraftToModel(
+      draft({
+        model: referenceOnly.name,
+        mode: 'frames',
+        firstFrame: first,
+        lastFrame: last,
+      }),
+      [referenceOnly]
+    )
+    expect(fitted.references).toEqual([first, last])
+  })
+
+  it('keeps every mode for a model that declares none', () => {
+    expect(
+      fitDraftToModel(draft({ model: 'seedance-2.5', mode: 'frames' }), models)
+        .mode
+    ).toBe('frames')
   })
 
   it('switches to the first model when the chosen one is no longer offered', () => {

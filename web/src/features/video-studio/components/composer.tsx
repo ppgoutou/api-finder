@@ -57,6 +57,7 @@ import {
   fitDraftToModel,
   labelReferences,
   referenceLimitsOf,
+  studioModesOf,
   replacementModel,
   validateDraft,
 } from '../lib/draft'
@@ -130,6 +131,7 @@ export function Composer(props: ComposerProps) {
   }
   const problemParams = { max: formatNumber(guide.maxLength, locale) }
   const limits = referenceLimitsOf(model)
+  const allowedModes = studioModesOf(model)
   const assets = draftAssets(draft)
 
   const setFrame = (slot: 'first' | 'last', file: File) =>
@@ -155,6 +157,7 @@ export function Composer(props: ComposerProps) {
       return
     }
     // Other files only make sense as references.
+    if (!allowedModes.includes('reference')) return
     if (draft.mode !== 'reference') studio.update({ mode: 'reference' })
     for (const file of files) {
       const kind = assetKindOf(file)
@@ -295,16 +298,18 @@ export function Composer(props: ComposerProps) {
               spacing={1}
               className='flex-wrap'
             >
-              {modes.map((mode) => (
-                <ToggleGroupItem
-                  key={mode.value}
-                  value={mode.value}
-                  className='data-[pressed]:bg-brand-soft data-[pressed]:text-primary dark:data-[pressed]:bg-primary/20 text-body-sm gap-1.5 px-2.5'
-                >
-                  {mode.icon}
-                  {mode.label}
-                </ToggleGroupItem>
-              ))}
+              {modes
+                .filter((mode) => allowedModes.includes(mode.value))
+                .map((mode) => (
+                  <ToggleGroupItem
+                    key={mode.value}
+                    value={mode.value}
+                    className='data-[pressed]:bg-brand-soft data-[pressed]:text-primary dark:data-[pressed]:bg-primary/20 text-body-sm gap-1.5 px-2.5'
+                  >
+                    {mode.icon}
+                    {mode.label}
+                  </ToggleGroupItem>
+                ))}
             </ToggleGroup>
             <span className='text-muted-foreground ml-auto px-1 text-xs max-lg:hidden'>
               {modes.find((mode) => mode.value === draft.mode)?.hint}

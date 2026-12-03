@@ -219,6 +219,64 @@ describe('Composer', () => {
     expect(screen.getByText('¥0.75')).toBeInTheDocument()
   })
 
+  it('hides the frame modes for a model that takes reference files only', () => {
+    studioModels.current = [
+      {
+        name: 'wan3-YH',
+        resolutions: ['720p'],
+        duration: [2, 30],
+        ratios: STUDIO_RATIOS,
+        modes: ['text', 'reference'],
+      },
+    ]
+    render(<Composer onSubmitted={vi.fn()} />)
+
+    const modes = within(screen.getByRole('group', { name: 'Mode' }))
+      .getAllByRole('button')
+      .map((button) => button.textContent)
+    expect(modes).toEqual(['Text to video', 'All-in-one reference'])
+  })
+
+  it('submits a reloaded first-frame image as a reference when the model takes no frames', async () => {
+    studioModels.current = [
+      {
+        name: 'magi-2-MF',
+        resolutions: ['1080p'],
+        duration: [4, 30],
+        ratios: STUDIO_RATIOS,
+        modes: ['text', 'reference'],
+      },
+    ]
+    const past: VideoTaskRequest = {
+      model: 'magi-2-MF',
+      prompt: 'a cat walks',
+      seconds: 5,
+      resolution: '1080p',
+      first_image_url: 'https://site.example/video-assets/cat.png',
+    }
+    const user = userEvent.setup()
+    render(
+      <Composer
+        onSubmitted={vi.fn()}
+        initialDraft={draftFromVideoRequest(past)}
+      />
+    )
+
+    expect(
+      screen.getByRole('button', { name: 'All-in-one reference' })
+    ).toHaveAttribute('aria-pressed', 'true')
+    await user.click(screen.getByRole('button', { name: 'Generate video' }))
+
+    await waitFor(() => expect(createMock).toHaveBeenCalledOnce())
+    expect(createMock).toHaveBeenCalledWith({
+      model: 'magi-2-MF',
+      prompt: 'a cat walks',
+      seconds: 5,
+      resolution: '1080p',
+      images: ['https://site.example/video-assets/cat.png'],
+    })
+  })
+
   it('offers only the aspect ratios the model supports', async () => {
     studioModels.current = [
       {

@@ -162,8 +162,9 @@ type UsageProfile struct {
 // requests. Durations are seconds: the range, and optionally the only values
 // inside it the vendor takes. Ratios are output aspect ratios such as "16:9".
 // The reference counts are the most reference images, videos and audio clips
-// one request takes. Display only; the plugin's decoder still enforces its own
-// limits.
+// one request takes. Modes are the ways a request may start a video (see
+// ModelLimitModes); none means every mode. Display only; the plugin's decoder
+// still enforces its own limits.
 type ModelLimits struct {
 	MinDuration        int      `json:"minDuration,omitempty"`
 	MaxDuration        int      `json:"maxDuration,omitempty"`
@@ -172,7 +173,13 @@ type ModelLimits struct {
 	MaxReferenceImages int      `json:"maxReferenceImages,omitempty"`
 	MaxReferenceVideos int      `json:"maxReferenceVideos,omitempty"`
 	MaxReferenceAudios int      `json:"maxReferenceAudios,omitempty"`
+	Modes              []string `json:"modes,omitempty"`
 }
+
+// ModelLimitModes are the ways a video request may start: from the prompt
+// alone, from a first frame image, between a first and a last frame image, or
+// from reference media.
+var ModelLimitModes = []string{"text", "first_frame", "first_last_frame", "reference"}
 
 // DeclaresModel reports whether the plugin lists the model. Plugins look
 // their own models up by exact name; one that lists none takes any model.
@@ -952,6 +959,7 @@ func cloneMeta(meta Meta) Meta {
 		for model, entry := range meta.ModelLimits {
 			entry.Durations = slices.Clone(entry.Durations)
 			entry.Ratios = slices.Clone(entry.Ratios)
+			entry.Modes = slices.Clone(entry.Modes)
 			limits[model] = entry
 		}
 		meta.ModelLimits = limits
@@ -1533,8 +1541,8 @@ const maxModelLimitReferences = 100
 
 func validateModelLimits(limits ModelLimits) error {
 	references := []int{limits.MaxReferenceImages, limits.MaxReferenceVideos, limits.MaxReferenceAudios}
-	if limits.MinDuration == 0 && limits.MaxDuration == 0 && len(limits.Durations) == 0 && len(limits.Ratios) == 0 && slices.Max(references) == 0 {
-		return fmt.Errorf("limits must declare durations, ratios or reference counts")
+	if limits.MinDuration == 0 && limits.MaxDuration == 0 && len(limits.Durations) == 0 && len(limits.Ratios) == 0 && slices.Max(references) == 0 && len(limits.Modes) == 0 {
+		return fmt.Errorf("limits must declare durations, ratios, reference counts or modes")
 	}
 	if slices.Min(references) < 0 || slices.Max(references) > maxModelLimitReferences {
 		return fmt.Errorf("reference counts must lie between 1 and %d", maxModelLimitReferences)
@@ -1568,6 +1576,14 @@ func validateModelLimits(limits ModelLimits) error {
 			return fmt.Errorf("ratio %q is listed twice", ratio)
 		}
 	}
+	for index, mode := range limits.Modes {
+		if !slices.Contains(ModelLimitModes, mode) {
+			return fmt.Errorf("mode %q must be one of %s", mode, strings.Join(ModelLimitModes, ", "))
+		}
+		if slices.Contains(limits.Modes[:index], mode) {
+			return fmt.Errorf("mode %q is listed twice", mode)
+		}
+	}
 	return nil
 }
 
@@ -1584,7 +1600,7 @@ func decodeModelLimits(value any) (map[string]ModelLimits, error) {
 		}
 		for key := range entry {
 			switch key {
-			case "minDuration", "maxDuration", "durations", "ratios", "maxReferenceImages", "maxReferenceVideos", "maxReferenceAudios":
+			case "minDuration", "maxDuration", "durations", "ratios", "maxReferenceImages", "maxReferenceVideos", "maxReferenceAudios", "modes":
 			default:
 				return nil, fmt.Errorf("plugin meta modelLimits[%q] has unknown field %q", model, key)
 			}
@@ -1627,6 +1643,14 @@ func decodeModelLimits(value any) (map[string]ModelLimits, error) {
 		if _, exists := entry["ratios"]; exists {
 			if limits.Ratios, err = strictStringSlice(entry, "ratios"); err != nil {
 				return nil, err
+			}
+		}
+		if _, exists := entry["modes"]; exists {
+			if limits.Modes, err = strictStringSlice(entry, "modes"); err != nil {
+				return nil, err
+			}
+			if len(limits.Modes) == 0 {
+				return nil, fmt.Errorf("plugin meta modelLimits[%q] modes must list at least one mode", model)
 			}
 		}
 		result[model] = limits

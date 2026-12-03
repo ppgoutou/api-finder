@@ -1236,13 +1236,20 @@ modelLimits: {
 	require.True(t, declared)
 	assert.Equal(t, ModelLimits{MaxReferenceImages: 4}, limits)
 
+	// Modes alone are a valid declaration: a model that takes no frame images.
+	modesOnly, err := CompilePlugin(routingTestPluginSource("mode-limits", 0, `["short"]`, `modelLimits: {short: {modes: ["text", "reference"]}},`, ""), Options{})
+	require.NoError(t, err)
+	limits, declared = modesOnly.Meta.LimitsForModel("short")
+	require.True(t, declared)
+	assert.Equal(t, ModelLimits{Modes: []string{"text", "reference"}}, limits)
+
 	for _, tc := range []struct {
 		name, limits, errorText string
 	}{
 		{"not an object", `[]`, "modelLimits must be an object"},
 		{"unknown model", `{other: {ratios: ["1:1"]}}`, "not declared"},
 		{"unknown field", `{short: {fps: 24}}`, "unknown field"},
-		{"empty", `{short: {}}`, "durations, ratios or reference counts"},
+		{"empty", `{short: {}}`, "durations, ratios, reference counts or modes"},
 		{"zero references", `{short: {maxReferenceVideos: 0}}`, "maxReferenceVideos must be at least 1"},
 		{"too many references", `{short: {maxReferenceImages: 101}}`, "reference counts must lie between 1 and 100"},
 		{"fractional references", `{short: {maxReferenceAudios: 2.5}}`, "must be an integer"},
@@ -1254,6 +1261,10 @@ modelLimits: {
 		{"unsorted durations", `{short: {durations: [10, 5]}}`, "strictly increasing"},
 		{"bad ratio", `{short: {ratios: ["auto"]}}`, "must look like"},
 		{"duplicate ratio", `{short: {ratios: ["1:1", "1:1"]}}`, "listed twice"},
+		{"no modes", `{short: {modes: []}}`, "at least one mode"},
+		{"unknown mode", `{short: {modes: ["image_to_video"]}}`, "must be one of"},
+		{"duplicate mode", `{short: {modes: ["text", "text"]}}`, "listed twice"},
+		{"mode not a string", `{short: {modes: [1]}}`, "array of strings"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, err := CompilePlugin(routingTestPluginSource("invalid-limits", 0, `["short"]`, `modelLimits: `+tc.limits+`,`, ""), Options{})
