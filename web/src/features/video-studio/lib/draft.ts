@@ -30,6 +30,7 @@ import {
 import type {
   BillingUsageFieldSchema,
   BillingUsageSchema,
+  ModelLimitMode,
   PricingCategory,
   PricingModel,
 } from '@/features/pricing/types'
@@ -39,6 +40,7 @@ import {
   DEFAULT_STUDIO_RATIOS,
   REFERENCE_LIMITS,
   REFERENCE_TOKEN_NAMES,
+  STUDIO_MODES,
   STUDIO_RATIOS,
   type StudioModel,
   type StudioModelAvailability,
@@ -47,9 +49,18 @@ import type {
   AssetKind,
   StudioAsset,
   StudioDraft,
+  StudioMode,
   StudioRatio,
   VideoTaskRequest,
 } from '../types'
+
+/** Canvas mode of each mode a task plugin may declare. */
+const DECLARED_MODES: Readonly<Record<ModelLimitMode, StudioMode>> = {
+  text: 'text',
+  first_frame: 'image',
+  first_last_frame: 'frames',
+  reference: 'reference',
+}
 
 /**
  * Models of the public pricing list that the canvas can submit: video models
@@ -77,6 +88,10 @@ export function studioModelsFromPricing(
       limits?.maxReferenceVideos ||
       limits?.maxReferenceAudios
     )
+    const declaredModes = new Set(
+      (limits?.modes ?? []).map((mode) => DECLARED_MODES[mode])
+    )
+    const modes = STUDIO_MODES.filter((mode) => declaredModes.has(mode))
     return [
       {
         name: model.model_name,
@@ -103,9 +118,17 @@ export function studioModelsFromPricing(
               },
             }
           : {}),
+        ...(modes.length ? { modes } : {}),
       },
     ]
   })
+}
+
+/** Modes the model takes, every mode when it declares none. */
+export function studioModesOf(
+  model?: Pick<StudioModel, 'modes'>
+): readonly StudioMode[] {
+  return model?.modes?.length ? model.modes : STUDIO_MODES
 }
 
 /** The model plaza icon of a pricing model, when it has one. */
@@ -227,8 +250,11 @@ export function fitStudioSeconds(model: StudioModel, seconds: number): number {
 }
 
 /**
- * Keeps model, ratio, resolution and duration inside what the available
- * models support. Leaves the draft unchanged while there are no models.
+ * Keeps model, mode, ratio, resolution and duration inside what the available
+ * models support. A mode the model does not take falls back to reference
+ * files, else to the model's first mode; frame images move along as
+ * references while there are none. Leaves the draft unchanged while there
+ * are no models.
  */
 export function fitDraftToModel(
   draft: StudioDraft,
@@ -239,9 +265,20 @@ export function fitDraftToModel(
   const ratio: StudioRatio = model.ratios.includes(draft.ratio)
     ? draft.ratio
     : 'auto'
+  const modes = studioModesOf(model)
+  let mode = draft.mode
+  let references = draft.references
+  if (!modes.includes(mode)) {
+    mode = modes.includes('reference') ? 'reference' : modes[0]
+    if (mode === 'reference' && references.length === 0) {
+      references = draftAssets(draft)
+    }
+  }
   return {
     ...draft,
     model: model.name,
+    mode,
+    references,
     ratio,
     resolution: model.resolutions.includes(draft.resolution)
       ? draft.resolution

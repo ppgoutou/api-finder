@@ -169,10 +169,18 @@ export type PricingModel = {
   capabilities?: ModelCapability[]
 }
 
+/** A way a video request may start, as a task plugin declares it. */
+export type ModelLimitMode =
+  | 'text'
+  | 'first_frame'
+  | 'first_last_frame'
+  | 'reference'
+
 /**
  * Generation limits a task plugin declares for a model: whole-second duration
- * range, optionally the only lengths inside it, W:H aspect ratios, and the most
- * reference images, videos and audio clips one request takes.
+ * range, optionally the only lengths inside it, W:H aspect ratios, the most
+ * reference images, videos and audio clips one request takes, and the ways a
+ * request may start (every way when unset).
  */
 export type ModelLimits = {
   minDuration?: number
@@ -182,6 +190,7 @@ export type ModelLimits = {
   maxReferenceImages?: number
   maxReferenceVideos?: number
   maxReferenceAudios?: number
+  modes?: ModelLimitMode[]
 }
 
 /** Input/output modalities supported by a model. */

@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import type { AssetKind, StudioDraft, StudioRatio } from './types'
+import type { AssetKind, StudioDraft, StudioMode, StudioRatio } from './types'
 
 /** A model listed on the canvas that refuses new requests for now. */
 export interface StudioModelAvailability {
@@ -42,7 +42,17 @@ export interface StudioModel extends StudioModelAvailability {
   ratios: readonly StudioRatio[]
   /** Most reference files of each kind, when the plugin declares them. */
   referenceLimits?: Readonly<Record<AssetKind, number>>
+  /** Modes the model takes, in canvas order, when the plugin narrows them. */
+  modes?: readonly StudioMode[]
 }
+
+/** Every mode of the canvas, in the order the mode switch shows them. */
+export const STUDIO_MODES: readonly StudioMode[] = [
+  'text',
+  'image',
+  'frames',
+  'reference',
+]
 
 /**
  * Duration range of a video model whose plugin declares none, the same as
