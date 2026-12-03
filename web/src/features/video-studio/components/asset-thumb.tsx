@@ -61,7 +61,7 @@ export function AssetThumb(props: AssetThumbProps) {
   return (
     <div
       className={cn(
-        'group/thumb relative size-20 shrink-0 overflow-hidden rounded-lg border',
+        'group/thumb relative size-17 shrink-0 overflow-hidden rounded-lg border',
         failed && 'border-destructive'
       )}
       title={asset.fileName}

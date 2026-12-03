@@ -79,7 +79,11 @@ import { ParamsPopover } from './params-popover'
 import { PromptInput } from './prompt-input'
 import { RatioPicker } from './ratio-picker'
 import { RecentDrafts } from './recent-drafts'
-import { FramePanel, ReferencePanel } from './reference-panel'
+import {
+  FramePanel,
+  REFERENCES_BESIDE_PROMPT,
+  ReferencePanel,
+} from './reference-panel'
 import { StudioCost, StudioShortfallBadge } from './studio-cost'
 import { UnavailableModelNotice } from './unavailable-model-notice'
 
@@ -278,6 +282,10 @@ export function Composer(props: ComposerProps) {
   return (
     <>
       <ComposerCard
+        stacked={
+          draft.mode === 'reference' &&
+          draft.references.length > REFERENCES_BESIDE_PROMPT
+        }
         prompt={draft.prompt}
         guide={guide}
         hintId={hintId}

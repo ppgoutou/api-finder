@@ -66,7 +66,7 @@ import { FileProblems } from './file-notes'
 import { PromptInput } from './prompt-input'
 import { RatioIcon } from './ratio-picker'
 import { RecentDrafts } from './recent-drafts'
-import { ReferencePanel } from './reference-panel'
+import { REFERENCES_BESIDE_PROMPT, ReferencePanel } from './reference-panel'
 import { StudioCost, StudioShortfallBadge } from './studio-cost'
 import { UnavailableModelNotice } from './unavailable-model-notice'
 
@@ -171,6 +171,7 @@ export function ImageComposer(props: ImageComposerProps) {
   return (
     <>
       <ComposerCard
+        stacked={draft.references.length > REFERENCES_BESIDE_PROMPT}
         prompt={draft.prompt}
         guide={guide}
         hintId={hintId}
