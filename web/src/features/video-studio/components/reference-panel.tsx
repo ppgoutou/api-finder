@@ -45,7 +45,7 @@ function AddTile(props: AddTileProps) {
         size='inline'
         type='button'
         onClick={() => inputRef.current?.click()}
-        className='border-border text-muted-foreground hover:border-primary hover:text-primary text-caption flex size-20 shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg border border-dashed transition-colors'
+        className='border-border text-muted-foreground hover:border-primary hover:text-primary text-caption flex size-17 shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg border border-dashed transition-colors'
       >
         {props.multiple ? (
           <Plus className='size-4' aria-hidden />
@@ -70,6 +70,12 @@ function AddTile(props: AddTileProps) {
     </>
   )
 }
+
+/**
+ * Up to this many references sit beside the prompt; more move to their own
+ * row above it (see ComposerCard's stacked).
+ */
+export const REFERENCES_BESIDE_PROMPT = 3
 
 interface ReferencePanelProps {
   references: StudioAsset[]

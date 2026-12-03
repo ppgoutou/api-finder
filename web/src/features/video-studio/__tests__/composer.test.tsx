@@ -379,6 +379,22 @@ describe('Composer', () => {
     expect(screen.queryByText('@Image1')).not.toBeInTheDocument()
   })
 
+  it('keeps up to three references beside the prompt and moves a fourth to a row above it', async () => {
+    const user = userEvent.setup()
+    render(<Composer onSubmitted={vi.fn()} />)
+    const references = screen.getByLabelText('References')
+    const body = screen.getByTestId('composer-body')
+
+    await user.upload(references, [png('a.png'), png('b.png'), png('c.png')])
+    await screen.findByText('@Image3')
+    expect(body).toHaveClass('sm:flex-row')
+    expect(screen.getByTitle('a.png')).toHaveClass('size-17')
+
+    await user.upload(references, png('d.png'))
+    await screen.findByText('@Image4')
+    expect(body).not.toHaveClass('sm:flex-row')
+  })
+
   it('lists every model from the pricing data and submits the picked one', async () => {
     const user = userEvent.setup()
     render(<Composer onSubmitted={vi.fn()} />)

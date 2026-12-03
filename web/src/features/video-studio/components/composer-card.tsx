@@ -38,6 +38,11 @@ interface ComposerCardProps {
   header?: ReactNode
   /** Reference panel and prompt box. */
   children: ReactNode
+  /**
+   * Put the references on their own row above the prompt instead of beside
+   * it, so many references don't squeeze the prompt.
+   */
+  stacked?: boolean
   /** File limits and upload problems, under the prompt. */
   files?: ReactNode
   /** Mode, model and parameter menus. */
@@ -125,7 +130,13 @@ export function ComposerCard(props: ComposerCardProps) {
       {props.header && (
         <div className='border-b px-2.5 py-2'>{props.header}</div>
       )}
-      <div className='flex flex-col gap-3 p-3 sm:flex-row'>
+      <div
+        data-testid='composer-body'
+        className={cn(
+          'flex flex-col gap-3 p-3',
+          !props.stacked && 'sm:flex-row'
+        )}
+      >
         {props.children}
       </div>
       <div className='text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 px-4 pb-2.5 text-xs'>
