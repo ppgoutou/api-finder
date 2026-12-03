@@ -23,6 +23,8 @@ import { EmailSettingsSection } from '../integrations/email-settings-section'
 import { MediaStorageSettingsSection } from '../integrations/media-storage-settings-section'
 import { MonitoringSettingsSection } from '../integrations/monitoring-settings-section'
 import { TaskErrorAlertSettingsSection } from '../integrations/task-error-alert-settings-section'
+import { parseTaskSubmitGuardMode } from '../integrations/task-submit-guard-mode'
+import { TaskSubmitGuardSettingsSection } from '../integrations/task-submit-guard-settings-section'
 import { WorkerSettingsSection } from '../integrations/worker-settings-section'
 import { XPixelSettingsSection } from '../integrations/x-pixel-settings-section'
 import { LogSettingsSection } from '../maintenance/log-settings-section'
@@ -107,6 +109,26 @@ const OPERATIONS_SECTIONS = [
             settings['task_error_alert_setting.summary_minutes'] || 60,
           hourly_stats_enabled:
             settings['task_error_alert_setting.hourly_stats_enabled'] ?? true,
+        }}
+      />
+    ),
+  },
+  {
+    id: 'task-submit-guard',
+    titleKey: 'Upstream busy guard',
+    build: (settings: OperationsSettings) => (
+      <TaskSubmitGuardSettingsSection
+        defaultValues={{
+          mode: parseTaskSubmitGuardMode(
+            settings['task_submit_guard_setting.mode']
+          ),
+          max_pending: settings['task_submit_guard_setting.max_pending'] || 10,
+          retry_after_seconds:
+            settings['task_submit_guard_setting.retry_after_seconds'] || 120,
+          alert_enabled:
+            settings['task_submit_guard_setting.alert_enabled'] ?? true,
+          alert_minutes:
+            settings['task_submit_guard_setting.alert_minutes'] || 10,
         }}
       />
     ),

@@ -815,6 +815,7 @@ func presentTaskSubmission(c *gin.Context, outcome *taskSubmissionOutcome) {
 
 func respondTaskSubmissionError(c *gin.Context, taskErr *taskdto.TaskError) {
 	service.RecordRequestPolicyTermination(c, taskSubmissionAPIError(taskErr))
+	service.SetTaskSubmitRetryAfter(c, taskErr)
 	newTaskPluginSubmitDiagnostics(c).presentError(taskErr)
 	service.ApplyUserFacingTaskError(c, taskErr)
 	if middleware.RespondTaskPluginError(c, taskErr) {

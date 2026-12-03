@@ -15,6 +15,7 @@ import (
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
 	"github.com/QuantumNous/new-api/dto"
+	"github.com/QuantumNous/new-api/i18n"
 	"github.com/QuantumNous/new-api/model"
 	pluginruntime "github.com/QuantumNous/new-api/pkg/jsplugin"
 	"github.com/QuantumNous/new-api/relay"
@@ -817,6 +818,111 @@ export function buildQueryRequest(){throw new Error("completed submissions must 
 			assert.Equal(t, initial-want, updated.Quota, "terminal settlement is idempotent")
 		})
 	}
+}
+
+// Past the cap of waiting submissions a request is answered busy before it is
+// charged or sent upstream, and the client is told when to try again.
+func TestTaskSubmissionPastTheWaitingCapIsAnsweredBusy(t *testing.T) {
+	require.NoError(t, i18n.Init())
+	db, dialect := openTaskDialectDatabase(t, &model.User{}, &model.Channel{}, &model.Task{}, &model.Log{})
+	oldDB, oldLogDB := model.DB, model.LOG_DB
+	oldMain, oldLog := common.MainDatabaseType(), common.LogDatabaseType()
+	oldRedis, oldMemory, oldBatch := common.RedisEnabled, common.MemoryCacheEnabled, common.BatchUpdateEnabled
+	model.DB, model.LOG_DB = db, db
+	common.SetDatabaseTypes(dialect, dialect)
+	common.RedisEnabled, common.MemoryCacheEnabled, common.BatchUpdateEnabled = false, false, false
+	guard := system_setting.GetTaskSubmitGuardSettings()
+	oldGuard := *guard
+	*guard = system_setting.TaskSubmitGuardSettings{Mode: system_setting.TaskSubmitGuardEnforce, MaxPending: 1, RetryAfterSeconds: 90}
+	t.Cleanup(func() {
+		model.DB, model.LOG_DB = oldDB, oldLogDB
+		common.SetDatabaseTypes(oldMain, oldLog)
+		common.RedisEnabled, common.MemoryCacheEnabled, common.BatchUpdateEnabled = oldRedis, oldMemory, oldBatch
+		*guard = oldGuard
+	})
+
+	withTieredBillingConfig(t, map[string]string{"busy-model": "tiered_expr"}, map[string]string{"busy-model": `tier("base", u("units") * 0.01)`})
+	const source = `
+export const meta={apiVersion:1,key:"busy-guard",name:"Busy guard",version:"1.0.0",author:{name:"Test"},models:["busy-model"],fetchMode:"per_task",usageSchema:{units:{type:"number",unit:"count"}}};
+export function buildSubmitRequest(ctx){return {url:ctx.baseUrl+"/submit",body:ctx.requestBody};}
+export function parseSubmitResponse(ctx,resp){return {taskId:"vendor-job",taskData:resp.body};}
+export function extractUsage(){return {units:4};}
+export function parseTaskResult(){return {status:"QUEUED"};}
+export function buildQueryRequest(ctx){return {url:ctx.baseUrl+"/query"};}
+`
+	plugin, err := pluginruntime.CompilePlugin(source, pluginruntime.Options{})
+	require.NoError(t, err)
+	upstreamCalls := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		upstreamCalls++
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"id":"vendor-job"}`))
+	}))
+	defer server.Close()
+
+	// One submission of the model is already waiting for its upstream task ID.
+	waiting, busyErr := service.AcquireTaskSubmitSlot(constant.TaskPlatform("busy-guard"), "busy-model")
+	require.Nil(t, busyErr)
+	defer waiting.Release()
+
+	initial := int(20 * common.QuotaPerUnit)
+	user := model.User{Username: "busy_user", AffCode: "busy_aff", Quota: initial}
+	require.NoError(t, db.Create(&user).Error)
+	ch := model.Channel{Name: "busy provider", Type: constant.ChannelTypeTaskPlugin}
+	require.NoError(t, db.Create(&ch).Error)
+	c := taskSubmissionTestContext()
+	c.Set("group", "default")
+	c.Set("username", user.Username)
+	c.Set("task_request", map[string]any{"model": "busy-model"})
+	c.Set(pluginruntime.ContextKeyPinnedPlugin, pluginruntime.PinnedPlugin{Plugin: plugin})
+	common.SetContextKey(c, constant.ContextKeyOriginalModel, "busy-model")
+	common.SetContextKey(c, constant.ContextKeyChannelBaseUrl, server.URL)
+	common.SetContextKey(c, constant.ContextKeyChannelId, ch.Id)
+	common.SetContextKey(c, constant.ContextKeyChannelType, ch.Type)
+	info := taskSubmissionRelayInfo(nil)
+	info.UserId = user.Id
+	info.OriginModelName = "busy-model"
+	info.UserGroup = "default"
+	info.IsPlayground = true
+	info.UsingGroup = "default"
+	info.UserSetting.BillingPreference = "wallet_only"
+	info.PublicTaskID = model.GenerateTaskID()
+	info.LockedChannel = &ch
+
+	outcome, taskErr := executeTaskSubmission(c, info)
+	assert.Nil(t, outcome)
+	require.NotNil(t, taskErr)
+	assert.Equal(t, service.TaskSubmitBusyCode, taskErr.Code)
+	assert.Equal(t, 0, upstreamCalls)
+	var updated model.User
+	require.NoError(t, db.First(&updated, user.Id).Error)
+	assert.Equal(t, initial, updated.Quota)
+	var tasks int64
+	require.NoError(t, db.Model(&model.Task{}).Count(&tasks).Error)
+	assert.Zero(t, tasks)
+
+	respondTaskSubmissionError(c, taskErr)
+	assert.Equal(t, http.StatusServiceUnavailable, c.Writer.Status())
+	assert.Equal(t, "90", c.Writer.Header().Get("Retry-After"))
+	assert.Equal(t, "service_busy", taskErr.Code)
+
+	// Once the waiting submission is answered, the next request goes through.
+	waiting.Release()
+	c = taskSubmissionTestContext()
+	c.Set("group", "default")
+	c.Set("username", user.Username)
+	c.Set("task_request", map[string]any{"model": "busy-model"})
+	c.Set(pluginruntime.ContextKeyPinnedPlugin, pluginruntime.PinnedPlugin{Plugin: plugin})
+	common.SetContextKey(c, constant.ContextKeyOriginalModel, "busy-model")
+	common.SetContextKey(c, constant.ContextKeyChannelBaseUrl, server.URL)
+	common.SetContextKey(c, constant.ContextKeyChannelId, ch.Id)
+	common.SetContextKey(c, constant.ContextKeyChannelType, ch.Type)
+	info.Billing = nil
+	info.PublicTaskID = model.GenerateTaskID()
+	outcome, taskErr = executeTaskSubmission(c, info)
+	require.Nil(t, taskErr)
+	require.NotNil(t, outcome)
+	assert.Equal(t, 1, upstreamCalls)
 }
 
 func TestAcceptedSubmitStreamNeverRetries(t *testing.T) {
