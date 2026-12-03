@@ -16,15 +16,16 @@ const (
 	SystemTaskStatusSucceeded SystemTaskStatus = "succeeded"
 	SystemTaskStatusFailed    SystemTaskStatus = "failed"
 
-	SystemTaskTypeLogCleanup     = "log_cleanup"
-	SystemTaskTypeChannelTest    = "channel_test"
-	SystemTaskTypeModelUpdate    = "model_update"
-	SystemTaskTypeMidjourneyPoll = "midjourney_poll"
-	SystemTaskTypeAsyncTaskPoll  = "async_task_poll"
-	SystemTaskTypeUpstreamPrice  = "upstream_price_check"
-	SystemTaskTypeBalanceAlert   = "upstream_balance_alert"
-	SystemTaskTypeTaskErrorAlert = "task_error_alert"
-	SystemTaskTypeTaskStats      = "task_hourly_stats"
+	SystemTaskTypeLogCleanup        = "log_cleanup"
+	SystemTaskTypeChannelTest       = "channel_test"
+	SystemTaskTypeModelUpdate       = "model_update"
+	SystemTaskTypeMidjourneyPoll    = "midjourney_poll"
+	SystemTaskTypeAsyncTaskPoll     = "async_task_poll"
+	SystemTaskTypeUpstreamPrice     = "upstream_price_check"
+	SystemTaskTypeBalanceAlert      = "upstream_balance_alert"
+	SystemTaskTypeTaskErrorAlert    = "task_error_alert"
+	SystemTaskTypeTaskStats         = "task_hourly_stats"
+	SystemTaskTypeFenglangReconcile = "fenglang_reconcile"
 )
 
 var ErrSystemTaskLockLost = errors.New("system task lock lost")

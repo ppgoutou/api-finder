@@ -444,6 +444,7 @@ export type OperationsSettings = {
   'task_submit_guard_setting.retry_after_seconds': number
   'task_submit_guard_setting.alert_enabled': boolean
   'task_submit_guard_setting.alert_minutes': number
+  'task_submit_guard_setting.reconcile_enabled': boolean
   'media_storage.enabled': boolean
   'media_storage.overseas_endpoint': string
   'media_storage.overseas_region': string

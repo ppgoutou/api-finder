@@ -26,6 +26,7 @@ func RegisterScheduledSystemTasks() {
 	service.RegisterSystemTaskHandler(balanceAlertHandler{})
 	service.RegisterSystemTaskHandler(taskErrorAlertHandler{})
 	service.RegisterSystemTaskHandler(taskStatsHandler{})
+	service.RegisterSystemTaskHandler(fenglangReconcileHandler{})
 }
 
 // channelTestHandler runs the scheduled "test all channels" job. Enablement and

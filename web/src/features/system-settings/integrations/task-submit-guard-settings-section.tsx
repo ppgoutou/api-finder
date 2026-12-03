@@ -65,6 +65,7 @@ const taskSubmitGuardSchema = z.object({
   retry_after_seconds: z.number().int().min(1),
   alert_enabled: z.boolean(),
   alert_minutes: z.number().int().min(1),
+  reconcile_enabled: z.boolean(),
 })
 
 export type TaskSubmitGuardFormValues = z.infer<typeof taskSubmitGuardSchema>
@@ -79,6 +80,7 @@ const FIELDS = [
   'retry_after_seconds',
   'alert_enabled',
   'alert_minutes',
+  'reconcile_enabled',
 ] as const
 
 const MODE_LABELS: Record<TaskSubmitGuardMode, string> = {
@@ -131,6 +133,28 @@ export function TaskSubmitGuardSettingsSection(
           <FormDescription>{t(description)}</FormDescription>
           <FormMessage />
         </FormItem>
+      )}
+    />
+  )
+
+  const switchField = (
+    name: 'alert_enabled' | 'reconcile_enabled',
+    label: string,
+    description: string
+  ) => (
+    <FormField
+      control={form.control}
+      name={name}
+      render={({ field }) => (
+        <SettingsSwitchItem>
+          <SettingsSwitchContent>
+            <FormLabel>{t(label)}</FormLabel>
+            <FormDescription>{t(description)}</FormDescription>
+          </SettingsSwitchContent>
+          <FormControl>
+            <Switch checked={field.value} onCheckedChange={field.onChange} />
+          </FormControl>
+        </SettingsSwitchItem>
       )}
     />
   )
@@ -205,28 +229,16 @@ export function TaskSubmitGuardSettingsSection(
               'One message per model in this window; later refusals in it are counted and reported with the next message.'
             )}
           </SettingsFormGrid>
-          <FormField
-            control={form.control}
-            name='alert_enabled'
-            render={({ field }) => (
-              <SettingsSwitchItem>
-                <SettingsSwitchContent>
-                  <FormLabel>{t('Alert on piling up')}</FormLabel>
-                  <FormDescription>
-                    {t(
-                      'Sends the model, the waiting count and the cap to the Feishu bot of upstream balance alerts when the cap is reached.'
-                    )}
-                  </FormDescription>
-                </SettingsSwitchContent>
-                <FormControl>
-                  <Switch
-                    checked={field.value}
-                    onCheckedChange={field.onChange}
-                  />
-                </FormControl>
-              </SettingsSwitchItem>
-            )}
-          />
+          {switchField(
+            'alert_enabled',
+            'Alert on piling up',
+            'Sends the model, the waiting count and the cap to the Feishu bot of upstream balance alerts when the cap is reached.'
+          )}
+          {switchField(
+            'reconcile_enabled',
+            'Hourly fenglang reconciliation',
+            'Every hour, compares the orders fenglang lists for the keys of fenglang channels with our tasks, for the hour that ended an hour ago, and sends orders without a task to the same Feishu bot. Failed and refunded orders are not reported.'
+          )}
         </SettingsForm>
       </Form>
     </SettingsSection>

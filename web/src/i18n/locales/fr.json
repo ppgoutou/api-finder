@@ -27,6 +27,8 @@
     "Upstream balance alerts": "Alertes de solde fournisseur",
     "Upstream balance alert": "Alerte de solde fournisseur",
     "Task error alert": "Alerte d'erreurs de tâches",
+    "Hourly fenglang reconciliation": "Rapprochement fenglang toutes les heures",
+    "Every hour, compares the orders fenglang lists for the keys of fenglang channels with our tasks, for the hour that ended an hour ago, and sends orders without a task to the same Feishu bot. Failed and refunded orders are not reported.": "Toutes les heures, compare les commandes que fenglang liste pour les clés des canaux fenglang avec nos tâches, pour l'heure terminée il y a une heure, et envoie les commandes sans tâche au même bot Feishu. Les commandes échouées et remboursées ne sont pas signalées.",
     "Upstream busy guard": "Protection contre la saturation amont",
     "Off": "Désactivé",
     "Observe only (count and alert, never refuse)": "Observation seule (compter et alerter, ne jamais refuser)",

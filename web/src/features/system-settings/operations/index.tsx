@@ -81,6 +81,7 @@ const defaultOperationsSettings: OperationsSettings = {
   'task_submit_guard_setting.retry_after_seconds': 120,
   'task_submit_guard_setting.alert_enabled': true,
   'task_submit_guard_setting.alert_minutes': 10,
+  'task_submit_guard_setting.reconcile_enabled': true,
   'media_storage.enabled': false,
   'media_storage.overseas_endpoint': '',
   'media_storage.overseas_region': 'auto',
