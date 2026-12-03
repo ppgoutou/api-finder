@@ -129,6 +129,8 @@ const OPERATIONS_SECTIONS = [
             settings['task_submit_guard_setting.alert_enabled'] ?? true,
           alert_minutes:
             settings['task_submit_guard_setting.alert_minutes'] || 10,
+          reconcile_enabled:
+            settings['task_submit_guard_setting.reconcile_enabled'] ?? true,
         }}
       />
     ),

@@ -27,6 +27,8 @@
     "Upstream balance alerts": "Upstream balance alerts",
     "Upstream balance alert": "Upstream balance alert",
     "Task error alert": "Task error alert",
+    "Hourly fenglang reconciliation": "Hourly fenglang reconciliation",
+    "Every hour, compares the orders fenglang lists for the keys of fenglang channels with our tasks, for the hour that ended an hour ago, and sends orders without a task to the same Feishu bot. Failed and refunded orders are not reported.": "Every hour, compares the orders fenglang lists for the keys of fenglang channels with our tasks, for the hour that ended an hour ago, and sends orders without a task to the same Feishu bot. Failed and refunded orders are not reported.",
     "Upstream busy guard": "Upstream busy guard",
     "Off": "Off",
     "Observe only (count and alert, never refuse)": "Observe only (count and alert, never refuse)",

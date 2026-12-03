@@ -29,6 +29,9 @@ type TaskSubmitGuardSettings struct {
 	// requests to Feishu, one message per model every AlertMinutes.
 	AlertEnabled bool `json:"alert_enabled"`
 	AlertMinutes int  `json:"alert_minutes"`
+	// ReconcileEnabled compares, every hour, the orders fenglang lists for
+	// our keys with our tasks and alerts orders that have no task.
+	ReconcileEnabled bool `json:"reconcile_enabled"`
 }
 
 const (
@@ -43,6 +46,7 @@ var taskSubmitGuardSettings = TaskSubmitGuardSettings{
 	RetryAfterSeconds: DefaultTaskSubmitGuardRetryAfter,
 	AlertEnabled:      true,
 	AlertMinutes:      DefaultTaskSubmitGuardAlertMinutes,
+	ReconcileEnabled:  true,
 }
 
 func init() {

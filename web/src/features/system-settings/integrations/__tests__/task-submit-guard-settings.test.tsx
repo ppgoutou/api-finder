@@ -37,6 +37,7 @@ const SAVED: TaskSubmitGuardFormValues = {
   retry_after_seconds: 120,
   alert_enabled: true,
   alert_minutes: 10,
+  reconcile_enabled: true,
 }
 
 function Fixture(props: { values: TaskSubmitGuardFormValues }) {
@@ -87,6 +88,22 @@ test('changing the waiting cap and turning alerts off saves only those two optio
   })
   expect(api.put).toHaveBeenCalledWith('/api/option/', {
     key: 'task_submit_guard_setting.alert_enabled',
+    value: false,
+  })
+})
+
+test('turning the hourly reconciliation off saves only that option', async () => {
+  const user = userEvent.setup()
+  renderSettings()
+
+  await user.click(
+    screen.getByRole('switch', { name: 'Hourly fenglang reconciliation' })
+  )
+  await user.click(screen.getByRole('button', { name: 'Save Changes' }))
+
+  await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1))
+  expect(api.put).toHaveBeenCalledWith('/api/option/', {
+    key: 'task_submit_guard_setting.reconcile_enabled',
     value: false,
   })
 })

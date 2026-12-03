@@ -1,0 +1,108 @@
+package controller
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"strconv"
+	"testing"
+	"time"
+
+	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/constant"
+	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/service"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func fenglangReconcileFixture(t *testing.T, tasksJSON string) {
+	t.Helper()
+	modelManagementDB(t, "sqlite", "")
+	service.InitHttpClient()
+	require.NoError(t, model.DB.AutoMigrate(&model.Task{}))
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, "Bearer channel-key", r.Header.Get("Authorization"))
+		switch r.URL.Path {
+		case "/open/v1/me":
+			_, _ = w.Write([]byte(`{"success":true,"user":{"discount":0.9},"key":{"name":"zhuxuan"}}`))
+		case "/open/v1/tasks":
+			assert.Equal(t, strconv.Itoa(fenglangReconcileListLimit), r.URL.Query().Get("limit"))
+			_, _ = w.Write([]byte(tasksJSON))
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	t.Cleanup(upstream.Close)
+	baseURL := upstream.URL + "/open/v1"
+	setting := `{"task_plugin_key":"fenglang"}`
+	require.NoError(t, model.DB.Create(&model.Channel{
+		Id: 11, Type: constant.ChannelTypeTaskPlugin, Key: "channel-key", Status: common.ChannelStatusEnabled, Name: "fenglang",
+		Group: "default", Models: "seedance-2.5-YH", BaseURL: &baseURL, Setting: &setting,
+	}).Error)
+}
+
+func saveReconciledTask(t *testing.T, upstreamID string, submitted time.Time) {
+	t.Helper()
+	task := &model.Task{TaskID: model.GenerateTaskID(), ChannelId: 11, Platform: constant.TaskPlatform("fenglang"), Status: model.TaskStatusSuccess, SubmitTime: submitted.Unix()}
+	task.PrivateData.UpstreamTaskID = upstreamID
+	require.NoError(t, model.DB.Create(task).Error)
+}
+
+func TestFenglangReconcileAlertsOrdersWithoutATask(t *testing.T) {
+	from := time.Date(2026, 12, 2, 14, 0, 0, 0, time.UTC)
+	to := from.Add(time.Hour)
+	at := func(minutes int) string { return strconv.FormatInt(from.Add(time.Duration(minutes)*time.Minute).UnixMilli(), 10) }
+	fenglangReconcileFixture(t, `{"success":true,"tasks":[
+		{"id":"local_known","status":"completed","model":"seedance-2.5","keyName":"zhuxuan","createdAt":`+at(5)+`},
+		{"id":"local_orphan","status":"completed","model":"seedance-2.5","keyName":"zhuxuan","createdAt":`+at(10)+`},
+		{"id":"local_refunded","status":"failed","refunded":true,"model":"seedance-2.5","keyName":"zhuxuan","createdAt":`+at(20)+`},
+		{"id":"local_other_key","status":"completed","model":"seedance-2.5","keyName":"pxrouter","createdAt":`+at(30)+`},
+		{"id":"local_too_early","status":"completed","model":"seedance-2.5","keyName":"zhuxuan","createdAt":`+at(-10)+`},
+		{"id":"local_too_late","status":"completed","model":"seedance-2.5","keyName":"zhuxuan","createdAt":`+at(60)+`}
+	]}`)
+	saveReconciledTask(t, "local_known", from.Add(5*time.Minute))
+
+	result, err := reconcileFenglang(context.Background(), from, to)
+
+	require.NoError(t, err)
+	assert.Equal(t, 1, result.Channels)
+	assert.Equal(t, 3, result.InWindow, "other keys' orders and orders outside the hour are left out")
+	assert.Equal(t, 2, result.Orphans)
+	assert.Equal(t, 1, result.Refunded)
+	assert.Contains(t, result.Alert, "local_orphan")
+	assert.Contains(t, result.Alert, "1 单在妖火有")
+	assert.NotContains(t, result.Alert, "local_refunded")
+	assert.NotContains(t, result.Alert, "local_other_key")
+}
+
+func TestFenglangReconcileStaysQuietWhenOnlyRefundedOrdersLackATask(t *testing.T) {
+	from := time.Date(2026, 12, 2, 14, 0, 0, 0, time.UTC)
+	fenglangReconcileFixture(t, `{"success":true,"tasks":[
+		{"id":"local_refunded","status":"failed","model":"seedance-2.5","createdAt":"2026-12-02T14:20:00Z"}
+	]}`)
+
+	result, err := reconcileFenglang(context.Background(), from, from.Add(time.Hour))
+
+	require.NoError(t, err)
+	assert.Equal(t, 1, result.Orphans)
+	assert.Empty(t, result.Alert)
+}
+
+func TestFenglangReconcileReportsAListItCannotRead(t *testing.T) {
+	from := time.Date(2026, 12, 2, 14, 0, 0, 0, time.UTC)
+	fenglangReconcileFixture(t, `{"success":true,"rows":[{"id":"local_x"}]}`)
+
+	_, err := reconcileFenglang(context.Background(), from, from.Add(time.Hour))
+
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "fields: rows, success")
+}
+
+func TestFenglangReconcileWindowIsTheHourThatEndedAnHourAgo(t *testing.T) {
+	from, to := fenglangReconcileWindow(time.Date(2026, 12, 3, 10, 17, 0, 0, time.UTC))
+
+	assert.Equal(t, time.Date(2026, 12, 3, 8, 0, 0, 0, time.UTC), from)
+	assert.Equal(t, time.Date(2026, 12, 3, 9, 0, 0, 0, time.UTC), to)
+}

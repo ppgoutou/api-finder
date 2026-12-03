@@ -27,6 +27,8 @@
     "Upstream balance alerts": "Оповещения о балансе поставщика",
     "Upstream balance alert": "Оповещение о балансе поставщика",
     "Task error alert": "Оповещение об ошибках задач",
+    "Hourly fenglang reconciliation": "Ежечасная сверка с fenglang",
+    "Every hour, compares the orders fenglang lists for the keys of fenglang channels with our tasks, for the hour that ended an hour ago, and sends orders without a task to the same Feishu bot. Failed and refunded orders are not reported.": "Каждый час сравнивает заказы, которые fenglang показывает для ключей каналов fenglang, с нашими задачами за час, закончившийся час назад, и отправляет заказы без задачи в тот же бот Feishu. Неудачные заказы с возвратом не сообщаются.",
     "Upstream busy guard": "Защита от перегрузки поставщика",
     "Off": "Выключено",
     "Observe only (count and alert, never refuse)": "Только наблюдение (считать и оповещать, не отказывать)",
