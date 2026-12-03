@@ -46,6 +46,7 @@ const (
 	CodeViolationFee              = "violation_fee"
 	CodeNoReferenceVideo          = "no_reference_video"
 	CodeNoFrames                  = "no_frames"
+	CodeNoFramesRefunded          = "no_frames_refunded"
 	CodeLineNoDuration            = "line_no_duration"
 	CodeNoLineForSpec             = "no_line_spec"
 	CodeModelUnavailable          = "model_unavailable"
@@ -102,7 +103,8 @@ var messages = map[string]string{
 	CodeModerationPrompt:          "The prompt did not pass review. Please change it and try again.",
 	CodeViolationFee:              "The content violates the usage rules, and a violation fee was charged under those rules. Contact support if you have questions.",
 	CodeNoReferenceVideo:          "This model does not support reference videos right now. Please remove the reference video or use another model. You were not charged.",
-	CodeNoFrames:                  "This model does not support first or last frame images right now. Any charge has been refunded. Please use reference assets or another model.",
+	CodeNoFrames:                  "This model does not support first or last frame images right now. Please remove them and use reference images instead, or use another model. You were not charged.",
+	CodeNoFramesRefunded:          "This model does not support first or last frame images right now. Any charge has been refunded. Please use reference assets or another model.",
 	CodeLineNoDuration:            "This model does not support this duration right now. Please choose another duration or model. You were not charged.",
 	CodeNoLineForSpec:             "This model cannot generate this combination of resolution, duration and assets right now. Please adjust it and retry, or use another model. You were not charged.",
 	CodeModelUnavailable:          "Model {{model}} is temporarily unavailable. Please try again later or use another model. You were not charged.",
@@ -321,7 +323,7 @@ var failReasonRules = []rule{
 	{CodeTaskTimeout, []string{"task timed out", "系统自动熔断", "生成超时", "出片超时", "aborted due to timeout"}},
 	{CodeTaskCancelledByAdmin, []string{"按管理员要求驳回"}},
 	{CodeTaskResultUnavailable, []string{"upstream task not found", "failed to query the upstream task status"}},
-	{CodeNoFrames, noFramesPatterns},
+	{CodeNoFramesRefunded, noFramesPatterns},
 	// "shark block" is the supplier's risk control refusing the prompt or assets;
 	// "safety requirements" is a refusal that names neither prompt, asset nor result.
 	{CodeGenerationMaybeContent, []string{checkPromptAndAssets, "shark block", "did not meet safety requirements"}},

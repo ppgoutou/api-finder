@@ -8253,6 +8253,7 @@
     "Each reference audio or video can be at most 30 seconds. Any charge has been refunded. Please trim it and submit again.": "参照音声または動画は 1 本あたり最長 30 秒です。料金が発生していた場合は返金済みです。トリミングしてから再度送信してください。",
     "An asset could not be processed. Any charge has been refunded. Please upload it again and submit again.": "素材を処理できませんでした。料金が発生していた場合は返金済みです。素材を再度アップロードしてから送信してください。",
     "This model does not support first or last frame images right now. Any charge has been refunded. Please use reference assets or another model.": "このモデルは現在、最初・最後のフレーム画像に対応していません。料金が発生していた場合は返金済みです。参照素材を使うか、別のモデルをご利用ください。",
+    "This model does not support first or last frame images right now. Please remove them and use reference images instead, or use another model. You were not charged.": "このモデルは現在、最初・最後のフレーム画像に対応していません。フレーム画像を外して参照画像を使うか、別のモデルをご利用ください。料金は発生していません。",
     "The service was temporarily unavailable and the task did not finish. Your charge has been refunded. Please submit again later or use another model.": "サービスが一時的に利用できず、タスクは完了しませんでした。料金は返金済みです。後で再送信するか、別のモデルをご利用ください。",
     "The request was cancelled.": "リクエストはキャンセルされました。",
     "The service returned an abnormal response. You were not charged. Please try again later.": "サービスから異常な応答が返されました。今回は課金されていません。後でもう一度お試しください。",

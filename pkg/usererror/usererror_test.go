@@ -257,3 +257,11 @@ func TestUnrecognizedMarksFallbacks(t *testing.T) {
 	assert.Equal(t, AlertCategoryUnrecognized, Result{Code: CodeFallback}.AlertCategory())
 	assert.Equal(t, AlertCategoryUnrecognized, Result{Code: CodeGenerationFailed}.AlertCategory())
 }
+
+func TestNoFramesSaysWhetherItWasCharged(t *testing.T) {
+	text := "该线路只支持参考素材，不支持首帧/尾帧"
+	assert.Equal(t, CodeNoFrames, Classify(Input{Raw: text, StatusCode: 400}).Code)
+	assert.Contains(t, messages[CodeNoFrames], "You were not charged")
+	assert.Equal(t, CodeNoFramesRefunded, ClassifyFailReason(text).Code)
+	assert.Contains(t, messages[CodeNoFramesRefunded], "refunded")
+}
