@@ -128,10 +128,16 @@ func (a *taskSubmitAck) watch(c *gin.Context, client context.Context, cancelSubm
 // running. Content-Length marks the response complete, so the client and any
 // proxy in between do not wait for the handler to return.
 func writeTaskSubmitAck(c *gin.Context, task *model.Task) {
+	writeTaskReceipt(c, task)
+}
+
+// writeTaskReceipt answers with a saved task in the shape of a submit
+// response, with the task's current status.
+func writeTaskReceipt(c *gin.Context, task *model.Task) {
 	var body any = map[string]any{
 		"id":         task.TaskID,
 		"task_id":    task.TaskID,
-		"status":     "queued",
+		"status":     task.Status.ToVideoStatus(),
 		"model":      task.Properties.OriginModelName,
 		"created_at": task.CreatedAt,
 	}

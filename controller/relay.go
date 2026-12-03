@@ -461,7 +461,12 @@ func RelayTask(c *gin.Context) {
 		return
 	}
 
+	idempotency, handled := beginTaskIdempotency(c, relayInfo)
+	if handled {
+		return
+	}
 	outcome, taskErr, answered := submitTaskWithAck(c, relayInfo, relay.RelayTaskSubmit, time.Duration(constant.TaskSubmitAckSeconds)*time.Second)
+	idempotency.finish(taskErr != nil)
 	if answered {
 		// The client already holds the public task ID; the task row carries
 		// the outcome from here on.

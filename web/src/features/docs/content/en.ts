@@ -194,6 +194,14 @@ A duration or resolution outside the model's range, or a prompt that is too long
           label: 'Example: reference image + reference video + reference audio',
           code: DOC_SAMPLES.referenceMedia,
         },
+        {
+          type: 'markdown',
+          text: `**Slow submissions, busy answers and resending**
+
+- **Slow submission**: most submissions answer within seconds. When the upstream is slow, after about 30 seconds you get the task ID with status \`queued\`; the task keeps being submitted, so check it with that ID. Give your client a timeout of at least 60 seconds.
+- **Busy**: when too many tasks of a model are waiting on the upstream, the request is answered at once with HTTP 503, \`error.code\` \`service_busy\` and a \`Retry-After\` header (seconds). Nothing was created or charged; submit again after that time.
+- **Resending safely**: send an \`Idempotency-Key\` header with a unique value per task, such as your own order ID. Sending the same key with the same body again within 24 hours answers with the task the first request created (header \`Idempotent-Replayed: true\`) instead of creating and charging a new one. The same key with a different body gets 422 \`idempotency_key_reused\`; while the first request is still being submitted you get 409 \`idempotency_in_progress\` with \`Retry-After\`. A request that failed before a task was created, such as a busy answer, frees its key.`,
+        },
       ],
     },
     {
@@ -389,11 +397,11 @@ If the download is slow, download it over several connections: the endpoint supp
 | 401 / 403 | Check that the key is complete and not deleted or expired; do not retry automatically |
 | \`task_not_exist\` | Check the task ID and that your account created it |
 | 429 / temporary query failure | Poll less often and query the same task ID again later |
-| Timeout, disconnect or 5xx when creating | The task may have been created. Check the task logs in the console first — **do not just submit again** |
+| Timeout, disconnect or 5xx when creating | The task may have been created. Resend with the same \`Idempotency-Key\` to get it back, or check the task logs in the console — **do not just submit again without the key** |
 
 When a task fails, \`error.message\` gives the reason, such as content rejected by moderation or a media file that could not be fetched. Fix the request and submit again; the failed task has already been refunded.
 
-> Every \`POST /v1/videos\` creates a new billable task. If you lose a task ID, find it in the console instead of submitting again.`,
+> Every \`POST /v1/videos\` without an \`Idempotency-Key\` creates a new billable task. If you lose a task ID, resend with the same key or find it in the console instead of submitting again.`,
         },
       ],
     },
