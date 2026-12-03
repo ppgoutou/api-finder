@@ -133,6 +133,9 @@ export function CommonLogMobileCard<TData>(props: {
   const costCell = props.cells.get('quota')
   const contentCell = props.cells.get('content')
   const channelCell = props.cells.get('channel')
+  const taskStatusCell = log.task_status
+    ? props.cells.get('task_status')
+    : undefined
   const cacheRead = other?.cache_tokens || 0
   const cacheWrite =
     (other?.cache_creation_tokens_5m || 0) +
@@ -141,7 +144,7 @@ export function CommonLogMobileCard<TData>(props: {
     0
   const showTokens =
     displayable &&
-    props.cells.has('prompt_tokens') &&
+    props.cells.has('quota') &&
     (log.prompt_tokens > 0 ||
       log.completion_tokens > 0 ||
       cacheRead > 0 ||
@@ -209,6 +212,11 @@ export function CommonLogMobileCard<TData>(props: {
                   streamStatus={other?.stream_status}
                 />
               )}
+              {taskStatusCell &&
+                flexRender(
+                  taskStatusCell.column.columnDef.cell,
+                  taskStatusCell.getContext()
+                )}
               {props.cells.has('use_time') && (
                 <TimingMetricsCell
                   useTimeSec={log.use_time}

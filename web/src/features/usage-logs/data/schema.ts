@@ -45,6 +45,9 @@ export const usageLogSchema = z.object({
   other: z.string().default(''),
   request_id: z.string().default(''),
   upstream_request_id: z.string().default(''),
+  // Current status of the async task a consume log billed.
+  task_status: z.string().optional(),
+  task_progress: z.string().optional(),
 })
 
 export type UsageLog = z.infer<typeof usageLogSchema>

@@ -71,7 +71,7 @@ import {
 import { cn } from '@/lib/utils'
 import { useSystemConfigStore } from '@/stores/system-config-store'
 
-import { LOG_TYPE_ALL_VALUE } from '../../constants'
+import { LOG_TYPE_ALL_VALUE, TASK_STATUS } from '../../constants'
 import type { UsageLog } from '../../data/schema'
 import {
   formatModelName,
@@ -85,6 +85,7 @@ import {
   renderLogContent,
 } from '../../lib/format'
 import { getGrossMargin } from '../../lib/gross-margin'
+import { taskStatusMapper } from '../../lib/mappers'
 import {
   getTopupAmount,
   getTopupKind,
@@ -119,7 +120,7 @@ const USAGE_COLUMN_IDS = new Set([
   'token_name',
   'model_name',
   'is_stream',
-  'prompt_tokens',
+  'task_status',
   'quota',
   'use_time',
 ])
@@ -830,49 +831,26 @@ export function useCommonLogsColumns(
         meta: { label: t('Stream') },
       },
       {
-        accessorKey: 'prompt_tokens',
-        header: t('Tokens', { context: 'usage' }),
+        accessorKey: 'task_status',
+        header: t('Task status'),
         cell: ({ row }) => {
           const log = row.original
           if (!isDisplayableLogType(log.type)) return null
-
-          const other = parseLogOther(log.other)
-
-          const promptTokens = log.prompt_tokens || 0
-          const completionTokens = log.completion_tokens || 0
-          if (promptTokens === 0 && completionTokens === 0) {
+          const status = log.task_status
+          if (!status) {
             return <span className='text-muted-foreground text-xs'>-</span>
           }
-
-          const cacheReadTokens = other?.cache_tokens || 0
-          const cacheWrite5m = other?.cache_creation_tokens_5m || 0
-          const cacheWrite1h = other?.cache_creation_tokens_1h || 0
-          const hasSplitCache = cacheWrite5m > 0 || cacheWrite1h > 0
-          const cacheWriteTokens = hasSplitCache
-            ? cacheWrite5m + cacheWrite1h
-            : other?.cache_creation_tokens || 0
-
+          const progress =
+            status === TASK_STATUS.IN_PROGRESS ? log.task_progress : ''
+          const label = t(taskStatusMapper.getLabel(status, status))
           return (
-            <div className='flex flex-col gap-0.5'>
-              <span className='font-mono text-xs font-medium tabular-nums'>
-                {promptTokens.toLocaleString()} /{' '}
-                {completionTokens.toLocaleString()}
-              </span>
-              {(cacheReadTokens > 0 || cacheWriteTokens > 0) && (
-                <div className='text-caption flex items-center gap-1'>
-                  {cacheReadTokens > 0 && (
-                    <span className='text-muted-foreground/60'>
-                      {t('Cache')}↓ {cacheReadTokens.toLocaleString()}
-                    </span>
-                  )}
-                  {cacheWriteTokens > 0 && (
-                    <span className='text-muted-foreground/60'>
-                      ↑ {cacheWriteTokens.toLocaleString()}
-                    </span>
-                  )}
-                </div>
-              )}
-            </div>
+            <StatusBadge
+              label={progress ? `${label} ${progress}` : label}
+              variant={taskStatusMapper.getVariant(status)}
+              size='sm'
+              copyable={false}
+              className='-ml-1.5'
+            />
           )
         },
       },
