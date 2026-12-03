@@ -2,6 +2,8 @@ package model
 
 import (
 	"context"
+	"maps"
+	"slices"
 	"strings"
 	"time"
 
@@ -76,6 +78,10 @@ type Log struct {
 	RequestId         string `json:"request_id,omitempty" gorm:"type:varchar(64);index:idx_logs_request_id;default:''"`
 	UpstreamRequestId string `json:"upstream_request_id,omitempty" gorm:"type:varchar(128);index:idx_logs_upstream_request_id;default:''"`
 	Other             string `json:"other"`
+	// TaskStatus and TaskProgress are read from the async task a consume log
+	// billed when the log list is served; they are not stored with the log.
+	TaskStatus   string `json:"task_status,omitempty" gorm:"-"`
+	TaskProgress string `json:"task_progress,omitempty" gorm:"-"`
 }
 
 // don't use iota, avoid change log type value
@@ -603,7 +609,55 @@ func GetAllLogs(filter LogFilter, startIdx int, num int) (logs []*Log, total int
 		}
 	}
 
+	attachLogTaskStatus(logs)
 	return logs, total, err
+}
+
+// attachLogTaskStatus fills the current status of the async task each task
+// consume log billed, so a log list shows whether the task finished. Only a
+// task owned by the log's user is matched.
+func attachLogTaskStatus(logs []*Log) {
+	logsByTask := map[string][]*Log{}
+	for _, log := range logs {
+		if log.Type != LogTypeConsume || !strings.Contains(log.Other, "task_id") {
+			continue
+		}
+		values := parseLogOtherValues(log.Other)
+		if isTask, _ := values["is_task"].(bool); !isTask {
+			continue
+		}
+		taskID, _ := values["task_id"].(string)
+		if taskID == "" {
+			continue
+		}
+		logsByTask[taskID] = append(logsByTask[taskID], log)
+	}
+	if len(logsByTask) == 0 {
+		return
+	}
+	var tasks []struct {
+		TaskID   string
+		UserId   int
+		Status   string
+		Progress string
+	}
+	err := DB.Model(&Task{}).
+		Select("task_id, user_id, status, progress").
+		Where("task_id IN ?", slices.Collect(maps.Keys(logsByTask))).
+		Find(&tasks).Error
+	if err != nil {
+		common.SysError(common.LogText("failed to read task status for logs: %s", err.Error()))
+		return
+	}
+	for _, task := range tasks {
+		for _, log := range logsByTask[task.TaskID] {
+			if log.UserId != task.UserId {
+				continue
+			}
+			log.TaskStatus = task.Status
+			log.TaskProgress = task.Progress
+		}
+	}
 }
 
 const logSearchCountLimit = 10000
@@ -628,6 +682,7 @@ func GetUserLogs(userId int, filter LogFilter, startIdx int, num int) (logs []*L
 		return nil, 0, common.NewMessage("Failed to query logs")
 	}
 
+	attachLogTaskStatus(logs)
 	formatUserLogs(logs, startIdx)
 	return logs, total, err
 }

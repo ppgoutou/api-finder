@@ -470,3 +470,75 @@ func TestUserLogsHideRetriedAttemptErrors(t *testing.T) {
 		})
 	}
 }
+
+func TestLogListsCarryBilledTaskStatus(t *testing.T) {
+	for _, dialect := range []string{"sqlite", "mysql", "postgres"} {
+		t.Run(dialect, func(t *testing.T) {
+			var driver gorm.Dialector
+			switch dialect {
+			case "sqlite":
+				driver = sqlite.Open(filepath.Join(t.TempDir(), "logs.db"))
+			case "mysql":
+				dsn := os.Getenv("TEST_MYSQL_DSN")
+				if dsn == "" {
+					t.Skip("TEST_MYSQL_DSN is not configured")
+				}
+				driver = mysql.Open(dsn)
+			case "postgres":
+				dsn := os.Getenv("TEST_POSTGRES_DSN")
+				if dsn == "" {
+					t.Skip("TEST_POSTGRES_DSN is not configured")
+				}
+				driver = postgres.Open(dsn)
+			}
+			db, err := gorm.Open(driver, &gorm.Config{})
+			require.NoError(t, err)
+			sqlDB, err := db.DB()
+			require.NoError(t, err)
+			t.Cleanup(func() { require.NoError(t, sqlDB.Close()) })
+			require.NoError(t, db.Migrator().DropTable(&Log{}, &Task{}))
+			require.NoError(t, db.AutoMigrate(&Log{}, &Task{}))
+			t.Cleanup(func() { require.NoError(t, db.Migrator().DropTable(&Log{}, &Task{})) })
+			originalDB, originalLogDB := DB, LOG_DB
+			DB, LOG_DB = db, db
+			t.Cleanup(func() { DB, LOG_DB = originalDB, originalLogDB })
+
+			require.NoError(t, db.Create([]*Task{
+				{TaskID: "task_running", UserId: 7, Status: TaskStatusInProgress, Progress: "40%"},
+				{TaskID: "task_other_user", UserId: 8, Status: TaskStatusSuccess, Progress: "100%"},
+			}).Error)
+			taskOther := func(taskID string) string {
+				other := NewLogOther()
+				other.SetPublic("is_task", true)
+				other.SetPublic("task_id", taskID)
+				return other.JSONString()
+			}
+			require.NoError(t, db.Create([]*Log{
+				{UserId: 7, Type: LogTypeConsume, Other: taskOther("task_running"), RequestId: "running", CreatedAt: 1},
+				{UserId: 7, Type: LogTypeConsume, Other: taskOther("task_other_user"), RequestId: "foreign", CreatedAt: 2},
+				{UserId: 7, Type: LogTypeConsume, Other: `{"task_id":"task_running"}`, RequestId: "chat", CreatedAt: 3},
+			}).Error)
+
+			statuses := func(logs []*Log) map[string]string {
+				result := map[string]string{}
+				for _, log := range logs {
+					result[log.RequestId] = log.TaskStatus + "|" + log.TaskProgress
+				}
+				return result
+			}
+			want := map[string]string{
+				"running": "IN_PROGRESS|40%",
+				"foreign": "|",
+				"chat":    "|",
+			}
+
+			userLogs, _, err := GetUserLogs(7, LogFilter{}, 0, 10)
+			require.NoError(t, err)
+			assert.Equal(t, want, statuses(userLogs))
+
+			adminLogs, _, err := GetAllLogs(LogFilter{}, 0, 10)
+			require.NoError(t, err)
+			assert.Equal(t, want, statuses(adminLogs))
+		})
+	}
+}
