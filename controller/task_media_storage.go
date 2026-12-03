@@ -293,7 +293,9 @@ func downloadAndPersistTaskMedia(ctx context.Context, store service.TaskArtifact
 		task.TaskID, writer.written, downloadTime.Round(time.Millisecond)))
 	upload := file
 	stored.Watermarked = false
-	if artifact.Type == "video" && task.PrivateData.TokenId == 0 && system_setting.GetMediaStorageSettings().VideoWatermark {
+	settings := system_setting.GetMediaStorageSettings()
+	if artifact.Type == "video" && task.PrivateData.TokenId == 0 && settings.VideoWatermark &&
+		(!settings.VideoWatermarkAdminOnly || model.IsAdmin(task.UserId)) {
 		watermarkStart := time.Now()
 		watermarked, watermarkErr := service.WatermarkVideo(ctx, file.Name(), service.VideoWatermarkModelFor(task.Properties.OriginModelName))
 		if watermarkErr == nil {

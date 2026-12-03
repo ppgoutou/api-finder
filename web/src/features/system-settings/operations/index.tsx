@@ -101,7 +101,8 @@ const defaultOperationsSettings: OperationsSettings = {
   'media_storage.mainland_countries': 'CN',
   'media_storage.object_prefix': 'videos',
   'media_storage.retention_days': 0,
-  'media_storage.video_watermark': false,
+  'media_storage.video_watermark': true,
+  'media_storage.video_watermark_admin_only': true,
 }
 
 export function OperationsSettings() {

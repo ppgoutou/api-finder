@@ -8341,6 +8341,8 @@
     "Stop serving copies older than this. Set the same age in the bucket lifecycle rule. 0 keeps them forever.": "Не отдавать копии старше этого срока. Укажите тот же срок в правиле жизненного цикла бакета. 0 — хранить всегда.",
     "Store generated videos": "Хранить созданные видео",
     "Watermark videos made on this site": "Добавлять водяной знак на видео, созданные на сайте",
+    "Watermark admin videos only": "Водяной знак только на видео администраторов",
+    "Only videos made by admin accounts get the watermark, so you can check it before customers see it.": "Водяной знак получают только видео, созданные учётными записями администраторов, чтобы проверить его до того, как его увидят клиенты.",
     "Add the site logo and model name to the corner of each video made on the web console, and a 1.5-second end card. Videos requested through the API are not changed. Needs ffmpeg on the server.": "Добавляет логотип сайта и название модели в угол каждого видео, созданного в веб-консоли, и финальную заставку на 1,5 секунды. Видео, запрошенные через API, не изменяются. На сервере нужен ffmpeg.",
     "The saved key is never shown; leave blank to keep it.": "Сохранённый ключ не показывается; оставьте поле пустым, чтобы сохранить его.",
     "Virtual-hosted addressing": "Адресация virtual-hosted",

@@ -465,6 +465,7 @@ export type OperationsSettings = {
   'media_storage.object_prefix': string
   'media_storage.retention_days': number
   'media_storage.video_watermark': boolean
+  'media_storage.video_watermark_admin_only': boolean
 }
 
 export type SecuritySettings = {

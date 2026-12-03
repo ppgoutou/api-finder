@@ -8341,6 +8341,8 @@
     "Stop serving copies older than this. Set the same age in the bucket lifecycle rule. 0 keeps them forever.": "これより古いコピーは配信しません。バケットのライフサイクルルールにも同じ日数を設定してください。0 は無期限に保持します。",
     "Store generated videos": "生成した動画を保存",
     "Watermark videos made on this site": "このサイトで作成した動画に透かしを入れる",
+    "Watermark admin videos only": "管理者の動画にのみ透かしを入れる",
+    "Only videos made by admin accounts get the watermark, so you can check it before customers see it.": "管理者アカウントで作成した動画にのみ透かしを入れます。顧客に表示する前に確認できます。",
     "Add the site logo and model name to the corner of each video made on the web console, and a 1.5-second end card. Videos requested through the API are not changed. Needs ffmpeg on the server.": "Web コンソールで作成した動画の隅にサイトのロゴとモデル名を入れ、最後に 1.5 秒のエンドカードを追加します。API で依頼された動画は変更しません。サーバーに ffmpeg が必要です。",
     "The saved key is never shown; leave blank to keep it.": "保存済みのキーは表示されません。空欄のままにすると変更されません。",
     "Virtual-hosted addressing": "仮想ホスト形式",
