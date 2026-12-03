@@ -101,7 +101,7 @@ export const ZH_DOCS: DocContent = {
 | \`seedance-2.5-AM\` | 480p–4K | 5–30 秒 | 按秒 |
 | \`doubao-seedance-2-5-261111\` | 480p–1080p | 4–30 秒 | 按 token |
 
-**参考素材上限**：Seedance 2.0 系列最多 9 张图、3 段视频、3 段音频；\`seedance-2.5-YH\`、\`seedance-2.5-stable-YH\`、\`seedance-2.5-AM\`、\`doubao-seedance-2-5-261111\` 最多 30 张图、10 段视频、10 段音频；\`seedance-2.5-flash-YH\`、\`wan3-YH\` 最多 10 张图、5 段视频、5 段音频。\`seedance-2.0-speed-AM\` 只收参考素材，不支持首帧 / 尾帧。
+**参考素材上限**：Seedance 2.0 系列最多 9 张图、3 段视频、3 段音频；\`seedance-2.5-YH\`、\`seedance-2.5-stable-YH\`、\`seedance-2.5-AM\`、\`doubao-seedance-2-5-261111\` 最多 30 张图、10 段视频、10 段音频；\`seedance-2.5-flash-YH\`、\`wan3-YH\` 最多 10 张图、5 段视频、5 段音频。\`wan3-YH\`、\`seedance-2.0-speed-AM\`、\`magi-2-12s-AM\`、\`magi-2-MF\` 只收参考素材，不支持首帧 / 尾帧。
 
 **怎么选**
 
@@ -164,7 +164,7 @@ export const ZH_DOCS: DocContent = {
 - **参考素材**：用 \`images\`、\`videos\`、\`audios\` 传入参考图、视频、音频，在提示词里描述它们如何出现在视频中；
 - **首尾帧**：用 \`first_image_url\` 指定第一帧，可再用 \`last_image_url\` 指定最后一帧，模型生成中间的过渡。
 
-\`wan3-YH\` 只支持参考素材，不支持首尾帧。
+\`wan3-YH\`、\`seedance-2.0-speed-AM\`、\`magi-2-12s-AM\`、\`magi-2-MF\` 只支持参考素材，不支持首尾帧，传了首尾帧会直接报错。
 
 **素材要求**：所有素材都必须是公网可直接访问的 HTTP(S) 链接，不能是需要登录的地址或本地文件路径。素材数量上限见「选择模型」。`,
         },
