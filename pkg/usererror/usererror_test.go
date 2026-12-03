@@ -19,6 +19,8 @@ func TestClassifyProductionErrors(t *testing.T) {
 		input Input
 		want  string
 	}{
+		{"relay has no line for first/last frames", Input{Raw: `status_code=400, {"success":false,"code":"UPSTREAM_ERROR","message":"上游返回：您的请求用到了当前线路不支持的「首帧图生视频」，请去掉该参数或换用其它模型；您的请求用到了当前线路不支持的「首尾帧 last_frame」，请去掉该参数或换用其它模型。当前没有线路支持 首帧图生视频、首尾帧 last_frame（HTTP 400 Bad Request）","detail":{"error":{"code":"capability_unsupported","type":"new_api_error"}}}`, StatusCode: 400, ErrorCode: bad, ErrorType: "openai_error"}, CodeNoFrames},
+		{"relay has no line for another capability", Input{Raw: `status_code=400, {"success":false,"code":"UPSTREAM_ERROR","message":"上游返回：您的请求用到了当前线路不支持的「4K」","detail":{"error":{"code":"capability_unsupported"}}}`, StatusCode: 400, ErrorCode: bad, ErrorType: "openai_error"}, CodeNoLineForSpec},
 		{"our wallet at the supplier", Input{Raw: `status_code=403, {"code":"insufficient_user_quota","message":"预扣费额度失败, 用户剩余额度: ＄0.10, 需要预扣费额度: ＄0.50","data":null}`, ErrorCode: bad, ErrorType: "openai_error"}, CodeServiceCannotProcess},
 		{"our wallet on a synchronous relay", Input{Raw: "预扣费额度失败, 用户剩余额度: ＄0.1, 需要预扣费额度: ＄0.7", ErrorCode: "insufficient_user_quota", ErrorType: "openai_error"}, CodeServiceCannotProcess},
 		{"supplier internal credit", Input{Raw: `{"success":false,"code":"INSUFFICIENT_BALANCE","message":"本次请求暂时无法处理，请联系管理员。"}`, StatusCode: 402}, CodeServiceCannotProcess},
