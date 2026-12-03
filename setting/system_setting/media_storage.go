@@ -52,6 +52,10 @@ type MediaStorageSettings struct {
 	// RetentionDays stops serving a stored copy that is older than this many
 	// days, to match the bucket's lifecycle rule. 0 keeps copies forever.
 	RetentionDays int `json:"retention_days"`
+	// VideoWatermark draws the site's watermark and end card into videos made
+	// on the web console as they are copied. Videos of API requests are kept
+	// as they came.
+	VideoWatermark bool `json:"video_watermark"`
 }
 
 const (

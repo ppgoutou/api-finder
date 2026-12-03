@@ -464,6 +464,7 @@ export type OperationsSettings = {
   'media_storage.mainland_countries': string
   'media_storage.object_prefix': string
   'media_storage.retention_days': number
+  'media_storage.video_watermark': boolean
 }
 
 export type SecuritySettings = {
