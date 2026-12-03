@@ -50,6 +50,7 @@ const savedSettings: MediaStorageFormValues = {
   mainland_countries: 'CN',
   object_prefix: 'videos',
   retention_days: 0,
+  video_watermark: false,
 }
 
 function Fixture() {

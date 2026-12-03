@@ -202,6 +202,7 @@ const OPERATIONS_SECTIONS = [
             settings['media_storage.mainland_countries'] ?? 'CN',
           object_prefix: settings['media_storage.object_prefix'] ?? 'videos',
           retention_days: settings['media_storage.retention_days'] ?? 0,
+          video_watermark: settings['media_storage.video_watermark'] ?? false,
         }}
       />
     ),

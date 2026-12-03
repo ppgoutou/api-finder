@@ -173,6 +173,10 @@ type TaskStoredMedia struct {
 	// upstream; UploadMs is how long each target took to accept it.
 	DownloadMs int64            `json:"download_ms,omitempty"`
 	UploadMs   map[string]int64 `json:"upload_ms,omitempty"`
+	// Watermarked marks a copy that carries the site's watermark; WatermarkMs
+	// is how long drawing it took.
+	Watermarked bool  `json:"watermarked,omitempty"`
+	WatermarkMs int64 `json:"watermark_ms,omitempty"`
 	// GaveUp is set when the video cannot be copied (gone upstream, not a
 	// video, or too many failed attempts); the task keeps upstream serving.
 	GaveUp bool `json:"gave_up,omitempty"`

@@ -8340,6 +8340,8 @@
     "Secret access key": "Khóa truy cập bí mật",
     "Stop serving copies older than this. Set the same age in the bucket lifecycle rule. 0 keeps them forever.": "Ngừng phục vụ bản sao cũ hơn số ngày này. Đặt cùng thời hạn trong quy tắc vòng đời của bucket. 0 là giữ vĩnh viễn.",
     "Store generated videos": "Lưu video đã tạo",
+    "Watermark videos made on this site": "Gắn hình mờ cho video tạo trên trang này",
+    "Add the site logo and model name to the corner of each video made on the web console, and a 1.5-second end card. Videos requested through the API are not changed. Needs ffmpeg on the server.": "Thêm logo trang và tên mô hình vào góc mỗi video tạo trên bảng điều khiển web, kèm màn hình kết thúc 1,5 giây. Video yêu cầu qua API không bị thay đổi. Máy chủ cần cài ffmpeg.",
     "The saved key is never shown; leave blank to keep it.": "Khóa đã lưu không bao giờ hiển thị; để trống để giữ nguyên.",
     "Virtual-hosted addressing": "Định địa chỉ virtual-hosted",
     "Stored": "Đã lưu",

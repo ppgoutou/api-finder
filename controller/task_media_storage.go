@@ -12,6 +12,7 @@ import (
 	"github.com/QuantumNous/new-api/model"
 	relaychannel "github.com/QuantumNous/new-api/relay/channel"
 	"github.com/QuantumNous/new-api/service"
+	"github.com/QuantumNous/new-api/setting/system_setting"
 	"github.com/QuantumNous/new-api/types"
 	"github.com/gin-gonic/gin"
 )
@@ -290,7 +291,27 @@ func downloadAndPersistTaskMedia(ctx context.Context, store service.TaskArtifact
 	stored.DownloadMs = downloadTime.Milliseconds()
 	common.SysLog(common.LogText("media copy for task %s downloaded %d bytes from upstream in %s",
 		task.TaskID, writer.written, downloadTime.Round(time.Millisecond)))
-	ref, err := store.Persist(ctx, task, types.TaskArtifact{Key: artifact.Key, Type: artifact.Type, MimeType: mimeType}, file)
+	upload := file
+	stored.Watermarked = false
+	if artifact.Type == "video" && task.PrivateData.TokenId == 0 && system_setting.GetMediaStorageSettings().VideoWatermark {
+		watermarkStart := time.Now()
+		watermarked, watermarkErr := service.WatermarkVideo(ctx, file.Name(), service.VideoWatermarkModelFor(task.Properties.OriginModelName))
+		if watermarkErr == nil {
+			defer os.Remove(watermarked)
+			upload, watermarkErr = os.Open(watermarked)
+		}
+		if watermarkErr != nil {
+			// The video is still stored, without the watermark.
+			common.SysError(common.LogText("watermark for task %s failed: %s", task.TaskID, watermarkErr.Error()))
+			upload = file
+		} else {
+			defer upload.Close()
+			mimeType = "video/mp4"
+			stored.Watermarked = true
+			stored.WatermarkMs = time.Since(watermarkStart).Milliseconds()
+		}
+	}
+	ref, err := store.Persist(ctx, task, types.TaskArtifact{Key: artifact.Key, Type: artifact.Type, MimeType: mimeType}, upload)
 	if err != nil {
 		return false, err
 	}

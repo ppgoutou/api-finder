@@ -73,6 +73,7 @@ const createMediaStorageSchema = (t: (key: string) => string) => {
     mainland_countries: z.string(),
     object_prefix: z.string(),
     retention_days: z.number().int().min(0),
+    video_watermark: z.boolean(),
   })
 }
 
@@ -245,6 +246,11 @@ export function MediaStorageSettingsSection(
             'enabled',
             'Store generated videos',
             'Copy each finished video to the buckets below.'
+          )}
+          {renderSwitch(
+            'video_watermark',
+            'Watermark videos made on this site',
+            'Add the site logo and model name to the corner of each video made on the web console, and a 1.5-second end card. Videos requested through the API are not changed. Needs ffmpeg on the server.'
           )}
           <h3 className='text-sm font-medium'>{t('Overseas storage')}</h3>
           <SettingsFormGrid>

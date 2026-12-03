@@ -8340,6 +8340,8 @@
     "Secret access key": "Clé d'accès secrète",
     "Stop serving copies older than this. Set the same age in the bucket lifecycle rule. 0 keeps them forever.": "Cesser de servir les copies plus anciennes. Définissez le même âge dans la règle de cycle de vie du bucket. 0 les conserve indéfiniment.",
     "Store generated videos": "Stocker les vidéos générées",
+    "Watermark videos made on this site": "Filigraner les vidéos créées sur ce site",
+    "Add the site logo and model name to the corner of each video made on the web console, and a 1.5-second end card. Videos requested through the API are not changed. Needs ffmpeg on the server.": "Ajoute le logo du site et le nom du modèle dans un coin de chaque vidéo créée dans la console web, ainsi qu’un écran de fin de 1,5 seconde. Les vidéos demandées via l’API ne sont pas modifiées. Nécessite ffmpeg sur le serveur.",
     "The saved key is never shown; leave blank to keep it.": "La clé enregistrée n'est jamais affichée ; laissez vide pour la conserver.",
     "Virtual-hosted addressing": "Adressage virtual-hosted",
     "Stored": "Stockée",
