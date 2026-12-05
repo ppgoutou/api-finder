@@ -29,6 +29,7 @@ const (
 	MsgDistributorTokenModelForbidden          = "distributor.token_model_forbidden"
 	MsgDistributorModelNameRequired            = "distributor.model_name_required"
 	MsgDistributorModelUnavailable             = "distributor.model_unavailable"
+	MsgDistributorModelNotOffered              = "distributor.model_not_offered"
 	MsgDistributorModelUnavailableReason       = "distributor.model_unavailable_reason"
 	MsgDistributorInvalidPlayground            = "distributor.invalid_playground_request"
 	MsgDistributorGroupAccessDenied            = "distributor.group_access_denied"

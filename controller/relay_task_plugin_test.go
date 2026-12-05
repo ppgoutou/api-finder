@@ -925,12 +925,110 @@ export function buildQueryRequest(ctx){return {url:ctx.baseUrl+"/query"};}
 	assert.Equal(t, 1, upstreamCalls)
 }
 
+// Our empty wallet at the supplier: the first submission reaches it once and is
+// not retried, later ones are answered locally with Retry-After until the pause
+// ends, and nothing is charged.
+func TestUpstreamWalletRefusalPausesTheChannel(t *testing.T) {
+	require.NoError(t, i18n.Init())
+	db, dialect := openTaskDialectDatabase(t, &model.User{}, &model.Channel{}, &model.Task{}, &model.Log{})
+	oldDB, oldLogDB := model.DB, model.LOG_DB
+	oldMain, oldLog := common.MainDatabaseType(), common.LogDatabaseType()
+	oldRedis, oldMemory, oldBatch, oldRetry := common.RedisEnabled, common.MemoryCacheEnabled, common.BatchUpdateEnabled, common.RetryTimes
+	model.DB, model.LOG_DB = db, db
+	common.SetDatabaseTypes(dialect, dialect)
+	common.RedisEnabled, common.MemoryCacheEnabled, common.BatchUpdateEnabled, common.RetryTimes = false, false, false, 2
+	t.Cleanup(func() {
+		model.DB, model.LOG_DB = oldDB, oldLogDB
+		common.SetDatabaseTypes(oldMain, oldLog)
+		common.RedisEnabled, common.MemoryCacheEnabled, common.BatchUpdateEnabled, common.RetryTimes = oldRedis, oldMemory, oldBatch, oldRetry
+	})
+
+	withTieredBillingConfig(t, map[string]string{"wallet-model": "tiered_expr"}, map[string]string{"wallet-model": `tier("base", u("units") * 0.01)`})
+	const source = `
+export const meta={apiVersion:1,key:"wallet-empty",name:"Wallet empty",version:"1.0.0",author:{name:"Test"},models:["wallet-model"],fetchMode:"per_task",usageSchema:{units:{type:"number",unit:"count"}}};
+export function buildSubmitRequest(ctx){return {url:ctx.baseUrl+"/submit",body:ctx.requestBody};}
+export function parseSubmitResponse(ctx,resp){return {taskId:"vendor-job",taskData:resp.body};}
+export function extractUsage(){return {units:4};}
+export function parseTaskResult(){return {status:"QUEUED"};}
+export function buildQueryRequest(ctx){return {url:ctx.baseUrl+"/query"};}
+`
+	plugin, err := pluginruntime.CompilePlugin(source, pluginruntime.Options{})
+	require.NoError(t, err)
+	upstreamCalls := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		upstreamCalls++
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusPaymentRequired)
+		_, _ = w.Write([]byte(`{"success":false,"code":"INSUFFICIENT_BALANCE","message":"余额不足","detail":null}`))
+	}))
+	defer server.Close()
+
+	initial := int(20 * common.QuotaPerUnit)
+	user := model.User{Username: "wallet_user", AffCode: "wallet_aff", Quota: initial}
+	require.NoError(t, db.Create(&user).Error)
+	ch := model.Channel{Name: "wallet provider", Type: constant.ChannelTypeTaskPlugin}
+	require.NoError(t, db.Create(&ch).Error)
+	t.Cleanup(func() { service.ClearUpstreamWalletBreaker(ch.Id) })
+	submit := func() (*gin.Context, *dto.TaskError) {
+		c := taskSubmissionTestContext()
+		c.Set("group", "default")
+		c.Set("username", user.Username)
+		c.Set("task_request", map[string]any{"model": "wallet-model"})
+		c.Set(pluginruntime.ContextKeyPinnedPlugin, pluginruntime.PinnedPlugin{Plugin: plugin})
+		common.SetContextKey(c, constant.ContextKeyOriginalModel, "wallet-model")
+		common.SetContextKey(c, constant.ContextKeyChannelBaseUrl, server.URL)
+		common.SetContextKey(c, constant.ContextKeyChannelId, ch.Id)
+		common.SetContextKey(c, constant.ContextKeyChannelType, ch.Type)
+		info := taskSubmissionRelayInfo(nil)
+		info.UserId = user.Id
+		info.OriginModelName = "wallet-model"
+		info.UserGroup = "default"
+		info.IsPlayground = true
+		info.UsingGroup = "default"
+		info.UserSetting.BillingPreference = "wallet_only"
+		info.PublicTaskID = model.GenerateTaskID()
+		info.LockedChannel = &ch
+		outcome, taskErr := executeTaskSubmission(c, info)
+		assert.Nil(t, outcome)
+		return c, taskErr
+	}
+
+	c, taskErr := submit()
+	require.NotNil(t, taskErr)
+	assert.Equal(t, 1, upstreamCalls, "the same wallet would refuse a retry")
+	respondTaskSubmissionError(c, taskErr)
+	assert.Equal(t, "180", c.Writer.Header().Get("Retry-After"))
+	assert.Equal(t, "service_cannot_process", taskErr.Code)
+
+	c, taskErr = submit()
+	require.NotNil(t, taskErr)
+	assert.Equal(t, 1, upstreamCalls, "a paused channel is not called")
+	assert.Equal(t, service.UpstreamWalletEmptyCode, taskErr.Code)
+	respondTaskSubmissionError(c, taskErr)
+	assert.Equal(t, http.StatusServiceUnavailable, c.Writer.Status())
+	assert.Equal(t, "180", c.Writer.Header().Get("Retry-After"))
+	assert.Equal(t, "service_cannot_process", taskErr.Code)
+
+	var updated model.User
+	require.NoError(t, db.First(&updated, user.Id).Error)
+	assert.Equal(t, initial, updated.Quota)
+
+	// A topped-up wallet read by the balance monitor ends the pause at once.
+	service.ClearUpstreamWalletBreaker(ch.Id)
+	_, taskErr = submit()
+	require.NotNil(t, taskErr)
+	assert.Equal(t, 2, upstreamCalls)
+}
+
 func TestAcceptedSubmitStreamNeverRetries(t *testing.T) {
 	c := taskSubmissionTestContext()
 	assert.Equal(t, service.PolicyDecision{Action: "stop", Reason: "task_accepted", Source: "system"}, decideTaskRetry(c, &dto.TaskError{StatusCode: 502, LocalError: true, NoRetry: true}, 3))
 	// A connected submission without an answer may have been accepted too.
 	assert.Equal(t, service.PolicyDecision{Action: "stop", Reason: "system_retry_exclusion", Source: "system"}, decideTaskRetry(c, &dto.TaskError{Code: "do_request_failed", StatusCode: http.StatusGatewayTimeout}, 3))
 	assert.Equal(t, "retry", decideTaskRetry(c, &dto.TaskError{Code: "do_request_failed", StatusCode: http.StatusBadGateway}, 3).Action, "never connected")
+	// A balance refusal, ours at the supplier or the customer's, repeats on every attempt.
+	assert.Equal(t, service.PolicyDecision{Action: "stop", Reason: "upstream_wallet_empty", Source: "system"}, decideTaskRetry(c, &dto.TaskError{Code: "fail_to_fetch_task", StatusCode: http.StatusPaymentRequired}, 3))
+	assert.Equal(t, service.PolicyDecision{Action: "stop", Reason: "insufficient_user_quota", Source: "system"}, decideTaskRetry(c, &dto.TaskError{Code: "insufficient_user_quota", StatusCode: http.StatusForbidden}, 3))
 }
 
 // Local task rejections carry a message but no cause; the response and the

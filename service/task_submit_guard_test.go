@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/QuantumNous/new-api/constant"
+	taskdto "github.com/QuantumNous/new-api/dto"
 	"github.com/QuantumNous/new-api/pkg/usererror"
 	"github.com/QuantumNous/new-api/setting/system_setting"
 
@@ -115,4 +116,35 @@ func TestTaskSubmitGuardOffCountsNothing(t *testing.T) {
 	}
 	assert.Empty(t, *alerts)
 	assert.Empty(t, guard.waiting)
+}
+
+// Our empty wallet at a supplier pauses the channel: submissions are answered
+// locally, with the supplier refusal's customer message, until the pause ends.
+func TestUpstreamWalletBreakerPausesTheChannel(t *testing.T) {
+	supplier := &taskdto.TaskError{Code: "fail_to_fetch_task", StatusCode: http.StatusPaymentRequired,
+		Message: `{"success":false,"code":"INSUFFICIENT_BALANCE","message":"余额不足","detail":null}`}
+	require.True(t, IsUpstreamWalletRefusal(supplier))
+	customer := &taskdto.TaskError{Code: "insufficient_user_quota", StatusCode: http.StatusForbidden,
+		Message: "Your balance is too low: ＄0.10 available, ＄0.50 needed for this request. Please top up and try again."}
+	assert.False(t, IsUpstreamWalletRefusal(customer), "the customer's own balance never pauses a channel")
+	assert.False(t, IsUpstreamWalletRefusal(&taskdto.TaskError{Code: "fail_to_fetch_task", StatusCode: http.StatusBadRequest, Message: "prompt is required"}))
+
+	now := time.Unix(1_800_000_000, 0)
+	breaker := &upstreamWalletBreaker{until: map[int]time.Time{}, now: func() time.Time { return now }}
+	assert.Nil(t, breaker.check(11))
+	breaker.trip(11)
+	refused := breaker.check(11)
+	require.NotNil(t, refused)
+	assert.True(t, refused.NoRetry)
+	assert.True(t, refused.LocalError)
+	assert.Equal(t, UpstreamWalletEmptyCode, refused.Code)
+	assert.Equal(t, usererror.CodeServiceCannotProcess, usererror.Classify(usererror.Input{Raw: refused.Message, StatusCode: refused.StatusCode}).Code)
+	assert.Nil(t, breaker.check(12), "other channels are not paused")
+
+	// A second refusal during the pause does not extend it.
+	now = now.Add(upstreamWalletPause - time.Second)
+	breaker.trip(11)
+	require.NotNil(t, breaker.check(11))
+	now = now.Add(time.Second)
+	assert.Nil(t, breaker.check(11), "the next submission probes the supplier again")
 }

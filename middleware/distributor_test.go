@@ -365,9 +365,14 @@ func TestDistributeRefusesUnavailableModelBeforeRelay(t *testing.T) {
 		model.LOG_DB, constant.ErrorLogEnabled, common.RedisEnabled = previousLogDB, previousErrorLog, previousRedis
 	})
 
-	for _, tc := range []struct{ model, message string }{
-		{"model-out-of-stock", "模型 model-out-of-stock 暂时不可用，请稍后重试或换一个模型。"},
-		{"model-out-of-stock-reason", "模型 model-out-of-stock-reason 暂时不可用：上游缺货。请稍后重试或换一个模型。"},
+	for _, tc := range []struct {
+		model, message, code string
+		status               int
+	}{
+		{"model-out-of-stock", "模型 model-out-of-stock 已暂停服务，请换用其他模型。", "model_paused", http.StatusServiceUnavailable},
+		{"model-out-of-stock-reason", "模型 model-out-of-stock-reason 已暂停服务：上游缺货。请换用其他模型。", "model_paused", http.StatusServiceUnavailable},
+		// No channel serves it in any group: the site does not offer it.
+		{"claude-opus-5-5", "本站不提供模型 claude-opus-5-5，请从模型广场选择可用模型。", "model_not_offered", http.StatusNotFound},
 	} {
 		t.Run(tc.model, func(t *testing.T) {
 			router := gin.New()
@@ -383,9 +388,9 @@ func TestDistributeRefusesUnavailableModelBeforeRelay(t *testing.T) {
 			recorder := httptest.NewRecorder()
 			router.ServeHTTP(recorder, request)
 
-			require.Equal(t, http.StatusServiceUnavailable, recorder.Code)
+			require.Equal(t, tc.status, recorder.Code)
 			assert.Contains(t, recorder.Body.String(), tc.message)
-			assert.Contains(t, recorder.Body.String(), `"code":"model_unavailable"`)
+			assert.Contains(t, recorder.Body.String(), `"code":"`+tc.code+`"`)
 
 			logs, _, err := model.GetUserLogs(7, model.LogFilter{Type: model.LogTypeError, ModelName: tc.model}, 0, 10)
 			require.NoError(t, err)
