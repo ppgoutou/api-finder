@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/QuantumNous/new-api/i18n"
+	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -70,7 +71,7 @@ func TestClassifyCustomerBalanceCarriesTheirOwnAmounts(t *testing.T) {
 		StatusCode: 403,
 	})
 	assert.Equal(t, CodeBalanceInsufficientDetail, result.Code)
-	assert.Equal(t, map[string]any{"remaining": "¥1.500000", "required": "¥2.500000"}, result.Params)
+	assert.Equal(t, map[string]any{"remaining": "¥1.50", "required": "¥2.50"}, result.Params)
 
 	assert.Equal(t, CodeBalanceInsufficient, Classify(Input{Raw: "x", ErrorCode: "insufficient_user_quota"}).Code)
 
@@ -82,11 +83,26 @@ func TestClassifyCustomerBalanceCarriesTheirOwnAmounts(t *testing.T) {
 		StatusCode: 403,
 	})
 	assert.Equal(t, CodeBalanceInsufficientDetail, own.Code)
-	assert.Equal(t, map[string]any{"remaining": "＄0.636928", "required": "＄1.244014"}, own.Params)
+	// Dollar amounts are shown in the wallet's yuan at the exchange rate.
+	previousRate := operation_setting.USDExchangeRate
+	operation_setting.USDExchangeRate = 6.8
+	t.Cleanup(func() { operation_setting.USDExchangeRate = previousRate })
+	own = Classify(Input{
+		Raw:        "Your balance is too low: ＄0.636928 available, ＄1.244014 needed for this request. Please top up and try again.",
+		ErrorCode:  "bad_response_status_code",
+		ErrorType:  "openai_error",
+		StatusCode: 403,
+	})
+	assert.Equal(t, map[string]any{"remaining": "¥4.33", "required": "¥8.46"}, own.Params)
 	assert.Equal(t, CodeBalanceInsufficient, Classify(Input{Raw: "账户余额不足，请充值后再试。", StatusCode: 403}).Code)
 }
 
 func TestClassifyModelParam(t *testing.T) {
+	paused := Classify(Input{Raw: "x", ErrorCode: "model_paused", Model: "magi-2-12s-AM", StatusCode: 503})
+	assert.Equal(t, CodeModelPaused, paused.Code)
+	assert.Equal(t, "magi-2-12s-AM", paused.Params["model"])
+	assert.Equal(t, CodeModelNotOffered, Classify(Input{Raw: "x", ErrorCode: "model_not_offered", Model: "claude-opus-5-5", StatusCode: 404}).Code)
+
 	raw := `{"error":{"code":"model_not_found"}}`
 	withName := Classify(Input{Raw: raw, Model: "G-seedance-2.5", StatusCode: 503})
 	assert.Equal(t, CodeModelUnavailable, withName.Code)

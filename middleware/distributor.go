@@ -104,7 +104,9 @@ func Distribute() func(c *gin.Context) {
 				if reason = strings.TrimSpace(reason); reason != "" {
 					message = i18n.T(c, i18n.MsgDistributorModelUnavailableReason, map[string]any{"Model": modelRequest.Model, "Reason": reason})
 				}
-				abortAndRecordRejection(c, http.StatusServiceUnavailable, message, modelRequest.Model, types.ErrorCode("model_unavailable"))
+				// An administrator paused it: retrying will not help, so the
+				// code and text tell the caller to pick another model.
+				abortAndRecordRejection(c, http.StatusServiceUnavailable, message, modelRequest.Model, types.ErrorCode("model_paused"))
 				return
 			}
 		}
@@ -119,6 +121,16 @@ func Distribute() func(c *gin.Context) {
 				Retry:       common.GetPointer(0),
 			})
 			if selectErr != nil {
+				// A model no channel serves in any group and no task plugin
+				// claims is not on this site at all; say so instead of "try
+				// again later".
+				_, pluginClaimed := c.Get(jsplugin.ContextKeyPinnedPlugin)
+				noChannel := selectErr.NoAvailableChannel || selectErr.MessageID == i18n.MsgDistributorGetChannelFailed
+				if noChannel && !pluginClaimed && len(model.GetModelEnableGroups(modelRequest.Model)) == 0 {
+					message := i18n.T(c, i18n.MsgDistributorModelNotOffered, map[string]any{"Model": modelRequest.Model})
+					abortAndRecordRejection(c, http.StatusNotFound, message, modelRequest.Model, types.ErrorCode("model_not_offered"))
+					return
+				}
 				if selectErr.FilterKind == taskdto.FilterTaskPluginIdentity {
 					logTaskPluginChannelDecision(c, selectErr.Channel, modelRequest.Model, "channel_rejected", "identity_mismatch")
 				}

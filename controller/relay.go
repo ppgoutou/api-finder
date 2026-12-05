@@ -599,6 +599,10 @@ func executeTaskSubmissionWith(
 		c.Request.Body = io.NopCloser(bodyStorage)
 
 		stage = "submit"
+		if taskErr = service.CheckUpstreamWalletBreaker(channel.Id); taskErr != nil {
+			diagnostics.attemptFailed(retryParam.GetRetry()+1, channel, taskErr, false)
+			break
+		}
 		result, taskErr = submit(c, relayInfo)
 		if requestErr := c.Request.Context().Err(); requestErr != nil {
 			diagnostics.cancelled("after_submit", retryParam.GetRetry()+1)
@@ -612,7 +616,15 @@ func executeTaskSubmissionWith(
 
 		taskAPIError := taskSubmissionAPIError(taskErr)
 		relayInfo.LastError = taskAPIError
+		upstreamWalletEmpty := service.IsUpstreamWalletRefusal(taskErr)
+		if upstreamWalletEmpty {
+			service.TripUpstreamWalletBreaker(channel.Id)
+		}
 		decision := decideTaskRetry(c, taskErr, common.RetryTimes-retryParam.GetRetry())
+		if upstreamWalletEmpty && decision.Action == "retry" {
+			// The same wallet answers every attempt on this channel.
+			decision = service.PolicyDecision{Action: "stop", Reason: "upstream_wallet_empty", Source: "system"}
+		}
 		service.RecordPolicyFailure(c, channel.Id, taskAPIError, decision)
 		if !taskErr.LocalError {
 			common.SetContextKey(c, constant.ContextKeyRelayWillRetry, decision.Action == "retry")
@@ -821,6 +833,7 @@ func presentTaskSubmission(c *gin.Context, outcome *taskSubmissionOutcome) {
 func respondTaskSubmissionError(c *gin.Context, taskErr *taskdto.TaskError) {
 	service.RecordRequestPolicyTermination(c, taskSubmissionAPIError(taskErr))
 	service.SetTaskSubmitRetryAfter(c, taskErr)
+	service.SetUpstreamWalletRetryAfter(c, taskErr)
 	newTaskPluginSubmitDiagnostics(c).presentError(taskErr)
 	service.ApplyUserFacingTaskError(c, taskErr)
 	if middleware.RespondTaskPluginError(c, taskErr) {
@@ -875,6 +888,11 @@ func decideTaskRetry(c *gin.Context, taskErr *taskdto.TaskError, retryTimes int)
 			break
 		}
 		return retry
+	case taskErr.Code == string(types.ErrorCodeInsufficientUserQuota):
+		// The customer's balance: another attempt would be refused the same way.
+		stop.Reason = "insufficient_user_quota"
+	case taskErr.StatusCode == http.StatusPaymentRequired:
+		stop.Reason = "upstream_wallet_empty"
 	case taskErr.StatusCode == http.StatusBadRequest, taskErr.StatusCode == 408:
 		// azure处理超时不重试
 		stop.Reason = "status_not_retryable"

@@ -4,12 +4,15 @@
 package usererror
 
 import (
+	"fmt"
 	"net/http"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/i18n"
+	"github.com/QuantumNous/new-api/setting/operation_setting"
 )
 
 // Codes returned to clients. Each has an English source text in messages, a
@@ -51,6 +54,8 @@ const (
 	CodeNoLineForSpec             = "no_line_spec"
 	CodeModelUnavailable          = "model_unavailable"
 	CodeModelNotPriced            = "model_not_priced"
+	CodeModelPaused               = "model_paused"
+	CodeModelNotOffered           = "model_not_offered"
 	CodeServiceCannotProcess      = "service_cannot_process"
 	CodeServiceBusy               = "service_busy"
 	CodeServiceUnavailable        = "service_unavailable"
@@ -109,7 +114,9 @@ var messages = map[string]string{
 	CodeNoLineForSpec:             "This model cannot generate this combination of resolution, duration and assets right now. Please adjust it and retry, or use another model. You were not charged.",
 	CodeModelUnavailable:          "Model {{model}} is temporarily unavailable. Please try again later or use another model. You were not charged.",
 	CodeModelNotPriced:            "Model {{model}} is not open yet. Please use another model or contact support.",
-	CodeServiceCannotProcess:      "The service cannot process this request right now. You were not charged and your balance is unaffected. Please try again later.",
+	CodeModelPaused:               "Model {{model}} is paused. Please use another model. You were not charged.",
+	CodeModelNotOffered:           "This site does not offer model {{model}}. Please choose a model from the model list. You were not charged.",
+	CodeServiceCannotProcess:      "This line is under maintenance and should be back shortly. You were not charged and your balance is unaffected.",
 	CodeServiceBusy:               "The service is busy and this request did not go through. Please try again later.",
 	CodeServiceUnavailable:        "The service is temporarily unavailable. You were not charged. Please try again later or use another model.",
 	CodeUpstreamAuth:              "The service is temporarily unavailable. You were not charged. We are working on it, please try again later.",
@@ -227,6 +234,8 @@ var codeRules = map[string]string{
 	"plugin_submit_response_failed":  CodeBadResponse,
 	"plugin_submit_response_invalid": CodeBadResponse,
 	"get_channel_failed":             CodeModelUnavailable,
+	"model_paused":                   CodeModelPaused,
+	"model_not_offered":              CodeModelNotOffered,
 	"prompt_blocked":                 CodeModerationPrompt,
 	"prompt_too_long":                CodePromptTooLong,
 	"sensitive_words_detected":       CodeModerationPrompt,
@@ -403,11 +412,30 @@ func customerBalanceResult(raw string) Result {
 	if len(amounts) < 2 {
 		return Result{Code: CodeBalanceInsufficient}
 	}
-	return Result{Code: CodeBalanceInsufficientDetail, Params: map[string]any{"remaining": amounts[0], "required": amounts[1]}}
+	return Result{Code: CodeBalanceInsufficientDetail, Params: map[string]any{"remaining": walletAmount(amounts[0]), "required": walletAmount(amounts[1])}}
+}
+
+// walletAmount shows an amount from a balance refusal in the wallet's currency,
+// yuan with two decimals. The gateway words its refusals in the quota display
+// currency, which may be dollars with six decimals.
+func walletAmount(amount string) string {
+	symbol, digits := []rune(amount)[0], strings.TrimSpace(strings.ReplaceAll(string([]rune(amount)[1:]), ",", ""))
+	value, err := strconv.ParseFloat(digits, 64)
+	if err != nil {
+		return amount
+	}
+	switch symbol {
+	case '$', '＄':
+		value *= operation_setting.USDExchangeRate
+	case '¥', '￥':
+	default:
+		return amount
+	}
+	return fmt.Sprintf("¥%.2f", value)
 }
 
 func withModel(code string, modelName string) Result {
-	if code != CodeModelUnavailable && code != CodeModelNotPriced {
+	if code != CodeModelUnavailable && code != CodeModelNotPriced && code != CodeModelPaused && code != CodeModelNotOffered {
 		return Result{Code: code}
 	}
 	if modelName != "" {

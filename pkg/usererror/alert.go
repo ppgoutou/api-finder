@@ -78,6 +78,8 @@ var alertClasses = map[string]alertClass{
 	CodeGenerationFailed:       {SeverityUpstream, AlertCategoryUnrecognized},
 	CodeFallback:               {SeverityUpstream, AlertCategoryUnrecognized},
 
+	CodeModelPaused:               {SeverityUser, AlertCategoryParameter},
+	CodeModelNotOffered:           {SeverityUser, AlertCategoryParameter},
 	CodeBalanceInsufficient:       {SeverityUser, AlertCategoryBalance},
 	CodeBalanceInsufficientDetail: {SeverityUser, AlertCategoryBalance},
 	CodePromptRequired:            {SeverityUser, AlertCategoryParameter},

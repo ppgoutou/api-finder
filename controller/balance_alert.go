@@ -366,6 +366,11 @@ func runBalanceAlertCheck(ctx context.Context) balanceAlertSummary {
 		if checkErr != nil {
 			summary.Failed++
 		} else {
+			if balance > 0 {
+				// The wallet was topped up: stop answering this channel's
+				// submissions locally before the pause runs out.
+				service.ClearUpstreamWalletBreaker(monitor.ChannelId)
+			}
 			reading := balanceReading{ChannelId: monitor.ChannelId, Upstream: result.upstream, Time: now.Unix()}
 			summary.Readings = append(summary.Readings, reading)
 			history[monitor.ChannelId] = append(history[monitor.ChannelId], reading)
