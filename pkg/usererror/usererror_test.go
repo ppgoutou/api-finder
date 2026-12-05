@@ -168,6 +168,14 @@ func TestClassifyFailReason(t *testing.T) {
 		"生成服务：第1个视频素材：上传资产库失败；素材上传失败：上传资产库失败":                                                          CodeMaterialProcessing,
 		"生成请求确认未完成。":                                                                                   CodeGenerationFailed,
 		"该线路上游将本单识别为视频编辑，已自动切换其他线路（CAV-UP-BUSY）":                                                       CodeTaskTypeMismatch,
+		"视频可能不合规，请修改后重试":                                                                               CodeModerationOutput,
+		"内容未通过审核，请调整提示词或参考素材。":                                                                         CodeModerationOutput,
+		"内容未通过上游审核（输出视频/音频被判敏感），请修改提示词或更换素材后重试。预扣费用已全额退回，账单以最终扣费为准。": CodeModerationOutput,
+		"内容违规": CodeModerationOutput,
+		"素材准备超过300秒，尚未提交生成，已失败并释放积分。": CodeMaterialProcessing,
+		"fetch failed": CodeTaskServiceUnavailable,
+		"The generation task type does not match the requested type.": CodeTaskTypeMismatch,
+		"生成失败，冻结积分已退回。":                                               CodeGenerationFailed,
 		"上游生成失败：The parameter `inner_generation__classification` specified in the request is not valid: You requested the reference generation task type, but 上游 classified your task as first-frame-to-video": CodeTaskTypeMismatch,
 	} {
 		assert.Equal(t, want, ClassifyFailReason(reason).Code, reason)
