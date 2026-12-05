@@ -248,7 +248,7 @@ var codeRules = map[string]string{
 // generated video blocked for copyright is a result, not an asset.
 var (
 	promptTooLongPatterns    = []string{"字符，最多允许", "prompt is too long", "prompt too long", "characters, at most"}
-	taskTypeMismatchPatterns = []string{"inner_generation__classification", "classified your task as", "识别为视频编辑"}
+	taskTypeMismatchPatterns = []string{"inner_generation__classification", "classified your task as", "识别为视频编辑", "task type does not match"}
 	inputModerationPatterns  = []string{"未通过内容安全检查", "参考视频：审核", "参考图片：审核", "参考音频：审核", "素材不符合社区规范", "参考素材审核不通过"}
 	outputModerationPatterns = []string{"生成的视频可能涉及版权", "生成的视频：审核", "生成的音频：审核", "生成的音频可能", "output video may", "output audio may"}
 	// Generated audio blocked for copyright is music the model made, not an
@@ -344,6 +344,9 @@ var failReasonRules = []rule{
 	{CodeModerationOutput, outputModerationPatterns},
 	{CodeModerationCopyright, []string{"copyright", "版权"}},
 	{CodeModerationOutput, generalModerationPatterns},
+	// A task that already ran was stopped by review, so these name the result.
+	// They stay out of the submission rules, where they would be the prompt.
+	{CodeModerationOutput, []string{"未通过审核", "未通过上游审核", "可能不合规", "内容违规"}},
 	{CodeMaterialDownloadTimeout, []string{"外部素材下载超时"}},
 	{CodeMaterialUnreachable, materialUnreachablePatterns},
 	{CodeMaterialFrameRate, materialFrameRatePatterns},
@@ -352,8 +355,11 @@ var failReasonRules = []rule{
 	{CodeMaterialDuration30s, []string{"要求大于 0 且不超过 30 秒"}},
 	{CodeMaterialDuration, []string{"素材时长"}},
 	{CodeMaterialProcessing, materialProcessingPatterns},
-	// Last: a busy line can wrap a specific reason, which wins.
-	{CodeTaskServiceUnavailable, []string{"all_platforms_paused", "暂不可用", "生成服务暂时不可用", "线路繁忙"}},
+	// Fenglang gives up on assets it could not prepare within 5 minutes.
+	{CodeMaterialProcessing, []string{"素材准备超过"}},
+	// Last: a busy line can wrap a specific reason, which wins. "fetch failed"
+	// is the supplier failing to reach its own model.
+	{CodeTaskServiceUnavailable, []string{"all_platforms_paused", "暂不可用", "生成服务暂时不可用", "线路繁忙", "fetch failed"}},
 }
 
 // A supplier that stops tasks after 30 minutes reported the stop with the text
