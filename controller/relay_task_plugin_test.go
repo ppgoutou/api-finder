@@ -1009,9 +1009,11 @@ export function buildQueryRequest(ctx){return {url:ctx.baseUrl+"/query"};}
 	assert.Equal(t, "180", c.Writer.Header().Get("Retry-After"))
 	assert.Equal(t, "service_cannot_process", taskErr.Code)
 
-	var updated model.User
-	require.NoError(t, db.First(&updated, user.Id).Error)
-	assert.Equal(t, initial, updated.Quota)
+	// The refund of the first submission's pre-consumed quota runs asynchronously.
+	assert.Eventually(t, func() bool {
+		var updated model.User
+		return db.First(&updated, user.Id).Error == nil && updated.Quota == initial
+	}, 2*time.Second, 10*time.Millisecond)
 
 	// A topped-up wallet read by the balance monitor ends the pause at once.
 	service.ClearUpstreamWalletBreaker(ch.Id)
