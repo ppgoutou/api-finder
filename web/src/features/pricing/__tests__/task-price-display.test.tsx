@@ -491,7 +491,11 @@ it('lays out a video billed per video like the other video cards', () => {
   )
   expect(screen.getByText('Per video')).toBeVisible()
   expect(screen.getByText('/video · 1080p')).toBeVisible()
-  expect(screen.getByLabelText('Per video')).toHaveTextContent('1080p$0.5')
+  // The only option is the headline, so no option list repeats it.
+  expect(
+    screen.getByText('/video · 1080p').previousElementSibling
+  ).toHaveTextContent('$0.5')
+  expect(screen.queryByLabelText('Per video')).not.toBeInTheDocument()
 })
 
 it('preserves condition tables, boolean states and additional charges', () => {

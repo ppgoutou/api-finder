@@ -296,7 +296,6 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
           }))}
           lowestIndex={videoPricing.rows.indexOf(lowestRow)}
           showVip={showVip}
-          accentClass={accentClass}
           saving={
             showVip &&
             vipRatios && (
@@ -363,7 +362,6 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
         }))}
         lowestIndex={imagePricing.rows.indexOf(lowestRow)}
         showVip={showVip}
-        accentClass={accentClass}
         saving={
           showVip &&
           vipRatios && (

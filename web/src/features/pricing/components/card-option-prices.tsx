@@ -23,7 +23,6 @@ import { cn } from '@/lib/utils'
 import { RollingPrice } from './rolling-price'
 
 // VIP prices take the VIP violet, matching the VIP badge elsewhere.
-const VIP_ACCENT_CLASS = 'border-vip bg-vip text-vip-foreground'
 export const VIP_PRICE_TEXT_CLASS = 'text-vip'
 
 interface CardOptionPricesProps {
@@ -33,18 +32,21 @@ interface CardOptionPricesProps {
   unit: string
   /** One row per option; a single row without a label is the only price. */
   rows: { key: string; label?: string; price: string }[]
-  /** The row shown as the headline and accented in the list. */
+  /** The row shown as the headline; the list below leaves it out. */
   lowestIndex: number
   showVip: boolean
-  /** Accent of the cheapest option while standard prices are shown. */
-  accentClass: string
   /** The saving shown beside a VIP headline. */
   saving: ReactNode
 }
 
-/** A card's headline price and, below it, the price of every option. */
+/**
+ * A card's headline price and, below it, the price of every other option.
+ * The headline already names the cheapest option, so the list does not
+ * repeat it.
+ */
 export function CardOptionPrices(props: CardOptionPricesProps) {
   const lowest = props.rows[props.lowestIndex]
+  const otherRows = props.rows.filter((_, index) => index !== props.lowestIndex)
   return (
     <>
       <p className='col-span-full flex min-w-0 flex-wrap items-end gap-x-2'>
@@ -61,19 +63,15 @@ export function CardOptionPrices(props: CardOptionPricesProps) {
         </span>
         {props.saving}
       </p>
-      {lowest.label && (
+      {lowest.label && otherRows.length > 0 && (
         <dl
           aria-label={props.label}
           className='col-span-full flex flex-wrap gap-1.5'
         >
-          {props.rows.map((row, index) => (
+          {otherRows.map((row) => (
             <div
               key={row.key}
-              className={cn(
-                'border-border bg-card flex min-w-0 items-baseline gap-1 rounded-full border px-2.5 py-0.5',
-                index === props.lowestIndex &&
-                  (props.showVip ? VIP_ACCENT_CLASS : props.accentClass)
-              )}
+              className='border-border bg-card flex min-w-0 items-baseline gap-1 rounded-full border px-2.5 py-0.5'
             >
               <dt className='shrink-0 text-xs font-medium'>{row.label}</dt>
               <dd className='font-price truncate text-xs font-bold tabular-nums'>

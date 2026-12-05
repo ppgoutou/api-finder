@@ -379,8 +379,11 @@ describe('model cards', () => {
       />
     )
 
+    const headline = screen.getByText('/s from', { exact: false })
+    expect(headline).toHaveTextContent('/s from · 480p')
+    expect(headline.previousElementSibling).toHaveTextContent('$1')
     const prices = screen.getByLabelText('Video billing (per second)')
-    expect(within(prices).getByText('480p').nextSibling).toHaveTextContent('$1')
+    expect(within(prices).queryByText('480p')).not.toBeInTheDocument()
     expect(within(prices).getByText('720p').nextSibling).toHaveTextContent('$3')
     expect(
       screen.getByText('Orders with reference videos are priced separately')
@@ -620,7 +623,7 @@ describe('model cards', () => {
     )
   })
 
-  it('lists each option price per second in schema order instead of a range for a single-enum video model', () => {
+  it('lists the dearer option prices per second in schema order instead of a range for a single-enum video model', () => {
     render(
       <ModelCard
         model={pricingModel({
@@ -638,9 +641,8 @@ describe('model cards', () => {
     )
     const prices = screen.getByLabelText('Video billing (per second)')
     const rows = within(prices).getAllByRole('term')
-    expect(rows.map((row) => row.textContent)).toEqual(['480p', '1080p', '4k'])
+    expect(rows.map((row) => row.textContent)).toEqual(['1080p', '4k'])
     expect(rows.map((row) => row.nextElementSibling?.textContent)).toEqual([
-      '$0.4',
       '$1.2',
       '$2.5',
     ])
@@ -673,7 +675,7 @@ describe('model cards', () => {
       within(prices)
         .getAllByRole('definition')
         .map((cell) => cell.textContent)
-    ).toEqual(['$0.56', '$1'])
+    ).toEqual(['$1'])
     expect(
       screen.getByText('Orders with reference videos are priced separately')
     ).toBeVisible()
@@ -715,12 +717,15 @@ describe('model cards', () => {
         onClick={vi.fn()}
       />
     )
+    expect(
+      screen.getByText('/s from', { exact: false }).previousElementSibling
+    ).toHaveTextContent('$0.44')
     const prices = screen.getByLabelText('Video billing (per second)')
     expect(
       within(prices)
         .getAllByRole('definition')
         .map((cell) => cell.textContent)
-    ).toEqual(['$0.44', '$0.98'])
+    ).toEqual(['$0.98'])
   })
 
   it('keeps the task price range when an option adds a per-request charge', () => {
