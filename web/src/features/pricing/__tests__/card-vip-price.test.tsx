@@ -114,6 +114,21 @@ describe('card VIP price', () => {
     )
   })
 
+  it('lists only the higher resolutions under the headline 480p price', () => {
+    render(
+      <ModelCard model={videoModel()} vip={visitorVip} onClick={vi.fn()} />
+    )
+
+    const list = screen.getByLabelText('Video billing (per second)')
+    expect(
+      within(list)
+        .getAllByRole('term')
+        .map((term) => term.textContent)
+    ).toEqual(['720p'])
+    expect(screen.getAllByText('$0.04')).toHaveLength(1)
+    expect(screen.getByText(/s from.*480p/)).toBeInTheDocument()
+  })
+
   it('switches a standard user to VIP prices with three decimals when VIP is pressed', async () => {
     const user = userEvent.setup()
     render(
@@ -373,7 +388,7 @@ describe('image model card', () => {
   const renderCard = (model: PricingModel) =>
     render(<ModelCard model={model} vip={visitorVip} onClick={vi.fn()} />)
 
-  it('lists every resolution with its standard price under the lowest one', () => {
+  it('lists the other resolutions under the lowest one without repeating it', () => {
     renderCard(imageModel())
 
     const list = screen.getByLabelText('Per image')
@@ -381,8 +396,8 @@ describe('image model card', () => {
       within(list)
         .getAllByRole('term')
         .map((term) => term.textContent)
-    ).toEqual(['1K', '2K', '4K'])
-    expect(screen.getAllByText('$0.04')).toHaveLength(3)
+    ).toEqual(['2K', '4K'])
+    expect(screen.getAllByText('$0.04')).toHaveLength(2)
     expect(screen.getByText('$0.09')).toBeInTheDocument()
     expect(screen.getByText(/image from.*1K/)).toBeInTheDocument()
   })
@@ -393,7 +408,7 @@ describe('image model card', () => {
 
     await user.click(screen.getByRole('button', { name: 'VIP' }))
 
-    expect(screen.getAllByText('$0.036')).toHaveLength(3)
+    expect(screen.getAllByText('$0.036')).toHaveLength(2)
     expect(screen.getByText('$0.081')).toBeInTheDocument()
     expect(screen.getByText('$0.04').tagName).toBe('S')
     expect(screen.getByText('Save 10%')).toBeInTheDocument()
