@@ -6,8 +6,10 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/dto"
+	"github.com/QuantumNous/new-api/i18n"
 	"github.com/QuantumNous/new-api/logger"
 	pluginruntime "github.com/QuantumNous/new-api/pkg/jsplugin"
+	"github.com/QuantumNous/new-api/pkg/usererror"
 	"github.com/QuantumNous/new-api/relaykit/types"
 	"github.com/QuantumNous/new-api/service"
 	"github.com/gin-gonic/gin"
@@ -47,6 +49,13 @@ func abortAndRecordRejection(c *gin.Context, statusCode int, message string, mod
 		shown = ""
 	}
 	service.RecordRejectedRequest(c, types.NewErrorWithStatusCode(errors.New(message), code, statusCode), nil, modelName, shown)
+	// A task plugin's validation text is English; the log classifies the same
+	// text when its owner reads it.
+	if code == taskPluginRejectionCode {
+		if result, known := usererror.ClassifyKnown(usererror.Input{Raw: message, Model: modelName}); known {
+			message, code = result.Translate(i18n.StatedLang(c)), types.ErrorCode(result.Code)
+		}
+	}
 	abortWithOpenAiMessage(c, statusCode, message, code)
 }
 
