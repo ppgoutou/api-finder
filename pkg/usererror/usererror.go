@@ -26,6 +26,7 @@ const (
 	CodeRefImageRequired          = "ref_image_required"
 	CodeRatioRequired             = "ratio_required"
 	CodeFramesPaired              = "frames_paired"
+	CodeFramesWithReferences      = "frames_with_references"
 	CodeTaskTypeMismatch          = "task_type_mismatch"
 	CodeInvalidDuration           = "invalid_duration"
 	CodeInvalidResolution         = "invalid_resolution"
@@ -86,6 +87,7 @@ var messages = map[string]string{
 	CodeRefImageRequired:          "This model needs at least 1 reference image. Please upload one and submit again.",
 	CodeRatioRequired:             "Please select a video aspect ratio.",
 	CodeFramesPaired:              "The first frame and last frame must be provided together. Please add the missing one or remove both, then submit again.",
+	CodeFramesWithReferences:      "First or last frame images cannot be used together with reference assets. Please use one or the other, then submit again.",
 	CodeTaskTypeMismatch:          "The assets do not match the selected generation mode, for example reference images were treated as a first frame. Any charge has been refunded. Please check the mode and assets, then submit again.",
 	CodeInvalidDuration:           "This model does not support this duration. Please choose another one as shown on the page.",
 	CodeInvalidResolution:         "This model does not support this resolution or size. Please choose another one.",
@@ -300,6 +302,7 @@ var textRules = []rule{
 	{CodeMaterialRequirements, []string{"请检查上传素材"}},
 	{CodeMaterialProcessing, materialProcessingPatterns},
 	{CodeFramesPaired, []string{"must be provided together"}},
+	{CodeFramesWithReferences, []string{"cannot be combined with reference media"}},
 	{CodePromptRequired, []string{"prompt is required", "missing `prompt`", "prompt 不能为空"}},
 	{CodeModelRequired, []string{"model field is required", "model_name_required"}},
 	{CodeRefImageRequired, []string{"at least one reference image"}},

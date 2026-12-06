@@ -267,6 +267,26 @@ func TestDeclaredCodeWinsOverTextRules(t *testing.T) {
 	assert.Equal(t, CodeModerationPrompt, Classify(Input{Raw: without, StatusCode: 400}).Code)
 }
 
+// Task plugins' own validation texts seen in production. Each states a known
+// error, so its owner reads it in their language instead of the English text.
+func TestClassifyKnownPluginValidationTexts(t *testing.T) {
+	for raw, want := range map[string]string{
+		"prompt is required": CodePromptRequired,
+		"seedance-2.5-AM ratio must be one of 21:9, 16:9, 4:3, 1:1, 3:4, 9:16":           CodeInvalidResolution,
+		"magi-2-MF resolution must be one of 1080p":                                      CodeInvalidResolution,
+		"seedance-2.0-YH seconds must be an integer between 4 and 15":                    CodeInvalidDuration,
+		"images must hold public http(s) URLs":                                           CodeMaterialPublicURL,
+		"first_image_url must hold public http(s) URLs":                                  CodeMaterialPublicURL,
+		"first/last frame images cannot be combined with reference media in one request": CodeFramesWithReferences,
+	} {
+		known, ok := ClassifyKnown(Input{Raw: raw})
+		require.True(t, ok, raw)
+		assert.Equal(t, want, known.Code, raw)
+	}
+	_, ok := ClassifyKnown(Input{Raw: "magi-2-AM takes at most 5 reference videos"})
+	assert.False(t, ok, "text no rule states stays as the plugin wrote it")
+}
+
 func TestDeclareIgnoresUndeclarableCodes(t *testing.T) {
 	for _, code := range []string{"", "not_a_code", CodeFallback, CodeGenerationFailed, CodeBalanceInsufficientDetail} {
 		assert.Equal(t, "raw text", Declare(code, "raw text"), code)

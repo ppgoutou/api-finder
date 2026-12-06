@@ -401,6 +401,57 @@ func TestDistributeRefusesUnavailableModelBeforeRelay(t *testing.T) {
 	}
 }
 
+// A task plugin's own validation text is English. One that states a known
+// error is answered and logged in the owner's language; any other stays as the
+// plugin wrote it.
+func TestPluginValidationRejectionReadsInTheOwnersLanguage(t *testing.T) {
+	require.NoError(t, i18n.Init())
+	db := setupDistributorCatalogDB(t)
+	require.NoError(t, db.AutoMigrate(&model.Log{}, &model.User{}))
+	require.NoError(t, db.Create(&model.User{Id: 7, Username: "owner", Group: "default"}).Error)
+	previousLogDB, previousErrorLog, previousRedis := model.LOG_DB, constant.ErrorLogEnabled, common.RedisEnabled
+	model.LOG_DB, constant.ErrorLogEnabled, common.RedisEnabled = db, true, false
+	t.Cleanup(func() {
+		model.LOG_DB, constant.ErrorLogEnabled, common.RedisEnabled = previousLogDB, previousErrorLog, previousRedis
+	})
+
+	for _, tc := range []struct {
+		raw, answer, code, logKey string
+	}{
+		{"seedance-2.5-AM ratio must be one of 21:9, 16:9, 4:3, 1:1, 3:4, 9:16", "该模型不支持这个分辨率或尺寸", "invalid_resolution",
+			"This model does not support this resolution or size. Please choose another one."},
+		{"first/last frame images cannot be combined with reference media in one request", "首帧/尾帧不能和参考素材一起使用", "frames_with_references",
+			"First or last frame images cannot be used together with reference assets. Please use one or the other, then submit again."},
+		{"magi-2-AM takes at most 5 reference videos", "magi-2-AM takes at most 5 reference videos", "plugin_request_invalid",
+			"magi-2-AM takes at most 5 reference videos"},
+	} {
+		t.Run(tc.code, func(t *testing.T) {
+			require.NoError(t, db.Where("1 = 1").Delete(&model.Log{}).Error)
+			router := gin.New()
+			router.POST("/v1/videos", func(c *gin.Context) {
+				c.Set("id", 7)
+				abortAndRecordRejection(c, http.StatusBadRequest, tc.raw, "seedance-2.5-AM", taskPluginRejectionCode)
+			})
+			request := httptest.NewRequest(http.MethodPost, "/v1/videos", strings.NewReader(`{}`))
+			request.Header.Set("Accept-Language", "zh-CN")
+			recorder := httptest.NewRecorder()
+			router.ServeHTTP(recorder, request)
+
+			require.Equal(t, http.StatusBadRequest, recorder.Code)
+			assert.Contains(t, recorder.Body.String(), tc.answer)
+			assert.Contains(t, recorder.Body.String(), `"code":"`+tc.code+`"`)
+
+			logs, _, err := model.GetUserLogs(7, model.LogFilter{Type: model.LogTypeError}, 0, 10)
+			require.NoError(t, err)
+			require.Len(t, logs, 1)
+			assert.Equal(t, tc.logKey, logs[0].Content, "the web console translates this key")
+			other, err := common.StrToMap(logs[0].Other)
+			require.NoError(t, err)
+			assert.Equal(t, tc.code, other["error_code"])
+		})
+	}
+}
+
 // setupDistributorCatalogDB gives Distribute an empty routing catalog, which
 // it reads to refuse unavailable models.
 func setupDistributorCatalogDB(t *testing.T) *gorm.DB {

@@ -73,6 +73,13 @@ func classifyErrorLog(log *Log, values map[string]any) usererror.Result {
 func userErrorMessage(log *Log, values map[string]any) (*common.Message, string, bool) {
 	if shown, _ := values[LogOtherShownMessageKey].(string); shown != "" {
 		errorCode, _ := values["error_code"].(string)
+		// A task plugin's own validation text is English; one that states a
+		// known error reads in the owner's language.
+		if errorCode == "plugin_request_invalid" {
+			if result, known := usererror.ClassifyKnown(usererror.Input{Raw: shown, Model: log.ModelName}); known {
+				return result.Message(), result.Code, false
+			}
+		}
 		return common.NewMessage(shown), errorCode, false
 	}
 	result := classifyErrorLog(log, values)
