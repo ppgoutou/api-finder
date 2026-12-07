@@ -163,14 +163,15 @@ describe('ImageWorksList browser images', () => {
     expect(await screen.findByText('No images yet')).toBeInTheDocument()
   })
 
-  it('says an image past its expiry has expired when it no longer loads', () => {
+  it('hides an image past its expiry and its download even while it still loads', () => {
     useStudioImageWorks.setState({
       works: [{ ...work, createdAt: NOW - 3 * 24 * 3600 }],
     })
     renderList()
 
-    fireEvent.error(screen.getByRole('img', { name: 'a red fox' }))
-
+    expect(
+      screen.queryByRole('img', { name: 'a red fox' })
+    ).not.toBeInTheDocument()
     expect(screen.getByText('This image has expired')).toBeInTheDocument()
     expect(
       screen.queryByRole('button', { name: 'Download image' })
@@ -261,6 +262,27 @@ describe('ImageWorksList image tasks', () => {
       await screen.findByRole('img', { name: 'Image task' })
     ).toHaveAttribute('src', 'https://cdn.example/a_thumb.jpg')
     expect(getTaskArtifacts).not.toHaveBeenCalled()
+  })
+
+  it('hides a stored image task past its expiry and its download', async () => {
+    serveTasks(
+      imageTask({
+        image_url: 'https://cdn.example/a.png',
+        thumbnail_url: 'https://cdn.example/a_thumb.jpg',
+        media_expires_at: NOW - 60,
+      })
+    )
+    renderList()
+
+    expect(
+      await screen.findByText('This image has expired')
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('img', { name: 'Image task' })
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Download image' })
+    ).not.toBeInTheDocument()
   })
 
   it('shows a browser image from the copy its task got later, with that expiry', async () => {
