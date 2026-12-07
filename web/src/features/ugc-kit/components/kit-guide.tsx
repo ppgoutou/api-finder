@@ -16,7 +16,6 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useNavigate } from '@tanstack/react-router'
 import { Check, Clapperboard, Lightbulb } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -47,7 +46,6 @@ interface KitGuideProps {
  */
 export function KitGuide(props: KitGuideProps) {
   const { t } = useTranslation()
-  const navigate = useNavigate()
   const setHandoff = useStudioHandoff((state) => state.set)
   const templates = props.guide.templates
   const [templateId, setTemplateId] = useState(templates[0]?.id)
@@ -72,8 +70,11 @@ export function KitGuide(props: KitGuideProps) {
         ...(preset.ratio ? { ratio: preset.ratio as StudioRatio } : {}),
       },
     }
+    // A new tab copies this tab's session storage, where the handoff waits;
+    // this tab then forgets it so its own studio visits start clean.
     setHandoff(handoff)
-    void navigate({ to: '/video-studio', search: { kind: handoff.kind } })
+    window.open(`/video-studio?kind=${handoff.kind}`, '_blank')
+    setHandoff(null)
   }
 
   return (

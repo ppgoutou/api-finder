@@ -64,12 +64,12 @@ describe('UgcKitPage', () => {
     expect(api.get).not.toHaveBeenCalledWith('/api/user/ugc-kit')
   })
 
-  it('shows the free-video message with a placeholder for the username', () => {
+  it('shows the free-video message with an example username', () => {
     renderPage()
 
     expect(
       screen.getByText(
-        "Hi @APIfinder_AI! I'd like my free video. My username: [your username]"
+        "Hi @APIfinder_AI! I'd like my free video. My username: lily_ugc"
       )
     ).toBeInTheDocument()
     expect(

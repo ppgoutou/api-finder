@@ -21,6 +21,7 @@ import { Gift, MessageCircle, Sparkles, UserPlus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { CopyButton } from '@/components/copy-button'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard'
 import { cn } from '@/lib/utils'
@@ -31,6 +32,8 @@ import { KIT_PANEL } from '../lib/styles'
 
 /** Where sign-up and sign-in bring the visitor back to: this section. */
 const BACK_HERE = '/ugc-kit#free-video'
+/** Shown in the message, marked as an example, until the visitor signs in. */
+const SAMPLE_USERNAME = 'lily_ugc'
 
 /**
  * The offer: message us on X with your username for one free video. Signed
@@ -45,7 +48,7 @@ export function FreeVideoOffer() {
   })
   const message = t(
     "Hi {{handle}}! I'd like my free video. My username: {{username}}",
-    { handle, username: username || t('[your username]') }
+    { handle, username: username || SAMPLE_USERNAME }
   )
   const steps = [
     {
@@ -113,8 +116,16 @@ export function FreeVideoOffer() {
 
         <div className={cn(KIT_PANEL, 'relative mt-6 p-4')}>
           <div className='flex items-center justify-between gap-3'>
-            <span className='text-sm text-white/50'>
+            <span className='flex items-center gap-2 text-sm text-white/50'>
               {t('Message to send')}
+              {!username && (
+                <Badge
+                  variant='outline'
+                  className='border-white/20 text-white/60'
+                >
+                  {t('Example')}
+                </Badge>
+              )}
             </span>
             {username ? (
               <CopyButton

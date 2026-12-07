@@ -43,7 +43,7 @@ interface KitHeroProps {
  * `/ugc-kit` to `/ugc-kit/` and back, so the page never loads.
  */
 const KIT_CLIP_COUNT = 6
-const AUTOPLAY_MS = 7000
+const AUTOPLAY_MS = 1000
 
 /** Where a phone stands relative to the centred one. */
 function phoneStyle(offset: number) {
@@ -67,7 +67,11 @@ function PhoneCarousel() {
   const gallery = useStudioGallery().items
   const [api, setApi] = useState<CarouselApi>()
   const [selected, setSelected] = useState(0)
-  const [paused, setPaused] = useState(false)
+  // Hovered or dragged: wait. Sound turned on: stay on that clip.
+  const [hovered, setHovered] = useState(false)
+  const [dragging, setDragging] = useState(false)
+  const [held, setHeld] = useState(false)
+  const paused = hovered || dragging || held
 
   // Our own UGC works from the studio gallery lead, then the examples.
   const ugcWorks = gallery
@@ -89,32 +93,40 @@ function PhoneCarousel() {
 
   useEffect(() => {
     if (!api) return
-    const onSelect = () => setSelected(api.selectedScrollSnap())
-    const stop = () => setPaused(true)
+    const onSelect = () => {
+      setSelected(api.selectedScrollSnap())
+      setHeld(false)
+    }
+    const grab = () => setDragging(true)
+    const release = () => setDragging(false)
     onSelect()
     api.on('select', onSelect)
     api.on('reInit', onSelect)
-    api.on('pointerDown', stop)
+    api.on('pointerDown', grab)
+    api.on('pointerUp', release)
     return () => {
       api.off('select', onSelect)
       api.off('reInit', onSelect)
-      api.off('pointerDown', stop)
+      api.off('pointerDown', grab)
+      api.off('pointerUp', release)
     }
   }, [api])
 
   useEffect(() => {
     if (!api || paused) return
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
-    const timer = window.setInterval(() => api.scrollNext(), AUTOPLAY_MS)
-    return () => window.clearInterval(timer)
-  }, [api, paused])
+    // Restarts on every move, so each clip gets its full turn.
+    const timer = window.setTimeout(() => api.scrollNext(), AUTOPLAY_MS)
+    return () => window.clearTimeout(timer)
+  }, [api, paused, selected])
 
   return (
     <div
       className='relative mx-auto mt-12 max-w-4xl'
       onPointerEnter={(event) => {
-        if (event.pointerType === 'mouse') setPaused(true)
+        if (event.pointerType === 'mouse') setHovered(true)
       }}
+      onPointerLeave={() => setHovered(false)}
     >
       <div
         aria-hidden
@@ -144,7 +156,15 @@ function PhoneCarousel() {
                 )}
               >
                 <div
-                  onClick={active ? undefined : () => api?.scrollTo(index)}
+                  onClick={() => {
+                    if (!active) api?.scrollTo(index)
+                  }}
+                  onClickCapture={(event) => {
+                    // The sound button: keep this clip until the visitor moves on.
+                    if (active && event.target !== event.currentTarget) {
+                      setHeld(true)
+                    }
+                  }}
                   className={cn(
                     'relative aspect-[9/16] overflow-hidden rounded-[1.75rem] border border-white/15 bg-black shadow-[0_30px_80px_-20px_rgba(0,0,0,0.8)] ring-4 ring-white/[0.04] transition-[transform,opacity] duration-500 ease-out',
                     !active && 'cursor-pointer',
@@ -190,13 +210,11 @@ function PhoneCarousel() {
         <CarouselPrevious
           variant='secondary'
           size='icon'
-          onPointerDown={() => setPaused(true)}
           className='bg-ink/70 hover:bg-ink/90 left-2 z-30 rounded-full border border-white/15 text-white sm:left-6'
         />
         <CarouselNext
           variant='secondary'
           size='icon'
-          onPointerDown={() => setPaused(true)}
           className='bg-ink/70 hover:bg-ink/90 right-2 z-30 rounded-full border border-white/15 text-white sm:right-6'
         />
       </Carousel>
@@ -209,10 +227,7 @@ function PhoneCarousel() {
             size='icon'
             aria-label={clip.title}
             aria-current={index === selected}
-            onClick={() => {
-              setPaused(true)
-              api?.scrollTo(index)
-            }}
+            onClick={() => api?.scrollTo(index)}
             className={cn(
               'h-1.5 min-w-0 rounded-full p-0 transition-all',
               index === selected
@@ -257,9 +272,9 @@ export function KitHero(props: KitHeroProps) {
         </span>
 
         <h1 className='mt-8 text-[clamp(2.25rem,6vw,4.5rem)] leading-[1.05] font-bold tracking-tight text-white'>
-          <span className='block'>{t('Make AI UGC videos')}</span>
+          <span className='block'>{t('No camera. No creator.')}</span>
           <span className='font-display from-destructive via-vip-to to-vip-from block bg-gradient-to-r bg-clip-text text-transparent drop-shadow-[0_0_40px_rgba(217,70,239,0.35)]'>
-            {t('with an AI creator')}
+            {t('AI UGC videos that feel real')}
           </span>
         </h1>
         <p className='text-body-lg mx-auto mt-6 max-w-2xl text-balance text-white/65'>
