@@ -9103,9 +9103,9 @@
     "Open {{handle}} on X and follow, then confirm here.": "Mở {{handle}} trên X và theo dõi, rồi xác nhận tại đây.",
     "Follow {{handle}} on X to open the kit.": "Theo dõi {{handle}} trên X để mở bộ hướng dẫn.",
     "Free AI UGC video kit": "Bộ hướng dẫn video UGC AI miễn phí",
-    "Make product videos": "Làm video sản phẩm",
+    "Make AI UGC videos": "Làm video UGC AI",
     "with an AI creator": "cùng nhà sáng tạo AI",
-    "The workflow, copy-ready prompts and checklist we use to make short UGC-style product videos. Follow us on X and it is yours, free.": "Quy trình, prompt sẵn để sao chép và danh sách kiểm tra chúng tôi dùng để làm video sản phẩm ngắn kiểu UGC. Theo dõi chúng tôi trên X là bạn nhận miễn phí.",
+    "The workflow, copy-ready prompts and checklist we use to make short AI UGC videos: reviews, unboxings, talking clips and more. Follow us on X and it is yours, free.": "Quy trình, prompt sẵn để sao chép và danh sách kiểm tra chúng tôi dùng để làm video UGC AI ngắn: review, đập hộp, video nói chuyện và hơn thế. Theo dõi chúng tôi trên X là bạn nhận miễn phí.",
     "Unlock the free kit": "Mở khóa bộ hướng dẫn miễn phí",
     "Go to the guide": "Đến hướng dẫn",
     "Get a free video": "Nhận một video miễn phí",
@@ -9151,6 +9151,9 @@
     "Sign up, then message {{handle}} on X with your username. We add one free video generation to your account.": "Đăng ký, rồi nhắn tin cho {{handle}} trên X kèm tên người dùng. Chúng tôi thêm một lượt tạo video miễn phí vào tài khoản của bạn.",
     "Do I need editing skills?": "Có cần biết dựng video không?",
     "No. The guide walks through every shot, and the last step shows how to cut them together in any phone editor.": "Không. Hướng dẫn đi qua từng cảnh, bước cuối chỉ cách ghép chúng trong bất kỳ ứng dụng dựng video trên điện thoại.",
-    "Your first AI UGC video starts here": "Video UGC AI đầu tiên của bạn bắt đầu từ đây"
+    "Your first AI UGC video starts here": "Video UGC AI đầu tiên của bạn bắt đầu từ đây",
+    "AI UGC video examples": "Ví dụ video UGC AI",
+    "AI UGC example {{n}}": "Ví dụ UGC AI {{n}}",
+    "{{current}} of {{total}}": "{{current}} / {{total}}"
   }
 }

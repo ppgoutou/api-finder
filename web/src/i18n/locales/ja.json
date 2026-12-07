@@ -9103,9 +9103,9 @@
     "Open {{handle}} on X and follow, then confirm here.": "Xで {{handle}} を開いてフォローしてから、ここで確認してください。",
     "Follow {{handle}} on X to open the kit.": "Xで {{handle}} をフォローするとキットを開けます。",
     "Free AI UGC video kit": "無料AI UGC動画キット",
-    "Make product videos": "商品動画を",
+    "Make AI UGC videos": "AI UGC動画を",
     "with an AI creator": "AIクリエイターで",
-    "The workflow, copy-ready prompts and checklist we use to make short UGC-style product videos. Follow us on X and it is yours, free.": "私たちがUGC風の短い商品動画を作るときの手順、コピーして使えるプロンプト、チェックリスト。Xでフォローすれば無料で手に入ります。",
+    "The workflow, copy-ready prompts and checklist we use to make short AI UGC videos: reviews, unboxings, talking clips and more. Follow us on X and it is yours, free.": "私たちがAI UGCの短尺動画（レビュー、開封、トーク動画など）を作るときの手順、コピーして使えるプロンプト、チェックリスト。Xでフォローすれば無料で手に入ります。",
     "Unlock the free kit": "無料でキットを解除",
     "Go to the guide": "ガイドへ",
     "Get a free video": "無料動画をもらう",
@@ -9151,6 +9151,9 @@
     "Sign up, then message {{handle}} on X with your username. We add one free video generation to your account.": "登録後、Xで {{handle}} にユーザー名をDMしてください。アカウントに無料の動画生成を1回追加します。",
     "Do I need editing skills?": "編集スキルは必要？",
     "No. The guide walks through every shot, and the last step shows how to cut them together in any phone editor.": "不要です。ガイドが各カットを案内し、最後のステップでスマホの編集アプリでつなぐ方法を説明します。",
-    "Your first AI UGC video starts here": "はじめてのAI UGC動画はここから"
+    "Your first AI UGC video starts here": "はじめてのAI UGC動画はここから",
+    "AI UGC video examples": "AI UGC動画の例",
+    "AI UGC example {{n}}": "AI UGCの例 {{n}}",
+    "{{current}} of {{total}}": "{{total}} 件中 {{current}} 件目"
   }
 }

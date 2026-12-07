@@ -9087,7 +9087,7 @@
     "I followed": "我已追蹤",
     "Open the kit": "打開教學",
     "The complete workflow, prompts, and a checklist for your first video.": "完整流程、提示詞，以及第一支影片的清單。",
-    "Your first AI UGC video": "你的第一支 AI 帶貨影片",
+    "Your first AI UGC video": "你的第一支 AI UGC 影片",
     "Checklist progress": "清單進度",
     "{{done}} of {{total}} steps done": "已完成 {{done}}/{{total}} 步",
     "Mark done": "標記完成",
@@ -9102,10 +9102,10 @@
     "Verify a post from {{handle}} first.": "請先驗證一則 {{handle}} 的貼文。",
     "Open {{handle}} on X and follow, then confirm here.": "請先在 X 上打開 {{handle}} 並追蹤，再回來確認。",
     "Follow {{handle}} on X to open the kit.": "在 X 上追蹤 {{handle}} 後即可打開教學。",
-    "Free AI UGC video kit": "免費 AI 帶貨影片教學",
-    "Make product videos": "用 AI 達人",
-    "with an AI creator": "拍帶貨影片",
-    "The workflow, copy-ready prompts and checklist we use to make short UGC-style product videos. Follow us on X and it is yours, free.": "我們自己做 UGC 風格帶貨短影片用的完整流程、可直接複製的提示詞和清單。在 X 上追蹤我們，免費送你。",
+    "Free AI UGC video kit": "免費 AI UGC 影片教學",
+    "Make AI UGC videos": "用 AI 達人",
+    "with an AI creator": "拍 AI UGC 影片",
+    "The workflow, copy-ready prompts and checklist we use to make short AI UGC videos: reviews, unboxings, talking clips and more. Follow us on X and it is yours, free.": "我們自己做 AI UGC 短影片（評測、開箱、口播等）用的完整流程、可直接複製的提示詞和清單。在 X 上追蹤我們，免費送你。",
     "Unlock the free kit": "免費解鎖教學",
     "Go to the guide": "查看教學",
     "Get a free video": "領一次免費影片",
@@ -9151,6 +9151,9 @@
     "Sign up, then message {{handle}} on X with your username. We add one free video generation to your account.": "註冊後在 X 上私訊 {{handle}}，附上你的使用者名稱。我們會給你的帳號加一次免費影片生成。",
     "Do I need editing skills?": "需要會剪輯嗎？",
     "No. The guide walks through every shot, and the last step shows how to cut them together in any phone editor.": "不需要。教學會帶你做好每個鏡頭，最後一步教你用任意手機剪輯軟體把它們拼起來。",
-    "Your first AI UGC video starts here": "你的第一支 AI 帶貨影片，從這裡開始"
+    "Your first AI UGC video starts here": "你的第一支 AI UGC 影片，從這裡開始",
+    "AI UGC video examples": "AI UGC 影片範例",
+    "AI UGC example {{n}}": "AI UGC 範例 {{n}}",
+    "{{current}} of {{total}}": "第 {{current}} 個，共 {{total}} 個"
   }
 }

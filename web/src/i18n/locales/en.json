@@ -9103,9 +9103,9 @@
     "Open {{handle}} on X and follow, then confirm here.": "Open {{handle}} on X and follow, then confirm here.",
     "Follow {{handle}} on X to open the kit.": "Follow {{handle}} on X to open the kit.",
     "Free AI UGC video kit": "Free AI UGC video kit",
-    "Make product videos": "Make product videos",
+    "Make AI UGC videos": "Make AI UGC videos",
     "with an AI creator": "with an AI creator",
-    "The workflow, copy-ready prompts and checklist we use to make short UGC-style product videos. Follow us on X and it is yours, free.": "The workflow, copy-ready prompts and checklist we use to make short UGC-style product videos. Follow us on X and it is yours, free.",
+    "The workflow, copy-ready prompts and checklist we use to make short AI UGC videos: reviews, unboxings, talking clips and more. Follow us on X and it is yours, free.": "The workflow, copy-ready prompts and checklist we use to make short AI UGC videos: reviews, unboxings, talking clips and more. Follow us on X and it is yours, free.",
     "Unlock the free kit": "Unlock the free kit",
     "Go to the guide": "Go to the guide",
     "Get a free video": "Get a free video",
@@ -9151,6 +9151,9 @@
     "Sign up, then message {{handle}} on X with your username. We add one free video generation to your account.": "Sign up, then message {{handle}} on X with your username. We add one free video generation to your account.",
     "Do I need editing skills?": "Do I need editing skills?",
     "No. The guide walks through every shot, and the last step shows how to cut them together in any phone editor.": "No. The guide walks through every shot, and the last step shows how to cut them together in any phone editor.",
-    "Your first AI UGC video starts here": "Your first AI UGC video starts here"
+    "Your first AI UGC video starts here": "Your first AI UGC video starts here",
+    "AI UGC video examples": "AI UGC video examples",
+    "AI UGC example {{n}}": "AI UGC example {{n}}",
+    "{{current}} of {{total}}": "{{current}} of {{total}}"
   }
 }
