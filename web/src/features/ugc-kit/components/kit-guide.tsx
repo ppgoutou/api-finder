@@ -28,6 +28,7 @@ import { Progress } from '@/components/ui/progress'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { ShowcaseVideo } from '@/features/home/components/showcase-video'
 import type { StudioRatio } from '@/features/video-studio/types'
+import { trackEvent } from '@/lib/analytics'
 import {
   useStudioHandoff,
   type StudioHandoff,
@@ -74,6 +75,10 @@ export function KitGuide(props: KitGuideProps) {
     // A new tab copies this tab's session storage, where the handoff waits;
     // this tab then forgets it so its own studio visits start clean.
     setHandoff(handoff)
+    trackEvent('ugc_kit_studio_open', {
+      kind: preset.kind,
+      model: preset.model,
+    })
     window.open(`/video-studio?kind=${handoff.kind}`, '_blank')
     setHandoff(null)
   }

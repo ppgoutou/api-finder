@@ -20,6 +20,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { trackEvent } from '@/lib/analytics'
 import { getServerErrorMessage } from '@/lib/server-error-message'
 import { useStudioImageWorks } from '@/stores/studio-image-works-store'
 
@@ -93,6 +94,10 @@ export function useImageGeneration() {
         }))
       )
       if (images.length > 0) {
+        trackEvent('generate_image', {
+          model: body.model,
+          count: images.length,
+        })
         toast.success(t('Images generated; they appear below.'))
       }
       if (failures.length > 0) {

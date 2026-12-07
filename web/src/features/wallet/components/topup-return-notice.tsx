@@ -18,12 +18,13 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { CheckCircle2, Loader2, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { STUDIO_BALANCE_QUERY_KEY } from '@/features/video-studio/constants'
+import { trackPurchase } from '@/lib/analytics'
 import { getSelf } from '@/lib/api'
 import { formatQuotaWithCurrency } from '@/lib/currency'
 
@@ -78,13 +79,20 @@ export function TopupReturnNotice(props: {
     quota !== null && (start === null ? !self.isLoading : quota > start.quota)
 
   const { onArrived } = props
+  const purchaseSent = useRef(false)
   useEffect(() => {
     if (!arrived || quota === null) return
+    // Only a payment started on this site has a known amount, and the start
+    // is cleared below, so a reload of this page does not count it again.
+    if (start !== null && !purchaseSent.current) {
+      purchaseSent.current = true
+      trackPurchase(quota - start.quota, 'online')
+    }
     clearTopupStart()
     // The header and the composer read this balance; show the new one there.
     queryClient.setQueryData(STUDIO_BALANCE_QUERY_KEY, quota)
     onArrived?.()
-  }, [arrived, quota, queryClient, onArrived])
+  }, [arrived, quota, start, queryClient, onArrived])
   useEffect(() => {
     const timer = window.setTimeout(
       () => setWaitedOut(true),

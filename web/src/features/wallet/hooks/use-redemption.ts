@@ -20,6 +20,7 @@ import i18next from 'i18next'
 import { useState, useCallback } from 'react'
 import { toast } from 'sonner'
 
+import { trackPurchase } from '@/lib/analytics'
 import { getSelf } from '@/lib/api'
 import { formatQuota } from '@/lib/format'
 import { handleServerError } from '@/lib/handle-server-error'
@@ -45,6 +46,7 @@ export function useRedemption() {
 
       if (response.success && response.data) {
         const quotaAdded = response.data
+        trackPurchase(quotaAdded, 'redemption_code')
         toast.success(
           i18next.t('Redemption successful! Added: {{quota}}', {
             quota: formatQuota(quotaAdded),

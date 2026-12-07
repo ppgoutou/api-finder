@@ -16,6 +16,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { getCurrencyDisplay } from '@/lib/currency'
+
 /**
  * GA4 reads these event parameters as the session's traffic source, so an
  * in-page click that sends one starts a new session credited to that value.
@@ -52,4 +54,47 @@ export function trackEvent(name: string, params?: AnalyticsParams): void {
   } catch {
     // Analytics must never break the page.
   }
+}
+
+/** A login this soon after the account was made is its sign-up. */
+const SIGN_UP_WINDOW_SECONDS = 30 * 60
+const SIGN_UP_SENT_KEY = 'analytics:sign-up-sent'
+
+/**
+ * Sends GA4 `sign_up` on the first login of a new account. Every login method
+ * (password after registering, Google, GitHub, OTP…) ends here, so this is the
+ * one place a sign-up is counted; the account id is kept so it is sent once.
+ */
+export function trackSignUp(
+  user: { id: number; created_at?: number },
+  method: string
+): void {
+  if (!user.created_at) return
+  if (Date.now() / 1000 - user.created_at > SIGN_UP_WINDOW_SECONDS) return
+  try {
+    if (window.localStorage.getItem(SIGN_UP_SENT_KEY) === String(user.id)) {
+      return
+    }
+    window.localStorage.setItem(SIGN_UP_SENT_KEY, String(user.id))
+  } catch {
+    // Without storage a reload may count the sign-up twice; still send it.
+  }
+  trackEvent('sign_up', { method: method || 'unknown' })
+}
+
+/**
+ * Sends GA4 `purchase` for credit that reached the wallet. `value` is the
+ * credited quota in USD, which includes any top-up bonus.
+ */
+export function trackPurchase(quota: number, method: string): void {
+  if (!(quota > 0)) return
+  let value: number
+  try {
+    const { quotaPerUnit } = getCurrencyDisplay().config
+    value = Math.round((quota / quotaPerUnit) * 100) / 100
+  } catch {
+    // Analytics must never break the page.
+    return
+  }
+  trackEvent('purchase', { currency: 'USD', value, payment_type: method })
 }
