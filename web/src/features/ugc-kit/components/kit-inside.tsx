@@ -84,7 +84,7 @@ export function KitInside(props: KitInsideProps) {
         </h2>
         <p className='mx-auto mt-3 max-w-2xl text-center text-white/60'>
           {t(
-            'Six steps from an empty page to a finished clip, each with a prompt you can copy or open straight in the studio.'
+            'Six steps from an empty page to a finished clip, plus seven more templates for the formats viral videos use most. Every step has a prompt you can copy or open straight in the studio.'
           )}
         </p>
         <ol

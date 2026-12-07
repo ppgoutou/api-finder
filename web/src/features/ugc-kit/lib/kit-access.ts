@@ -53,7 +53,15 @@ export interface KitLesson {
   studio?: KitStudioPreset
 }
 
-export interface KitGuideData {
+/** One video format with its own steps; the first is the default. */
+export interface KitTemplate {
+  id: string
+  title: string
+  summary: string
   lessons: KitLesson[]
+}
+
+export interface KitGuideData {
+  templates: KitTemplate[]
   tips: string[]
 }

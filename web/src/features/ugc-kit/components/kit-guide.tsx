@@ -17,7 +17,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useNavigate } from '@tanstack/react-router'
-import { Clapperboard, Lightbulb } from 'lucide-react'
+import { Check, Clapperboard, Lightbulb } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { CopyButton } from '@/components/copy-button'
@@ -25,6 +26,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Progress } from '@/components/ui/progress'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import type { StudioRatio } from '@/features/video-studio/types'
 import {
   useStudioHandoff,
@@ -39,12 +41,19 @@ interface KitGuideProps {
   onDoneChange: (done: string[]) => void
 }
 
-/** The unlocked kit: the steps the server sent, with a saved checklist. */
+/**
+ * The unlocked kit: a template per video format, each with the steps the
+ * server sent and a saved checklist.
+ */
 export function KitGuide(props: KitGuideProps) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const setHandoff = useStudioHandoff((state) => state.set)
-  const lessons = props.guide.lessons
+  const templates = props.guide.templates
+  const [templateId, setTemplateId] = useState(templates[0]?.id)
+  const template =
+    templates.find((item) => item.id === templateId) ?? templates[0]
+  const lessons = template?.lessons ?? []
 
   const doneCount = lessons.filter((lesson) =>
     props.done.includes(lesson.id)
@@ -71,8 +80,41 @@ export function KitGuide(props: KitGuideProps) {
     <section aria-labelledby='ugc-kit-guide' className='flex flex-col gap-6'>
       <div className='flex flex-col gap-3'>
         <h2 id='ugc-kit-guide' className='text-lg font-semibold'>
-          {t('Your first AI UGC video')}
+          {t('Video templates')}
         </h2>
+        <ToggleGroup
+          value={template ? [template.id] : []}
+          onValueChange={(value) => {
+            const next = value.find((item) => item !== template?.id)
+            if (next) setTemplateId(next)
+          }}
+          aria-label={t('Video templates')}
+          variant='outline'
+          spacing={2}
+          className='flex-wrap'
+        >
+          {templates.map((item) => {
+            const finished = item.lessons.every((lesson) =>
+              props.done.includes(lesson.id)
+            )
+            return (
+              <ToggleGroupItem
+                key={item.id}
+                value={item.id}
+                aria-label={
+                  finished ? `${item.title} (${t('Done')})` : undefined
+                }
+                className='data-pressed:border-primary data-pressed:bg-primary data-pressed:text-primary-foreground rounded-full px-4'
+              >
+                {item.title}
+                {finished && <Check className='text-success' aria-hidden />}
+              </ToggleGroupItem>
+            )
+          })}
+        </ToggleGroup>
+        {template && (
+          <p className='text-muted-foreground text-sm'>{template.summary}</p>
+        )}
         <div className='flex items-center gap-3'>
           <Progress
             value={doneCount}

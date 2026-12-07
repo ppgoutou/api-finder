@@ -9069,7 +9069,6 @@
     "Ends in": "Kết thúc sau",
     "See the offer": "Xem chương trình",
     "Before it ends": "Trước khi kết thúc",
-    "6 steps": "6 bước",
     "Copy-ready prompts": "Prompt sẵn để sao chép",
     "Unlock the kit": "Mở khóa bộ hướng dẫn",
     "Verify a post, follow us on X, then open the guide.": "Xác minh một bài đăng, theo dõi chúng tôi trên X, rồi mở hướng dẫn.",
@@ -9087,7 +9086,6 @@
     "I followed": "Tôi đã theo dõi",
     "Open the kit": "Mở bộ hướng dẫn",
     "The complete workflow, prompts, and a checklist for your first video.": "Toàn bộ quy trình, prompt và danh sách kiểm tra cho video đầu tiên.",
-    "Your first AI UGC video": "Video UGC AI đầu tiên của bạn",
     "Checklist progress": "Tiến độ danh sách",
     "{{done}} of {{total}} steps done": "Đã xong {{done}}/{{total}} bước",
     "Mark done": "Đánh dấu xong",
@@ -9111,7 +9109,6 @@
     "Get a free video": "Nhận một video miễn phí",
     "Each prompt opens in the studio": "Mỗi prompt mở ngay trong studio",
     "What's inside the kit": "Bộ hướng dẫn có gì",
-    "Six steps from an empty page to a finished clip, each with a prompt you can copy or open straight in the studio.": "Sáu bước từ trang trắng đến clip hoàn chỉnh, mỗi bước có prompt để sao chép hoặc mở thẳng trong studio.",
     "Hook script template": "Mẫu kịch bản mở đầu",
     "A 12-second structure built to stop the scroll.": "Cấu trúc 12 giây để giữ chân người xem.",
     "AI creator character sheet": "Bảng nhân vật nhà sáng tạo AI",
@@ -9156,6 +9153,9 @@
     "AI UGC example {{n}}": "Ví dụ UGC AI {{n}}",
     "{{current}} of {{total}}": "{{current}} / {{total}}",
     "Message copied. Paste it in the DM.": "Đã sao chép tin nhắn. Hãy dán vào tin nhắn riêng.",
-    "Sign in to fill in your username": "Đăng nhập để tự điền tên người dùng"
+    "Sign in to fill in your username": "Đăng nhập để tự điền tên người dùng",
+    "Video templates": "Mẫu video",
+    "{{count}} video templates": "{{count}} mẫu video",
+    "Six steps from an empty page to a finished clip, plus seven more templates for the formats viral videos use most. Every step has a prompt you can copy or open straight in the studio.": "Sáu bước từ trang trắng đến clip hoàn chỉnh, thêm bảy mẫu cho những kiểu video lan truyền dùng nhiều nhất. Mỗi bước đều có prompt để sao chép hoặc mở thẳng trong studio."
   }
 }

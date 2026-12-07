@@ -231,7 +231,7 @@ export function KitHero(props: KitHeroProps) {
   const { t } = useTranslation()
   const perks = [
     t('Free to unlock'),
-    t('6 steps'),
+    t('{{count}} video templates', { count: 8 }),
     t('Copy-ready prompts'),
     t('Each prompt opens in the studio'),
   ]

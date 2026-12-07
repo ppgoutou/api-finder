@@ -8,7 +8,8 @@ import (
 )
 
 // guide.json keeps the kit server-side, so only users who unlocked it get
-// the text. Prompts stay in English; the rest is given per interface language.
+// the text. It holds several templates, one per video format. Prompts stay in
+// English; the rest is given per interface language.
 //
 //go:embed guide.json
 var guideJSON []byte
@@ -23,15 +24,22 @@ type StudioPreset struct {
 	Ratio string `json:"ratio,omitempty"`
 }
 
+type lessonSource struct {
+	Id     string        `json:"id"`
+	Title  localized     `json:"title"`
+	Body   localized     `json:"body"`
+	Tool   localized     `json:"tool"`
+	Prompt string        `json:"prompt"`
+	Studio *StudioPreset `json:"studio"`
+}
+
 type guideSource struct {
-	Lessons []struct {
-		Id     string        `json:"id"`
-		Title  localized     `json:"title"`
-		Body   localized     `json:"body"`
-		Tool   localized     `json:"tool"`
-		Prompt string        `json:"prompt"`
-		Studio *StudioPreset `json:"studio"`
-	} `json:"lessons"`
+	Templates []struct {
+		Id      string         `json:"id"`
+		Title   localized      `json:"title"`
+		Summary localized      `json:"summary"`
+		Lessons []lessonSource `json:"lessons"`
+	} `json:"templates"`
 	Tips []localized `json:"tips"`
 }
 
@@ -45,10 +53,19 @@ type Lesson struct {
 	Studio *StudioPreset `json:"studio,omitempty"`
 }
 
+// Template is one video format with its own steps; the first is the
+// default walkthrough.
+type Template struct {
+	Id      string   `json:"id"`
+	Title   string   `json:"title"`
+	Summary string   `json:"summary"`
+	Lessons []Lesson `json:"lessons"`
+}
+
 // Guide is the unlocked kit in the reader's language.
 type Guide struct {
-	Lessons []Lesson `json:"lessons"`
-	Tips    []string `json:"tips"`
+	Templates []Template `json:"templates"`
+	Tips      []string   `json:"tips"`
 }
 
 var source = mustLoadGuide()
@@ -86,15 +103,24 @@ func guideLanguage(lang string) string {
 // GuideFor returns the guide in lang, English where a text has no translation.
 func GuideFor(lang string) Guide {
 	key := guideLanguage(lang)
-	guide := Guide{Lessons: make([]Lesson, 0, len(source.Lessons)), Tips: make([]string, 0, len(source.Tips))}
-	for _, lesson := range source.Lessons {
-		guide.Lessons = append(guide.Lessons, Lesson{
-			Id:     lesson.Id,
-			Title:  lesson.Title.pick(key),
-			Body:   lesson.Body.pick(key),
-			Tool:   lesson.Tool.pick(key),
-			Prompt: lesson.Prompt,
-			Studio: lesson.Studio,
+	guide := Guide{Templates: make([]Template, 0, len(source.Templates)), Tips: make([]string, 0, len(source.Tips))}
+	for _, template := range source.Templates {
+		lessons := make([]Lesson, 0, len(template.Lessons))
+		for _, lesson := range template.Lessons {
+			lessons = append(lessons, Lesson{
+				Id:     lesson.Id,
+				Title:  lesson.Title.pick(key),
+				Body:   lesson.Body.pick(key),
+				Tool:   lesson.Tool.pick(key),
+				Prompt: lesson.Prompt,
+				Studio: lesson.Studio,
+			})
+		}
+		guide.Templates = append(guide.Templates, Template{
+			Id:      template.Id,
+			Title:   template.Title.pick(key),
+			Summary: template.Summary.pick(key),
+			Lessons: lessons,
 		})
 	}
 	for _, tip := range source.Tips {
@@ -103,11 +129,13 @@ func GuideFor(lang string) Guide {
 	return guide
 }
 
-// KnownStep reports whether id names a guide step.
+// KnownStep reports whether id names a step of any template.
 func KnownStep(id string) bool {
-	for _, lesson := range source.Lessons {
-		if lesson.Id == id {
-			return true
+	for _, template := range source.Templates {
+		for _, lesson := range template.Lessons {
+			if lesson.Id == id {
+				return true
+			}
 		}
 	}
 	return false

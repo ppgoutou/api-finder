@@ -9069,7 +9069,6 @@
     "Ends in": "Fin dans",
     "See the offer": "Voir l'offre",
     "Before it ends": "Avant la fin",
-    "6 steps": "6 étapes",
     "Copy-ready prompts": "Prompts prêts à copier",
     "Unlock the kit": "Débloquer le kit",
     "Verify a post, follow us on X, then open the guide.": "Vérifiez un post, suivez-nous sur X, puis ouvrez le guide.",
@@ -9087,7 +9086,6 @@
     "I followed": "Je suis abonné",
     "Open the kit": "Ouvrir le kit",
     "The complete workflow, prompts, and a checklist for your first video.": "La méthode complète, les prompts et une checklist pour votre première vidéo.",
-    "Your first AI UGC video": "Votre première vidéo UGC IA",
     "Checklist progress": "Progression de la checklist",
     "{{done}} of {{total}} steps done": "{{done}} étapes sur {{total}} terminées",
     "Mark done": "Marquer comme fait",
@@ -9111,7 +9109,6 @@
     "Get a free video": "Obtenir une vidéo gratuite",
     "Each prompt opens in the studio": "Chaque prompt s'ouvre dans le studio",
     "What's inside the kit": "Ce que contient le kit",
-    "Six steps from an empty page to a finished clip, each with a prompt you can copy or open straight in the studio.": "Six étapes de la page blanche au clip fini, chacune avec un prompt à copier ou à ouvrir directement dans le studio.",
     "Hook script template": "Modèle de script d'accroche",
     "A 12-second structure built to stop the scroll.": "Une structure de 12 secondes pensée pour stopper le défilement.",
     "AI creator character sheet": "Fiche personnage du créateur IA",
@@ -9156,6 +9153,9 @@
     "AI UGC example {{n}}": "Exemple UGC IA {{n}}",
     "{{current}} of {{total}}": "{{current}} sur {{total}}",
     "Message copied. Paste it in the DM.": "Message copié. Collez-le dans le DM.",
-    "Sign in to fill in your username": "Connectez-vous pour remplir votre nom d'utilisateur"
+    "Sign in to fill in your username": "Connectez-vous pour remplir votre nom d'utilisateur",
+    "Video templates": "Modèles vidéo",
+    "{{count}} video templates": "{{count}} modèles vidéo",
+    "Six steps from an empty page to a finished clip, plus seven more templates for the formats viral videos use most. Every step has a prompt you can copy or open straight in the studio.": "Six étapes d'une page blanche à un clip fini, plus sept modèles pour les formats les plus utilisés par les vidéos virales. Chaque étape a un prompt à copier ou à ouvrir directement dans le studio."
   }
 }

@@ -9069,7 +9069,6 @@
     "Ends in": "距结束",
     "See the offer": "查看活动详情",
     "Before it ends": "截止前",
-    "6 steps": "6 个步骤",
     "Copy-ready prompts": "提示词一键复制",
     "Unlock the kit": "解锁教程",
     "Verify a post, follow us on X, then open the guide.": "验证一条帖子，在 X 上关注我们，然后打开教程。",
@@ -9087,7 +9086,6 @@
     "I followed": "我已关注",
     "Open the kit": "打开教程",
     "The complete workflow, prompts, and a checklist for your first video.": "完整流程、提示词，以及第一条视频的清单。",
-    "Your first AI UGC video": "你的第一条 AI UGC 视频",
     "Checklist progress": "清单进度",
     "{{done}} of {{total}} steps done": "已完成 {{done}}/{{total}} 步",
     "Mark done": "标记完成",
@@ -9111,7 +9109,6 @@
     "Get a free video": "领一次免费视频",
     "Each prompt opens in the studio": "提示词一键带到创作页",
     "What's inside the kit": "教程里有什么",
-    "Six steps from an empty page to a finished clip, each with a prompt you can copy or open straight in the studio.": "从零到成片的 6 个步骤，每一步都有可以复制、或直接带到创作页的提示词。",
     "Hook script template": "钩子脚本模板",
     "A 12-second structure built to stop the scroll.": "一套 12 秒结构，专门让人停下滑动。",
     "AI creator character sheet": "AI 达人角色设定图",
@@ -9156,6 +9153,9 @@
     "AI UGC example {{n}}": "AI UGC 示例 {{n}}",
     "{{current}} of {{total}}": "第 {{current}} 个，共 {{total}} 个",
     "Message copied. Paste it in the DM.": "消息已复制，打开私信粘贴发送即可",
-    "Sign in to fill in your username": "登录后自动填入用户名"
+    "Sign in to fill in your username": "登录后自动填入用户名",
+    "Video templates": "视频模板",
+    "{{count}} video templates": "{{count}} 个视频模板",
+    "Six steps from an empty page to a finished clip, plus seven more templates for the formats viral videos use most. Every step has a prompt you can copy or open straight in the studio.": "6 步从零做出一条成片，另外还有 7 个模板，覆盖爆款视频最常用的拍法。每一步都有提示词，可以复制，也能直接在创作页打开。"
   }
 }
