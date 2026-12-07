@@ -16,23 +16,66 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { ErrorState } from '@/components/error-state'
 import { Main } from '@/components/layout'
+import { LoadingState } from '@/components/loading-state'
 import { Badge } from '@/components/ui/badge'
+import { getServerErrorMessage } from '@/lib/server-error-message'
 
 import { KitGuide } from './components/kit-guide'
 import { KitUnlock } from './components/kit-unlock'
-import { useKitAccess } from './hooks/use-kit-access'
+import { useKitGuide, useKitState, useKitSteps } from './hooks/use-kit-access'
 
 /**
  * A free guide to making a short product video with an AI creator, opened
- * by following our X account.
+ * by following our X account. The server checks each step and sends the
+ * guide only after them.
  */
 export function UgcKit() {
   const { t } = useTranslation()
-  const kit = useKitAccess()
-  const unlocked = kit.access.stage >= 3
+  const kit = useKitState()
+  const steps = useKitSteps()
+  const [opening, setOpening] = useState(false)
+  const stage = kit.data?.stage ?? 0
+  const guide = useKitGuide(stage >= 3 || (opening && stage === 2))
+
+  let content
+  if (kit.isPending) {
+    content = <LoadingState />
+  } else if (kit.isError) {
+    content = <ErrorState onRetry={() => void kit.refetch()} />
+  } else if (stage >= 3 && guide.data) {
+    content = (
+      <KitGuide
+        guide={guide.data}
+        done={kit.data.done}
+        onDoneChange={(done) => steps.saveDone.mutate(done)}
+      />
+    )
+  } else if (stage >= 3) {
+    content = guide.isError ? (
+      <ErrorState onRetry={() => void guide.refetch()} />
+    ) : (
+      <LoadingState />
+    )
+  } else {
+    content = (
+      <KitUnlock
+        state={kit.data}
+        opening={guide.isFetching}
+        openError={
+          guide.isError ? getServerErrorMessage(guide.error) : undefined
+        }
+        onOpenKit={() => {
+          if (opening) void guide.refetch()
+          else setOpening(true)
+        }}
+      />
+    )
+  }
 
   return (
     <Main>
@@ -53,16 +96,7 @@ export function UgcKit() {
               <Badge variant='secondary'>{t('Copy-ready prompts')}</Badge>
             </div>
           </header>
-          {!unlocked && (
-            <KitUnlock
-              stage={kit.access.stage}
-              post={kit.access.post}
-              onAdvance={kit.advance}
-            />
-          )}
-          {unlocked && (
-            <KitGuide done={kit.access.done} onDoneChange={kit.setDone} />
-          )}
+          {content}
         </div>
       </div>
     </Main>

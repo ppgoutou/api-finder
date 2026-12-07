@@ -16,37 +16,108 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useCallback, useState } from 'react'
-
-import { useAuthStore } from '@/stores/auth-store'
-
 import {
-  readKitAccess,
-  saveKitAccess,
-  type KitAccess,
-  type KitStage,
-} from '../lib/kit-access'
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 
-/** The signed-in user's progress through the kit, kept in this browser. */
-export function useKitAccess() {
-  const userId = useAuthStore((state) => state.auth.user?.id)
-  const [access, setAccess] = useState<KitAccess>(() => readKitAccess(userId))
+import { api } from '@/lib/api'
+import { requireServerSuccess } from '@/lib/server-error-message'
 
-  const update = useCallback(
-    (patch: Partial<KitAccess>) => {
-      setAccess((current) => {
-        const next = { ...current, ...patch }
-        saveKitAccess(userId, next)
-        return next
-      })
+import type { KitGuideData, KitState } from '../lib/kit-access'
+
+interface ApiResponse<T> {
+  success: boolean
+  message?: string
+  data: T
+}
+
+const KIT_STATE_KEY = ['ugc-kit', 'state'] as const
+
+function storeState(queryClient: QueryClient, state: KitState) {
+  queryClient.setQueryData(KIT_STATE_KEY, state)
+}
+
+/** The signed-in user's progress through the kit, as the server keeps it. */
+export function useKitState() {
+  return useQuery({
+    queryKey: KIT_STATE_KEY,
+    queryFn: async () => {
+      const res = await api.get<ApiResponse<KitState>>('/api/user/ugc-kit')
+      return requireServerSuccess(res.data).data
     },
-    [userId]
-  )
+  })
+}
 
+/** The guide; the server sends it only after both steps are done. */
+export function useKitGuide(enabled: boolean) {
+  const { i18n } = useTranslation()
+  const queryClient = useQueryClient()
+  const lang = i18n.resolvedLanguage || i18n.language
+  return useQuery({
+    queryKey: ['ugc-kit', 'guide', lang],
+    enabled,
+    staleTime: Infinity,
+    // The page shows the failure next to the step.
+    meta: { errorToast: false },
+    queryFn: async () => {
+      const res = await api.get<
+        ApiResponse<{ state: KitState; guide: KitGuideData }>
+      >('/api/user/ugc-kit/guide', { params: { lang } })
+      const data = requireServerSuccess(res.data).data
+      storeState(queryClient, data.state)
+      return data.guide
+    },
+  })
+}
+
+/** A kit step the server checks: post, profile visit, follow or checklist. */
+function useKitStep<T>(request: (input: T) => Promise<ApiResponse<KitState>>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: T) =>
+      requireServerSuccess(await request(input)).data,
+    onSuccess: (state) => storeState(queryClient, state),
+    // Each caller shows its own failure next to the step.
+    onError: () => undefined,
+  })
+}
+
+export function useKitSteps() {
+  const queryClient = useQueryClient()
   return {
-    access,
-    advance: (stage: KitStage, post?: string) =>
-      update(post ? { stage, post } : { stage }),
-    setDone: (done: string[]) => update({ done }),
+    verifyPost: useKitStep(async (post: string) => {
+      const res = await api.post<ApiResponse<KitState>>(
+        '/api/user/ugc-kit/verify',
+        { post }
+      )
+      return res.data
+    }),
+    openProfile: useKitStep(async () => {
+      const res = await api.post<ApiResponse<KitState>>(
+        '/api/user/ugc-kit/profile'
+      )
+      return res.data
+    }),
+    confirmFollow: useKitStep(async () => {
+      const res = await api.post<ApiResponse<KitState>>(
+        '/api/user/ugc-kit/follow'
+      )
+      return res.data
+    }),
+    saveDone: useKitStep(async (done: string[]) => {
+      // Ticks show at once; the server's answer replaces them.
+      queryClient.setQueryData<KitState>(KIT_STATE_KEY, (state) =>
+        state ? { ...state, done } : state
+      )
+      const res = await api.put<ApiResponse<KitState>>(
+        '/api/user/ugc-kit/done',
+        { done }
+      )
+      return res.data
+    }),
   }
 }

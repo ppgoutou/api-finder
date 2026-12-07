@@ -16,54 +16,88 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { fireEvent, render, screen } from '@testing-library/react'
-import { useState } from 'react'
-import { describe, expect, it } from 'vitest'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import type { ReactNode } from 'react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import { api } from '@/lib/api'
 
 import { KitUnlock } from '../components/kit-unlock'
-import type { KitStage } from '../lib/kit-access'
+import type { KitState } from '../lib/kit-access'
 
-function Harness() {
-  const [stage, setStage] = useState<KitStage>(0)
-  return (
-    <>
-      <KitUnlock stage={stage} onAdvance={setStage} />
-      <output data-testid='stage'>{stage}</output>
-    </>
+vi.mock('@/lib/api', () => ({ api: { post: vi.fn(), put: vi.fn() } }))
+
+function renderUnlock(state: KitState) {
+  const queryClient = new QueryClient({
+    defaultOptions: { mutations: { retry: false } },
+  })
+  const wrapper = (props: { children: ReactNode }) => (
+    <QueryClientProvider client={queryClient}>
+      {props.children}
+    </QueryClientProvider>
+  )
+  return render(
+    <KitUnlock state={state} opening={false} onOpenKit={() => undefined} />,
+    { wrapper }
   )
 }
 
 describe('KitUnlock', () => {
-  it('keeps the first step open when the post is from another account', () => {
-    render(<Harness />)
+  afterEach(() => vi.mocked(api.post).mockReset())
+
+  it('shows why the server refused the post and keeps the first step open', async () => {
+    vi.mocked(api.post).mockResolvedValue({
+      data: {
+        success: false,
+        message: 'X shows that post belongs to another account.',
+        message_key:
+          'X shows that post belongs to another account. Copy a post by {{handle}}.',
+        message_params: { handle: '@APIfinder_AI' },
+      },
+    })
+    renderUnlock({ stage: 0, profile_opened: false, done: [] })
 
     fireEvent.change(screen.getByLabelText('X post link'), {
-      target: { value: 'https://x.com/someone/status/1' },
+      target: { value: 'https://x.com/APIfinder_AI/status/20' },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Verify post' }))
 
-    expect(screen.getByTestId('stage')).toHaveTextContent('0')
-    expect(screen.getByLabelText('X post link')).toHaveAttribute(
-      'aria-invalid',
-      'true'
+    await waitFor(() =>
+      expect(screen.getByLabelText('X post link')).toHaveAttribute(
+        'aria-invalid',
+        'true'
+      )
     )
+    expect(api.post).toHaveBeenCalledWith('/api/user/ugc-kit/verify', {
+      post: 'https://x.com/APIfinder_AI/status/20',
+    })
+    expect(
+      screen.getByText(
+        /belongs to another account. Copy a post by @APIfinder_AI/
+      )
+    ).toBeInTheDocument()
   })
 
-  it('confirms the follow only after the profile was opened', () => {
-    render(<Harness />)
-    fireEvent.change(screen.getByLabelText('X post link'), {
-      target: { value: 'https://x.com/APIfinder_AI/status/1' },
-    })
-    fireEvent.click(screen.getByRole('button', { name: 'Verify post' }))
+  it('keeps the follow confirmation disabled until the server saw the profile visit', () => {
+    renderUnlock({ stage: 1, profile_opened: false, done: [] })
 
-    const confirm = screen.getByRole('button', { name: 'I followed' })
-    expect(confirm).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'I followed' })).toBeDisabled()
+  })
+
+  it('records the profile visit when the profile link is opened', async () => {
+    vi.mocked(api.post).mockResolvedValue({
+      data: {
+        success: true,
+        data: { stage: 1, profile_opened: true, done: [] },
+      },
+    })
+    renderUnlock({ stage: 1, profile_opened: false, done: [] })
 
     fireEvent.click(screen.getByRole('button', { name: /Open @APIfinder_AI/ }))
-    expect(confirm).toBeEnabled()
-    fireEvent.click(confirm)
-    fireEvent.click(screen.getByRole('button', { name: 'Open the kit' }))
 
-    expect(screen.getByTestId('stage')).toHaveTextContent('3')
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith('/api/user/ugc-kit/profile')
+    )
   })
 })

@@ -164,6 +164,14 @@ func SetApiRouter(router *gin.Engine) {
 				selfRoute.POST("/aff_transfer", middleware.UserCriticalRateLimit("aff-transfer"), controller.TransferAffQuota)
 				selfRoute.PUT("/setting", controller.UpdateUserSetting)
 
+				// AI UGC video kit, opened by following us on X
+				selfRoute.GET("/ugc-kit", controller.GetUgcKit)
+				selfRoute.POST("/ugc-kit/verify", middleware.UserCriticalRateLimit("ugc-kit-verify"), controller.VerifyUgcKitPost)
+				selfRoute.POST("/ugc-kit/profile", controller.OpenUgcKitProfile)
+				selfRoute.POST("/ugc-kit/follow", controller.ConfirmUgcKitFollow)
+				selfRoute.GET("/ugc-kit/guide", controller.GetUgcKitGuide)
+				selfRoute.PUT("/ugc-kit/done", controller.UpdateUgcKitDone)
+
 				// 2FA routes
 				selfRoute.GET("/2fa/status", controller.Get2FAStatus)
 				selfRoute.POST("/2fa/setup", middleware.UserCriticalRateLimit("security-verification"), middleware.DisableCache(), controller.Setup2FA)
