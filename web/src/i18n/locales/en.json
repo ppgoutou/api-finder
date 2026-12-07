@@ -9154,6 +9154,8 @@
     "Your first AI UGC video starts here": "Your first AI UGC video starts here",
     "AI UGC video examples": "AI UGC video examples",
     "AI UGC example {{n}}": "AI UGC example {{n}}",
-    "{{current}} of {{total}}": "{{current}} of {{total}}"
+    "{{current}} of {{total}}": "{{current}} of {{total}}",
+    "Message copied. Paste it in the DM.": "Message copied. Paste it in the DM.",
+    "Sign in to fill in your username": "Sign in to fill in your username"
   }
 }

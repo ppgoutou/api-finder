@@ -72,5 +72,28 @@ describe('UgcKitPage', () => {
         "Hi @APIfinder_AI! I'd like my free video. My username: [your username]"
       )
     ).toBeInTheDocument()
+    expect(
+      screen.getByText('Sign in to fill in your username')
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Copy message' })
+    ).not.toBeInTheDocument()
+  })
+
+  it('fills the free-video message with the signed-in username', () => {
+    vi.mocked(api.get).mockResolvedValue({ data: { success: false } })
+    useAuthStore
+      .getState()
+      .auth.setUser({ id: 7, username: 'maker42' } as never)
+    renderPage()
+
+    expect(
+      screen.getByText(
+        "Hi @APIfinder_AI! I'd like my free video. My username: maker42"
+      )
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Copy message' })
+    ).toBeInTheDocument()
   })
 })

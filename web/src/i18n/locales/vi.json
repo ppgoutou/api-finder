@@ -9154,6 +9154,8 @@
     "Your first AI UGC video starts here": "Video UGC AI đầu tiên của bạn bắt đầu từ đây",
     "AI UGC video examples": "Ví dụ video UGC AI",
     "AI UGC example {{n}}": "Ví dụ UGC AI {{n}}",
-    "{{current}} of {{total}}": "{{current}} / {{total}}"
+    "{{current}} of {{total}}": "{{current}} / {{total}}",
+    "Message copied. Paste it in the DM.": "Đã sao chép tin nhắn. Hãy dán vào tin nhắn riêng.",
+    "Sign in to fill in your username": "Đăng nhập để tự điền tên người dùng"
   }
 }

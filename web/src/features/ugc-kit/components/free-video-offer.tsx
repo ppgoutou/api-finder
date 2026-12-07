@@ -22,17 +22,27 @@ import { useTranslation } from 'react-i18next'
 
 import { CopyButton } from '@/components/copy-button'
 import { Button } from '@/components/ui/button'
+import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
 
 import { KIT_X_HANDLE, KIT_X_PROFILE_URL } from '../lib/kit-access'
 import { KIT_PANEL } from '../lib/styles'
 
-/** The offer: message us on X with your username for one free video. */
+/** Where sign-up and sign-in bring the visitor back to: this section. */
+const BACK_HERE = '/ugc-kit#free-video'
+
+/**
+ * The offer: message us on X with your username for one free video. Signed
+ * in, the message already holds the username and the X button copies it.
+ */
 export function FreeVideoOffer() {
   const { t } = useTranslation()
   const username = useAuthStore((state) => state.auth.user?.username)
   const handle = `@${KIT_X_HANDLE}`
+  const { copyToClipboard } = useCopyToClipboard({
+    successMessage: t('Message copied. Paste it in the DM.'),
+  })
   const message = t(
     "Hi {{handle}}! I'd like my free video. My username: {{username}}",
     { handle, username: username || t('[your username]') }
@@ -106,15 +116,27 @@ export function FreeVideoOffer() {
             <span className='text-sm text-white/50'>
               {t('Message to send')}
             </span>
-            <CopyButton
-              value={message}
-              size='sm'
-              variant='ghost'
-              className='text-white/80 hover:text-white'
-              aria-label={t('Copy message')}
-            >
-              {t('Copy')}
-            </CopyButton>
+            {username ? (
+              <CopyButton
+                value={message}
+                size='sm'
+                variant='ghost'
+                className='text-white/80 hover:text-white'
+                aria-label={t('Copy message')}
+              >
+                {t('Copy')}
+              </CopyButton>
+            ) : (
+              <Button
+                size='sm'
+                variant='ghost'
+                className='text-white/80 hover:text-white'
+                nativeButton={false}
+                render={<Link to='/sign-in' search={{ redirect: BACK_HERE }} />}
+              >
+                {t('Sign in to fill in your username')}
+              </Button>
+            )}
           </div>
           <p className='mt-2 font-mono text-sm break-words text-white'>
             {message}
@@ -127,7 +149,7 @@ export function FreeVideoOffer() {
               size='xl'
               variant='outline'
               className='border-white/20 bg-white/5 text-white hover:bg-white/10'
-              render={<Link to='/sign-up' search={{ redirect: '/ugc-kit' }} />}
+              render={<Link to='/sign-up' search={{ redirect: BACK_HERE }} />}
               nativeButton={false}
             >
               {t('Sign up free')}
@@ -137,6 +159,9 @@ export function FreeVideoOffer() {
             size='xl'
             className='from-destructive to-vip-to bg-gradient-to-r text-white hover:opacity-90'
             nativeButton={false}
+            onClick={() => {
+              if (username) void copyToClipboard(message)
+            }}
             render={
               <a
                 href={KIT_X_PROFILE_URL}

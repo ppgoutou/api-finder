@@ -9154,6 +9154,8 @@
     "Your first AI UGC video starts here": "Ваше первое UGC-видео с ИИ начинается здесь",
     "AI UGC video examples": "Примеры UGC-видео с ИИ",
     "AI UGC example {{n}}": "Пример UGC с ИИ {{n}}",
-    "{{current}} of {{total}}": "{{current}} из {{total}}"
+    "{{current}} of {{total}}": "{{current}} из {{total}}",
+    "Message copied. Paste it in the DM.": "Сообщение скопировано. Вставьте его в личные сообщения.",
+    "Sign in to fill in your username": "Войдите, чтобы подставить имя пользователя"
   }
 }

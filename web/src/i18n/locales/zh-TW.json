@@ -9154,6 +9154,8 @@
     "Your first AI UGC video starts here": "你的第一支 AI UGC 影片，從這裡開始",
     "AI UGC video examples": "AI UGC 影片範例",
     "AI UGC example {{n}}": "AI UGC 範例 {{n}}",
-    "{{current}} of {{total}}": "第 {{current}} 個，共 {{total}} 個"
+    "{{current}} of {{total}}": "第 {{current}} 個，共 {{total}} 個",
+    "Message copied. Paste it in the DM.": "訊息已複製，打開私訊貼上傳送即可",
+    "Sign in to fill in your username": "登入後自動填入使用者名稱"
   }
 }
