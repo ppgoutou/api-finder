@@ -18,8 +18,8 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { createFileRoute } from '@tanstack/react-router'
 
-import { UgcKit } from '@/features/ugc-kit'
+import { UgcKitPage } from '@/features/ugc-kit'
 
-export const Route = createFileRoute('/_authenticated/ugc-kit/')({
-  component: UgcKit,
+export const Route = createFileRoute('/ugc-kit/')({
+  component: UgcKitPage,
 })
