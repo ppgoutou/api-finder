@@ -2,6 +2,8 @@ package model
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -10,8 +12,11 @@ import (
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/relaykit/dto"
 
+	"github.com/glebarez/sqlite"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"gorm.io/driver/mysql"
+	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 )
 
@@ -696,4 +701,60 @@ func TestUsernameFromClaim(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, strings.HasPrefix(long, "averyveryvery_"))
 	assert.LessOrEqual(t, len(long), UserNameMaxLength)
+}
+
+// The login response and /api/user/self carry created_at, which the web
+// client uses to count a new account's first login as its sign-up.
+func TestGetSelfUserByIdReadsCreatedAtOnEveryDatabase(t *testing.T) {
+	for _, dialect := range []string{"sqlite", "mysql", "postgres"} {
+		t.Run(dialect, func(t *testing.T) {
+			var driver gorm.Dialector
+			switch dialect {
+			case "sqlite":
+				driver = sqlite.Open(filepath.Join(t.TempDir(), "self.db"))
+			case "mysql":
+				dsn := os.Getenv("TEST_MYSQL_DSN")
+				if dsn == "" {
+					t.Skip("TEST_MYSQL_DSN is not configured")
+				}
+				driver = mysql.Open(dsn)
+			case "postgres":
+				dsn := os.Getenv("TEST_POSTGRES_DSN")
+				if dsn == "" {
+					t.Skip("TEST_POSTGRES_DSN is not configured")
+				}
+				driver = postgres.Open(dsn)
+			}
+			db, err := gorm.Open(driver, &gorm.Config{})
+			require.NoError(t, err)
+			sqlDB, err := db.DB()
+			require.NoError(t, err)
+			oldDB := DB
+			DB = db
+			t.Cleanup(func() {
+				DB = oldDB
+				require.NoError(t, db.Migrator().DropTable(&User{}))
+				require.NoError(t, sqlDB.Close())
+			})
+			require.NoError(t, db.AutoMigrate(&User{}))
+
+			user := User{
+				Id:       4242,
+				Username: "self-created-at",
+				Password: "hash",
+				Role:     common.RoleCommonUser,
+				Status:   common.UserStatusEnabled,
+				Group:    "default",
+				AffCode:  "SELFTEST",
+			}
+			require.NoError(t, db.Create(&user).Error)
+			require.NotZero(t, user.CreatedAt)
+
+			self, err := GetSelfUserById(user.Id)
+			require.NoError(t, err)
+			assert.Equal(t, user.CreatedAt, self.CreatedAt)
+			assert.True(t, self.HasPassword)
+			assert.Empty(t, self.Password)
+		})
+	}
 }

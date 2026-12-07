@@ -18,7 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { Link } from '@tanstack/react-router'
 import { Lock } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ErrorState } from '@/components/error-state'
@@ -32,6 +32,7 @@ import {
   AccordionTrigger,
 } from '@/components/ui/accordion'
 import { Button } from '@/components/ui/button'
+import { trackEvent } from '@/lib/analytics'
 import { getServerErrorMessage } from '@/lib/server-error-message'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
@@ -72,6 +73,9 @@ function SignInToUnlock() {
           className='from-destructive to-vip-to bg-gradient-to-r text-white hover:opacity-90'
           nativeButton={false}
           render={<Link to='/sign-up' search={{ redirect: '/ugc-kit' }} />}
+          onClick={() =>
+            trackEvent('ugc_kit_cta_click', { placement: 'unlock-sign-up' })
+          }
         >
           {t('Sign up free')}
         </Button>
@@ -139,12 +143,19 @@ export function UgcKitPage() {
   const unlocked = (kit.data?.stage ?? 0) >= 3
   const handle = `@${KIT_X_HANDLE}`
 
+  useEffect(() => {
+    trackEvent('ugc_kit_view', { signed_in: signedIn })
+    // One view per visit; signing in on this page is not a new view.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   const primaryCta = (
     <Button
       size='xl'
       className='cinema-glow from-destructive to-vip-to bg-gradient-to-r text-white hover:opacity-90'
       nativeButton={false}
       render={<a href='#unlock' />}
+      onClick={() => trackEvent('ugc_kit_cta_click', { placement: 'unlock' })}
     >
       {unlocked ? t('Go to the guide') : t('Unlock the free kit')}
     </Button>
@@ -156,6 +167,9 @@ export function UgcKitPage() {
       className='border-white/20 bg-white/5 text-white hover:bg-white/10'
       nativeButton={false}
       render={<a href='#free-video' />}
+      onClick={() =>
+        trackEvent('ugc_kit_cta_click', { placement: 'free-video' })
+      }
     >
       {t('Get a free video')}
     </Button>

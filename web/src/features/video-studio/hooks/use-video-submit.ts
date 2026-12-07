@@ -21,6 +21,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { trackEvent } from '@/lib/analytics'
 import { getServerErrorMessage } from '@/lib/server-error-message'
 import {
   useStudioPending,
@@ -80,6 +81,9 @@ export function useVideoSubmit() {
     } catch (error) {
       toast.error(getServerErrorMessage(error, t('Task submission failed')))
     } finally {
+      if (created > 0) {
+        trackEvent('generate_video', { model: request.model, count: created })
+      }
       removePending(pending.slice(created).map((video) => video.id))
       setSubmitting(false)
       void queryClient.invalidateQueries({ queryKey: STUDIO_BALANCE_QUERY_KEY })

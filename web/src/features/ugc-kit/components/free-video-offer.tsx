@@ -24,6 +24,7 @@ import { CopyButton } from '@/components/copy-button'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard'
+import { trackEvent } from '@/lib/analytics'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
 
@@ -171,6 +172,7 @@ export function FreeVideoOffer() {
             className='from-destructive to-vip-to bg-gradient-to-r text-white hover:opacity-90'
             nativeButton={false}
             onClick={() => {
+              trackEvent('ugc_kit_free_video_dm')
               if (username) void copyToClipboard(message)
             }}
             render={

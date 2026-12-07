@@ -24,6 +24,7 @@ import {
 } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 
+import { trackEvent } from '@/lib/analytics'
 import { api } from '@/lib/api'
 import { requireServerSuccess } from '@/lib/server-error-message'
 
@@ -69,19 +70,32 @@ export function useKitGuide(enabled: boolean) {
         ApiResponse<{ state: KitState; guide: KitGuideData }>
       >('/api/user/ugc-kit/guide', { params: { lang } })
       const data = requireServerSuccess(res.data).data
+      const before = queryClient.getQueryData<KitState>(KIT_STATE_KEY)
+      if ((before?.stage ?? 0) < 3 && data.state.stage >= 3) {
+        trackEvent('ugc_kit_unlock')
+      }
       storeState(queryClient, data.state)
       return data.guide
     },
   })
 }
 
-/** A kit step the server checks: post, profile visit, follow or checklist. */
-function useKitStep<T>(request: (input: T) => Promise<ApiResponse<KitState>>) {
+/**
+ * A kit step the server checks: post, profile visit, follow or checklist.
+ * `event` names the GA4 event sent when the server accepts the step.
+ */
+function useKitStep<T>(
+  event: string | null,
+  request: (input: T) => Promise<ApiResponse<KitState>>
+) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (input: T) =>
       requireServerSuccess(await request(input)).data,
-    onSuccess: (state) => storeState(queryClient, state),
+    onSuccess: (state) => {
+      if (event) trackEvent(event)
+      storeState(queryClient, state)
+    },
     // Each caller shows its own failure next to the step.
     onError: () => undefined,
   })
@@ -90,26 +104,26 @@ function useKitStep<T>(request: (input: T) => Promise<ApiResponse<KitState>>) {
 export function useKitSteps() {
   const queryClient = useQueryClient()
   return {
-    verifyPost: useKitStep(async (post: string) => {
+    verifyPost: useKitStep('ugc_kit_post_verified', async (post: string) => {
       const res = await api.post<ApiResponse<KitState>>(
         '/api/user/ugc-kit/verify',
         { post }
       )
       return res.data
     }),
-    openProfile: useKitStep(async () => {
+    openProfile: useKitStep('ugc_kit_profile_opened', async () => {
       const res = await api.post<ApiResponse<KitState>>(
         '/api/user/ugc-kit/profile'
       )
       return res.data
     }),
-    confirmFollow: useKitStep(async () => {
+    confirmFollow: useKitStep('ugc_kit_followed', async () => {
       const res = await api.post<ApiResponse<KitState>>(
         '/api/user/ugc-kit/follow'
       )
       return res.data
     }),
-    saveDone: useKitStep(async (done: string[]) => {
+    saveDone: useKitStep(null, async (done: string[]) => {
       // Ticks show at once; the server's answer replaces them.
       queryClient.setQueryData<KitState>(KIT_STATE_KEY, (state) =>
         state ? { ...state, done } : state

@@ -651,6 +651,7 @@ func buildSelfUserData(user *model.User) map[string]any {
 		"id":                user.Id,
 		"username":          user.Username,
 		"display_name":      user.DisplayName,
+		"created_at":        user.CreatedAt,
 		"has_password":      user.HasPassword,
 		"role":              user.Role,
 		"status":            user.Status,

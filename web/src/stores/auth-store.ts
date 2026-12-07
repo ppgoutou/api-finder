@@ -32,6 +32,8 @@ export interface AuthUser {
   id: number
   username: string
   display_name?: string
+  /** Unix seconds the account was made. */
+  created_at?: number
   email?: string
   role: number
   status?: number
