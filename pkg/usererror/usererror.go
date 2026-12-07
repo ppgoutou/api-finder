@@ -332,7 +332,8 @@ var failReasonRules = []rule{
 	{CodeTaskTimeoutLegacy, []string{"not refunded"}},
 	// "出片超时" is AiMasker's timeout; "aborted due to timeout" is a supplier's
 	// own request to its model timing out, for images too.
-	{CodeTaskTimeout, []string{"task timed out", "系统自动熔断", "生成超时", "出片超时", "aborted due to timeout"}},
+	// "did not finish within the time limit" is Fenglang's own task deadline.
+	{CodeTaskTimeout, []string{"task timed out", "系统自动熔断", "生成超时", "出片超时", "aborted due to timeout", "did not finish within the time limit"}},
 	{CodeTaskCancelledByAdmin, []string{"按管理员要求驳回"}},
 	{CodeTaskResultUnavailable, []string{"upstream task not found", "failed to query the upstream task status"}},
 	{CodeNoFramesRefunded, noFramesPatterns},
@@ -361,8 +362,10 @@ var failReasonRules = []rule{
 	// Fenglang gives up on assets it could not prepare within 5 minutes.
 	{CodeMaterialProcessing, []string{"素材准备超过"}},
 	// Last: a busy line can wrap a specific reason, which wins. "fetch failed"
-	// is the supplier failing to reach its own model.
-	{CodeTaskServiceUnavailable, []string{"all_platforms_paused", "暂不可用", "生成服务暂时不可用", "线路繁忙", "fetch failed"}},
+	// is the supplier failing to reach its own model; "查询生图任务失败" is
+	// Fenglang's image query being refused (HTTP 429) and "生成过程中重启" its
+	// service restarting mid-task.
+	{CodeTaskServiceUnavailable, []string{"all_platforms_paused", "暂不可用", "生成服务暂时不可用", "线路繁忙", "fetch failed", "查询生图任务失败", "生成过程中重启"}},
 }
 
 // A supplier that stops tasks after 30 minutes reported the stop with the text
