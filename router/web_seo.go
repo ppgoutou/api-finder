@@ -572,7 +572,7 @@ var spaRouteRoots = map[string]bool{
 	"register": true, "reset": true, "security": true, "setup": true,
 	"sign-in": true, "sign-up": true, "subscriptions": true,
 	"system-info": true, "system-settings": true, "task-plugins": true,
-	"usage-logs": true, "user": true, "user-agreement": true, "users": true,
+	"ugc-kit": true, "usage-logs": true, "user": true, "user-agreement": true, "users": true,
 	"video-studio": true, "vip": true, "wallet": true,
 }
 
@@ -591,7 +591,7 @@ var robotsDisallow = []string{
 	"/profile", "/security", "/system-settings", "/channels", "/users",
 	"/models", "/redemption-codes", "/subscriptions", "/task-plugins",
 	"/playground", "/chat", "/video-studio", "/my-works", "/setup", "/oauth",
-	"/design",
+	"/design", "/ugc-kit",
 }
 
 func serveRobotsTxt(c *gin.Context) {
