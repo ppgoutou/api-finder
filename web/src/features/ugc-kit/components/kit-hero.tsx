@@ -37,7 +37,11 @@ interface KitHeroProps {
   secondaryCta: ReactNode
 }
 
-/** AI UGC examples shipped with the page, in `web/public/ugc-kit/`. */
+/**
+ * AI UGC examples shipped with the page, in `web/public/ugc-kit-media/`. Not
+ * `ugc-kit/`: a folder named like the page makes the static server redirect
+ * `/ugc-kit` to `/ugc-kit/` and back, so the page never loads.
+ */
 const KIT_CLIP_COUNT = 6
 const AUTOPLAY_MS = 7000
 
@@ -77,8 +81,8 @@ function PhoneCarousel() {
   const examples = Array.from({ length: KIT_CLIP_COUNT }, (_, index) => ({
     key: `ugc-${index + 1}`,
     title: t('AI UGC example {{n}}', { n: index + 1 }),
-    video: `/ugc-kit/ugc-${index + 1}.mp4`,
-    poster: `/ugc-kit/ugc-${index + 1}.jpg`,
+    video: `/ugc-kit-media/ugc-${index + 1}.mp4`,
+    poster: `/ugc-kit-media/ugc-${index + 1}.jpg`,
   }))
   const clips = [...ugcWorks, ...examples]
   const count = clips.length

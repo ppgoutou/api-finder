@@ -237,6 +237,19 @@ func TestSPARouteRootsCoverEveryFrontendRoute(t *testing.T) {
 	assert.Greater(t, seen, 40)
 }
 
+// A folder in web/public named like a page (web/public/ugc-kit for /ugc-kit)
+// makes the static file server answer the page with a redirect to "/ugc-kit/",
+// which redirects back, so the page never loads.
+func TestPublicFoldersDoNotShadowPageRoutes(t *testing.T) {
+	entries, err := os.ReadDir(filepath.Join("..", "web", "public"))
+	require.NoError(t, err)
+	for _, entry := range entries {
+		if entry.IsDir() {
+			assert.False(t, spaRouteRoots[entry.Name()], "web/public/%s has the name of a page route", entry.Name())
+		}
+	}
+}
+
 func TestModelPagesGetTheirOwnMetadataAndUnknownModelsAreNotFound(t *testing.T) {
 	engine := setupSEOTest(t, "", "")
 
