@@ -59,14 +59,13 @@ export function WorkImage(props: {
     (url) => url && !failedUrls.includes(url)
   )
 
+  // A copy past its expiry is not shown even while its link still opens, the
+  // same as an expired video.
+  if (props.expired) {
+    return <ImageNotice>{t('This image has expired')}</ImageNotice>
+  }
   if (!source) {
-    return (
-      <ImageNotice>
-        {props.expired
-          ? t('This image has expired')
-          : t('The image could not be loaded')}
-      </ImageNotice>
-    )
+    return <ImageNotice>{t('The image could not be loaded')}</ImageNotice>
   }
   return (
     <>
