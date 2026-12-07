@@ -9154,6 +9154,8 @@
     "Your first AI UGC video starts here": "はじめてのAI UGC動画はここから",
     "AI UGC video examples": "AI UGC動画の例",
     "AI UGC example {{n}}": "AI UGCの例 {{n}}",
-    "{{current}} of {{total}}": "{{total}} 件中 {{current}} 件目"
+    "{{current}} of {{total}}": "{{total}} 件中 {{current}} 件目",
+    "Message copied. Paste it in the DM.": "メッセージをコピーしました。DMに貼り付けて送信してください",
+    "Sign in to fill in your username": "ログインするとユーザー名が自動で入ります"
   }
 }

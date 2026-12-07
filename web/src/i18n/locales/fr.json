@@ -9154,6 +9154,8 @@
     "Your first AI UGC video starts here": "Votre première vidéo UGC IA commence ici",
     "AI UGC video examples": "Exemples de vidéos UGC IA",
     "AI UGC example {{n}}": "Exemple UGC IA {{n}}",
-    "{{current}} of {{total}}": "{{current}} sur {{total}}"
+    "{{current}} of {{total}}": "{{current}} sur {{total}}",
+    "Message copied. Paste it in the DM.": "Message copié. Collez-le dans le DM.",
+    "Sign in to fill in your username": "Connectez-vous pour remplir votre nom d'utilisateur"
   }
 }
