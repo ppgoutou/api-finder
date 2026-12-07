@@ -9069,7 +9069,6 @@
     "Ends in": "До окончания",
     "See the offer": "Подробнее об акции",
     "Before it ends": "До окончания",
-    "6 steps": "6 шагов",
     "Copy-ready prompts": "Готовые промпты",
     "Unlock the kit": "Открыть набор",
     "Verify a post, follow us on X, then open the guide.": "Подтвердите пост, подпишитесь на нас в X и откройте руководство.",
@@ -9087,7 +9086,6 @@
     "I followed": "Я подписался",
     "Open the kit": "Открыть набор",
     "The complete workflow, prompts, and a checklist for your first video.": "Полный процесс, промпты и чек-лист для первого видео.",
-    "Your first AI UGC video": "Ваше первое UGC-видео с ИИ",
     "Checklist progress": "Прогресс чек-листа",
     "{{done}} of {{total}} steps done": "Выполнено шагов: {{done}} из {{total}}",
     "Mark done": "Отметить",
@@ -9111,7 +9109,6 @@
     "Get a free video": "Получить бесплатное видео",
     "Each prompt opens in the studio": "Каждый промпт открывается в студии",
     "What's inside the kit": "Что внутри набора",
-    "Six steps from an empty page to a finished clip, each with a prompt you can copy or open straight in the studio.": "Шесть шагов от пустой страницы до готового ролика, у каждого — промпт, который можно скопировать или сразу открыть в студии.",
     "Hook script template": "Шаблон сценария с хуком",
     "A 12-second structure built to stop the scroll.": "12-секундная структура, которая останавливает прокрутку.",
     "AI creator character sheet": "Лист персонажа ИИ-блогера",
@@ -9156,6 +9153,9 @@
     "AI UGC example {{n}}": "Пример UGC с ИИ {{n}}",
     "{{current}} of {{total}}": "{{current}} из {{total}}",
     "Message copied. Paste it in the DM.": "Сообщение скопировано. Вставьте его в личные сообщения.",
-    "Sign in to fill in your username": "Войдите, чтобы подставить имя пользователя"
+    "Sign in to fill in your username": "Войдите, чтобы подставить имя пользователя",
+    "Video templates": "Шаблоны видео",
+    "{{count}} video templates": "Шаблонов видео: {{count}}",
+    "Six steps from an empty page to a finished clip, plus seven more templates for the formats viral videos use most. Every step has a prompt you can copy or open straight in the studio.": "Шесть шагов от пустой страницы до готового ролика и ещё семь шаблонов для форматов, которые чаще всего встречаются в вирусных видео. У каждого шага есть промпт: скопируйте его или откройте сразу в студии."
   }
 }

@@ -128,24 +128,28 @@ func TestUgcKitStepsMustHappenInOrder(t *testing.T) {
 	reply = callUgcKit(t, GetUgcKitGuide, http.MethodGet, "/?lang=zh-CN", "")
 	require.True(t, reply.Success)
 	assert.Equal(t, 3, reply.Data.State.Stage)
-	require.Len(t, reply.Data.Guide.Lessons, 6)
-	assert.Equal(t, "选一个产品、一句钩子", reply.Data.Guide.Lessons[0].Title)
-	assert.True(t, strings.HasPrefix(reply.Data.Guide.Lessons[1].Prompt, "Character reference sheet"))
+	require.Len(t, reply.Data.Guide.Templates, 8)
+	defaultTemplate := reply.Data.Guide.Templates[0]
+	require.Len(t, defaultTemplate.Lessons, 6)
+	assert.Equal(t, "带货口播", defaultTemplate.Title)
+	assert.Equal(t, "选一个产品、一句钩子", defaultTemplate.Lessons[0].Title)
+	assert.True(t, strings.HasPrefix(defaultTemplate.Lessons[1].Prompt, "Character reference sheet"))
+	assert.Equal(t, "痛点 → 解决", reply.Data.Guide.Templates[1].Title)
 }
 
 func TestUgcKitDoneKeepsOnlyKnownSteps(t *testing.T) {
 	setupUgcKit(t)
 	require.NoError(t, (&model.UgcKitUnlock{UserId: 7, PostUrl: "https://x.com/APIfinder_AI/status/100", ProfileOpenedAt: 1, FollowedAt: 1, OpenedAt: 1}).Save())
 
-	reply := callUgcKit(t, UpdateUgcKitDone, http.MethodPut, "/", `{"done":["hook","hook","nope","post"]}`)
+	reply := callUgcKit(t, UpdateUgcKitDone, http.MethodPut, "/", `{"done":["hook","hook","nope","post","sketch.scene","sketch.nope"]}`)
 
 	require.True(t, reply.Success)
-	assert.Equal(t, []string{"hook", "post"}, reply.Data.Done)
-	assert.Equal(t, []string{"hook", "post"}, callUgcKit(t, GetUgcKit, http.MethodGet, "/", "").Data.Done)
+	assert.Equal(t, []string{"hook", "post", "sketch.scene"}, reply.Data.Done)
+	assert.Equal(t, []string{"hook", "post", "sketch.scene"}, callUgcKit(t, GetUgcKit, http.MethodGet, "/", "").Data.Done)
 }
 
 func TestUgcKitGuideFallsBackToEnglish(t *testing.T) {
-	assert.Equal(t, "Pick one product and one hook", ugckit.GuideFor("de").Lessons[0].Title)
-	assert.Equal(t, "選一個產品、一句鉤子", ugckit.GuideFor("zh-TW").Lessons[0].Title)
-	assert.Equal(t, "Script template", ugckit.GuideFor("").Lessons[0].Tool)
+	assert.Equal(t, "Pick one product and one hook", ugckit.GuideFor("de").Templates[0].Lessons[0].Title)
+	assert.Equal(t, "選一個產品、一句鉤子", ugckit.GuideFor("zh-TW").Templates[0].Lessons[0].Title)
+	assert.Equal(t, "Script template", ugckit.GuideFor("").Templates[0].Lessons[0].Tool)
 }

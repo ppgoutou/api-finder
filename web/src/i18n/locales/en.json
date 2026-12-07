@@ -9069,7 +9069,6 @@
     "Ends in": "Ends in",
     "See the offer": "See the offer",
     "Before it ends": "Before it ends",
-    "6 steps": "6 steps",
     "Copy-ready prompts": "Copy-ready prompts",
     "Unlock the kit": "Unlock the kit",
     "Verify a post, follow us on X, then open the guide.": "Verify a post, follow us on X, then open the guide.",
@@ -9087,7 +9086,6 @@
     "I followed": "I followed",
     "Open the kit": "Open the kit",
     "The complete workflow, prompts, and a checklist for your first video.": "The complete workflow, prompts, and a checklist for your first video.",
-    "Your first AI UGC video": "Your first AI UGC video",
     "Checklist progress": "Checklist progress",
     "{{done}} of {{total}} steps done": "{{done}} of {{total}} steps done",
     "Mark done": "Mark done",
@@ -9111,7 +9109,6 @@
     "Get a free video": "Get a free video",
     "Each prompt opens in the studio": "Each prompt opens in the studio",
     "What's inside the kit": "What's inside the kit",
-    "Six steps from an empty page to a finished clip, each with a prompt you can copy or open straight in the studio.": "Six steps from an empty page to a finished clip, each with a prompt you can copy or open straight in the studio.",
     "Hook script template": "Hook script template",
     "A 12-second structure built to stop the scroll.": "A 12-second structure built to stop the scroll.",
     "AI creator character sheet": "AI creator character sheet",
@@ -9156,6 +9153,9 @@
     "AI UGC example {{n}}": "AI UGC example {{n}}",
     "{{current}} of {{total}}": "{{current}} of {{total}}",
     "Message copied. Paste it in the DM.": "Message copied. Paste it in the DM.",
-    "Sign in to fill in your username": "Sign in to fill in your username"
+    "Sign in to fill in your username": "Sign in to fill in your username",
+    "Video templates": "Video templates",
+    "{{count}} video templates": "{{count}} video templates",
+    "Six steps from an empty page to a finished clip, plus seven more templates for the formats viral videos use most. Every step has a prompt you can copy or open straight in the studio.": "Six steps from an empty page to a finished clip, plus seven more templates for the formats viral videos use most. Every step has a prompt you can copy or open straight in the studio."
   }
 }

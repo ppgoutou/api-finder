@@ -9069,7 +9069,6 @@
     "Ends in": "距結束",
     "See the offer": "查看活動詳情",
     "Before it ends": "截止前",
-    "6 steps": "6 個步驟",
     "Copy-ready prompts": "提示詞一鍵複製",
     "Unlock the kit": "解鎖教學",
     "Verify a post, follow us on X, then open the guide.": "驗證一則貼文，在 X 上追蹤我們，然後打開教學。",
@@ -9087,7 +9086,6 @@
     "I followed": "我已追蹤",
     "Open the kit": "打開教學",
     "The complete workflow, prompts, and a checklist for your first video.": "完整流程、提示詞，以及第一支影片的清單。",
-    "Your first AI UGC video": "你的第一支 AI UGC 影片",
     "Checklist progress": "清單進度",
     "{{done}} of {{total}} steps done": "已完成 {{done}}/{{total}} 步",
     "Mark done": "標記完成",
@@ -9111,7 +9109,6 @@
     "Get a free video": "領一次免費影片",
     "Each prompt opens in the studio": "提示詞一鍵帶到創作頁",
     "What's inside the kit": "教學裡有什麼",
-    "Six steps from an empty page to a finished clip, each with a prompt you can copy or open straight in the studio.": "從零到成片的 6 個步驟，每一步都有可以複製、或直接帶到創作頁的提示詞。",
     "Hook script template": "鉤子腳本範本",
     "A 12-second structure built to stop the scroll.": "一套 12 秒結構，專門讓人停下滑動。",
     "AI creator character sheet": "AI 達人角色設定圖",
@@ -9156,6 +9153,9 @@
     "AI UGC example {{n}}": "AI UGC 範例 {{n}}",
     "{{current}} of {{total}}": "第 {{current}} 個，共 {{total}} 個",
     "Message copied. Paste it in the DM.": "訊息已複製，打開私訊貼上傳送即可",
-    "Sign in to fill in your username": "登入後自動填入使用者名稱"
+    "Sign in to fill in your username": "登入後自動填入使用者名稱",
+    "Video templates": "影片範本",
+    "{{count}} video templates": "{{count}} 個影片範本",
+    "Six steps from an empty page to a finished clip, plus seven more templates for the formats viral videos use most. Every step has a prompt you can copy or open straight in the studio.": "6 步從零做出一支成片，另外還有 7 個範本，涵蓋爆款影片最常用的拍法。每一步都有提示詞，可以複製，也能直接在創作頁打開。"
   }
 }
