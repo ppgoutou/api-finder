@@ -42,9 +42,10 @@ function storeState(queryClient: QueryClient, state: KitState) {
 }
 
 /** The signed-in user's progress through the kit, as the server keeps it. */
-export function useKitState() {
+export function useKitState(enabled = true) {
   return useQuery({
     queryKey: KIT_STATE_KEY,
+    enabled,
     queryFn: async () => {
       const res = await api.get<ApiResponse<KitState>>('/api/user/ugc-kit')
       return requireServerSuccess(res.data).data

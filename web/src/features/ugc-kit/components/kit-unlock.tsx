@@ -37,6 +37,7 @@ import {
   KIT_X_PROFILE_URL,
   type KitState,
 } from '../lib/kit-access'
+import { KIT_PANEL } from '../lib/styles'
 
 interface KitUnlockProps {
   state: KitState
@@ -119,7 +120,7 @@ export function KitUnlock(props: KitUnlockProps) {
   return (
     <section
       aria-labelledby='ugc-kit-unlock'
-      className='bg-card flex flex-col gap-5 rounded-2xl border p-5 sm:p-6'
+      className={cn(KIT_PANEL, 'flex flex-col gap-5 p-5 sm:p-6')}
     >
       <div className='flex flex-wrap items-start justify-between gap-3'>
         <div className='flex flex-col gap-1'>
