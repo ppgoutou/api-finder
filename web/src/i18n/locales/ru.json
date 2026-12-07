@@ -9103,9 +9103,9 @@
     "Open {{handle}} on X and follow, then confirm here.": "Откройте {{handle}} в X и подпишитесь, затем подтвердите здесь.",
     "Follow {{handle}} on X to open the kit.": "Подпишитесь на {{handle}} в X, чтобы открыть набор.",
     "Free AI UGC video kit": "Бесплатный набор для UGC-видео с ИИ",
-    "Make product videos": "Снимайте видео о товарах",
+    "Make AI UGC videos": "Снимайте UGC-видео",
     "with an AI creator": "с ИИ-блогером",
-    "The workflow, copy-ready prompts and checklist we use to make short UGC-style product videos. Follow us on X and it is yours, free.": "Процесс, готовые промпты и чек-лист, по которым мы сами делаем короткие UGC-видео о товарах. Подпишитесь на нас в X — и всё это ваше, бесплатно.",
+    "The workflow, copy-ready prompts and checklist we use to make short AI UGC videos: reviews, unboxings, talking clips and more. Follow us on X and it is yours, free.": "Процесс, готовые промпты и чек-лист, по которым мы сами делаем короткие UGC-видео с ИИ: обзоры, распаковки, говорящие ролики и не только. Подпишитесь на нас в X — и всё это ваше, бесплатно.",
     "Unlock the free kit": "Открыть бесплатный набор",
     "Go to the guide": "Перейти к руководству",
     "Get a free video": "Получить бесплатное видео",
@@ -9151,6 +9151,9 @@
     "Sign up, then message {{handle}} on X with your username. We add one free video generation to your account.": "Зарегистрируйтесь и напишите {{handle}} в X, указав логин. Мы добавим на аккаунт одну бесплатную генерацию видео.",
     "Do I need editing skills?": "Нужно ли уметь монтировать?",
     "No. The guide walks through every shot, and the last step shows how to cut them together in any phone editor.": "Нет. Руководство проводит по каждому кадру, а последний шаг показывает, как склеить их в любом мобильном редакторе.",
-    "Your first AI UGC video starts here": "Ваше первое UGC-видео с ИИ начинается здесь"
+    "Your first AI UGC video starts here": "Ваше первое UGC-видео с ИИ начинается здесь",
+    "AI UGC video examples": "Примеры UGC-видео с ИИ",
+    "AI UGC example {{n}}": "Пример UGC с ИИ {{n}}",
+    "{{current}} of {{total}}": "{{current}} из {{total}}"
   }
 }

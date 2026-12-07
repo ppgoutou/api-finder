@@ -102,8 +102,8 @@ var seoPages = map[string]seoPage{
 		Description: "Share your referral link and earn 10% of your friends' top-ups in their first 30 days during the Christmas special, then 2% for life. Cash out from $100 by PayPal, USDT or Alipay.",
 	},
 	"/ugc-kit": {
-		Title:       "Free AI UGC Video Kit: Product Videos with an AI Creator",
-		Description: "A free step-by-step kit for short UGC-style product videos: hook script, AI creator character sheet, product shots and talking clips with Seedance, with copy-ready prompts. Follow us on X to unlock it.",
+		Title:       "Free AI UGC Video Kit: Make AI UGC Videos with an AI Creator",
+		Description: "A free step-by-step kit for short AI UGC videos: hook script, AI creator character sheet, product shots and talking clips with Seedance, with copy-ready prompts. Follow us on X to unlock it.",
 	},
 	"/faq": {
 		Title:       "FAQ",
