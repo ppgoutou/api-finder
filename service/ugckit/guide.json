@@ -1,0 +1,205 @@
+{
+  "lessons": [
+    {
+      "id": "hook",
+      "title": {
+        "en": "Pick one product and one hook",
+        "zh": "选一个产品、一句钩子",
+        "zh-TW": "選一個產品、一句鉤子",
+        "fr": "Choisissez un produit et une accroche",
+        "ru": "Выберите один товар и один хук",
+        "ja": "商品とフックを1つずつ決める",
+        "vi": "Chọn một sản phẩm và một câu mở đầu"
+      },
+      "body": {
+        "en": "Choose a single product and a single promise. Write the first line the creator will say: it has to stop the scroll within three seconds. Keep the whole clip under 15 seconds.",
+        "zh": "只选一个产品、一个卖点。写好达人开口的第一句话：要在三秒内让人停下滑动。整条视频控制在 15 秒以内。",
+        "zh-TW": "只選一個產品、一個賣點。寫好達人開口的第一句話：要在三秒內讓人停下滑動。整支影片控制在 15 秒以內。",
+        "fr": "Choisissez un seul produit et une seule promesse. Écrivez la première phrase du créateur : elle doit stopper le défilement en moins de trois secondes. Gardez le clip sous 15 secondes.",
+        "ru": "Выберите один товар и одно обещание. Напишите первую фразу блогера: она должна остановить прокрутку за три секунды. Весь ролик — не длиннее 15 секунд.",
+        "ja": "商品も訴求も1つに絞ります。クリエイターの第一声は3秒以内にスクロールを止める一言に。動画全体は15秒以内に収めます。",
+        "vi": "Chỉ chọn một sản phẩm và một lời hứa. Viết câu đầu tiên nhà sáng tạo sẽ nói: phải giữ chân người xem trong ba giây. Giữ cả clip dưới 15 giây."
+      },
+      "tool": {
+        "en": "Script template",
+        "zh": "脚本模板",
+        "zh-TW": "腳本範本",
+        "fr": "Modèle de script",
+        "ru": "Шаблон сценария",
+        "ja": "台本テンプレート",
+        "vi": "Mẫu kịch bản"
+      },
+      "prompt": "Product: [product name]\nViewer: [who it is for]\nProblem: [what annoys them today]\nHook (0-3 s): \"I stopped [old habit] after I found this.\"\nProof (3-9 s): show the product doing one thing, up close.\nClose (9-12 s): \"Link's in my bio.\""
+    },
+    {
+      "id": "creator",
+      "title": {
+        "en": "Design your AI creator",
+        "zh": "设计你的 AI 达人",
+        "zh-TW": "設計你的 AI 達人",
+        "fr": "Créez votre créateur IA",
+        "ru": "Создайте ИИ-блогера",
+        "ja": "AIクリエイターをデザインする",
+        "vi": "Thiết kế nhà sáng tạo AI"
+      },
+      "body": {
+        "en": "Generate a character sheet first, so the same face and outfit carry across every shot. Download the best image: it becomes the reference for every later step.",
+        "zh": "先生成一张角色设定图，让每个镜头里的脸和服装都保持一致。下载最好的那张：后面每一步都用它当参考图。",
+        "zh-TW": "先生成一張角色設定圖，讓每個鏡頭裡的臉和服裝都保持一致。下載最好的那張：後面每一步都用它當參考圖。",
+        "fr": "Générez d'abord une fiche personnage, pour garder le même visage et la même tenue dans chaque plan. Téléchargez la meilleure image : elle servira de référence pour toutes les étapes suivantes.",
+        "ru": "Сначала сгенерируйте лист персонажа, чтобы лицо и одежда совпадали во всех кадрах. Скачайте лучшее изображение: оно станет референсом для всех следующих шагов.",
+        "ja": "まずキャラクターシートを作り、どのカットでも顔と服装をそろえます。一番良い画像をダウンロードしておけば、以降すべてのステップの参照画像になります。",
+        "vi": "Tạo bảng nhân vật trước để khuôn mặt và trang phục giống nhau ở mọi cảnh. Tải về ảnh đẹp nhất: nó sẽ là ảnh tham chiếu cho mọi bước sau."
+      },
+      "tool": {
+        "en": "Banana Pro"
+      },
+      "prompt": "Character reference sheet of a friendly 25-year-old content creator, front view, three-quarter view and side view on a plain light-gray background, natural skin texture, casual oversized hoodie, soft studio light, the same face and outfit in every view, photorealistic, 4K",
+      "studio": {
+        "kind": "image",
+        "model": "banana-pro-YH"
+      }
+    },
+    {
+      "id": "product",
+      "title": {
+        "en": "Put the product in their hands",
+        "zh": "把产品放到达人手里",
+        "zh-TW": "把產品放到達人手裡",
+        "fr": "Mettez le produit entre ses mains",
+        "ru": "Дайте товар в руки блогеру",
+        "ja": "商品を手に持たせる",
+        "vi": "Đặt sản phẩm vào tay nhân vật"
+      },
+      "body": {
+        "en": "Upload the character sheet and a clean product photo as references, then ask for a selfie-style frame. This frame decides how real the video looks, so regenerate until the hands and the label look right.",
+        "zh": "上传角色设定图和一张干净的产品图作为参考，生成一张自拍风格的画面。这张图决定视频看起来有多真实，手和标签不对就重新生成。",
+        "zh-TW": "上傳角色設定圖和一張乾淨的產品圖作為參考，生成一張自拍風格的畫面。這張圖決定影片看起來有多真實，手和標籤不對就重新生成。",
+        "fr": "Importez la fiche personnage et une photo produit nette comme références, puis demandez une image façon selfie. Cette image détermine le réalisme de la vidéo : régénérez jusqu'à ce que les mains et l'étiquette soient correctes.",
+        "ru": "Загрузите лист персонажа и чистое фото товара как референсы и попросите кадр в стиле селфи. Этот кадр определяет, насколько реалистично будет видео, поэтому перегенерируйте, пока руки и этикетка не будут выглядеть правильно.",
+        "ja": "キャラクターシートと商品の写真を参照として読み込み、自撮り風の1枚を作ります。この1枚で動画のリアルさが決まるので、手とラベルが自然になるまで作り直しましょう。",
+        "vi": "Tải bảng nhân vật và một ảnh sản phẩm rõ nét làm tham chiếu, rồi tạo khung hình kiểu selfie. Khung hình này quyết định độ chân thực của video, nên hãy tạo lại đến khi bàn tay và nhãn trông đúng."
+      },
+      "tool": {
+        "en": "Seedream 5.5"
+      },
+      "prompt": "Use the person from the first reference image and the product from the second reference image. Vertical 9:16 selfie photo taken with a phone at arm's length, the person holds the product near their face and smiles at the camera, cozy bedroom in the background, natural window light, the product label is sharp and readable, realistic UGC style",
+      "studio": {
+        "kind": "image",
+        "model": "dola-seedream-5.5-i2i-YH"
+      }
+    },
+    {
+      "id": "talking",
+      "title": {
+        "en": "Animate the talking clip",
+        "zh": "生成口播片段",
+        "zh-TW": "生成口播片段",
+        "fr": "Animez le clip parlé",
+        "ru": "Оживите говорящий клип",
+        "ja": "トーク動画を生成する",
+        "vi": "Tạo clip nói chuyện"
+      },
+      "body": {
+        "en": "In reference mode, upload the creator frame and the product photo, then pick 9:16 and 10 to 12 seconds. Put the exact line in quotes so the creator says it word for word.",
+        "zh": "在参考模式里上传达人画面和产品图，选择 9:16、10 到 12 秒。把台词放在引号里，达人就会逐字说出来。",
+        "zh-TW": "在參考模式裡上傳達人畫面和產品圖，選擇 9:16、10 到 12 秒。把台詞放在引號裡，達人就會逐字說出來。",
+        "fr": "En mode référence, importez l'image du créateur et la photo produit, puis choisissez 9:16 et 10 à 12 secondes. Mettez la réplique exacte entre guillemets pour qu'elle soit dite mot pour mot.",
+        "ru": "В режиме референсов загрузите кадр блогера и фото товара, выберите 9:16 и 10–12 секунд. Возьмите реплику в кавычки, чтобы блогер произнёс её дословно.",
+        "ja": "参照モードでクリエイターの画像と商品写真を読み込み、9:16・10〜12秒を選びます。セリフを引用符で囲むと、その通りに話します。",
+        "vi": "Ở chế độ tham chiếu, tải ảnh nhà sáng tạo và ảnh sản phẩm, chọn 9:16 và 10 đến 12 giây. Đặt câu thoại trong ngoặc kép để nhân vật nói đúng từng chữ."
+      },
+      "tool": {
+        "en": "Seedance 2.5"
+      },
+      "prompt": "Handheld vertical selfie video. The creator from the first reference image looks into the camera and says: \"I stopped buying cheap chargers after I found this one.\" They lift the product from the second reference image toward the lens, turn it to show the label, then smile. Slight natural camera shake, soft daylight, realistic skin, no text on screen",
+      "studio": {
+        "kind": "video",
+        "model": "seedance-2.5-YH",
+        "mode": "reference",
+        "ratio": "9:16"
+      }
+    },
+    {
+      "id": "broll",
+      "title": {
+        "en": "Shoot the close-ups",
+        "zh": "补几个特写镜头",
+        "zh-TW": "補幾個特寫鏡頭",
+        "fr": "Tournez les gros plans",
+        "ru": "Снимите крупные планы",
+        "ja": "クローズアップを撮る",
+        "vi": "Quay cảnh cận"
+      },
+      "body": {
+        "en": "Two or three short close-ups make the clip feel filmed rather than generated. Keep each one 4 to 5 seconds and reuse the same product reference.",
+        "zh": "两三个短特写，能让视频看起来像实拍而不是生成的。每个 4 到 5 秒，沿用同一张产品参考图。",
+        "zh-TW": "兩三個短特寫，能讓影片看起來像實拍而不是生成的。每個 4 到 5 秒，沿用同一張產品參考圖。",
+        "fr": "Deux ou trois courts gros plans donnent l'impression d'un vrai tournage. Gardez chacun entre 4 et 5 secondes et réutilisez la même référence produit.",
+        "ru": "Два-три коротких крупных плана делают ролик похожим на съёмку, а не на генерацию. Каждый — 4–5 секунд, с тем же референсом товара.",
+        "ja": "短いクローズアップを2〜3本入れると、生成ではなく撮影したように見えます。各4〜5秒、同じ商品参照画像を使いましょう。",
+        "vi": "Hai hoặc ba cảnh cận ngắn giúp clip trông như quay thật thay vì tạo bằng AI. Mỗi cảnh 4 đến 5 giây và dùng lại cùng ảnh tham chiếu sản phẩm."
+      },
+      "tool": {
+        "en": "Seedance 2.0 Fast"
+      },
+      "prompt": "Close-up vertical shot, a hand places the product from the reference image on a wooden desk next to a laptop, slow push-in, shallow depth of field, warm morning light, realistic commercial UGC look",
+      "studio": {
+        "kind": "video",
+        "model": "seedance-2.0-fast-YH",
+        "mode": "reference",
+        "ratio": "9:16"
+      }
+    },
+    {
+      "id": "post",
+      "title": {
+        "en": "Edit and post",
+        "zh": "剪辑并发布",
+        "zh-TW": "剪輯並發佈",
+        "fr": "Montez et publiez",
+        "ru": "Смонтируйте и опубликуйте",
+        "ja": "編集して投稿する",
+        "vi": "Dựng và đăng"
+      },
+      "body": {
+        "en": "Cut the talking clip and the close-ups together, add burned-in captions, and keep the result under 15 seconds. Post it and tag @APIfinder_AI: we share the best ones.",
+        "zh": "把口播和特写剪在一起，加上字幕，成片控制在 15 秒内。发布时标记 @APIfinder_AI，优秀作品我们会转发。",
+        "zh-TW": "把口播和特寫剪在一起，加上字幕，成片控制在 15 秒內。發佈時標記 @APIfinder_AI，優秀作品我們會轉發。",
+        "fr": "Assemblez le clip parlé et les gros plans, ajoutez des sous-titres incrustés et restez sous 15 secondes. Publiez en identifiant @APIfinder_AI : nous partageons les meilleures.",
+        "ru": "Смонтируйте говорящий клип с крупными планами, добавьте вшитые субтитры и уложитесь в 15 секунд. Опубликуйте и отметьте @APIfinder_AI: лучшие мы репостим.",
+        "ja": "トーク動画とクローズアップをつなぎ、字幕を焼き込み、15秒以内に仕上げます。投稿時に @APIfinder_AI をタグ付けしてください。優れた作品はシェアします。",
+        "vi": "Ghép clip nói chuyện với các cảnh cận, thêm phụ đề cứng và giữ dưới 15 giây. Đăng lên và gắn thẻ @APIfinder_AI: chúng tôi sẽ chia sẻ những video hay nhất."
+      }
+    }
+  ],
+  "tips": [
+    {
+      "en": "Fix the still image before making the video: a good frame saves the most credits.",
+      "zh": "先把静态图调好再生成视频：一张好图最省额度。",
+      "zh-TW": "先把靜態圖調好再生成影片：一張好圖最省額度。",
+      "fr": "Peaufinez l'image fixe avant de lancer la vidéo : une bonne image fait économiser le plus de crédits.",
+      "ru": "Доведите статичный кадр до ума перед видео: хороший кадр экономит больше всего средств.",
+      "ja": "動画の前に静止画を仕上げましょう。良い1枚がいちばんクレジットを節約します。",
+      "vi": "Hoàn thiện ảnh tĩnh trước khi làm video: một khung hình tốt giúp tiết kiệm nhiều tín dụng nhất."
+    },
+    {
+      "en": "Keep one character sheet for a whole series so your creator looks the same in every post.",
+      "zh": "一整个系列都用同一张角色设定图，达人在每条帖子里都长一个样。",
+      "zh-TW": "一整個系列都用同一張角色設定圖，達人在每則貼文裡都長一個樣。",
+      "fr": "Gardez la même fiche personnage pour toute une série afin que votre créateur soit identique dans chaque post.",
+      "ru": "Используйте один лист персонажа для всей серии, чтобы блогер выглядел одинаково в каждом посте.",
+      "ja": "シリーズ全体で同じキャラクターシートを使えば、どの投稿でも同じ見た目になります。",
+      "vi": "Dùng một bảng nhân vật cho cả loạt video để nhà sáng tạo trông giống nhau ở mọi bài đăng."
+    },
+    {
+      "en": "If the mouth movement looks off, shorten the line: one sentence per clip works best.",
+      "zh": "口型对不上时就把台词缩短：每个片段一句话效果最好。",
+      "zh-TW": "口型對不上時就把台詞縮短：每個片段一句話效果最好。",
+      "fr": "Si les lèvres ne suivent pas, raccourcissez la réplique : une phrase par clip fonctionne le mieux.",
+      "ru": "Если губы не попадают в текст, сократите реплику: лучше всего одна фраза на клип.",
+      "ja": "口の動きが不自然なら、セリフを短くしましょう。1クリップ1文がいちばんうまくいきます。",
+      "vi": "Nếu khẩu hình không khớp, hãy rút ngắn câu thoại: mỗi clip một câu là tốt nhất."
+    }
+  ]
+}

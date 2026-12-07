@@ -28,19 +28,22 @@ import {
   FieldLabel,
 } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { getServerErrorMessage } from '@/lib/server-error-message'
 import { cn } from '@/lib/utils'
 
+import { useKitSteps } from '../hooks/use-kit-access'
 import {
   KIT_X_HANDLE,
   KIT_X_PROFILE_URL,
-  verifiedPostUrl,
-  type KitStage,
+  type KitState,
 } from '../lib/kit-access'
 
 interface KitUnlockProps {
-  stage: KitStage
-  post?: string
-  onAdvance: (stage: KitStage, post?: string) => void
+  state: KitState
+  /** Step 3: asks the server for the guide. */
+  onOpenKit: () => void
+  opening: boolean
+  openError?: string
 }
 
 type StepState = 'done' | 'active' | 'locked'
@@ -82,34 +85,36 @@ function UnlockStep(props: UnlockStepProps) {
   )
 }
 
-/** Three steps: verify a post from our X account, follow it, open the kit. */
+/**
+ * Three steps the server checks: a post our X account published, a visit to
+ * the profile before the follow is confirmed, then the guide.
+ */
 export function KitUnlock(props: KitUnlockProps) {
   const { t } = useTranslation()
   const inputId = useId()
   const handle = `@${KIT_X_HANDLE}`
+  const steps = useKitSteps()
+  const stage = props.state.stage
   const [link, setLink] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const [profileOpened, setProfileOpened] = useState(false)
+  const [linkError, setLinkError] = useState<string | null>(null)
 
   const stepState = (step: number): StepState => {
-    if (props.stage >= step) return 'done'
-    return props.stage === step - 1 ? 'active' : 'locked'
+    if (stage >= step) return 'done'
+    return stage === step - 1 ? 'active' : 'locked'
   }
 
   const verify = (event: FormEvent) => {
     event.preventDefault()
     if (!link.trim()) {
-      setError(t('Paste a post link to continue.'))
+      setLinkError(t('Paste a post link to continue.'))
       return
     }
-    const post = verifiedPostUrl(link)
-    if (!post) {
-      setError(t('Paste a link to a post published by {{handle}}.', { handle }))
-      return
-    }
-    setError(null)
-    props.onAdvance(1, post)
+    setLinkError(null)
+    steps.verifyPost.mutate(link.trim(), {
+      onError: (error) => setLinkError(getServerErrorMessage(error)),
+    })
   }
+  const followError = steps.confirmFollow.error ?? steps.openProfile.error
 
   return (
     <section
@@ -131,7 +136,7 @@ export function KitUnlock(props: KitUnlockProps) {
         </div>
         <span className='text-muted-foreground text-sm' aria-live='polite'>
           {t('{{done}} of {{total}} complete', {
-            done: Math.min(props.stage, 3),
+            done: Math.min(stage, 3),
             total: 3,
           })}
         </span>
@@ -146,9 +151,9 @@ export function KitUnlock(props: KitUnlockProps) {
             { handle }
           )}
         >
-          {props.stage === 0 ? (
+          {stage === 0 ? (
             <form onSubmit={verify} noValidate>
-              <Field data-invalid={error ? true : undefined}>
+              <Field data-invalid={linkError ? true : undefined}>
                 <FieldLabel htmlFor={inputId} className='sr-only'>
                   {t('X post link')}
                 </FieldLabel>
@@ -160,24 +165,30 @@ export function KitUnlock(props: KitUnlockProps) {
                     autoComplete='off'
                     placeholder={`https://x.com/${KIT_X_HANDLE}/status/…`}
                     value={link}
-                    aria-invalid={error ? true : undefined}
+                    aria-invalid={linkError ? true : undefined}
                     onChange={(event) => {
                       setLink(event.target.value)
-                      if (error) setError(null)
+                      if (linkError) setLinkError(null)
                     }}
                   />
-                  <Button type='submit' className='shrink-0'>
-                    {t('Verify post')}
+                  <Button
+                    type='submit'
+                    className='shrink-0'
+                    disabled={steps.verifyPost.isPending}
+                  >
+                    {steps.verifyPost.isPending
+                      ? t('Checking X…')
+                      : t('Verify post')}
                   </Button>
                 </div>
-                {error ? <FieldError>{error}</FieldError> : null}
+                {linkError ? <FieldError>{linkError}</FieldError> : null}
               </Field>
             </form>
           ) : (
-            props.post && (
+            props.state.post && (
               <FieldDescription>
                 <a
-                  href={props.post}
+                  href={props.state.post}
                   target='_blank'
                   rel='noopener noreferrer'
                   className='inline-flex items-center gap-1 underline-offset-4 hover:underline'
@@ -194,39 +205,48 @@ export function KitUnlock(props: KitUnlockProps) {
           state={stepState(2)}
           title={t('Follow {{handle}} on X', { handle })}
           description={
-            props.stage >= 2
+            stage >= 2
               ? t('Follow marked complete.')
               : t(
                   'Open our profile in a new tab, tap Follow, then come back here to confirm.'
                 )
           }
         >
-          {props.stage === 1 && (
-            <div className='flex flex-wrap gap-2'>
-              <Button
-                variant={profileOpened ? 'outline' : 'default'}
-                nativeButton={false}
-                render={
-                  <a
-                    href={KIT_X_PROFILE_URL}
-                    target='_blank'
-                    rel='noopener noreferrer'
-                    onClick={() => setProfileOpened(true)}
-                    onAuxClick={() => setProfileOpened(true)}
-                  />
-                }
-              >
-                {t('Open {{handle}}', { handle })}
-                <ExternalLink aria-hidden />
-              </Button>
-              <Button
-                variant={profileOpened ? 'default' : 'outline'}
-                disabled={!profileOpened}
-                onClick={() => props.onAdvance(2)}
-              >
-                <Check aria-hidden />
-                {t('I followed')}
-              </Button>
+          {stage === 1 && (
+            <div className='flex flex-col gap-2'>
+              <div className='flex flex-wrap gap-2'>
+                <Button
+                  variant={props.state.profile_opened ? 'outline' : 'default'}
+                  nativeButton={false}
+                  render={
+                    <a
+                      href={KIT_X_PROFILE_URL}
+                      target='_blank'
+                      rel='noopener noreferrer'
+                      onClick={() => steps.openProfile.mutate(undefined)}
+                      onAuxClick={() => steps.openProfile.mutate(undefined)}
+                    />
+                  }
+                >
+                  {t('Open {{handle}}', { handle })}
+                  <ExternalLink aria-hidden />
+                </Button>
+                <Button
+                  variant={props.state.profile_opened ? 'default' : 'outline'}
+                  disabled={
+                    !props.state.profile_opened || steps.confirmFollow.isPending
+                  }
+                  onClick={() => steps.confirmFollow.mutate(undefined)}
+                >
+                  <Check aria-hidden />
+                  {t('I followed')}
+                </Button>
+              </div>
+              {followError ? (
+                <p className='text-destructive text-sm' role='alert'>
+                  {getServerErrorMessage(followError)}
+                </p>
+              ) : null}
             </div>
           )}
         </UnlockStep>
@@ -238,11 +258,18 @@ export function KitUnlock(props: KitUnlockProps) {
             'The complete workflow, prompts, and a checklist for your first video.'
           )}
         >
-          {props.stage === 2 && (
-            <div>
-              <Button onClick={() => props.onAdvance(3)}>
-                {t('Open the kit')}
-              </Button>
+          {stage === 2 && (
+            <div className='flex flex-col gap-2'>
+              <div>
+                <Button onClick={props.onOpenKit} disabled={props.opening}>
+                  {t('Open the kit')}
+                </Button>
+              </div>
+              {props.openError ? (
+                <p className='text-destructive text-sm' role='alert'>
+                  {props.openError}
+                </p>
+              ) : null}
             </div>
           )}
         </UnlockStep>
