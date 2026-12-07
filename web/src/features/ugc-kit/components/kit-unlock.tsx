@@ -1,0 +1,252 @@
+/*
+Copyright (C) 2023-2026 QuantumNous
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as
+published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+For commercial licensing, please contact support@quantumnous.com
+*/
+import { Check, ExternalLink, Lock } from 'lucide-react'
+import { useId, useState, type FormEvent, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+
+import { Button } from '@/components/ui/button'
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
+import { cn } from '@/lib/utils'
+
+import {
+  KIT_X_HANDLE,
+  KIT_X_PROFILE_URL,
+  verifiedPostUrl,
+  type KitStage,
+} from '../lib/kit-access'
+
+interface KitUnlockProps {
+  stage: KitStage
+  post?: string
+  onAdvance: (stage: KitStage, post?: string) => void
+}
+
+type StepState = 'done' | 'active' | 'locked'
+
+interface UnlockStepProps {
+  index: number
+  state: StepState
+  title: string
+  description: ReactNode
+  children?: ReactNode
+}
+
+function UnlockStep(props: UnlockStepProps) {
+  return (
+    <li
+      data-state={props.state}
+      className={cn(
+        'flex gap-4 rounded-xl border p-4 transition-colors',
+        props.state === 'active' && 'border-primary/50 bg-primary/5',
+        props.state === 'locked' && 'opacity-60'
+      )}
+    >
+      <span
+        aria-hidden
+        className={cn(
+          'flex size-7 shrink-0 items-center justify-center rounded-full border text-sm font-semibold',
+          props.state === 'done' &&
+            'border-primary bg-primary text-primary-foreground'
+        )}
+      >
+        {props.state === 'done' ? <Check className='size-4' /> : props.index}
+      </span>
+      <div className='flex min-w-0 flex-1 flex-col gap-2'>
+        <h3 className='font-medium'>{props.title}</h3>
+        <div className='text-muted-foreground text-sm'>{props.description}</div>
+        {props.children}
+      </div>
+    </li>
+  )
+}
+
+/** Three steps: verify a post from our X account, follow it, open the kit. */
+export function KitUnlock(props: KitUnlockProps) {
+  const { t } = useTranslation()
+  const inputId = useId()
+  const handle = `@${KIT_X_HANDLE}`
+  const [link, setLink] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [profileOpened, setProfileOpened] = useState(false)
+
+  const stepState = (step: number): StepState => {
+    if (props.stage >= step) return 'done'
+    return props.stage === step - 1 ? 'active' : 'locked'
+  }
+
+  const verify = (event: FormEvent) => {
+    event.preventDefault()
+    if (!link.trim()) {
+      setError(t('Paste a post link to continue.'))
+      return
+    }
+    const post = verifiedPostUrl(link)
+    if (!post) {
+      setError(t('Paste a link to a post published by {{handle}}.', { handle }))
+      return
+    }
+    setError(null)
+    props.onAdvance(1, post)
+  }
+
+  return (
+    <section
+      aria-labelledby='ugc-kit-unlock'
+      className='bg-card flex flex-col gap-5 rounded-2xl border p-5 sm:p-6'
+    >
+      <div className='flex flex-wrap items-start justify-between gap-3'>
+        <div className='flex flex-col gap-1'>
+          <h2
+            id='ugc-kit-unlock'
+            className='flex items-center gap-2 text-lg font-semibold'
+          >
+            <Lock className='size-4' aria-hidden />
+            {t('Unlock the kit')}
+          </h2>
+          <p className='text-muted-foreground text-sm'>
+            {t('Verify a post, follow us on X, then open the guide.')}
+          </p>
+        </div>
+        <span className='text-muted-foreground text-sm' aria-live='polite'>
+          {t('{{done}} of {{total}} complete', {
+            done: Math.min(props.stage, 3),
+            total: 3,
+          })}
+        </span>
+      </div>
+      <ol className='flex flex-col gap-3'>
+        <UnlockStep
+          index={1}
+          state={stepState(1)}
+          title={t('Paste a post from {{handle}}', { handle })}
+          description={t(
+            'On any post by {{handle}}, tap Share, then Copy link.',
+            { handle }
+          )}
+        >
+          {props.stage === 0 ? (
+            <form onSubmit={verify} noValidate>
+              <Field data-invalid={error ? true : undefined}>
+                <FieldLabel htmlFor={inputId} className='sr-only'>
+                  {t('X post link')}
+                </FieldLabel>
+                <div className='flex flex-col gap-2 sm:flex-row'>
+                  <Input
+                    id={inputId}
+                    type='url'
+                    inputMode='url'
+                    autoComplete='off'
+                    placeholder={`https://x.com/${KIT_X_HANDLE}/status/…`}
+                    value={link}
+                    aria-invalid={error ? true : undefined}
+                    onChange={(event) => {
+                      setLink(event.target.value)
+                      if (error) setError(null)
+                    }}
+                  />
+                  <Button type='submit' className='shrink-0'>
+                    {t('Verify post')}
+                  </Button>
+                </div>
+                {error ? <FieldError>{error}</FieldError> : null}
+              </Field>
+            </form>
+          ) : (
+            props.post && (
+              <FieldDescription>
+                <a
+                  href={props.post}
+                  target='_blank'
+                  rel='noopener noreferrer'
+                  className='inline-flex items-center gap-1 underline-offset-4 hover:underline'
+                >
+                  {t('Post verified')}
+                  <ExternalLink className='size-3.5' aria-hidden />
+                </a>
+              </FieldDescription>
+            )
+          )}
+        </UnlockStep>
+        <UnlockStep
+          index={2}
+          state={stepState(2)}
+          title={t('Follow {{handle}} on X', { handle })}
+          description={
+            props.stage >= 2
+              ? t('Follow marked complete.')
+              : t(
+                  'Open our profile in a new tab, tap Follow, then come back here to confirm.'
+                )
+          }
+        >
+          {props.stage === 1 && (
+            <div className='flex flex-wrap gap-2'>
+              <Button
+                variant={profileOpened ? 'outline' : 'default'}
+                nativeButton={false}
+                render={
+                  <a
+                    href={KIT_X_PROFILE_URL}
+                    target='_blank'
+                    rel='noopener noreferrer'
+                    onClick={() => setProfileOpened(true)}
+                    onAuxClick={() => setProfileOpened(true)}
+                  />
+                }
+              >
+                {t('Open {{handle}}', { handle })}
+                <ExternalLink aria-hidden />
+              </Button>
+              <Button
+                variant={profileOpened ? 'default' : 'outline'}
+                disabled={!profileOpened}
+                onClick={() => props.onAdvance(2)}
+              >
+                <Check aria-hidden />
+                {t('I followed')}
+              </Button>
+            </div>
+          )}
+        </UnlockStep>
+        <UnlockStep
+          index={3}
+          state={stepState(3)}
+          title={t('Open the kit')}
+          description={t(
+            'The complete workflow, prompts, and a checklist for your first video.'
+          )}
+        >
+          {props.stage === 2 && (
+            <div>
+              <Button onClick={() => props.onAdvance(3)}>
+                {t('Open the kit')}
+              </Button>
+            </div>
+          )}
+        </UnlockStep>
+      </ol>
+    </section>
+  )
+}

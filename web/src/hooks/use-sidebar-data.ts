@@ -25,6 +25,7 @@ import {
   FileText,
   FlaskConical,
   GalleryVerticalEnd,
+  Gift,
   Key,
   LayoutDashboard,
   ListTodo,
@@ -84,6 +85,11 @@ export function useSidebarData(): SidebarData {
             icon: GalleryVerticalEnd,
             badge:
               expiringWorks.total > 0 ? String(expiringWorks.total) : undefined,
+          },
+          {
+            title: t('AI UGC video kit'),
+            url: '/ugc-kit',
+            icon: Gift,
           },
         ],
       },
