@@ -99,6 +99,7 @@ user_error.moderation_real_person: "An asset may contain a real person's face or
 user_error.moderation_copyright: "An asset may be subject to copyright restrictions and did not pass review. Please use another asset and try again."
 user_error.moderation_output: "The generated content did not pass review. Your charge has been refunded. Please change the prompt or assets and try again."
 user_error.moderation_prompt: "The prompt did not pass review. Please change it and try again."
+user_error.moderation_prompt_terms: "The prompt did not pass review. Flagged words: {{.terms}}. Please change them and try again."
 user_error.violation_fee: "The content violates the usage rules, and a violation fee was charged under those rules. Contact support if you have questions."
 user_error.no_reference_video: "This model does not support reference videos right now. Please remove the reference video or use another model. You were not charged."
 user_error.line_no_duration: "This model does not support this duration right now. Please choose another duration or model. You were not charged."

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -47,6 +48,7 @@ const (
 	CodeModerationCopyright       = "moderation_copyright"
 	CodeModerationOutput          = "moderation_output"
 	CodeModerationPrompt          = "moderation_prompt"
+	CodeModerationPromptTerms     = "moderation_prompt_terms"
 	CodeViolationFee              = "violation_fee"
 	CodeNoReferenceVideo          = "no_reference_video"
 	CodeNoFrames                  = "no_frames"
@@ -108,6 +110,7 @@ var messages = map[string]string{
 	CodeModerationCopyright:       "An asset may be subject to copyright restrictions and did not pass review. Please use another asset and try again.",
 	CodeModerationOutput:          "The generated content did not pass review. Your charge has been refunded. Please change the prompt or assets and try again.",
 	CodeModerationPrompt:          "The prompt did not pass review. Please change it and try again.",
+	CodeModerationPromptTerms:     "The prompt did not pass review. Flagged words: {{terms}}. Please change them and try again.",
 	CodeViolationFee:              "The content violates the usage rules, and a violation fee was charged under those rules. Contact support if you have questions.",
 	CodeNoReferenceVideo:          "This model does not support reference videos right now. Please remove the reference video or use another model. You were not charged.",
 	CodeNoFrames:                  "This model does not support first or last frame images right now. Please remove them and use reference images instead, or use another model. You were not charged.",
@@ -164,7 +167,7 @@ func DeclarableCode(code string) bool {
 		return false
 	}
 	switch code {
-	case CodeFallback, CodeGenerationFailed, CodeBalanceInsufficientDetail:
+	case CodeFallback, CodeGenerationFailed, CodeBalanceInsufficientDetail, CodeModerationPromptTerms:
 		return false
 	}
 	return true
@@ -446,6 +449,58 @@ func walletAmount(amount string) string {
 	return fmt.Sprintf("¥%.2f", value)
 }
 
+// A supplier that refuses a prompt may name the words it flagged. Those words
+// come from the customer's own prompt, so they are shown to help them edit it.
+// The text after a marker runs to the end of the sentence; parentheses hold the
+// supplier's quote of the surrounding prompt and are dropped.
+var (
+	flaggedTermMarker = regexp.MustCompile(`(?i)(命中的词|命中词|命中敏感词|敏感词|违禁词|flagged words?|sensitive words?|blocked words?|banned words?)\s*[:：]`)
+	flaggedTermQuote  = regexp.MustCompile(`[（(][^（）()]*[）)]`)
+	flaggedTermSplit  = regexp.MustCompile(`[、,，;；/|]`)
+)
+
+const (
+	maxFlaggedTerms     = 5
+	maxFlaggedTermRunes = 30
+)
+
+// flaggedTerms returns the words a prompt refusal names, or nil when it names
+// none it can read.
+func flaggedTerms(raw string) []string {
+	marker := flaggedTermMarker.FindStringIndex(raw)
+	if marker == nil {
+		return nil
+	}
+	rest := flaggedTermQuote.ReplaceAllString(raw[marker[1]:], "、")
+	if end := strings.IndexAny(rest, "。\"\n"); end >= 0 {
+		rest = rest[:end]
+	}
+	var terms []string
+	for part := range strings.SplitSeq(flaggedTermSplit.ReplaceAllString(rest, "、"), "、") {
+		term := strings.Trim(strings.TrimSpace(part), "「」『』“”'`.:：\\")
+		if term == "" || len([]rune(term)) > maxFlaggedTermRunes || slices.Contains(terms, term) {
+			continue
+		}
+		terms = append(terms, term)
+		if len(terms) == maxFlaggedTerms {
+			break
+		}
+	}
+	return terms
+}
+
+// withFlaggedTerms names the flagged words in a prompt refusal that has them.
+func withFlaggedTerms(result Result, raw string) Result {
+	if result.Code != CodeModerationPrompt {
+		return result
+	}
+	terms := flaggedTerms(raw)
+	if len(terms) == 0 {
+		return result
+	}
+	return Result{Code: CodeModerationPromptTerms, Params: map[string]any{"terms": strings.Join(terms, ", ")}}
+}
+
 func withModel(code string, modelName string) Result {
 	if code != CodeModelUnavailable && code != CodeModelNotPriced && code != CodeModelPaused && code != CodeModelNotOffered {
 		return Result{Code: code}
@@ -478,6 +533,10 @@ func resultFromStatus(status int) Result {
 // Classify maps an error to its customer-facing form. Anything it does not
 // recognize becomes the fallback, so unknown upstream text never reaches users.
 func Classify(input Input) Result {
+	return withFlaggedTerms(classify(input), input.Raw)
+}
+
+func classify(input Input) Result {
 	if code := declaredCode(input.Raw); code != "" {
 		return withModel(code, input.Model)
 	}
@@ -510,7 +569,7 @@ func ClassifyKnown(input Input) (Result, bool) {
 	if code == "" {
 		return Result{}, false
 	}
-	return withModel(code, input.Model), true
+	return withFlaggedTerms(withModel(code, input.Model), input.Raw), true
 }
 
 // ClassifyFailReason maps a failed task's stored reason to its customer-facing

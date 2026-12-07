@@ -363,6 +363,7 @@ export const ZH_DOCS: DocContent = {
 | \`material_unreachable\` | 素材无法访问 | 确认链接有效、可公网访问 |
 | \`material_public_url\` | 素材不是公网 http(s) 链接 | 改用公网可访问的链接 |
 | \`moderation_prompt\` | 提示词未通过审核 | 修改提示词后重试 |
+| \`moderation_prompt_terms\` | 提示词未通过审核，提示里写明了命中的词 | 修改这些词后重试 |
 | \`model_unavailable\` | 模型暂时不可用，未扣费 | 稍后重试或换一个模型 |
 | \`service_busy\` | 服务繁忙 | 稍后重试 |
 | \`submit_timeout\` | 提交超时，未开始生成，已退款 | 重新提交 |

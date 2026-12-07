@@ -97,6 +97,38 @@ func TestClassifyCustomerBalanceCarriesTheirOwnAmounts(t *testing.T) {
 	assert.Equal(t, CodeBalanceInsufficient, Classify(Input{Raw: "账户余额不足，请充值后再试。", StatusCode: 403}).Code)
 }
 
+// A prompt refusal that names the words it flagged shows them; one that does
+// not keeps the general prompt message.
+func TestClassifyPromptRefusalNamesFlaggedWords(t *testing.T) {
+	bad := "bad_response_status_code"
+	for _, tc := range []struct {
+		name  string
+		raw   string
+		terms string
+	}{
+		{"supplier quote of the prompt", `[user_error:moderation_prompt] status_code=400, {"success":false,"code":"SENSITIVE_CONTENT","message":"涉及敏感内容，无法提交，请修改重试。命中的词：nude（原文「…rt set, nude heels,…」）。请按提示修改这几处后重新提交。"}`, "nude"},
+		{"several words", `{"code":"SENSITIVE_CONTENT","message":"涉及敏感内容。命中的词：nude（原文「a, nude b」）、blood（原文「c。blood d」）。请修改。"}`, "nude, blood"},
+		{"english marker", `{"error":{"code":"prompt_blocked","message":"Flagged words: gore, Gore, gore"}}`, "gore, Gore"},
+		{"no words named", `status_code=400, {"success":false,"code":"SENSITIVE_CONTENT","message":"涉及敏感内容，无法提交，请修改重试。"}`, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			result := Classify(Input{Raw: tc.raw, StatusCode: 400, ErrorCode: bad, ErrorType: "openai_error"})
+			if tc.terms == "" {
+				assert.Equal(t, CodeModerationPrompt, result.Code)
+				assert.Nil(t, result.Params)
+				return
+			}
+			assert.Equal(t, CodeModerationPromptTerms, result.Code)
+			assert.Equal(t, map[string]any{"terms": tc.terms}, result.Params)
+		})
+	}
+	require.NoError(t, i18n.Init())
+	result := Classify(Input{Raw: `{"code":"SENSITIVE_CONTENT","message":"命中的词：nude（原文「nude heels」）。"}`, StatusCode: 400})
+	assert.Equal(t, "提示词未通过审核，命中的词：nude。请修改这些词后重试。", result.Translate("zh-CN"))
+	// Only prompt refusals name words; other refusals keep their own message.
+	assert.Equal(t, CodeModerationOutput, Classify(Input{Raw: `审核判定 敏感词：x`, StatusCode: 400}).Code)
+}
+
 func TestClassifyModelParam(t *testing.T) {
 	paused := Classify(Input{Raw: "x", ErrorCode: "model_paused", Model: "magi-2-12s-AM", StatusCode: 503})
 	assert.Equal(t, CodeModelPaused, paused.Code)
@@ -212,7 +244,7 @@ func TestEveryCodeIsTranslated(t *testing.T) {
 	require.NoError(t, i18n.Init())
 	for code := range messages {
 		for _, lang := range []string{"en", "zh-CN", "zh-TW"} {
-			rendered := Result{Code: code, Params: map[string]any{"model": "m", "remaining": "1", "required": "2"}}.Translate(lang)
+			rendered := Result{Code: code, Params: map[string]any{"model": "m", "remaining": "1", "required": "2", "terms": "t"}}.Translate(lang)
 			assert.NotContains(t, rendered, "user_error.", "%s in %s", code, lang)
 			assert.NotContains(t, rendered, "{{", "%s in %s", code, lang)
 		}

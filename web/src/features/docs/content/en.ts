@@ -380,6 +380,7 @@ If the download is slow, download it over several connections: the endpoint supp
 | \`material_unreachable\` | A media file could not be fetched | Check that the link works publicly |
 | \`material_public_url\` | A media link is not a public http(s) URL | Use a publicly accessible link |
 | \`moderation_prompt\` | The prompt failed moderation | Change the prompt and retry |
+| \`moderation_prompt_terms\` | The prompt failed moderation; the message names the flagged words | Change those words and retry |
 | \`model_unavailable\` | Model temporarily unavailable, not charged | Retry later or use another model |
 | \`service_busy\` | The service is busy | Retry later |
 | \`submit_timeout\` | Submission timed out before generation, refunded | Submit again |
