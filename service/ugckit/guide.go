@@ -24,13 +24,21 @@ type StudioPreset struct {
 	Ratio string `json:"ratio,omitempty"`
 }
 
+// Example is a short clip or still that shows what a step makes.
+type Example struct {
+	Type   string `json:"type"` // video or image
+	Src    string `json:"src"`
+	Poster string `json:"poster,omitempty"`
+}
+
 type lessonSource struct {
-	Id     string        `json:"id"`
-	Title  localized     `json:"title"`
-	Body   localized     `json:"body"`
-	Tool   localized     `json:"tool"`
-	Prompt string        `json:"prompt"`
-	Studio *StudioPreset `json:"studio"`
+	Id      string        `json:"id"`
+	Title   localized     `json:"title"`
+	Body    localized     `json:"body"`
+	Tool    localized     `json:"tool"`
+	Prompt  string        `json:"prompt"`
+	Studio  *StudioPreset `json:"studio"`
+	Example *Example      `json:"example"`
 }
 
 type guideSource struct {
@@ -45,12 +53,13 @@ type guideSource struct {
 
 // Lesson is one guide step in the reader's language.
 type Lesson struct {
-	Id     string        `json:"id"`
-	Title  string        `json:"title"`
-	Body   string        `json:"body"`
-	Tool   string        `json:"tool,omitempty"`
-	Prompt string        `json:"prompt,omitempty"`
-	Studio *StudioPreset `json:"studio,omitempty"`
+	Id      string        `json:"id"`
+	Title   string        `json:"title"`
+	Body    string        `json:"body"`
+	Tool    string        `json:"tool,omitempty"`
+	Prompt  string        `json:"prompt,omitempty"`
+	Studio  *StudioPreset `json:"studio,omitempty"`
+	Example *Example      `json:"example,omitempty"`
 }
 
 // Template is one video format with its own steps; the first is the
@@ -108,12 +117,13 @@ func GuideFor(lang string) Guide {
 		lessons := make([]Lesson, 0, len(template.Lessons))
 		for _, lesson := range template.Lessons {
 			lessons = append(lessons, Lesson{
-				Id:     lesson.Id,
-				Title:  lesson.Title.pick(key),
-				Body:   lesson.Body.pick(key),
-				Tool:   lesson.Tool.pick(key),
-				Prompt: lesson.Prompt,
-				Studio: lesson.Studio,
+				Id:      lesson.Id,
+				Title:   lesson.Title.pick(key),
+				Body:    lesson.Body.pick(key),
+				Tool:    lesson.Tool.pick(key),
+				Prompt:  lesson.Prompt,
+				Studio:  lesson.Studio,
+				Example: lesson.Example,
 			})
 		}
 		guide.Templates = append(guide.Templates, Template{

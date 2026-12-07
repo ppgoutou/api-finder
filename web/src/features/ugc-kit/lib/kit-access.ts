@@ -44,6 +44,13 @@ export interface KitStudioPreset {
   ratio?: string
 }
 
+/** A short clip or still showing what a step makes. */
+export interface KitExample {
+  type: 'video' | 'image'
+  src: string
+  poster?: string
+}
+
 export interface KitLesson {
   id: string
   title: string
@@ -51,6 +58,7 @@ export interface KitLesson {
   tool?: string
   prompt?: string
   studio?: KitStudioPreset
+  example?: KitExample
 }
 
 /** One video format with its own steps; the first is the default. */

@@ -17,12 +17,10 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { KitGuide } from '../components/kit-guide'
 import type { KitGuideData } from '../lib/kit-access'
-
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn() }))
 
 const guide: KitGuideData = {
   templates: [
@@ -31,7 +29,12 @@ const guide: KitGuideData = {
       title: 'Talking product video',
       summary: 'The full workflow.',
       lessons: [
-        { id: 'hook', title: 'Pick one product and one hook', body: 'Body' },
+        {
+          id: 'hook',
+          title: 'Pick one product and one hook',
+          body: 'Body',
+          example: { type: 'image', src: '/ugc-kit-media/ex-master.jpg' },
+        },
         { id: 'post', title: 'Edit and post', body: 'Body' },
       ],
     },
@@ -91,5 +94,16 @@ describe('KitGuide', () => {
     expect(
       screen.getByRole('button', { name: 'Talking product video' })
     ).toBeInTheDocument()
+  })
+
+  it('shows a step example next to its text', () => {
+    render(<KitGuide guide={guide} done={[]} onDoneChange={() => undefined} />)
+
+    expect(
+      screen.getByRole('img', {
+        name: 'Example result: Pick one product and one hook',
+      })
+    ).toHaveAttribute('src', '/ugc-kit-media/ex-master.jpg')
+    expect(screen.getAllByText('Example result')).toHaveLength(1)
   })
 })

@@ -9155,6 +9155,8 @@
     "Sign in to fill in your username": "Connectez-vous pour remplir votre nom d'utilisateur",
     "Video templates": "Modèles vidéo",
     "{{count}} video templates": "{{count}} modèles vidéo",
-    "Six steps from an empty page to a finished clip, plus seven more templates for the formats viral videos use most. Every step has a prompt you can copy or open straight in the studio.": "Six étapes d'une page blanche à un clip fini, plus sept modèles pour les formats les plus utilisés par les vidéos virales. Chaque étape a un prompt à copier ou à ouvrir directement dans le studio."
+    "Six steps from an empty page to a finished clip, plus seven more templates for the formats viral videos use most. Every step has a prompt you can copy or open straight in the studio.": "Six étapes d'une page blanche à un clip fini, plus sept modèles pour les formats les plus utilisés par les vidéos virales. Chaque étape a un prompt à copier ou à ouvrir directement dans le studio.",
+    "Example result": "Exemple de résultat",
+    "Example result: {{step}}": "Exemple de résultat : {{step}}"
   }
 }

@@ -108,6 +108,10 @@
           "studio": {
             "kind": "image",
             "model": "dola-seedream-5.5-i2i-YH"
+          },
+          "example": {
+            "type": "image",
+            "src": "/ugc-kit-media/ex-product-frame.jpg"
           }
         },
         {
@@ -139,6 +143,11 @@
             "model": "seedance-2.5-YH",
             "mode": "reference",
             "ratio": "9:16"
+          },
+          "example": {
+            "type": "video",
+            "src": "/ugc-kit-media/ex-talk-product.mp4",
+            "poster": "/ugc-kit-media/ex-talk-product.jpg"
           }
         },
         {
@@ -217,6 +226,71 @@
       },
       "lessons": [
         {
+          "id": "problem-fix.prep",
+          "title": {
+            "en": "Make your creator's master image",
+            "zh": "生成达人母图",
+            "zh-TW": "生成達人母圖",
+            "fr": "Créez l'image de référence du créateur",
+            "ru": "Создайте эталонное фото блогера",
+            "ja": "クリエイターのマスター画像を作る",
+            "vi": "Tạo ảnh gốc của nhân vật"
+          },
+          "body": {
+            "en": "Upload a real phone selfie whose look you like as 图片1 (searching \"get ready with me\" finds plenty of everyday shots). Generate 2 to 3 images and keep the most natural one, flaws included: it is the master image, 图片1 in every later step. Also take a clean product photo on a white background with a sharp label: that is 图片2.",
+            "zh": "上传一张你喜欢的真人手机自拍作为 图片1（搜「get ready with me」能找到很多日常感的画面）。生成 2 到 3 张，挑最自然的那张，瑕疵也保留：它就是母图，后面每一步的 图片1。再准备一张白底、标签清晰的产品图，作为 图片2。",
+            "zh-TW": "上傳一張你喜歡的真人手機自拍作為 图片1（搜尋「get ready with me」能找到很多日常感的畫面）。生成 2 到 3 張，挑最自然的那張，瑕疵也保留：它就是母圖，後面每一步的 图片1。再準備一張白底、標籤清晰的產品圖，作為 图片2。",
+            "fr": "Importez comme 图片1 un vrai selfie au téléphone dont le style vous plaît (cherchez « get ready with me » pour des images du quotidien). Générez 2 ou 3 images et gardez la plus naturelle, défauts compris : c'est l'image de référence, 图片1 dans toutes les étapes suivantes. Prenez aussi une photo nette du produit sur fond blanc, étiquette lisible : ce sera 图片2.",
+            "ru": "Загрузите как 图片1 настоящее селфи с телефона, стиль которого вам нравится (по запросу «get ready with me» много бытовых кадров). Сгенерируйте 2–3 изображения и оставьте самое естественное, вместе с недостатками: это эталонное фото, 图片1 во всех следующих шагах. Подготовьте и чистое фото товара на белом фоне с читаемой этикеткой: это 图片2.",
+            "ja": "雰囲気が気に入った実際のスマホ自撮りを 图片1 としてアップロードします（「get ready with me」で検索すると日常感のある写真が多く見つかります）。2〜3枚生成し、粗も含めて一番自然な1枚を残します。これがマスター画像で、以降のすべてのステップの 图片1 です。ラベルがはっきり見える白背景の商品写真も用意し、图片2 にします。",
+            "vi": "Tải lên làm 图片1 một ảnh selfie điện thoại thật có phong cách bạn thích (tìm \"get ready with me\" sẽ thấy nhiều ảnh đời thường). Tạo 2–3 ảnh và giữ ảnh tự nhiên nhất, kể cả khuyết điểm: đây là ảnh gốc, là 图片1 ở mọi bước sau. Chuẩn bị thêm ảnh sản phẩm nền trắng, nhãn rõ nét: đó là 图片2."
+          },
+          "tool": {
+            "en": "Banana Pro"
+          },
+          "prompt": "Candid iPhone front-camera selfie recreating 图片1: same hairstyle, makeup, outfit, pose and room, but a different person with a similar look, not the same face. She holds the phone at arm's length at eye level, relaxed expression, lips slightly parted as if mid-sentence. Soft window light from one side, slightly blown highlights, a little phone grain. Real skin texture with pores and small blemishes, flyaway hairs, creases in the clothes, an everyday lived-in background. Not retouched, no beauty filter, no perfect symmetry. Final image in vertical 9:16 format.",
+          "studio": {
+            "kind": "image",
+            "model": "banana-pro-YH",
+            "ratio": "9:16"
+          },
+          "example": {
+            "type": "image",
+            "src": "/ugc-kit-media/ex-master.jpg"
+          }
+        },
+        {
+          "id": "problem-fix.script",
+          "title": {
+            "en": "Write the complaint",
+            "zh": "写吐槽脚本",
+            "zh-TW": "寫吐槽腳本",
+            "fr": "Écrivez la plainte",
+            "ru": "Напишите жалобу",
+            "ja": "不満を台本にする",
+            "vi": "Viết lời phàn nàn"
+          },
+          "body": {
+            "en": "Start from your buyers: what they use today and what they hate about it. Write the complaint the way they would say it. Speak at about 2.5 words per second: a 6-second shot holds about 15 words.",
+            "zh": "先想清楚买家：他们现在用什么、最受不了哪一点。用他们自己的说法写吐槽。语速按每秒约 2.5 个英文单词算：6 秒的镜头大约 15 个词。",
+            "zh-TW": "先想清楚買家：他們現在用什麼、最受不了哪一點。用他們自己的說法寫吐槽。語速按每秒約 2.5 個英文單字算：6 秒的鏡頭大約 15 個字。",
+            "fr": "Partez de vos acheteurs : ce qu'ils utilisent aujourd'hui et ce qu'ils détestent. Écrivez la plainte avec leurs mots. Comptez environ 2,5 mots par seconde : un plan de 6 secondes tient environ 15 mots.",
+            "ru": "Начните с покупателей: чем они пользуются сейчас и что их в этом бесит. Напишите жалобу их словами. Темп — около 2,5 слова в секунду: в 6-секундный план помещается примерно 15 слов.",
+            "ja": "まず買い手を考えます。今何を使っていて、何に一番不満か。それを彼らの言い方で書きます。話す速さは1秒あたり英単語約2.5語。6秒のカットなら約15語です。",
+            "vi": "Bắt đầu từ người mua: họ đang dùng gì và ghét điều gì nhất. Viết lời phàn nàn theo cách họ nói. Tốc độ khoảng 2,5 từ mỗi giây: cảnh 6 giây chứa khoảng 15 từ."
+          },
+          "tool": {
+            "en": "Script template",
+            "zh": "脚本模板",
+            "zh-TW": "腳本範本",
+            "fr": "Modèle de script",
+            "ru": "Шаблон сценария",
+            "ja": "台本テンプレート",
+            "vi": "Mẫu kịch bản"
+          },
+          "prompt": "Viewer: [who it is for]\nOld way: [what they use today]\nComplaint: [what they hate about it]\nShot 1, problem (4-6 s): \"Stop [old way]. Seriously. [complaint].\"\nShot 2, fix (8-10 s): \"That's why I switched to [product]. [one or two concrete benefits].\"\nShot 3, close-up (4 s): the product doing its job, no talking\nEnd card (2 s): [product name] + one key fact"
+        },
+        {
           "id": "problem-fix.pain",
           "title": {
             "en": "Film the problem",
@@ -228,22 +302,22 @@
             "vi": "Quay vấn đề"
           },
           "body": {
-            "en": "A 4 to 5 second clip of the creator stuck on the problem your product solves. Make it a little exaggerated and relatable, with no product in the shot.",
-            "zh": "4 到 5 秒，拍达人被产品要解决的那个问题困住。可以稍微夸张一点、让人有共鸣，这个镜头里先不出现产品。",
-            "zh-TW": "4 到 5 秒，拍達人被產品要解決的那個問題困住。可以稍微誇張一點、讓人有共鳴，這個鏡頭裡先不出現產品。",
-            "fr": "Un clip de 4 à 5 secondes où le créateur bute sur le problème que votre produit résout. Un peu exagéré et parlant, sans le produit à l'image.",
-            "ru": "Клип на 4–5 секунд, где блогер мучается с проблемой, которую решает ваш товар. Чуть преувеличенно и узнаваемо, товара в кадре пока нет.",
-            "ja": "商品が解決する悩みに困っている様子を4〜5秒で。少し大げさに、共感できるように。このカットには商品を映しません。",
-            "vi": "Clip 4 đến 5 giây, nhân vật loay hoay với đúng vấn đề mà sản phẩm giải quyết. Hơi cường điệu cho dễ đồng cảm, chưa xuất hiện sản phẩm."
+            "en": "4 to 6 seconds of the creator complaining about the old way. Upload only the master image as 图片1: the product stays out of this shot.",
+            "zh": "4 到 6 秒，达人吐槽老办法。只上传母图作为 图片1：这个镜头里先不出现产品。",
+            "zh-TW": "4 到 6 秒，達人吐槽老辦法。只上傳母圖作為 图片1：這個鏡頭裡先不出現產品。",
+            "fr": "4 à 6 secondes où le créateur se plaint de l'ancienne solution. Importez seulement l'image de référence comme 图片1 : le produit n'apparaît pas encore.",
+            "ru": "4–6 секунд: блогер жалуется на старый способ. Загрузите только эталонное фото как 图片1: товара в этом кадре пока нет.",
+            "ja": "4〜6秒、クリエイターが今までのやり方に文句を言うカット。マスター画像だけを 图片1 としてアップロードし、商品はまだ映しません。",
+            "vi": "4 đến 6 giây nhân vật phàn nàn về cách cũ. Chỉ tải ảnh gốc làm 图片1: sản phẩm chưa xuất hiện trong cảnh này."
           },
           "tool": {
             "en": "Seedance 2.5"
           },
-          "prompt": "Vertical 9:16 handheld phone video. A young person at a messy desk sighs and drops their head onto the table as a tangle of charging cables slides onto the floor again. Frustrated expression, natural indoor light, realistic UGC style, no text on screen",
+          "prompt": "Vertical 9:16 candid iPhone selfie video starting from the person in 图片1 at a messy desk. She picks up a tangle of cheap charging cables, drops it with an annoyed sigh and looks into the lens. She says: \"Stop buying cheap chargers. Seriously. They die in a week and the cables are everywhere.\" Fast, casual American Yapper delivery, eyes on the lens, lips synced. Say only the words in quotes. No music, no captions, no on-screen text. Natural indoor light, realistic skin.",
           "studio": {
             "kind": "video",
             "model": "seedance-2.5-YH",
-            "mode": "text",
+            "mode": "reference",
             "ratio": "9:16"
           }
         },
@@ -259,21 +333,57 @@
             "vi": "Cho thấy giải pháp"
           },
           "body": {
-            "en": "Same creator, same room, now using your product. In reference mode, upload the creator frame and the product photo so both stay the same.",
-            "zh": "同一个达人、同一个房间，这次用上你的产品。在参考模式里上传达人画面和产品图，人和产品都能保持一致。",
-            "zh-TW": "同一個達人、同一個房間，這次用上你的產品。在參考模式裡上傳達人畫面和產品圖，人和產品都能保持一致。",
-            "fr": "Même créateur, même pièce, cette fois avec votre produit. En mode référence, importez l'image du créateur et la photo produit pour garder les deux identiques.",
-            "ru": "Тот же блогер, та же комната, но уже с вашим товаром. В режиме референсов загрузите кадр блогера и фото товара, чтобы оба выглядели так же.",
-            "ja": "同じクリエイター、同じ部屋で、今度は商品を使います。参照モードでクリエイターの画像と商品写真を読み込めば、人物も商品もそろいます。",
-            "vi": "Cùng nhân vật, cùng căn phòng, giờ dùng sản phẩm của bạn. Ở chế độ tham chiếu, tải ảnh nhân vật và ảnh sản phẩm để cả hai giữ nguyên."
+            "en": "8 to 10 seconds, same creator and room, now with your product. Upload the master image as 图片1 and the product photo as 图片2.",
+            "zh": "8 到 10 秒，同一个达人、同一个房间，这次用上你的产品。上传母图作为 图片1，产品图作为 图片2。",
+            "zh-TW": "8 到 10 秒，同一個達人、同一個房間，這次用上你的產品。上傳母圖作為 图片1，產品圖作為 图片2。",
+            "fr": "8 à 10 secondes, même créateur, même pièce, cette fois avec votre produit. Importez l'image de référence comme 图片1 et la photo du produit comme 图片2.",
+            "ru": "8–10 секунд, тот же блогер и та же комната, теперь с вашим товаром. Загрузите эталонное фото как 图片1, фото товара как 图片2.",
+            "ja": "8〜10秒、同じクリエイター・同じ部屋で、今度は商品を使います。マスター画像を 图片1、商品写真を 图片2 としてアップロードします。",
+            "vi": "8 đến 10 giây, cùng nhân vật, cùng căn phòng, giờ dùng sản phẩm của bạn. Tải ảnh gốc làm 图片1 và ảnh sản phẩm làm 图片2."
           },
           "tool": {
             "en": "Seedance 2.5"
           },
-          "prompt": "Vertical 9:16 handheld video in the same room. The person from the first reference image sets the product from the second reference image on the desk, plugs in their phone in one easy move, leans back and smiles with relief. Soft daylight, realistic UGC style, no text on screen",
+          "prompt": "Vertical 9:16 candid iPhone selfie video in the same room. The person from 图片1 holds up the product from 图片2, plugs her phone into it in one easy move, leans back and smiles. She says: \"That's why I switched to this one. It charges everything at once and the cable actually stays put.\" The product from 图片2 keeps its exact shape, colors and un-mirrored label the whole time, no morphing. Fast, casual American Yapper delivery, eyes on the lens, lips synced. Say only the words in quotes. No music, no captions, no on-screen text. Soft daylight.",
           "studio": {
             "kind": "video",
             "model": "seedance-2.5-YH",
+            "mode": "reference",
+            "ratio": "9:16"
+          },
+          "example": {
+            "type": "video",
+            "src": "/ugc-kit-media/ex-fix.mp4",
+            "poster": "/ugc-kit-media/ex-fix.jpg"
+          }
+        },
+        {
+          "id": "problem-fix.closeup",
+          "title": {
+            "en": "Shoot the product close-up",
+            "zh": "拍产品特写",
+            "zh-TW": "拍產品特寫",
+            "fr": "Filmez le gros plan produit",
+            "ru": "Снимите крупный план товара",
+            "ja": "商品のアップを撮る",
+            "vi": "Quay cận cảnh sản phẩm"
+          },
+          "body": {
+            "en": "4 seconds of the product doing its job, no talking. Upload only the product photo as 图片1.",
+            "zh": "4 秒，拍产品正在发挥作用，不说话。只上传产品图作为 图片1。",
+            "zh-TW": "4 秒，拍產品正在發揮作用，不說話。只上傳產品圖作為 图片1。",
+            "fr": "4 secondes du produit en action, sans parole. Importez seulement la photo du produit comme 图片1.",
+            "ru": "4 секунды: товар в деле, без слов. Загрузите только фото товара как 图片1.",
+            "ja": "4秒、商品が役目を果たしている様子をセリフなしで。商品写真だけを 图片1 としてアップロードします。",
+            "vi": "4 giây sản phẩm đang hoạt động, không lời thoại. Chỉ tải ảnh sản phẩm làm 图片1."
+          },
+          "tool": {
+            "en": "Seedance 2.0 Fast"
+          },
+          "prompt": "Vertical 9:16 close-up on a wooden desk. A hand plugs a phone into the product from 图片1, the screen lights up, slow push-in, shallow depth of field, soft daylight. The product keeps its exact shape, colors and un-mirrored label, no morphing. No talking, no text.",
+          "studio": {
+            "kind": "video",
+            "model": "seedance-2.0-fast-YH",
             "mode": "reference",
             "ratio": "9:16"
           }
@@ -290,13 +400,13 @@
             "vi": "Dựng và thêm chữ"
           },
           "body": {
-            "en": "Problem first, fix second, product name last. Put the pain in big text on the first frame, such as \"POV: the cables win again\", and keep the video under 12 seconds.",
-            "zh": "先痛点、再解决、最后才出产品名。第一帧用大字写出痛点，比如「POV：又被充电线打败了」，整条控制在 12 秒内。",
-            "zh-TW": "先痛點、再解決、最後才出產品名。第一格用大字寫出痛點，比如「POV：又被充電線打敗了」，整支控制在 12 秒內。",
-            "fr": "Le problème d'abord, la solution ensuite, le nom du produit à la fin. Écrivez le problème en gros sur la première image, par exemple « POV : les câbles ont encore gagné », et restez sous 12 secondes.",
-            "ru": "Сначала проблема, потом решение, название товара в конце. Крупно напишите проблему на первом кадре, например «POV: провода снова победили», и уложитесь в 12 секунд.",
-            "ja": "悩み→解決→最後に商品名の順に。最初のフレームに「POV：またケーブルに負けた」のように悩みを大きく書き、12秒以内に収めます。",
-            "vi": "Vấn đề trước, giải pháp sau, tên sản phẩm cuối cùng. Viết chữ to về vấn đề ở khung hình đầu, ví dụ \"POV: lại thua đống dây sạc\", và giữ video dưới 12 giây."
+            "en": "Order: problem, fix, close-up, then a 2-second end card with the product name and one key fact. Put the pain in big text on the first frame, such as \"POV: the cables win again\", caption every spoken word, and keep it under 25 seconds.",
+            "zh": "顺序：痛点、解决、特写，最后 2 秒产品卡片，写产品名和一个关键卖点。第一帧用大字写出痛点，比如「POV：又被充电线打败了」，每句台词都配字幕，整条控制在 25 秒内。",
+            "zh-TW": "順序：痛點、解決、特寫，最後 2 秒產品卡片，寫產品名和一個關鍵賣點。第一幀用大字寫出痛點，比如「POV：又被充電線打敗了」，每句台詞都配字幕，整支控制在 25 秒內。",
+            "fr": "Ordre : problème, solution, gros plan, puis 2 secondes de carton final avec le nom du produit et un fait clé. Écrivez le problème en gros sur la première image, par exemple « POV : les câbles ont encore gagné », sous-titrez chaque mot et restez sous 25 secondes.",
+            "ru": "Порядок: проблема, решение, крупный план, затем 2 секунды финальной карточки с названием товара и одним главным фактом. На первом кадре крупно напишите боль, например «POV: провода снова победили», подпишите каждое слово и уложитесь в 25 секунд.",
+            "ja": "順番は悩み、解決、アップ、最後に商品名と要点ひとつを入れた2秒のエンドカード。最初のフレームに「POV：またケーブルに負けた」のように悩みを大きな文字で入れ、セリフはすべて字幕にし、全体を25秒以内に。",
+            "vi": "Thứ tự: vấn đề, giải pháp, cận cảnh, rồi 2 giây thẻ kết với tên sản phẩm và một điểm chính. Ghi nỗi đau bằng chữ lớn ở khung đầu, ví dụ \"POV: lại thua đống dây sạc\", phụ đề mọi lời thoại và giữ dưới 25 giây."
           }
         }
       ]
@@ -323,6 +433,71 @@
       },
       "lessons": [
         {
+          "id": "explainer.prep",
+          "title": {
+            "en": "Make your creator's master image",
+            "zh": "生成达人母图",
+            "zh-TW": "生成達人母圖",
+            "fr": "Créez l'image de référence du créateur",
+            "ru": "Создайте эталонное фото блогера",
+            "ja": "クリエイターのマスター画像を作る",
+            "vi": "Tạo ảnh gốc của nhân vật"
+          },
+          "body": {
+            "en": "Upload a real phone selfie whose look you like as 图片1 (searching \"get ready with me\" finds plenty of everyday shots). Generate 2 to 3 images and keep the most natural one, flaws included: it is the master image, 图片1 in every later step. Also take a clean product photo on a white background with a sharp label: that is 图片2.",
+            "zh": "上传一张你喜欢的真人手机自拍作为 图片1（搜「get ready with me」能找到很多日常感的画面）。生成 2 到 3 张，挑最自然的那张，瑕疵也保留：它就是母图，后面每一步的 图片1。再准备一张白底、标签清晰的产品图，作为 图片2。",
+            "zh-TW": "上傳一張你喜歡的真人手機自拍作為 图片1（搜尋「get ready with me」能找到很多日常感的畫面）。生成 2 到 3 張，挑最自然的那張，瑕疵也保留：它就是母圖，後面每一步的 图片1。再準備一張白底、標籤清晰的產品圖，作為 图片2。",
+            "fr": "Importez comme 图片1 un vrai selfie au téléphone dont le style vous plaît (cherchez « get ready with me » pour des images du quotidien). Générez 2 ou 3 images et gardez la plus naturelle, défauts compris : c'est l'image de référence, 图片1 dans toutes les étapes suivantes. Prenez aussi une photo nette du produit sur fond blanc, étiquette lisible : ce sera 图片2.",
+            "ru": "Загрузите как 图片1 настоящее селфи с телефона, стиль которого вам нравится (по запросу «get ready with me» много бытовых кадров). Сгенерируйте 2–3 изображения и оставьте самое естественное, вместе с недостатками: это эталонное фото, 图片1 во всех следующих шагах. Подготовьте и чистое фото товара на белом фоне с читаемой этикеткой: это 图片2.",
+            "ja": "雰囲気が気に入った実際のスマホ自撮りを 图片1 としてアップロードします（「get ready with me」で検索すると日常感のある写真が多く見つかります）。2〜3枚生成し、粗も含めて一番自然な1枚を残します。これがマスター画像で、以降のすべてのステップの 图片1 です。ラベルがはっきり見える白背景の商品写真も用意し、图片2 にします。",
+            "vi": "Tải lên làm 图片1 một ảnh selfie điện thoại thật có phong cách bạn thích (tìm \"get ready with me\" sẽ thấy nhiều ảnh đời thường). Tạo 2–3 ảnh và giữ ảnh tự nhiên nhất, kể cả khuyết điểm: đây là ảnh gốc, là 图片1 ở mọi bước sau. Chuẩn bị thêm ảnh sản phẩm nền trắng, nhãn rõ nét: đó là 图片2."
+          },
+          "tool": {
+            "en": "Banana Pro"
+          },
+          "prompt": "Candid iPhone front-camera selfie recreating 图片1: same hairstyle, makeup, outfit, pose and room, but a different person with a similar look, not the same face. She holds the phone at arm's length at eye level, relaxed expression, lips slightly parted as if mid-sentence. Soft window light from one side, slightly blown highlights, a little phone grain. Real skin texture with pores and small blemishes, flyaway hairs, creases in the clothes, an everyday lived-in background. Not retouched, no beauty filter, no perfect symmetry. Final image in vertical 9:16 format.",
+          "studio": {
+            "kind": "image",
+            "model": "banana-pro-YH",
+            "ratio": "9:16"
+          },
+          "example": {
+            "type": "image",
+            "src": "/ugc-kit-media/ex-master.jpg"
+          }
+        },
+        {
+          "id": "explainer.script",
+          "title": {
+            "en": "Pick three reasons",
+            "zh": "定三个理由",
+            "zh-TW": "定三個理由",
+            "fr": "Choisissez trois raisons",
+            "ru": "Выберите три причины",
+            "ja": "理由を3つ決める",
+            "vi": "Chọn ba lý do"
+          },
+          "body": {
+            "en": "Ask what your buyers care about and what they use instead. Pick three reasons they can picture, each one short sentence; a 15-second take holds about 35 words.",
+            "zh": "想清楚买家在意什么、现在用什么替代。挑三个能让人脑补出画面的理由，每个一句话；15 秒大约能说 35 个英文单词。",
+            "zh-TW": "想清楚買家在意什麼、現在用什麼替代。挑三個能讓人腦補出畫面的理由，每個一句話；15 秒大約能說 35 個英文單字。",
+            "fr": "Demandez-vous ce qui compte pour vos acheteurs et ce qu'ils utilisent à la place. Choisissez trois raisons faciles à imaginer, une phrase courte chacune ; une prise de 15 secondes tient environ 35 mots.",
+            "ru": "Подумайте, что важно покупателям и чем они пользуются вместо вашего товара. Выберите три наглядные причины, по одной короткой фразе; в 15-секундный дубль помещается около 35 слов.",
+            "ja": "買い手が何を気にし、代わりに何を使っているかを考えます。絵が浮かぶ理由を3つ、それぞれ短い一文で。15秒のテイクで約35語です。",
+            "vi": "Xác định người mua quan tâm gì và đang dùng gì thay thế. Chọn ba lý do dễ hình dung, mỗi lý do một câu ngắn; một đoạn 15 giây chứa khoảng 35 từ."
+          },
+          "tool": {
+            "en": "Script template",
+            "zh": "脚本模板",
+            "zh-TW": "腳本範本",
+            "fr": "Modèle de script",
+            "ru": "Шаблон сценария",
+            "ja": "台本テンプレート",
+            "vi": "Mẫu kịch bản"
+          },
+          "prompt": "Hook (0-2 s): \"Three reasons I switched to [product]:\"\nReason 1: [something they can see, one sentence]\nReason 2: [one sentence]\nReason 3: [one sentence]\nClose: \"If you [problem], just try it.\""
+        },
+        {
           "id": "explainer.talk",
           "title": {
             "en": "Record the explanation",
@@ -334,23 +509,28 @@
             "vi": "Tạo đoạn giải thích"
           },
           "body": {
-            "en": "One take of 10 to 12 seconds with three short reasons. Upload your AI creator's character sheet in reference mode and put every word in quotes.",
-            "zh": "一条 10 到 12 秒，讲三个简短的理由。在参考模式里上传 AI 达人的角色设定图，台词全部放进引号。",
-            "zh-TW": "一條 10 到 12 秒，講三個簡短的理由。在參考模式裡上傳 AI 達人的角色設定圖，台詞全部放進引號。",
-            "fr": "Une prise de 10 à 12 secondes avec trois raisons courtes. Importez la fiche personnage de votre créateur IA en mode référence et mettez chaque mot entre guillemets.",
-            "ru": "Один дубль на 10–12 секунд с тремя короткими причинами. Загрузите лист персонажа вашего ИИ-блогера в режиме референсов и возьмите весь текст в кавычки.",
-            "ja": "10〜12秒の1テイクで、短い理由を3つ。参照モードでAIクリエイターのキャラクターシートを読み込み、セリフはすべて引用符で囲みます。",
-            "vi": "Một cảnh 10 đến 12 giây với ba lý do ngắn. Tải bảng nhân vật AI ở chế độ tham chiếu và đặt toàn bộ lời thoại trong ngoặc kép."
+            "en": "One take of 12 to 15 seconds. Upload the master image as 图片1 and the product photo as 图片2, and put every word in quotes.",
+            "zh": "一条 12 到 15 秒。上传母图作为 图片1、产品图作为 图片2，台词全部写在引号里。",
+            "zh-TW": "一支 12 到 15 秒。上傳母圖作為 图片1、產品圖作為 图片2，台詞全部寫在引號裡。",
+            "fr": "Une prise de 12 à 15 secondes. Importez l'image de référence comme 图片1 et la photo du produit comme 图片2, et mettez chaque mot entre guillemets.",
+            "ru": "Один дубль на 12–15 секунд. Загрузите эталонное фото как 图片1 и фото товара как 图片2, весь текст — в кавычках.",
+            "ja": "12〜15秒のワンテイク。マスター画像を 图片1、商品写真を 图片2 としてアップロードし、セリフはすべて引用符で囲みます。",
+            "vi": "Một đoạn 12 đến 15 giây. Tải ảnh gốc làm 图片1, ảnh sản phẩm làm 图片2, và đặt mọi lời thoại trong ngoặc kép."
           },
           "tool": {
             "en": "Seedance 2.5"
           },
-          "prompt": "Vertical 9:16 selfie video. The person from the reference image talks to the camera in a casual, excited tone and says: \"Three reasons I switched: it charges three devices at once, it fits in my pocket, and it costs less than my lunch.\" They count on their fingers. Bedroom background, natural light, realistic UGC style",
+          "prompt": "Vertical 9:16 candid iPhone selfie video starting from the person in 图片1 in her bedroom. She holds the product from 图片2 near her face and talks to the camera, counting on her fingers. She says: \"Three reasons I switched: it charges three devices at once, it fits in my pocket, and it costs less than my lunch.\" The product from 图片2 keeps its exact shape, colors and un-mirrored label the whole time, no morphing. Fast, casual American Yapper delivery, eyes on the lens, lips synced. Say only the words in quotes. No music, no captions, no on-screen text. Natural window light.",
           "studio": {
             "kind": "video",
             "model": "seedance-2.5-YH",
             "mode": "reference",
             "ratio": "9:16"
+          },
+          "example": {
+            "type": "video",
+            "src": "/ugc-kit-media/ex-explainer-talk.mp4",
+            "poster": "/ugc-kit-media/ex-explainer-talk.jpg"
           }
         },
         {
@@ -365,23 +545,28 @@
             "vi": "Tạo cảnh cận sản phẩm"
           },
           "body": {
-            "en": "One short shot per reason. Upload the product photo and give it a slow camera move; 4 to 5 seconds each is enough.",
-            "zh": "每个理由配一个短镜头。上传产品图，让镜头缓慢移动，每个 4 到 5 秒就够。",
-            "zh-TW": "每個理由配一個短鏡頭。上傳產品圖，讓鏡頭緩慢移動，每個 4 到 5 秒就夠。",
-            "fr": "Un plan court par raison. Importez la photo produit avec un lent mouvement de caméra ; 4 à 5 secondes chacun suffisent.",
-            "ru": "По короткому кадру на каждую причину. Загрузите фото товара и добавьте медленное движение камеры; хватит 4–5 секунд на кадр.",
-            "ja": "理由ごとに短いカットを1本。商品写真を読み込み、カメラをゆっくり動かします。各4〜5秒で十分です。",
-            "vi": "Mỗi lý do một cảnh ngắn. Tải ảnh sản phẩm và cho camera chuyển động chậm; mỗi cảnh 4 đến 5 giây là đủ."
+            "en": "One 4-second shot per reason, showing exactly what the creator says. Upload only the product photo as 图片1.",
+            "zh": "每个理由配一个 4 秒镜头，画面就是达人说的那件事。只上传产品图作为 图片1。",
+            "zh-TW": "每個理由配一個 4 秒鏡頭，畫面就是達人說的那件事。只上傳產品圖作為 图片1。",
+            "fr": "Un plan de 4 secondes par raison, qui montre exactement ce que dit le créateur. Importez seulement la photo du produit comme 图片1.",
+            "ru": "По 4-секундному плану на каждую причину, ровно то, о чём говорит блогер. Загрузите только фото товара как 图片1.",
+            "ja": "理由ごとに4秒のカットを1つ、クリエイターが話す内容そのものを映します。商品写真だけを 图片1 としてアップロードします。",
+            "vi": "Mỗi lý do một cảnh 4 giây, cho thấy đúng điều nhân vật nói. Chỉ tải ảnh sản phẩm làm 图片1."
           },
           "tool": {
             "en": "Seedance 2.0 Fast"
           },
-          "prompt": "Vertical 9:16 close-up of the product from the reference image on a clean desk, slow camera orbit, soft studio light, shallow depth of field, realistic commercial look, no text",
+          "prompt": "Vertical 9:16 close-up. The product from 图片1 on a desk charges a phone, earbuds and a watch at the same time, each screen lights up in turn, slow push-in, soft daylight, shallow depth of field. The product keeps its exact shape, colors and un-mirrored label, no morphing. No talking, no text.",
           "studio": {
             "kind": "video",
             "model": "seedance-2.0-fast-YH",
             "mode": "reference",
             "ratio": "9:16"
+          },
+          "example": {
+            "type": "video",
+            "src": "/ugc-kit-media/ex-explainer-insert.mp4",
+            "poster": "/ugc-kit-media/ex-explainer-insert.jpg"
           }
         },
         {
@@ -396,13 +581,13 @@
             "vi": "Cắt cảnh theo từng lý do"
           },
           "body": {
-            "en": "Switch to the matching product shot each time the creator names a reason, and caption every word: most people watch without sound.",
-            "zh": "达人每说出一个理由，就切到对应的产品画面；每句话都加字幕，大多数人是静音看的。",
-            "zh-TW": "達人每說出一個理由，就切到對應的產品畫面；每句話都加字幕，大多數人是靜音看的。",
-            "fr": "Passez au plan produit correspondant à chaque raison citée et sous-titrez chaque mot : la plupart des gens regardent sans le son.",
-            "ru": "Переключайтесь на нужный кадр товара, когда блогер называет причину, и подписывайте каждое слово: большинство смотрит без звука.",
-            "ja": "理由を言うたびに対応する商品カットへ切り替え、すべてのセリフに字幕を。多くの人は音なしで見ています。",
-            "vi": "Mỗi khi nhân vật nói một lý do, cắt sang cảnh sản phẩm tương ứng và thêm phụ đề cho mọi câu: phần lớn người xem tắt tiếng."
+            "en": "Use the talking clip as the base and cut to the matching shot on each reason's keyword. Caption every word and pop up a short label on the key number: most people watch without sound.",
+            "zh": "以口播片段为主线，说到每个理由的关键词时切到对应镜头。每句都配字幕，关键数字弹一个小标签：大多数人是静音看的。",
+            "zh-TW": "以口播片段為主線，說到每個理由的關鍵詞時切到對應鏡頭。每句都配字幕，關鍵數字彈一個小標籤：大多數人是靜音看的。",
+            "fr": "Gardez la prise parlée comme base et coupez vers le plan correspondant sur le mot clé de chaque raison. Sous-titrez chaque mot et affichez une petite étiquette sur le chiffre clé : la plupart regardent sans le son.",
+            "ru": "Возьмите говорящий клип за основу и врезайте нужный план на ключевом слове каждой причины. Подпишите каждое слово и всплывающей плашкой выделите главную цифру: большинство смотрит без звука.",
+            "ja": "トーク動画をベースに、各理由のキーワードで対応するカットに切り替えます。セリフはすべて字幕にし、重要な数字は小さなラベルで表示。多くの人は音なしで見ます。",
+            "vi": "Lấy đoạn nói làm nền, cắt sang cảnh tương ứng ngay từ khóa của mỗi lý do. Phụ đề mọi lời và hiện nhãn nhỏ ở con số chính: phần lớn người xem tắt tiếng."
           }
         }
       ]
@@ -429,6 +614,35 @@
       },
       "lessons": [
         {
+          "id": "daily-moment.product",
+          "title": {
+            "en": "Clean up the product photo",
+            "zh": "整理产品图",
+            "zh-TW": "整理產品圖",
+            "fr": "Nettoyez la photo du produit",
+            "ru": "Подготовьте фото товара",
+            "ja": "商品写真を整える",
+            "vi": "Làm sạch ảnh sản phẩm"
+          },
+          "body": {
+            "en": "Take a phone photo of the product and upload it as 图片1. Seedream turns it into a clean shot with a readable label; this format needs no creator, so this photo is the only reference.",
+            "zh": "用手机拍一张产品照片，作为 图片1 上传。Seedream 会把它变成干净、标签清晰的产品图；这个模版不需要达人，这张图就是唯一的参考图。",
+            "zh-TW": "用手機拍一張產品照片，作為 图片1 上傳。Seedream 會把它變成乾淨、標籤清晰的產品圖；這個模版不需要達人，這張圖就是唯一的參考圖。",
+            "fr": "Photographiez le produit au téléphone et importez la photo comme 图片1. Seedream en fait une image nette à l'étiquette lisible ; ce format n'a pas besoin de créateur, c'est donc la seule référence.",
+            "ru": "Сфотографируйте товар на телефон и загрузите как 图片1. Seedream превратит снимок в чистое фото с читаемой этикеткой; блогер в этом формате не нужен, так что это единственный референс.",
+            "ja": "スマホで商品を撮り、图片1 としてアップロードします。Seedream がラベルの読める、すっきりした商品写真に整えます。この形式ではクリエイターが不要なので、参照画像はこの1枚だけです。",
+            "vi": "Chụp sản phẩm bằng điện thoại và tải lên làm 图片1. Seedream biến nó thành ảnh sạch, nhãn đọc rõ; định dạng này không cần nhân vật nên đây là ảnh tham chiếu duy nhất."
+          },
+          "tool": {
+            "en": "Seedream 5.5"
+          },
+          "prompt": "Clean product photo of the product in 图片1 on a plain white background, front view, soft even studio light, a gentle shadow under it. Keep the exact shape, colors and un-mirrored label text, sharp and readable, no extra objects.",
+          "studio": {
+            "kind": "image",
+            "model": "dola-seedream-5.5-i2i-YH"
+          }
+        },
+        {
           "id": "daily-moment.clip",
           "title": {
             "en": "Make one everyday shot",
@@ -440,23 +654,28 @@
             "vi": "Tạo một cảnh đời thường"
           },
           "body": {
-            "en": "A 5 to 8 second moment from normal life with the product in it: morning coffee, the commute, getting ready. No talking.",
-            "zh": "5 到 8 秒的日常瞬间，产品自然出现在画面里：早上的咖啡、通勤、出门前。不用说话。",
-            "zh-TW": "5 到 8 秒的日常瞬間，產品自然出現在畫面裡：早上的咖啡、通勤、出門前。不用說話。",
-            "fr": "Un moment de 5 à 8 secondes de la vie normale avec le produit dedans : café du matin, trajet, préparation. Sans parler.",
-            "ru": "Момент из обычной жизни на 5–8 секунд с товаром в кадре: утренний кофе, дорога, сборы. Без слов.",
-            "ja": "商品が自然に映る5〜8秒の日常：朝のコーヒー、通勤、身支度。セリフは不要です。",
-            "vi": "Một khoảnh khắc đời thường 5 đến 8 giây có sản phẩm trong khung hình: cà phê buổi sáng, đi làm, chuẩn bị ra ngoài. Không cần nói."
+            "en": "A 6 to 8 second moment from normal life with the product in it: morning coffee, the commute, getting ready. No talking. Upload the product photo as 图片1.",
+            "zh": "6 到 8 秒的日常片段，画面里有产品：早上的咖啡、通勤路上、出门前准备。不说话。上传产品图作为 图片1。",
+            "zh-TW": "6 到 8 秒的日常片段，畫面裡有產品：早上的咖啡、通勤路上、出門前準備。不說話。上傳產品圖作為 图片1。",
+            "fr": "Un moment du quotidien de 6 à 8 secondes avec le produit : le café du matin, le trajet, la préparation avant de sortir. Sans parole. Importez la photo du produit comme 图片1.",
+            "ru": "6–8 секунд обычной жизни с товаром в кадре: утренний кофе, дорога, сборы. Без слов. Загрузите фото товара как 图片1.",
+            "ja": "商品が映る6〜8秒の日常の一場面：朝のコーヒー、通勤、出かける準備。セリフなし。商品写真を 图片1 としてアップロードします。",
+            "vi": "Khoảnh khắc đời thường 6 đến 8 giây có sản phẩm: cà phê buổi sáng, đi làm, chuẩn bị ra ngoài. Không lời thoại. Tải ảnh sản phẩm làm 图片1."
           },
           "tool": {
             "en": "Seedance 2.5"
           },
-          "prompt": "Vertical 9:16 phone video. Morning light through a kitchen window, a person in a cozy sweater pours coffee and glances at the product from the reference image on the counter. Slow handheld movement, calm mood, realistic lifestyle UGC, no text, no talking",
+          "prompt": "Vertical 9:16 phone video. Morning light through a kitchen window, a person in a cozy sweater pours coffee and glances at the product from 图片1 on the counter. Slow handheld movement, calm mood, realistic lifestyle UGC. The product keeps its exact shape, colors and un-mirrored label, no morphing. No talking, no text.",
           "studio": {
             "kind": "video",
             "model": "seedance-2.5-YH",
             "mode": "reference",
             "ratio": "9:16"
+          },
+          "example": {
+            "type": "video",
+            "src": "/ugc-kit-media/ex-daily.mp4",
+            "poster": "/ugc-kit-media/ex-daily.jpg"
           }
         },
         {
@@ -535,6 +754,35 @@
       },
       "lessons": [
         {
+          "id": "story-proof.product",
+          "title": {
+            "en": "Clean up the product photo",
+            "zh": "整理产品图",
+            "zh-TW": "整理產品圖",
+            "fr": "Nettoyez la photo du produit",
+            "ru": "Подготовьте фото товара",
+            "ja": "商品写真を整える",
+            "vi": "Làm sạch ảnh sản phẩm"
+          },
+          "body": {
+            "en": "Take a phone photo of the product and upload it as 图片1. Seedream turns it into a clean shot with a readable label; this format needs no creator, so this photo is the only reference.",
+            "zh": "用手机拍一张产品照片，作为 图片1 上传。Seedream 会把它变成干净、标签清晰的产品图；这个模版不需要达人，这张图就是唯一的参考图。",
+            "zh-TW": "用手機拍一張產品照片，作為 图片1 上傳。Seedream 會把它變成乾淨、標籤清晰的產品圖；這個模版不需要達人，這張圖就是唯一的參考圖。",
+            "fr": "Photographiez le produit au téléphone et importez la photo comme 图片1. Seedream en fait une image nette à l'étiquette lisible ; ce format n'a pas besoin de créateur, c'est donc la seule référence.",
+            "ru": "Сфотографируйте товар на телефон и загрузите как 图片1. Seedream превратит снимок в чистое фото с читаемой этикеткой; блогер в этом формате не нужен, так что это единственный референс.",
+            "ja": "スマホで商品を撮り、图片1 としてアップロードします。Seedream がラベルの読める、すっきりした商品写真に整えます。この形式ではクリエイターが不要なので、参照画像はこの1枚だけです。",
+            "vi": "Chụp sản phẩm bằng điện thoại và tải lên làm 图片1. Seedream biến nó thành ảnh sạch, nhãn đọc rõ; định dạng này không cần nhân vật nên đây là ảnh tham chiếu duy nhất."
+          },
+          "tool": {
+            "en": "Seedream 5.5"
+          },
+          "prompt": "Clean product photo of the product in 图片1 on a plain white background, front view, soft even studio light, a gentle shadow under it. Keep the exact shape, colors and un-mirrored label text, sharp and readable, no extra objects.",
+          "studio": {
+            "kind": "image",
+            "model": "dola-seedream-5.5-i2i-YH"
+          }
+        },
+        {
           "id": "story-proof.setup",
           "title": {
             "en": "Film the setup",
@@ -546,23 +794,28 @@
             "vi": "Quay cảnh mở đầu"
           },
           "body": {
-            "en": "A 3 to 5 second selfie-style shot with a strong expression. No talking: the story runs as text on top.",
-            "zh": "3 到 5 秒的自拍感镜头，表情要到位。不用说话，故事用文字压在上面。",
-            "zh-TW": "3 到 5 秒的自拍感鏡頭，表情要到位。不用說話，故事用文字壓在上面。",
-            "fr": "Un plan façon selfie de 3 à 5 secondes avec une expression marquée. Sans parler : l'histoire s'affiche en texte.",
-            "ru": "Кадр в стиле селфи на 3–5 секунд с яркой эмоцией. Без слов: история идёт текстом поверх.",
-            "ja": "表情がはっきりした自撮り風の3〜5秒。セリフはなく、物語はテキストで重ねます。",
-            "vi": "Cảnh kiểu selfie 3 đến 5 giây với biểu cảm rõ. Không nói: câu chuyện chạy bằng chữ phía trên."
+            "en": "A 4 to 6 second selfie-style shot with a strong expression. No talking: the story runs as text on top.",
+            "zh": "4 到 6 秒的自拍风镜头，表情要明显。不说话：故事靠画面上的文字讲。",
+            "zh-TW": "4 到 6 秒的自拍風鏡頭，表情要明顯。不說話：故事靠畫面上的文字講。",
+            "fr": "Un plan façon selfie de 4 à 6 secondes avec une expression marquée. Sans parole : l'histoire passe par le texte à l'écran.",
+            "ru": "Кадр в стиле селфи на 4–6 секунд с ярким выражением лица. Без слов: историю рассказывает текст поверх.",
+            "ja": "表情がはっきりした4〜6秒の自撮り風カット。セリフはなく、ストーリーは画面上の文字で伝えます。",
+            "vi": "Cảnh kiểu selfie 4 đến 6 giây với biểu cảm rõ. Không lời thoại: câu chuyện chạy bằng chữ trên màn hình."
           },
           "tool": {
             "en": "Seedance 2.5"
           },
-          "prompt": "Vertical 9:16 selfie video. A person sitting in a parked car looks into the camera with a skeptical raised eyebrow, then slowly nods. Natural daylight, realistic UGC style, no talking, no text",
+          "prompt": "Vertical 9:16 candid iPhone selfie video. A person sitting in a parked car looks into the camera with a skeptical raised eyebrow, then slowly nods. Natural daylight, realistic skin, a little phone grain. No talking, no music, no text.",
           "studio": {
             "kind": "video",
             "model": "seedance-2.5-YH",
             "mode": "text",
             "ratio": "9:16"
+          },
+          "example": {
+            "type": "video",
+            "src": "/ugc-kit-media/ex-setup.mp4",
+            "poster": "/ugc-kit-media/ex-setup.jpg"
           }
         },
         {
@@ -577,23 +830,28 @@
             "vi": "Cho thấy bằng chứng"
           },
           "body": {
-            "en": "The payoff, up close: a before and after, a finished result, a number on a screen. Use the product photo as reference.",
-            "zh": "结果的特写：前后对比、做好的成品、屏幕上的数字。用产品图做参考。",
-            "zh-TW": "結果的特寫：前後對比、做好的成品、螢幕上的數字。用產品圖做參考。",
-            "fr": "La récompense en gros plan : un avant/après, un résultat fini, un chiffre à l'écran. Utilisez la photo produit comme référence.",
-            "ru": "Кульминация крупным планом: до и после, готовый результат, цифра на экране. Фото товара — как референс.",
-            "ja": "結果のアップ：ビフォーアフター、完成品、画面の数字など。商品写真を参照に使います。",
-            "vi": "Cận cảnh thành quả: trước và sau, kết quả hoàn chỉnh, con số trên màn hình. Dùng ảnh sản phẩm làm tham chiếu."
+            "en": "The payoff, up close, 4 to 5 seconds: a before and after, a finished result, a number on a screen. Upload the product photo as 图片1.",
+            "zh": "结果特写，4 到 5 秒：前后对比、做好的成品、屏幕上的一个数字。上传产品图作为 图片1。",
+            "zh-TW": "結果特寫，4 到 5 秒：前後對比、做好的成品、螢幕上的一個數字。上傳產品圖作為 图片1。",
+            "fr": "Le résultat en gros plan, 4 à 5 secondes : un avant/après, un résultat fini, un chiffre à l'écran. Importez la photo du produit comme 图片1.",
+            "ru": "Результат крупным планом, 4–5 секунд: до и после, готовый итог, цифра на экране. Загрузите фото товара как 图片1.",
+            "ja": "結果のアップを4〜5秒：ビフォーアフター、仕上がり、画面の数字など。商品写真を 图片1 としてアップロードします。",
+            "vi": "Kết quả cận cảnh, 4 đến 5 giây: trước và sau, thành phẩm, một con số trên màn hình. Tải ảnh sản phẩm làm 图片1."
           },
           "tool": {
             "en": "Seedance 2.5"
           },
-          "prompt": "Vertical 9:16 close-up. A hand holds the product from the reference image next to the finished result, slow push-in, bright natural light, sharp focus, realistic UGC style, no text",
+          "prompt": "Vertical 9:16 close-up. A hand holds the product from 图片1 next to the finished result, slow push-in, bright natural light, sharp focus, realistic UGC style. The product keeps its exact shape, colors and un-mirrored label, no morphing. No talking, no text.",
           "studio": {
             "kind": "video",
             "model": "seedance-2.5-YH",
             "mode": "reference",
             "ratio": "9:16"
+          },
+          "example": {
+            "type": "video",
+            "src": "/ugc-kit-media/ex-proof.mp4",
+            "poster": "/ugc-kit-media/ex-proof.jpg"
           }
         },
         {
@@ -608,13 +866,13 @@
             "vi": "Viết câu chuyện"
           },
           "body": {
-            "en": "Two lines for the setup and one for the reveal. Cut to the proof on the last line.",
-            "zh": "两行铺垫，一行反转。最后一行出现时切到结果。",
-            "zh-TW": "兩行鋪墊，一行反轉。最後一行出現時切到結果。",
-            "fr": "Deux lignes pour la mise en place, une pour la révélation. Coupez sur la preuve à la dernière ligne.",
-            "ru": "Две строки на завязку и одна на развязку. На последней строке — склейка на доказательство.",
-            "ja": "前振り2行、オチ1行。最後の行で証拠のカットに切り替えます。",
-            "vi": "Hai dòng mở đầu và một dòng bất ngờ. Cắt sang bằng chứng ở dòng cuối."
+            "en": "Two lines over the setup, about 2 seconds each, then hard-cut to the proof on the reveal line. Keep it under 12 seconds so people watch it twice.",
+            "zh": "开头画面上放两行字，每行约 2 秒，最后一句出现时硬切到结果。整条控制在 12 秒内，让人想再看一遍。",
+            "zh-TW": "開頭畫面上放兩行字，每行約 2 秒，最後一句出現時硬切到結果。整支控制在 12 秒內，讓人想再看一遍。",
+            "fr": "Deux lignes sur le plan d'ouverture, environ 2 secondes chacune, puis coupe franche vers le résultat sur la dernière ligne. Restez sous 12 secondes pour qu'on la regarde deux fois.",
+            "ru": "Две строки поверх первого кадра, примерно по 2 секунды, затем резкая склейка на результат на последней строке. До 12 секунд, чтобы ролик пересматривали.",
+            "ja": "最初のカットに2行の文字を各約2秒、最後の一文で結果へハードカット。もう一度見たくなるよう12秒以内に。",
+            "vi": "Hai dòng chữ trên cảnh mở đầu, mỗi dòng khoảng 2 giây, rồi cắt thẳng sang kết quả ở dòng cuối. Giữ dưới 12 giây để người xem xem lại."
           },
           "tool": {
             "en": "Text template",
@@ -650,6 +908,40 @@
         "vi": "\"3 điều ước gì biết sớm hơn\": những mẹo hữu ích, sản phẩm là một trong số đó. Người xem hay lưu lại."
       },
       "lessons": [
+        {
+          "id": "tips-list.prep",
+          "title": {
+            "en": "Make your creator's master image",
+            "zh": "生成达人母图",
+            "zh-TW": "生成達人母圖",
+            "fr": "Créez l'image de référence du créateur",
+            "ru": "Создайте эталонное фото блогера",
+            "ja": "クリエイターのマスター画像を作る",
+            "vi": "Tạo ảnh gốc của nhân vật"
+          },
+          "body": {
+            "en": "Upload a real phone selfie whose look you like as 图片1 (searching \"get ready with me\" finds plenty of everyday shots). Generate 2 to 3 images and keep the most natural one, flaws included: it is the master image, 图片1 in every later step. Also take a clean product photo on a white background with a sharp label: that is 图片2.",
+            "zh": "上传一张你喜欢的真人手机自拍作为 图片1（搜「get ready with me」能找到很多日常感的画面）。生成 2 到 3 张，挑最自然的那张，瑕疵也保留：它就是母图，后面每一步的 图片1。再准备一张白底、标签清晰的产品图，作为 图片2。",
+            "zh-TW": "上傳一張你喜歡的真人手機自拍作為 图片1（搜尋「get ready with me」能找到很多日常感的畫面）。生成 2 到 3 張，挑最自然的那張，瑕疵也保留：它就是母圖，後面每一步的 图片1。再準備一張白底、標籤清晰的產品圖，作為 图片2。",
+            "fr": "Importez comme 图片1 un vrai selfie au téléphone dont le style vous plaît (cherchez « get ready with me » pour des images du quotidien). Générez 2 ou 3 images et gardez la plus naturelle, défauts compris : c'est l'image de référence, 图片1 dans toutes les étapes suivantes. Prenez aussi une photo nette du produit sur fond blanc, étiquette lisible : ce sera 图片2.",
+            "ru": "Загрузите как 图片1 настоящее селфи с телефона, стиль которого вам нравится (по запросу «get ready with me» много бытовых кадров). Сгенерируйте 2–3 изображения и оставьте самое естественное, вместе с недостатками: это эталонное фото, 图片1 во всех следующих шагах. Подготовьте и чистое фото товара на белом фоне с читаемой этикеткой: это 图片2.",
+            "ja": "雰囲気が気に入った実際のスマホ自撮りを 图片1 としてアップロードします（「get ready with me」で検索すると日常感のある写真が多く見つかります）。2〜3枚生成し、粗も含めて一番自然な1枚を残します。これがマスター画像で、以降のすべてのステップの 图片1 です。ラベルがはっきり見える白背景の商品写真も用意し、图片2 にします。",
+            "vi": "Tải lên làm 图片1 một ảnh selfie điện thoại thật có phong cách bạn thích (tìm \"get ready with me\" sẽ thấy nhiều ảnh đời thường). Tạo 2–3 ảnh và giữ ảnh tự nhiên nhất, kể cả khuyết điểm: đây là ảnh gốc, là 图片1 ở mọi bước sau. Chuẩn bị thêm ảnh sản phẩm nền trắng, nhãn rõ nét: đó là 图片2."
+          },
+          "tool": {
+            "en": "Banana Pro"
+          },
+          "prompt": "Candid iPhone front-camera selfie recreating 图片1: same hairstyle, makeup, outfit, pose and room, but a different person with a similar look, not the same face. She holds the phone at arm's length at eye level, relaxed expression, lips slightly parted as if mid-sentence. Soft window light from one side, slightly blown highlights, a little phone grain. Real skin texture with pores and small blemishes, flyaway hairs, creases in the clothes, an everyday lived-in background. Not retouched, no beauty filter, no perfect symmetry. Final image in vertical 9:16 format.",
+          "studio": {
+            "kind": "image",
+            "model": "banana-pro-YH",
+            "ratio": "9:16"
+          },
+          "example": {
+            "type": "image",
+            "src": "/ugc-kit-media/ex-master.jpg"
+          }
+        },
         {
           "id": "tips-list.script",
           "title": {
@@ -693,23 +985,64 @@
             "vi": "Tạo đoạn nói"
           },
           "body": {
-            "en": "Have the creator say all three in one clip, or make one clip per tip if the model limits the length.",
-            "zh": "让达人一条说完三点；如果模型时长不够，就每条建议单独生成一段。",
-            "zh-TW": "讓達人一條說完三點；如果模型時長不夠，就每條建議單獨生成一段。",
-            "fr": "Faites dire les trois astuces dans un seul clip, ou un clip par astuce si le modèle limite la durée.",
-            "ru": "Пусть блогер скажет все три в одном клипе, или делайте по клипу на совет, если модель ограничивает длину.",
-            "ja": "3つを1本で話させるか、長さに制限があるモデルならコツごとに1本ずつ作ります。",
-            "vi": "Cho nhân vật nói cả ba trong một clip, hoặc mỗi mẹo một clip nếu mô hình giới hạn thời lượng."
+            "en": "One 15 to 20 second clip with all three tips; Seedance 2.5 goes up to 30 seconds. Upload the master image as 图片1 and the product photo as 图片2.",
+            "zh": "一条 15 到 20 秒说完三条；Seedance 2.5 最长 30 秒。上传母图作为 图片1、产品图作为 图片2。",
+            "zh-TW": "一支 15 到 20 秒說完三條；Seedance 2.5 最長 30 秒。上傳母圖作為 图片1、產品圖作為 图片2。",
+            "fr": "Un clip de 15 à 20 secondes avec les trois conseils ; Seedance 2.5 va jusqu'à 30 secondes. Importez l'image de référence comme 图片1 et la photo du produit comme 图片2.",
+            "ru": "Один клип на 15–20 секунд со всеми тремя советами; Seedance 2.5 делает до 30 секунд. Загрузите эталонное фото как 图片1 и фото товара как 图片2.",
+            "ja": "3つのコツを15〜20秒の1本で。Seedance 2.5 は最長30秒です。マスター画像を 图片1、商品写真を 图片2 としてアップロードします。",
+            "vi": "Một clip 15 đến 20 giây đủ cả ba mẹo; Seedance 2.5 dài tối đa 30 giây. Tải ảnh gốc làm 图片1 và ảnh sản phẩm làm 图片2."
           },
           "tool": {
             "en": "Seedance 2.5"
           },
-          "prompt": "Vertical 9:16 selfie video. The person from the reference image speaks quickly and confidently to the camera: \"Three things I wish I knew before I started running. One: slow runs count. Two: sleep is training. Three: get proper shoes, these saved my knees.\" They hold up one, two, then three fingers. Park background, morning light, realistic UGC style",
+          "prompt": "Vertical 9:16 candid iPhone selfie video starting from the person in 图片1 in a park. She speaks quickly and confidently to the camera, holding up one, two, then three fingers, and lifts the shoes from 图片2 on the last tip. She says: \"Three things I wish I knew before I started running. One: slow runs count. Two: sleep is training. Three: get proper shoes, these saved my knees.\" The product from 图片2 keeps its exact shape, colors and un-mirrored label the whole time, no morphing. Fast, casual American Yapper delivery, eyes on the lens, lips synced. Say only the words in quotes. No music, no captions, no on-screen text. Morning light.",
           "studio": {
             "kind": "video",
             "model": "seedance-2.5-YH",
             "mode": "reference",
             "ratio": "9:16"
+          },
+          "example": {
+            "type": "video",
+            "src": "/ugc-kit-media/ex-tips.mp4",
+            "poster": "/ugc-kit-media/ex-tips.jpg"
+          }
+        },
+        {
+          "id": "tips-list.closeup",
+          "title": {
+            "en": "Shoot the product close-up",
+            "zh": "拍产品特写",
+            "zh-TW": "拍產品特寫",
+            "fr": "Filmez le gros plan produit",
+            "ru": "Снимите крупный план товара",
+            "ja": "商品のアップを撮る",
+            "vi": "Quay cận cảnh sản phẩm"
+          },
+          "body": {
+            "en": "4 seconds of the product for the third tip, no talking. Upload only the product photo as 图片1.",
+            "zh": "给第三条配 4 秒产品特写，不说话。只上传产品图作为 图片1。",
+            "zh-TW": "給第三條配 4 秒產品特寫，不說話。只上傳產品圖作為 图片1。",
+            "fr": "4 secondes du produit pour le troisième conseil, sans parole. Importez seulement la photo du produit comme 图片1.",
+            "ru": "4 секунды товара для третьего совета, без слов. Загрузите только фото товара как 图片1.",
+            "ja": "3つ目のコツ用に商品のアップを4秒、セリフなし。商品写真だけを 图片1 としてアップロードします。",
+            "vi": "4 giây sản phẩm cho mẹo thứ ba, không lời thoại. Chỉ tải ảnh sản phẩm làm 图片1."
+          },
+          "tool": {
+            "en": "Seedance 2.0 Fast"
+          },
+          "prompt": "Vertical 9:16 close-up. The running shoes from 图片1 on a park path at sunrise, a foot steps into one, slow push-in, shallow depth of field. The shoes keep their exact shape, colors and logo, no morphing. No talking, no text.",
+          "studio": {
+            "kind": "video",
+            "model": "seedance-2.0-fast-YH",
+            "mode": "reference",
+            "ratio": "9:16"
+          },
+          "example": {
+            "type": "video",
+            "src": "/ugc-kit-media/ex-tips-closeup.mp4",
+            "poster": "/ugc-kit-media/ex-tips-closeup.jpg"
           }
         },
         {
@@ -757,6 +1090,40 @@
       },
       "lessons": [
         {
+          "id": "reaction.prep",
+          "title": {
+            "en": "Make your creator's master image",
+            "zh": "生成达人母图",
+            "zh-TW": "生成達人母圖",
+            "fr": "Créez l'image de référence du créateur",
+            "ru": "Создайте эталонное фото блогера",
+            "ja": "クリエイターのマスター画像を作る",
+            "vi": "Tạo ảnh gốc của nhân vật"
+          },
+          "body": {
+            "en": "Upload a real phone selfie whose look you like as 图片1 (searching \"get ready with me\" finds plenty of everyday shots). Generate 2 to 3 images and keep the most natural one, flaws included: it is the master image, 图片1 in every later step. Also take a clean product photo on a white background with a sharp label: that is 图片2.",
+            "zh": "上传一张你喜欢的真人手机自拍作为 图片1（搜「get ready with me」能找到很多日常感的画面）。生成 2 到 3 张，挑最自然的那张，瑕疵也保留：它就是母图，后面每一步的 图片1。再准备一张白底、标签清晰的产品图，作为 图片2。",
+            "zh-TW": "上傳一張你喜歡的真人手機自拍作為 图片1（搜尋「get ready with me」能找到很多日常感的畫面）。生成 2 到 3 張，挑最自然的那張，瑕疵也保留：它就是母圖，後面每一步的 图片1。再準備一張白底、標籤清晰的產品圖，作為 图片2。",
+            "fr": "Importez comme 图片1 un vrai selfie au téléphone dont le style vous plaît (cherchez « get ready with me » pour des images du quotidien). Générez 2 ou 3 images et gardez la plus naturelle, défauts compris : c'est l'image de référence, 图片1 dans toutes les étapes suivantes. Prenez aussi une photo nette du produit sur fond blanc, étiquette lisible : ce sera 图片2.",
+            "ru": "Загрузите как 图片1 настоящее селфи с телефона, стиль которого вам нравится (по запросу «get ready with me» много бытовых кадров). Сгенерируйте 2–3 изображения и оставьте самое естественное, вместе с недостатками: это эталонное фото, 图片1 во всех следующих шагах. Подготовьте и чистое фото товара на белом фоне с читаемой этикеткой: это 图片2.",
+            "ja": "雰囲気が気に入った実際のスマホ自撮りを 图片1 としてアップロードします（「get ready with me」で検索すると日常感のある写真が多く見つかります）。2〜3枚生成し、粗も含めて一番自然な1枚を残します。これがマスター画像で、以降のすべてのステップの 图片1 です。ラベルがはっきり見える白背景の商品写真も用意し、图片2 にします。",
+            "vi": "Tải lên làm 图片1 một ảnh selfie điện thoại thật có phong cách bạn thích (tìm \"get ready with me\" sẽ thấy nhiều ảnh đời thường). Tạo 2–3 ảnh và giữ ảnh tự nhiên nhất, kể cả khuyết điểm: đây là ảnh gốc, là 图片1 ở mọi bước sau. Chuẩn bị thêm ảnh sản phẩm nền trắng, nhãn rõ nét: đó là 图片2."
+          },
+          "tool": {
+            "en": "Banana Pro"
+          },
+          "prompt": "Candid iPhone front-camera selfie recreating 图片1: same hairstyle, makeup, outfit, pose and room, but a different person with a similar look, not the same face. She holds the phone at arm's length at eye level, relaxed expression, lips slightly parted as if mid-sentence. Soft window light from one side, slightly blown highlights, a little phone grain. Real skin texture with pores and small blemishes, flyaway hairs, creases in the clothes, an everyday lived-in background. Not retouched, no beauty filter, no perfect symmetry. Final image in vertical 9:16 format.",
+          "studio": {
+            "kind": "image",
+            "model": "banana-pro-YH",
+            "ratio": "9:16"
+          },
+          "example": {
+            "type": "image",
+            "src": "/ugc-kit-media/ex-master.jpg"
+          }
+        },
+        {
           "id": "reaction.react",
           "title": {
             "en": "Film the reaction",
@@ -768,23 +1135,28 @@
             "vi": "Quay phản ứng"
           },
           "body": {
-            "en": "4 to 5 seconds of the creator looking at something just off camera: shock, laughter, a hand over the mouth.",
-            "zh": "4 到 5 秒，达人看着镜头外的某样东西：震惊、大笑、捂嘴。",
-            "zh-TW": "4 到 5 秒，達人看著鏡頭外的某樣東西：震驚、大笑、摀嘴。",
-            "fr": "4 à 5 secondes où le créateur regarde quelque chose hors champ : choc, rire, main devant la bouche.",
-            "ru": "4–5 секунд: блогер смотрит на что-то за кадром — шок, смех, рука у рта.",
-            "ja": "画面外の何かを見て驚く、笑う、口を押さえるクリエイターを4〜5秒。",
-            "vi": "4 đến 5 giây nhân vật nhìn thứ gì đó ngoài khung hình: sốc, bật cười, che miệng."
+            "en": "4 seconds of the creator looking at something just off camera: shock, laughter, a hand over the mouth. Upload the master image as 图片1; you will keep only the first 2 seconds.",
+            "zh": "4 秒，达人看着镜头外的东西：震惊、大笑、捂嘴。上传母图作为 图片1；剪辑时只留前 2 秒。",
+            "zh-TW": "4 秒，達人看著鏡頭外的東西：震驚、大笑、摀嘴。上傳母圖作為 图片1；剪輯時只留前 2 秒。",
+            "fr": "4 secondes où le créateur regarde quelque chose hors champ : choc, rire, main sur la bouche. Importez l'image de référence comme 图片1 ; vous ne garderez que les 2 premières secondes.",
+            "ru": "4 секунды: блогер смотрит на что-то за кадром — шок, смех, рука у рта. Загрузите эталонное фото как 图片1; в монтаже останутся только первые 2 секунды.",
+            "ja": "4秒、クリエイターが画面外の何かを見て驚く・笑う・口を押さえる。マスター画像を 图片1 としてアップロード。編集では最初の2秒だけ使います。",
+            "vi": "4 giây nhân vật nhìn thứ gì đó ngoài khung: sốc, bật cười, che miệng. Tải ảnh gốc làm 图片1; khi dựng chỉ giữ 2 giây đầu."
           },
           "tool": {
             "en": "Seedance 2.5"
           },
-          "prompt": "Vertical 9:16 selfie video. The person from the reference image looks down at their phone, freezes, covers their mouth with one hand and laughs in disbelief. Bedroom background, soft light, realistic UGC style, no text",
+          "prompt": "Vertical 9:16 candid iPhone selfie video starting from the person in 图片1. She looks down at her phone, freezes, covers her mouth with one hand and laughs in disbelief. Bedroom background, soft light, realistic skin. No music, no captions, no on-screen text.",
           "studio": {
             "kind": "video",
             "model": "seedance-2.5-YH",
             "mode": "reference",
             "ratio": "9:16"
+          },
+          "example": {
+            "type": "video",
+            "src": "/ugc-kit-media/ex-reaction.mp4",
+            "poster": "/ugc-kit-media/ex-reaction.jpg"
           }
         },
         {
@@ -799,23 +1171,28 @@
             "vi": "Tiết lộ điều họ thấy"
           },
           "body": {
-            "en": "Cut to the thing they reacted to: the result, the price, the package. Use the product photo as reference.",
-            "zh": "切到让他惊讶的东西：结果、价格、包裹。用产品图做参考。",
-            "zh-TW": "切到讓他驚訝的東西：結果、價格、包裹。用產品圖做參考。",
-            "fr": "Coupez sur ce qui l'a fait réagir : le résultat, le prix, le colis. Utilisez la photo produit comme référence.",
-            "ru": "Склейка на то, что вызвало реакцию: результат, цена, посылка. Фото товара — как референс.",
-            "ja": "驚いた対象へ切り替えます：結果、価格、届いた荷物。商品写真を参照に使います。",
-            "vi": "Cắt sang thứ khiến họ phản ứng: kết quả, giá tiền, gói hàng. Dùng ảnh sản phẩm làm tham chiếu."
+            "en": "4 seconds of what they reacted to: the result, the price, the package. Upload the product photo as 图片1.",
+            "zh": "4 秒，揭晓让达人惊讶的东西：效果、价格、包裹。上传产品图作为 图片1。",
+            "zh-TW": "4 秒，揭曉讓達人驚訝的東西：效果、價格、包裹。上傳產品圖作為 图片1。",
+            "fr": "4 secondes de ce qui a provoqué la réaction : le résultat, le prix, le colis. Importez la photo du produit comme 图片1.",
+            "ru": "4 секунды того, на что была реакция: результат, цена, посылка. Загрузите фото товара как 图片1.",
+            "ja": "4秒で、驚いた理由を見せます：結果、価格、届いた荷物。商品写真を 图片1 としてアップロードします。",
+            "vi": "4 giây cho thấy điều khiến nhân vật bất ngờ: kết quả, giá, gói hàng. Tải ảnh sản phẩm làm 图片1."
           },
           "tool": {
             "en": "Seedance 2.0 Fast"
           },
-          "prompt": "Vertical 9:16 close-up of an opened package on a bed. A hand lifts the product from the reference image out and turns it toward the camera, slow push-in, warm light, realistic unboxing UGC style, no text",
+          "prompt": "Vertical 9:16 close-up of an opened package on a bed. A hand lifts the product from 图片1 out and turns it toward the camera, slow push-in, warm light, realistic unboxing UGC style. The product keeps its exact shape, colors and un-mirrored label, no morphing. No talking, no text.",
           "studio": {
             "kind": "video",
             "model": "seedance-2.0-fast-YH",
             "mode": "reference",
             "ratio": "9:16"
+          },
+          "example": {
+            "type": "video",
+            "src": "/ugc-kit-media/ex-reveal.mp4",
+            "poster": "/ugc-kit-media/ex-reveal.jpg"
           }
         },
         {
@@ -830,13 +1207,13 @@
             "vi": "Thêm dòng chữ mở đầu"
           },
           "body": {
-            "en": "Put a short line over the reaction, such as \"wait, it actually works??\", and reveal the product within the first 3 seconds.",
-            "zh": "在反应镜头上压一句短字，比如「等等，居然真的有用？？」，3 秒内揭晓产品。",
-            "zh-TW": "在反應鏡頭上壓一句短字，比如「等等，居然真的有用？？」，3 秒內揭曉產品。",
-            "fr": "Ajoutez une courte phrase sur la réaction, par exemple « attends, ça marche vraiment ?? », et montrez le produit dans les 3 premières secondes.",
-            "ru": "Добавьте короткую фразу поверх реакции, например «подождите, это правда работает??», и покажите товар в первые 3 секунды.",
-            "ja": "リアクションに「え、本当に効くの？？」のような短い一言を重ね、3秒以内に商品を見せます。",
-            "vi": "Đặt một dòng ngắn lên cảnh phản ứng, ví dụ \"khoan, nó dùng được thật à??\", và lộ sản phẩm trong 3 giây đầu."
+            "en": "Keep only the first 2 seconds of the reaction so the product shows by second 3. Put a short line over it, such as \"wait, it actually works??\", and end on the product.",
+            "zh": "反应只留前 2 秒，让产品在第 3 秒前出现。上面压一句短文案，比如「等等，居然真的有用？？」，最后停在产品上。",
+            "zh-TW": "反應只留前 2 秒，讓產品在第 3 秒前出現。上面壓一句短文案，比如「等等，居然真的有用？？」，最後停在產品上。",
+            "fr": "Ne gardez que les 2 premières secondes de la réaction pour que le produit apparaisse avant la 3e seconde. Ajoutez une ligne courte comme « attends, ça marche vraiment ?? » et finissez sur le produit.",
+            "ru": "Оставьте только первые 2 секунды реакции, чтобы товар появился до 3-й секунды. Добавьте короткую фразу вроде «стоп, это правда работает??» и закончите на товаре.",
+            "ja": "リアクションは最初の2秒だけ使い、3秒までに商品を出します。「待って、本当に効くの？？」のような短い一文を重ね、商品で締めます。",
+            "vi": "Chỉ giữ 2 giây đầu của phản ứng để sản phẩm xuất hiện trước giây thứ 3. Thêm một câu ngắn như \"khoan, dùng được thật à??\" và kết ở sản phẩm."
           }
         }
       ]
@@ -874,18 +1251,18 @@
             "vi": "Tạo hai nhân vật"
           },
           "body": {
-            "en": "Make one character sheet with both people first, so they look the same in every shot.",
-            "zh": "先生成一张包含两个人的角色设定图，让他们在每个镜头里都长得一样。",
-            "zh-TW": "先生成一張包含兩個人的角色設定圖，讓他們在每個鏡頭裡都長得一樣。",
-            "fr": "Créez d'abord une fiche avec les deux personnes, pour qu'elles soient identiques dans chaque plan.",
-            "ru": "Сначала сделайте лист персонажей с обоими героями, чтобы они выглядели одинаково в каждом кадре.",
-            "ja": "まず2人が並んだキャラクターシートを作り、どのカットでも同じ見た目にします。",
-            "vi": "Tạo trước một bảng nhân vật có cả hai người để họ trông giống nhau ở mọi cảnh."
+            "en": "Make one character sheet with both people first, so they look the same in every shot. It is 图片1; a clean product photo is 图片2.",
+            "zh": "先做一张两个人的角色设定图，让他们在每个镜头里都长一样。它是 图片1；再准备一张干净的产品图作为 图片2。",
+            "zh-TW": "先做一張兩個人的角色設定圖，讓他們在每個鏡頭裡都長一樣。它是 图片1；再準備一張乾淨的產品圖作為 图片2。",
+            "fr": "Créez d'abord une fiche avec les deux personnages pour qu'ils restent identiques à chaque plan. C'est 图片1 ; une photo nette du produit sera 图片2.",
+            "ru": "Сначала сделайте один лист персонажей с обоими героями, чтобы они выглядели одинаково в каждом кадре. Это 图片1; чистое фото товара — 图片2.",
+            "ja": "まず2人が並んだキャラクターシートを1枚作り、どのカットでも同じ見た目にします。これが 图片1、すっきりした商品写真が 图片2 です。",
+            "vi": "Tạo trước một bảng nhân vật có cả hai người để họ giống nhau ở mọi cảnh. Đó là 图片1; ảnh sản phẩm sạch là 图片2."
           },
           "tool": {
             "en": "Banana Pro"
           },
-          "prompt": "Character reference sheet of two friends in their twenties: one with curly hair in a yellow sweater, one with short hair in a denim jacket. Front and three-quarter views on a plain light background, natural skin, the same faces and outfits in every view, photorealistic",
+          "prompt": "Character reference sheet of two friends in their twenties: one with curly hair in a yellow sweater, one with short hair in a denim jacket. Front and three-quarter views on a plain light background, natural skin texture with small flaws, not retouched, the same faces and outfits in every view, photorealistic",
           "studio": {
             "kind": "image",
             "model": "banana-pro-YH"
@@ -903,18 +1280,18 @@
             "vi": "Tạo cảnh diễn"
           },
           "body": {
-            "en": "One 12 to 15 second clip with dialogue. Upload the character sheet and the product photo, and write who says what in quotes.",
-            "zh": "一条 12 到 15 秒、带台词。上传角色设定图和产品图，写清楚谁说哪句，台词放引号里。",
-            "zh-TW": "一條 12 到 15 秒、帶台詞。上傳角色設定圖和產品圖，寫清楚誰說哪句，台詞放引號裡。",
-            "fr": "Un clip de 12 à 15 secondes avec dialogue. Importez la fiche personnages et la photo produit, et écrivez qui dit quoi entre guillemets.",
-            "ru": "Один клип на 12–15 секунд с диалогом. Загрузите лист персонажей и фото товара и напишите в кавычках, кто что говорит.",
-            "ja": "セリフ付きの12〜15秒を1本。キャラクターシートと商品写真を読み込み、誰が何を言うかを引用符で書きます。",
-            "vi": "Một clip 12 đến 15 giây có thoại. Tải bảng nhân vật và ảnh sản phẩm, ghi rõ ai nói gì trong ngoặc kép."
+            "en": "One 12 to 15 second clip with dialogue. Upload the character sheet as 图片1 and the product photo as 图片2, and write who says what in quotes.",
+            "zh": "一条 12 到 15 秒、带对白的片段。上传角色设定图作为 图片1、产品图作为 图片2，用引号写清谁说哪句。",
+            "zh-TW": "一支 12 到 15 秒、帶對白的片段。上傳角色設定圖作為 图片1、產品圖作為 图片2，用引號寫清誰說哪句。",
+            "fr": "Un clip dialogué de 12 à 15 secondes. Importez la fiche des personnages comme 图片1 et la photo du produit comme 图片2, et écrivez qui dit quoi entre guillemets.",
+            "ru": "Один клип на 12–15 секунд с диалогом. Загрузите лист персонажей как 图片1 и фото товара как 图片2, реплики — в кавычках с указанием, кто говорит.",
+            "ja": "セリフ付きの12〜15秒の1本。キャラクターシートを 图片1、商品写真を 图片2 としてアップロードし、誰が何を言うかを引用符で書きます。",
+            "vi": "Một clip 12 đến 15 giây có thoại. Tải bảng nhân vật làm 图片1 và ảnh sản phẩm làm 图片2, ghi rõ ai nói gì trong ngoặc kép."
           },
           "tool": {
             "en": "Seedance 2.5"
           },
-          "prompt": "Vertical 9:16 handheld video in a living room. The friend in the yellow sweater from the first reference image asks: \"How is your skin this good lately?\" The friend in the denim jacket smiles, says nothing, and slowly pulls the product from the second reference image out of their bag. The first friend gasps. Natural light, realistic UGC comedy style",
+          "prompt": "Vertical 9:16 handheld video in a living room. The friend in the yellow sweater from 图片1 asks: \"How is your skin this good lately?\" The friend in the denim jacket smiles, says nothing, and slowly pulls the product from 图片2 out of their bag. The first friend gasps. The product from 图片2 keeps its exact shape, colors and un-mirrored label the whole time, no morphing. Say only the words in quotes. Natural light, realistic UGC comedy style, no music, no captions, no on-screen text.",
           "studio": {
             "kind": "video",
             "model": "seedance-2.5-YH",
@@ -973,6 +1350,33 @@
       "ru": "Если губы не попадают в текст, сократите реплику: лучше всего одна фраза на клип.",
       "ja": "口の動きが不自然なら、セリフを短くしましょう。1クリップ1文がいちばんうまくいきます。",
       "vi": "Nếu khẩu hình không khớp, hãy rút ngắn câu thoại: mỗi clip một câu là tốt nhất."
+    },
+    {
+      "en": "Lines run at about 2.5 words per second: a 10-second shot holds about 25 words.",
+      "zh": "台词按每秒约 2.5 个英文单词写：10 秒的镜头大约 25 个词。",
+      "zh-TW": "台詞按每秒約 2.5 個英文單字寫：10 秒的鏡頭大約 25 個字。",
+      "fr": "Comptez environ 2,5 mots par seconde : un plan de 10 secondes tient environ 25 mots.",
+      "ru": "Темп речи — около 2,5 слова в секунду: в 10-секундный план помещается около 25 слов.",
+      "ja": "セリフは1秒あたり約2.5語。10秒のカットで約25語です。",
+      "vi": "Lời thoại khoảng 2,5 từ mỗi giây: cảnh 10 giây chứa khoảng 25 từ."
+    },
+    {
+      "en": "If the product warps, make a first frame with Banana Pro from the master image and the product photo, then animate it in first-frame mode.",
+      "zh": "产品走样时，先用 Banana Pro 把母图和产品图合成一张首帧，再用首帧模式生成视频。",
+      "zh-TW": "產品走樣時，先用 Banana Pro 把母圖和產品圖合成一張首幀，再用首幀模式生成影片。",
+      "fr": "Si le produit se déforme, créez une première image avec Banana Pro à partir de l'image de référence et de la photo du produit, puis animez-la en mode première image.",
+      "ru": "Если товар искажается, соберите в Banana Pro первый кадр из эталонного фото и фото товара, затем оживите его в режиме первого кадра.",
+      "ja": "商品が崩れる場合は、Banana Pro でマスター画像と商品写真から最初のフレームを作り、先頭フレームモードで動画にします。",
+      "vi": "Nếu sản phẩm bị méo, dùng Banana Pro ghép ảnh gốc và ảnh sản phẩm thành khung đầu, rồi tạo video ở chế độ khung đầu."
+    },
+    {
+      "en": "Add captions in the edit, not in the prompt: ask the model for no music and no on-screen text, then caption every word yourself.",
+      "zh": "字幕在剪辑时加，不要写进提示词：让模型不出音乐、不出画面文字，再自己给每句配字幕。",
+      "zh-TW": "字幕在剪輯時加，不要寫進提示詞：讓模型不出音樂、不出畫面文字，再自己給每句配字幕。",
+      "fr": "Ajoutez les sous-titres au montage, pas dans le prompt : demandez au modèle ni musique ni texte à l'écran, puis sous-titrez chaque mot vous-même.",
+      "ru": "Субтитры добавляйте при монтаже, а не в промпте: просите модель обойтись без музыки и текста на экране, а каждую фразу подпишите сами.",
+      "ja": "字幕はプロンプトではなく編集で入れます。モデルには音楽と画面上の文字なしを指示し、セリフはすべて自分で字幕にします。",
+      "vi": "Thêm phụ đề khi dựng, đừng viết vào prompt: yêu cầu mô hình không nhạc, không chữ trên màn hình, rồi tự phụ đề từng câu."
     }
   ]
 }

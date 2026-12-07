@@ -26,6 +26,7 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Progress } from '@/components/ui/progress'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { ShowcaseVideo } from '@/features/home/components/showcase-video'
 import type { StudioRatio } from '@/features/video-studio/types'
 import {
   useStudioHandoff,
@@ -137,6 +138,7 @@ export function KitGuide(props: KitGuideProps) {
           const checkboxId = `ugc-kit-done-${lesson.id}`
           const prompt = lesson.prompt
           const studio = lesson.studio
+          const example = lesson.example
           return (
             <li
               key={lesson.id}
@@ -162,40 +164,71 @@ export function KitGuide(props: KitGuideProps) {
                   {checked ? t('Done') : t('Mark done')}
                 </label>
               </div>
-              <p className='text-muted-foreground text-sm leading-relaxed'>
-                {lesson.body}
-              </p>
-              {prompt && (
-                <div className='bg-muted/50 flex flex-col gap-2 rounded-xl border p-3'>
-                  <div className='flex items-center justify-between gap-2'>
-                    {lesson.tool && (
-                      <Badge variant='outline'>{lesson.tool}</Badge>
-                    )}
-                    <div className='ml-auto flex items-center gap-1'>
-                      {studio && (
-                        <Button
-                          size='sm'
-                          variant='ghost'
-                          onClick={() => openInStudio(studio, prompt)}
-                        >
-                          <Clapperboard aria-hidden />
-                          {t('Open in studio')}
-                        </Button>
-                      )}
-                      <CopyButton
-                        value={prompt}
-                        size='sm'
-                        aria-label={t('Copy prompt')}
-                      >
-                        {t('Copy')}
-                      </CopyButton>
+              <div className='flex flex-col gap-3 sm:flex-row sm:items-start'>
+                <div className='flex min-w-0 flex-1 flex-col gap-3'>
+                  <p className='text-muted-foreground text-sm leading-relaxed'>
+                    {lesson.body}
+                  </p>
+                  {prompt && (
+                    <div className='bg-muted/50 flex flex-col gap-2 rounded-xl border p-3'>
+                      <div className='flex items-center justify-between gap-2'>
+                        {lesson.tool && (
+                          <Badge variant='outline'>{lesson.tool}</Badge>
+                        )}
+                        <div className='ml-auto flex items-center gap-1'>
+                          {studio && (
+                            <Button
+                              size='sm'
+                              variant='ghost'
+                              onClick={() => openInStudio(studio, prompt)}
+                            >
+                              <Clapperboard aria-hidden />
+                              {t('Open in studio')}
+                            </Button>
+                          )}
+                          <CopyButton
+                            value={prompt}
+                            size='sm'
+                            aria-label={t('Copy prompt')}
+                          >
+                            {t('Copy')}
+                          </CopyButton>
+                        </div>
+                      </div>
+                      <pre className='font-mono text-xs leading-relaxed break-words whitespace-pre-wrap'>
+                        {prompt}
+                      </pre>
                     </div>
-                  </div>
-                  <pre className='font-mono text-xs leading-relaxed break-words whitespace-pre-wrap'>
-                    {prompt}
-                  </pre>
+                  )}
                 </div>
-              )}
+                {example && (
+                  <figure className='relative aspect-[9/16] w-32 shrink-0 self-center overflow-hidden rounded-xl border bg-black sm:w-36 sm:self-start'>
+                    {example.type === 'video' ? (
+                      <ShowcaseVideo
+                        src={example.src}
+                        poster={example.poster}
+                        label={t('Example result: {{step}}', {
+                          step: lesson.title,
+                        })}
+                        allowControls={false}
+                        className='size-full object-cover'
+                      />
+                    ) : (
+                      <img
+                        src={example.src}
+                        alt={t('Example result: {{step}}', {
+                          step: lesson.title,
+                        })}
+                        loading='lazy'
+                        className='size-full object-cover'
+                      />
+                    )}
+                    <figcaption className='text-micro absolute top-2 left-2 rounded-full bg-black/60 px-2 py-0.5 font-medium text-white'>
+                      {t('Example result')}
+                    </figcaption>
+                  </figure>
+                )}
+              </div>
             </li>
           )
         })}

@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -152,4 +154,25 @@ func TestUgcKitGuideFallsBackToEnglish(t *testing.T) {
 	assert.Equal(t, "Pick one product and one hook", ugckit.GuideFor("de").Templates[0].Lessons[0].Title)
 	assert.Equal(t, "選一個產品、一句鉤子", ugckit.GuideFor("zh-TW").Templates[0].Lessons[0].Title)
 	assert.Equal(t, "Script template", ugckit.GuideFor("").Templates[0].Lessons[0].Tool)
+}
+
+func TestUgcKitGuideExamplesPointAtShippedFiles(t *testing.T) {
+	examples := 0
+	for _, template := range ugckit.GuideFor("en").Templates {
+		for _, lesson := range template.Lessons {
+			if lesson.Example == nil {
+				continue
+			}
+			examples++
+			assert.Contains(t, []string{"video", "image"}, lesson.Example.Type, lesson.Id)
+			for _, src := range []string{lesson.Example.Src, lesson.Example.Poster} {
+				if src == "" {
+					continue
+				}
+				_, err := os.Stat(filepath.Join("..", "web", "public", filepath.FromSlash(src)))
+				assert.NoError(t, err, "%s: %s", lesson.Id, src)
+			}
+		}
+	}
+	assert.Positive(t, examples)
 }
