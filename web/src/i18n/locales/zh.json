@@ -8233,6 +8233,7 @@
     "An asset may be subject to copyright restrictions and did not pass review. Please use another asset and try again.": "素材可能涉及版权限制，未通过审核。请更换素材后重试。",
     "The generated content did not pass review. Your charge has been refunded. Please change the prompt or assets and try again.": "生成内容未通过审核，费用已退回。请修改提示词或更换素材后重试。",
     "The prompt did not pass review. Please change it and try again.": "提示词未通过审核，请修改后重试。",
+    "The prompt did not pass review. Flagged words: {{terms}}. Please change them and try again.": "提示词未通过审核，命中的词：{{terms}}。请修改这些词后重试。",
     "The content violates the usage rules, and a violation fee was charged under those rules. Contact support if you have questions.": "内容违反使用规范，已按规则收取违规费用。如有疑问请联系客服。",
     "This model does not support reference videos right now. Please remove the reference video or use another model. You were not charged.": "该模型当前不支持参考视频，请去掉参考视频或换一个模型。本次未扣费。",
     "This model does not support this duration right now. Please choose another duration or model. You were not charged.": "该模型当前不支持这个时长，请换一个时长或模型。本次未扣费。",

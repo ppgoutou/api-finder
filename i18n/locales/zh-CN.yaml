@@ -100,6 +100,7 @@ user_error.moderation_real_person: "素材疑似包含真人人脸或隐私信�
 user_error.moderation_copyright: "素材可能涉及版权限制，未通过审核。请更换素材后重试。"
 user_error.moderation_output: "生成内容未通过审核，费用已退回。请修改提示词或更换素材后重试。"
 user_error.moderation_prompt: "提示词未通过审核，请修改后重试。"
+user_error.moderation_prompt_terms: "提示词未通过审核，命中的词：{{.terms}}。请修改这些词后重试。"
 user_error.violation_fee: "内容违反使用规范，已按规则收取违规费用。如有疑问请联系客服。"
 user_error.no_reference_video: "该模型当前不支持参考视频，请去掉参考视频或换一个模型。本次未扣费。"
 user_error.line_no_duration: "该模型当前不支持这个时长，请换一个时长或模型。本次未扣费。"

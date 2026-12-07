@@ -108,6 +108,7 @@ var alertClasses = map[string]alertClass{
 	CodeModerationCopyright:       {SeverityUser, AlertCategoryModeration},
 	CodeModerationOutput:          {SeverityUser, AlertCategoryModeration},
 	CodeModerationPrompt:          {SeverityUser, AlertCategoryModeration},
+	CodeModerationPromptTerms:     {SeverityUser, AlertCategoryModeration},
 	CodeViolationFee:              {SeverityUser, AlertCategoryModeration},
 	CodeGenerationMaybeContent:    {SeverityUser, AlertCategoryModeration},
 
