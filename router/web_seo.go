@@ -72,8 +72,8 @@ var seoShareCards = []seoShareCard{
 	{"/share-card-v19-happywan-receipt.jpg", "A 45-second 1080p HappyWan video for $3.51 VIP instead of $7.94 official, reference videos and images free, December 2026"},
 	{"/share-card-v20-happywan-en-spec.jpg", "HappyWan (Wan 4.0): up to 45 seconds, 50 image, 10 video and 10 audio references, 1080p $0.078 per second VIP vs $0.176 official, December 2026"},
 	{"/share-card-v21-happywan-en-refs.jpg", "HappyWan reference clips cost $0.00; 1080p $0.078 per second VIP vs $0.176 official, December 2026"},
-	{"/share-card-v22-happywan-zh-free.jpg", "HappyWan 视频模型：参考视频一律不收费，1080p VIP 价每秒 ¥0.532，官方 ¥1.2，4.4 折，2026 年 12 月"},
-	{"/share-card-v23-happywan-zh-table.jpg", "HappyWan 每秒 VIP 价与官方价：1080p ¥0.532 / ¥1.2，720p ¥0.317 / ¥0.6，480p ¥0.165 / ¥0.3，参考视频免费，2026 年 12 月"},
+	{"/share-card-v22-happywan-zh-480p.jpg", "HappyWan 参考视频免费用，480p VIP 价每秒 ¥0.165，官方 ¥0.3，5.5 折，2026 年 12 月"},
+	{"/share-card-v23-happywan-zh-720p-45s.jpg", "一条 45 秒 720p HappyWan 视频 VIP 价 ¥14.27，官方 ¥27，参考视频 ¥0，2026 年 12 月"},
 }
 
 var seoPages = map[string]seoPage{
