@@ -35,7 +35,9 @@ import {
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
+import { useMembership } from '@/features/membership'
 import { usePricingData } from '@/features/pricing/hooks/use-pricing-data'
+import { useVipPriceContext } from '@/features/pricing/hooks/use-vip-price-context'
 import { useStatus } from '@/hooks/use-status'
 import { cn } from '@/lib/utils'
 
@@ -62,12 +64,18 @@ export function PromoDialog(props: PromoDialogProps) {
   const followsPrices = promoCardsFollowPrices(props.cards)
   const pricing = usePricingData(followsPrices, false, true)
   const status = useStatus()
+  // Popup prices are VIP prices, the same for every visitor.
+  const vip = useVipPriceContext()
+  const membership = useMembership()
   // Stay closed until prices are in, so a stale stored price never flashes.
-  const loadingPrices = followsPrices && (pricing.isLoading || status.loading)
+  const loadingPrices =
+    followsPrices &&
+    (pricing.isLoading || status.loading || membership.isPending)
   const cards = applyLivePromoPrices(props.cards, pricing.models, {
     priceRate: pricing.priceRate,
     usdExchangeRate: pricing.usdExchangeRate,
     t,
+    vip,
   })
   const count = cards.length
   const index = Math.min(selected, Math.max(count - 1, 0))

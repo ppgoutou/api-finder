@@ -68,8 +68,8 @@ const BODY_CLASS =
 const DEAL_PILL_CLASS =
   'rounded-full bg-amber-400/15 px-2.5 py-1 text-xs font-semibold text-amber-400'
 const SALE_TEXT_CLASS = 'text-amber-700 dark:text-amber-400'
-// Titles keep the admin's line breaks and balance the lines they wrap.
-const TITLE_CLASS = 'whitespace-pre-line text-balance'
+// Titles keep the admin's line breaks and fill each line before wrapping.
+const TITLE_CLASS = 'whitespace-pre-line text-pretty'
 const DESCRIPTION_SIZE_CLASS: Record<PromoTextSize, string> = {
   large: 'text-lg leading-8 max-sm:text-base max-sm:leading-7',
   medium: 'text-base leading-7 max-sm:text-body-lg max-sm:leading-6',
@@ -339,7 +339,10 @@ function ListPromoCard(props: PromoCardProps) {
             const ratio = getPromoPriceRatio(deal.salePrice, deal.originalPrice)
             const discount = ratio === null ? null : getPriceDiscount(ratio)
             return (
-              <li key={deal.modelName} className='flex max-h-40 min-h-0 flex-1'>
+              <li
+                key={`${deal.modelName}:${deal.priceOption}`}
+                className='flex max-h-40 min-h-0 flex-1'
+              >
                 <a
                   href={href}
                   onClick={props.onNavigate}
