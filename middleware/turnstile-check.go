@@ -9,7 +9,9 @@ import (
 )
 
 type turnstileCheckResponse struct {
-	Success bool `json:"success"`
+	Success    bool     `json:"success"`
+	ErrorCodes []string `json:"error-codes"`
+	Hostname   string   `json:"hostname"`
 }
 
 func TurnstileCheck() gin.HandlerFunc {
@@ -48,6 +50,8 @@ func TurnstileCheck() gin.HandlerFunc {
 				return
 			}
 			if !res.Success {
+				// Cloudflare's codes say why (reused, expired, wrong secret); the token itself is never logged.
+				common.SysLog(common.LogText("Turnstile check failed on %s: codes=%v hostname=%s", c.FullPath(), res.ErrorCodes, res.Hostname))
 				common.ApiErrorT(c, "Turnstile verification failed, please refresh and try again!")
 				c.Abort()
 				return

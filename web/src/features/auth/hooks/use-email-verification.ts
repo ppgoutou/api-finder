@@ -29,7 +29,8 @@ import { sendEmailVerification } from '../api'
 import { EMAIL_VERIFICATION_COUNTDOWN } from '../constants'
 
 interface UseEmailVerificationOptions {
-  turnstileToken?: string
+  /** Hands out the human-check token for one request (it works only once). */
+  takeTurnstileToken?: () => string
   validateTurnstile?: () => boolean
 }
 
@@ -58,9 +59,10 @@ export function useEmailVerification(options?: UseEmailVerificationOptions) {
       return false
     }
 
+    const turnstileToken = options?.takeTurnstileToken?.()
     setIsSending(true)
     try {
-      const res = await sendEmailVerification(email, options?.turnstileToken)
+      const res = await sendEmailVerification(email, turnstileToken)
       if (res?.success) {
         startCountdown()
         toast.success(i18next.t('Verification email sent'))

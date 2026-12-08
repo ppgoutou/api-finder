@@ -17,7 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import i18next from 'i18next'
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { toast } from 'sonner'
 
 import { useStatus } from '@/hooks/use-status'
@@ -28,6 +28,7 @@ import { useStatus } from '@/hooks/use-status'
 export function useTurnstile() {
   const { status } = useStatus()
   const [turnstileToken, setTurnstileToken] = useState('')
+  const [turnstileWidgetKey, setTurnstileWidgetKey] = useState(0)
 
   const isTurnstileEnabled = !!(
     status?.turnstile_check && status?.turnstile_site_key
@@ -47,11 +48,28 @@ export function useTurnstile() {
     return true
   }
 
+  /**
+   * Hand out the current token for one request. Cloudflare accepts a token
+   * only once, so the widget is replaced to get a fresh one for the next try.
+   */
+  const takeTurnstileToken = (): string => {
+    if (!isTurnstileEnabled) return ''
+    const token = turnstileToken
+    setTurnstileToken('')
+    setTurnstileWidgetKey((current) => current + 1)
+    return token
+  }
+
+  const clearTurnstileToken = useCallback(() => setTurnstileToken(''), [])
+
   return {
     isTurnstileEnabled,
     turnstileSiteKey,
     turnstileToken,
+    turnstileWidgetKey,
     setTurnstileToken,
+    clearTurnstileToken,
+    takeTurnstileToken,
     validateTurnstile,
   }
 }
