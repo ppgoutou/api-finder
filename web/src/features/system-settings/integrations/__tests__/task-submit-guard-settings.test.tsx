@@ -97,7 +97,7 @@ test('turning the hourly reconciliation off saves only that option', async () =>
   renderSettings()
 
   await user.click(
-    screen.getByRole('switch', { name: 'Hourly fenglang reconciliation' })
+    screen.getByRole('switch', { name: 'Hourly upstream order reconciliation' })
   )
   await user.click(screen.getByRole('button', { name: 'Save Changes' }))
 
