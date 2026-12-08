@@ -8122,6 +8122,8 @@
     "At most 100 characters": "100 caractères maximum",
     "At most 5000 characters": "5000 caractères maximum",
     "At most 7500 characters": "7500 caractères maximum",
+    "At most 8000 characters": "8000 caractères maximum",
+    "At most 10000 characters": "10000 caractères maximum",
     "Remove this clip?": "Retirer cette œuvre ?",
     "\"{{title}}\" leaves the gallery when you save, and its uploaded files are deleted then.": "« {{title}} » quitte la galerie à l’enregistrement, et ses fichiers importés sont alors supprimés.",
     "Pay {{amount}} with {{method}}": "Payer {{amount}} avec {{method}}",

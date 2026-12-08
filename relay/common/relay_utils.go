@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -141,15 +142,34 @@ func validatePrompt(prompt string) *dto.TaskError {
 	return nil
 }
 
-// MaxTaskPromptLength is the longest task prompt, in Unicode characters. A
-// supplier refuses longer prompts only after the task is queued and charged,
-// so every task submission is held to it up front. The video studio caps its
-// prompt box at the same number.
+// MaxTaskPromptLength is the longest task prompt, in Unicode characters, for
+// a model without a limit of its own. A supplier refuses longer prompts only
+// after the task is queued and charged, so every task submission is held to
+// its model's limit up front. The video studio caps its prompt box with the
+// same numbers (promptGuide in web/src/features/video-studio/lib/prompt-guide.ts).
 const MaxTaskPromptLength = 5000
 
-// ValidateTaskPromptLength rejects a prompt over MaxTaskPromptLength. The
-// request is the resolved task request: a TaskSubmitReq or a decoded JSON body.
-func ValidateTaskPromptLength(request any) *dto.TaskError {
+var wan3ModelPattern = regexp.MustCompile(`wan-?3`)
+
+// TaskPromptMaxLength is the longest prompt the named model accepts, matched
+// on its family name since catalog names carry supplier suffixes and prefixes
+// ("happywan-YH", "wan3-YH", "C-seedance-2.0"). HappyWan is checked before
+// Wan 3 because both names contain "wan".
+func TaskPromptMaxLength(modelName string) int {
+	name := strings.ToLower(modelName)
+	switch {
+	case strings.Contains(name, "happywan"):
+		return 10000
+	case strings.Contains(name, "seedance"), wan3ModelPattern.MatchString(name):
+		return 8000
+	}
+	return MaxTaskPromptLength
+}
+
+// ValidateTaskPromptLength rejects a prompt over the model's
+// TaskPromptMaxLength. The request is the resolved task request: a
+// TaskSubmitReq or a decoded JSON body.
+func ValidateTaskPromptLength(request any, modelName string) *dto.TaskError {
 	var prompt string
 	switch body := request.(type) {
 	case TaskSubmitReq:
@@ -158,10 +178,11 @@ func ValidateTaskPromptLength(request any) *dto.TaskError {
 		prompt, _ = body["prompt"].(string)
 	}
 	length := utf8.RuneCountInString(strings.TrimSpace(prompt))
-	if length <= MaxTaskPromptLength {
+	limit := TaskPromptMaxLength(modelName)
+	if length <= limit {
 		return nil
 	}
-	return createTaskError(fmt.Errorf("prompt has %d characters, at most %d are allowed", length, MaxTaskPromptLength), "prompt_too_long", http.StatusBadRequest, true)
+	return createTaskError(fmt.Errorf("prompt has %d characters, at most %d are allowed", length, limit), "prompt_too_long", http.StatusBadRequest, true)
 }
 
 // MaxTaskDurationSeconds caps user-supplied video duration. Duration is used

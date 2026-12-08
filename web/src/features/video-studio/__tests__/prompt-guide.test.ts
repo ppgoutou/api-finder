@@ -22,10 +22,14 @@ import { promptGuide, promptLength } from '../lib/prompt-guide'
 
 describe('promptGuide', () => {
   it.each([
-    ['C-seedance-2.0', 5000, /^Seedance/],
-    ['sd-2.0-线路1', 5000, /^Seedance/],
-    ['D-sd2.5-G3-1', 5000, /^Seedance/],
-    ['D-wan-3.0-P', 5000, /^Wan/],
+    ['C-seedance-2.0', 8000, /^Seedance/],
+    ['sd-2.0-线路1', 8000, /^Seedance/],
+    ['D-sd2.5-G3-1', 8000, /^Seedance/],
+    ['D-wan-3.0-P', 8000, /^Wan/],
+    ['wan3-YH', 8000, /^Wan/],
+    ['happywan-YH', 10000, /^Wan/],
+    ['wan2.5-i2v', 5000, /^Wan/],
+    ['magi-2-MF', 5000, undefined],
     ['H-MiniMax-H3-Fast', 2000, /^MiniMax/],
     ['A-seedream-5.0-pro-P', 5000, undefined],
     [undefined, 5000, undefined],
