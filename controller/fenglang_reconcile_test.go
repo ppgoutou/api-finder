@@ -53,7 +53,9 @@ func saveReconciledTask(t *testing.T, upstreamID string, submitted time.Time) {
 func TestFenglangReconcileAlertsOrdersWithoutATask(t *testing.T) {
 	from := time.Date(2026, 12, 2, 14, 0, 0, 0, time.UTC)
 	to := from.Add(time.Hour)
-	at := func(minutes int) string { return strconv.FormatInt(from.Add(time.Duration(minutes)*time.Minute).UnixMilli(), 10) }
+	at := func(minutes int) string {
+		return strconv.FormatInt(from.Add(time.Duration(minutes)*time.Minute).UnixMilli(), 10)
+	}
 	fenglangReconcileFixture(t, `{"success":true,"tasks":[
 		{"id":"local_known","status":"completed","model":"seedance-2.5","keyName":"zhuxuan","createdAt":`+at(5)+`},
 		{"id":"local_orphan","status":"completed","model":"seedance-2.5","keyName":"zhuxuan","createdAt":`+at(10)+`},
@@ -100,9 +102,38 @@ func TestFenglangReconcileReportsAListItCannotRead(t *testing.T) {
 	assert.Contains(t, err.Error(), "fields: rows, success")
 }
 
-func TestFenglangReconcileWindowIsTheHourThatEndedAnHourAgo(t *testing.T) {
-	from, to := fenglangReconcileWindow(time.Date(2026, 12, 3, 10, 17, 0, 0, time.UTC))
+func TestFenglangReconcileWindow(t *testing.T) {
+	now := time.Date(2026, 12, 3, 10, 17, 0, 0, time.UTC)
+	hour := func(h int) time.Time { return time.Date(2026, 12, 3, h, 0, 0, 0, time.UTC) }
+	cases := []struct {
+		name         string
+		checkedUntil int64
+		from         time.Time
+	}{
+		{"no history: the hour that ended an hour ago", 0, hour(8)},
+		{"previous hour checked", hour(8).Unix(), hour(8)},
+		{"failed runs left hours unchecked", hour(5).Unix(), hour(5)},
+		{"catch-up is bounded", time.Date(2026, 12, 2, 12, 0, 0, 0, time.UTC).Unix(), hour(9).Add(-fenglangReconcileMaxCatchUp)},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			from, to := fenglangReconcileWindow(now, tc.checkedUntil)
+			assert.Equal(t, tc.from, from)
+			assert.Equal(t, hour(9), to)
+		})
+	}
+}
 
-	assert.Equal(t, time.Date(2026, 12, 3, 8, 0, 0, 0, time.UTC), from)
-	assert.Equal(t, time.Date(2026, 12, 3, 9, 0, 0, 0, time.UTC), to)
+func TestFenglangReconcileCatchesUpFromTheLastSuccessfulRun(t *testing.T) {
+	modelManagementDB(t, "sqlite", "")
+	require.NoError(t, model.DB.AutoMigrate(&model.SystemTask{}))
+	now := time.Date(2026, 12, 3, 10, 17, 0, 0, time.UTC)
+	checked := time.Date(2026, 12, 3, 6, 0, 0, 0, time.UTC).Unix()
+	rows := []model.SystemTask{
+		{TaskID: "ok", Type: model.SystemTaskTypeFenglangReconcile, Status: model.SystemTaskStatusSucceeded, Result: `{"from":` + strconv.FormatInt(checked-3600, 10) + `,"to":` + strconv.FormatInt(checked, 10) + `}`, CreatedAt: now.Add(-4 * time.Hour).Unix()},
+		{TaskID: "failed", Type: model.SystemTaskTypeFenglangReconcile, Status: model.SystemTaskStatusFailed, Result: `{"from":0,"to":` + strconv.FormatInt(checked+3600, 10) + `}`, CreatedAt: now.Add(-3 * time.Hour).Unix()},
+	}
+	require.NoError(t, model.DB.Create(&rows).Error)
+
+	assert.Equal(t, checked, fenglangReconcileCheckedUntil(now))
 }
