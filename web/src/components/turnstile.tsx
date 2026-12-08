@@ -21,7 +21,11 @@ import { useEffect, useRef } from 'react'
 declare global {
   interface Window {
     turnstile?: {
-      render: (element: HTMLElement, options: Record<string, unknown>) => void
+      render: (
+        element: HTMLElement,
+        options: Record<string, unknown>
+      ) => string | undefined
+      remove?: (widgetId: string) => void
     }
   }
 }
@@ -33,44 +37,65 @@ interface TurnstileProps {
   className?: string
 }
 
-export function Turnstile({
-  siteKey,
-  onVerify,
-  onExpire,
-  className,
-}: TurnstileProps) {
+const SCRIPT_ID = 'cf-turnstile'
+
+export function Turnstile(props: TurnstileProps) {
   const ref = useRef<HTMLDivElement | null>(null)
+  // Callbacks live in refs so a parent re-render never renders a second
+  // widget into the same box, and the widget always reaches the latest one.
+  const onVerifyRef = useRef(props.onVerify)
+  const onExpireRef = useRef(props.onExpire)
+  onVerifyRef.current = props.onVerify
+  onExpireRef.current = props.onExpire
 
   useEffect(() => {
+    let widgetId: string | undefined
+    let disposed = false
+
     const render = () => {
-      if (!ref.current || !window.turnstile) return
+      if (disposed || widgetId || !ref.current || !window.turnstile) return
       try {
-        window.turnstile.render(ref.current, {
-          sitekey: siteKey,
-          callback: (token: string) => onVerify(token),
-          'error-callback': () => onExpire?.(),
-          'expired-callback': () => onExpire?.(),
+        widgetId = window.turnstile.render(ref.current, {
+          sitekey: props.siteKey,
+          callback: (token: string) => onVerifyRef.current(token),
+          'error-callback': () => onExpireRef.current?.(),
+          'expired-callback': () => onExpireRef.current?.(),
         })
       } catch {
         /* empty */
       }
     }
 
+    let script = document.getElementById(SCRIPT_ID)
     if (window.turnstile) {
       render()
-      return
+    } else {
+      if (!script) {
+        const s = document.createElement('script')
+        s.id = SCRIPT_ID
+        s.src =
+          'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
+        s.async = true
+        s.defer = true
+        document.head.appendChild(s)
+        script = s
+      }
+      script.addEventListener('load', render)
     }
-    const scriptId = 'cf-turnstile'
-    if (document.getElementById(scriptId)) return
-    const s = document.createElement('script')
-    s.id = scriptId
-    s.src =
-      'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
-    s.async = true
-    s.defer = true
-    s.onload = () => render()
-    document.head.appendChild(s)
-  }, [siteKey, onVerify, onExpire])
 
-  return <div ref={ref} className={className} />
+    return () => {
+      disposed = true
+      script?.removeEventListener('load', render)
+      // A widget left behind keeps refreshing and handing out tokens.
+      if (widgetId) {
+        try {
+          window.turnstile?.remove?.(widgetId)
+        } catch {
+          /* empty */
+        }
+      }
+    }
+  }, [props.siteKey])
+
+  return <div ref={ref} className={props.className} />
 }
