@@ -1321,6 +1321,18 @@ func TestAddTierUnitPricesRaisesOnlyTheNamedTerms(t *testing.T) {
 			`tier("base", 0.5 * u("seconds")) * (header("x-fast") == "1" ? 2 : 1)`,
 			map[string]billingexpr.UnitPriceAdd{"base": {Field: "seconds", Delta: decimal.RequireFromString("0.1")}},
 		},
+		{
+			"output and reference video seconds share one price",
+			`u("resolution") == "480p" ? tier("480p", (u("seconds") + u("input_video_seconds")) * 0.3 / 2) : tier("720p", (u("seconds") + u("input_video_seconds")) * 0.6 / 2)`,
+			`u("resolution") == "480p" ? tier("480p", (u("seconds") + u("input_video_seconds")) * 0.32 / 2) : tier("720p", (u("seconds") + u("input_video_seconds")) * 0.6 / 2)`,
+			map[string]billingexpr.UnitPriceAdd{"480p": {Field: "seconds+input_video_seconds", Delta: decimal.RequireFromString("0.01")}},
+		},
+		{
+			"several fields priced in separate terms",
+			`tier("base", u("seconds") * 0.4 + u("input_video_seconds") * 0.4)`,
+			`tier("base", u("seconds") * 0.5 + u("input_video_seconds") * 0.5)`,
+			map[string]billingexpr.UnitPriceAdd{"base": {Field: "seconds+input_video_seconds", Delta: decimal.RequireFromString("0.1")}},
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got, err := billingexpr.AddTierUnitPrices(tc.expression, tc.adds)
@@ -1343,6 +1355,8 @@ func TestAddTierUnitPricesRejectsTermsItCannotFind(t *testing.T) {
 		{"duplicate tier", `u("a") == "x" ? tier("base", u("seconds") * 0.4) : tier("base", u("seconds") * 0.5)`, billingexpr.UnitPriceAdd{Field: "seconds", Delta: decimal.NewFromInt(1)}, "base"},
 		{"negative result", `tier("base", u("seconds") * 0.4)`, billingexpr.UnitPriceAdd{Field: "seconds", Delta: decimal.NewFromInt(-1)}, "base"},
 		{"discount to zero", `tier("base", u("seconds") * 0.4)`, billingexpr.UnitPriceAdd{Field: "seconds", Delta: decimal.RequireFromString("-0.4")}, "base"},
+		{"field missing from the sum", `tier("base", (u("seconds") + u("input_video_seconds")) * 0.4)`, billingexpr.UnitPriceAdd{Field: "seconds+input_audio_seconds", Delta: decimal.NewFromInt(1)}, "base"},
+		{"sum of priced terms is not one price", `tier("base", (u("seconds") * 0.2 + u("input_video_seconds")) * 0.4)`, billingexpr.UnitPriceAdd{Field: "seconds+input_video_seconds", Delta: decimal.NewFromInt(1)}, "base"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, err := billingexpr.AddTierUnitPrices(tc.expression, map[string]billingexpr.UnitPriceAdd{tc.tier: tc.add})
