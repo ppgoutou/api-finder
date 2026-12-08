@@ -119,7 +119,7 @@ afterEach(() => {
 })
 
 describe('ImageComposer', () => {
-  it('generates the requested number of images with the picked model and size, then lists them', async () => {
+  it('generates the requested number of images with the picked model and size, empties the prompt, then lists them', async () => {
     const user = userEvent.setup()
     render(
       <>
@@ -146,6 +146,9 @@ describe('ImageComposer', () => {
       n: 2,
       response_format: 'url',
     })
+    expect(screen.getByRole('textbox', { name: 'Image prompt' })).toHaveValue(
+      ''
+    )
     expect(
       await screen.findAllByRole('img', { name: 'a red fox' })
     ).toHaveLength(2)
@@ -260,6 +263,10 @@ describe('ImageComposer', () => {
     expect(button).toBeDisabled()
     await vi.advanceTimersByTimeAsync(2000)
     await waitFor(() => expect(button).toBeEnabled())
+    await user.type(
+      screen.getByRole('textbox', { name: 'Image prompt' }),
+      'a grey wolf'
+    )
     await user.click(button)
     expect(await screen.findAllByText('Generating')).toHaveLength(4)
     vi.useRealTimers()
