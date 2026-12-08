@@ -73,6 +73,26 @@ describe('live promo prices', () => {
     expect(card.deals[0].unit).toBe('/second · 720p')
   })
 
+  it('shows the VIP price to every visitor when the model is sold to VIP', () => {
+    const model = { ...VIDEO_MODEL, enable_groups: ['default', 'vip'] }
+    const [card] = applyLivePromoPrices([listCard({})], [model], {
+      ...CONTEXT,
+      vip: {
+        pairs: [
+          {
+            baseGroup: 'default',
+            vipGroup: 'vip',
+            baseRatio: 2,
+            vipRatio: 1.5,
+          },
+        ],
+        viewerVipGroup: 'vip',
+        isVip: false,
+      },
+    })
+    expect(card.deals[0].salePrice).toMatch(/4\.5(0)?$/)
+  })
+
   it('keeps the entered original price when the model publishes none', () => {
     const [card] = applyLivePromoPrices([listCard({})], [VIDEO_MODEL], CONTEXT)
     expect(card.deals[0].originalPrice).toBe('entered')

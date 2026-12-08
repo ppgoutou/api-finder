@@ -31,6 +31,10 @@ import {
   getVideoPricing,
   VIDEO_PRICE_FRACTION_DIGITS,
 } from '@/features/pricing/lib/video-pricing'
+import {
+  getCardVipRatios,
+  type VipPriceContext,
+} from '@/features/pricing/lib/vip-price'
 import type { PricingModel } from '@/features/pricing/types'
 
 import {
@@ -52,19 +56,25 @@ type PriceContext = {
   priceRate: number
   usdExchangeRate: number
   t: TFunction
+  /** VIP pricing; with it, models that have a VIP price show that price. */
+  vip?: VipPriceContext
 }
 
 /**
  * What the model sells for, one row per price option. Sale prices always
- * include the group ratio, so the base price never reaches a card; the
- * original price is the published official price and is empty without one.
+ * include the group ratio, so the base price never reaches a card; with VIP
+ * pricing given, a model sold to VIP shows its VIP price to every visitor.
+ * The original price is the published official price and is empty without
+ * one.
  */
 export function getPromoModelPrices(
   model: PricingModel,
   context: PriceContext
 ): PromoModelPrice[] {
   const t = context.t
-  const ratio = getDisplayGroupRatio(model)
+  const ratio =
+    getCardVipRatios(model, undefined, context.vip)?.vipRatio ??
+    getDisplayGroupRatio(model)
   const format = (value: number) =>
     formatTaskUsageUnitPrice(value, {
       tokenUnit: 'M',
