@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/expr-lang/expr/ast"
 	"github.com/expr-lang/expr/parser"
@@ -16,7 +17,9 @@ const markupDigits = 12
 var oneMillion = decimal.NewFromInt(1_000_000)
 
 // UnitPriceAdd raises, or with a negative delta lowers, the unit price of one
-// usage field in one tier.
+// usage field in one tier. Field may join several fields with "+", such as
+// "seconds+input_video_seconds", when they share one unit price: each of them
+// is raised by the delta.
 type UnitPriceAdd struct {
 	Field string
 	// Delta is added to the term's effective coefficient: dollars per unit,
@@ -30,8 +33,10 @@ type UnitPriceAdd struct {
 // literals, such as u("seconds") * 0.5, u("tokens") * 28 / 1000000 or
 // u("seconds") * 20000 * 12 / 7 / 1000000. Only its outermost multiplier
 // literal is rewritten, so divisors, conditions, other tiers and request rules
-// stay as written. Every named tier must exist once and hold exactly one term
-// for its field.
+// stay as written. A term may also be a sum of u() calls sharing one price,
+// such as (u("seconds") + u("input_video_seconds")) * 0.126; raising it raises
+// every field in the sum. Every named tier must exist once and hold exactly one
+// term for each of its fields.
 func AddTierUnitPrices(exprStr string, adds map[string]UnitPriceAdd) (string, error) {
 	_, body := ParseExprVersion(exprStr)
 	tree, err := parser.Parse(body)
@@ -59,12 +64,12 @@ func AddTierUnitPrices(exprStr string, adds map[string]UnitPriceAdd) (string, er
 			return true
 		}
 		found[label.Value] = true
-		literal, err := raisedUnitPrice(args[1], add)
+		literals, err := raisedUnitPrices(args[1], add)
 		if err != nil {
 			walkErr = fmt.Errorf("tier %q: %w", label.Value, err)
 			return true
 		}
-		prices = append(prices, literal)
+		prices = append(prices, literals...)
 		return false
 	})
 	if walkErr != nil {
@@ -84,32 +89,51 @@ func AddTierUnitPrices(exprStr string, adds map[string]UnitPriceAdd) (string, er
 	return exprStr[:len(exprStr)-len(body)] + string(source), nil
 }
 
-// usageTerm is u(field) times and divided by numeric literals.
+// usageTerm is u(field), or a sum of u() calls, times and divided by numeric
+// literals.
 type usageTerm struct {
-	field       string
+	fields      []string
 	coefficient decimal.Decimal
 	// multipliers are the literals multiplying u(field), innermost first.
 	multipliers []priceLiteral
 }
 
-// raisedUnitPrice finds the single term of add.Field in a tier body and
-// returns its outermost multiplier literal raised so the term's coefficient
-// grows by the delta.
-func raisedUnitPrice(body ast.Node, add UnitPriceAdd) (priceLiteral, error) {
-	var matches []usageTerm
-	collectUsageTerms(body, add.Field, &matches)
-	if len(matches) != 1 {
-		return priceLiteral{}, fmt.Errorf("expected one term of u(%q) times a price, found %d", add.Field, len(matches))
+// raisedUnitPrices finds the single term of each field of add in a tier body
+// and returns the outermost multiplier literal of every distinct term, raised
+// so the term's coefficient grows by the delta. A sum term holding several of
+// the fields is raised once.
+func raisedUnitPrices(body ast.Node, add UnitPriceAdd) ([]priceLiteral, error) {
+	var literals []priceLiteral
+	for field := range strings.SplitSeq(add.Field, "+") {
+		var matches []usageTerm
+		collectUsageTerms(body, field, &matches)
+		if len(matches) != 1 {
+			return nil, fmt.Errorf("expected one term of u(%q) times a price, found %d", field, len(matches))
+		}
+		term := matches[0]
+		if len(term.multipliers) == 0 || term.coefficient.IsZero() {
+			return nil, fmt.Errorf("the term of u(%q) has no price to raise", field)
+		}
+		literal := term.multipliers[len(term.multipliers)-1]
+		if slices.ContainsFunc(literals, func(seen priceLiteral) bool { return seen.from == literal.from }) {
+			continue
+		}
+		raised, err := raisedUnitPrice(term, literal, add)
+		if err != nil {
+			return nil, err
+		}
+		literals = append(literals, raised)
 	}
-	term := matches[0]
-	if len(term.multipliers) == 0 || term.coefficient.IsZero() {
-		return priceLiteral{}, fmt.Errorf("the term of u(%q) has no price to raise", add.Field)
-	}
+	return literals, nil
+}
+
+// raisedUnitPrice returns the term's outermost multiplier literal raised so
+// the term's coefficient grows by the delta.
+func raisedUnitPrice(term usageTerm, literal priceLiteral, add UnitPriceAdd) (priceLiteral, error) {
 	delta := add.Delta
 	if add.PerMillion {
 		delta = delta.Div(oneMillion)
 	}
-	literal := term.multipliers[len(term.multipliers)-1]
 	// The literal is coefficient / rest, so raising the coefficient by delta
 	// raises the literal by delta / rest = delta * literal / coefficient.
 	raised := literal.value.Add(delta.Mul(literal.value).DivRound(term.coefficient, markupDigits))
@@ -123,7 +147,7 @@ func raisedUnitPrice(body ast.Node, add UnitPriceAdd) (priceLiteral, error) {
 // collectUsageTerms appends every maximal term of field under node.
 func collectUsageTerms(node ast.Node, field string, terms *[]usageTerm) {
 	if term, ok := readUsageTerm(node); ok {
-		if term.field == field {
+		if slices.Contains(term.fields, field) {
 			*terms = append(*terms, term)
 		}
 		return
@@ -153,14 +177,14 @@ func collectUsageTerms(node ast.Node, field string, terms *[]usageTerm) {
 // where every divisor is a literal.
 func readUsageTerm(node ast.Node) (usageTerm, bool) {
 	part, ok := readTermPart(node)
-	if !ok || part.field == "" {
+	if !ok || len(part.fields) == 0 {
 		return usageTerm{}, false
 	}
 	return part, true
 }
 
-// readTermPart reads a literal, a u() call, or a product or quotient of them.
-// A part without a u() call has an empty field.
+// readTermPart reads a literal, a u() call, a sum of bare u() calls, or a
+// product or quotient of them. A part without a u() call has no fields.
 func readTermPart(node ast.Node) (usageTerm, bool) {
 	if value, ok := numericLiteral(node); ok {
 		location := node.Location()
@@ -171,7 +195,7 @@ func readTermPart(node ast.Node) (usageTerm, bool) {
 		if !ok {
 			return usageTerm{}, false
 		}
-		return usageTerm{field: key.Value, coefficient: decimal.NewFromInt(1)}, true
+		return usageTerm{fields: []string{key.Value}, coefficient: decimal.NewFromInt(1)}, true
 	}
 	binary, ok := node.(*ast.BinaryNode)
 	if !ok {
@@ -182,13 +206,21 @@ func readTermPart(node ast.Node) (usageTerm, bool) {
 		return usageTerm{}, false
 	}
 	switch binary.Operator {
+	case "+":
+		// Only bare u() calls add up to one term: they then share the price
+		// the sum is multiplied by.
+		right, ok := readTermPart(binary.Right)
+		if !ok || !bareUsage(left) || !bareUsage(right) {
+			return usageTerm{}, false
+		}
+		return usageTerm{fields: slices.Concat(left.fields, right.fields), coefficient: decimal.NewFromInt(1)}, true
 	case "*":
 		right, ok := readTermPart(binary.Right)
-		if !ok || (left.field != "" && right.field != "") {
+		if !ok || (len(left.fields) > 0 && len(right.fields) > 0) {
 			return usageTerm{}, false
 		}
 		return usageTerm{
-			field:       left.field + right.field,
+			fields:      slices.Concat(left.fields, right.fields),
 			coefficient: left.coefficient.Mul(right.coefficient),
 			multipliers: slices.Concat(left.multipliers, right.multipliers),
 		}, true
@@ -201,4 +233,10 @@ func readTermPart(node ast.Node) (usageTerm, bool) {
 		return left, true
 	}
 	return usageTerm{}, false
+}
+
+// bareUsage reports whether a term part is u() calls with no price of their
+// own.
+func bareUsage(part usageTerm) bool {
+	return len(part.fields) > 0 && len(part.multipliers) == 0 && part.coefficient.Equal(decimal.NewFromInt(1))
 }

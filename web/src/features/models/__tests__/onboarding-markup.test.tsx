@@ -211,6 +211,40 @@ describe('markupRows', () => {
     expect(rows[0].supply).toBeCloseTo(0.4)
   })
 
+  it('prices output and reference video seconds that share a price as one row', () => {
+    const rows = markupRows(
+      'u("resolution") == "480p" ? tier("480p", (u("seconds") + u("input_video_seconds")) * 0.3 / 2) : tier("720p", (u("seconds") + u("input_video_seconds")) * 0.6 / 2)',
+      {
+        seconds: { type: 'number', unit: 'second' },
+        input_video_seconds: { type: 'number', unit: 'second' },
+        resolution: { enum: ['480p', '720p'] },
+      },
+      undefined
+    )
+
+    expect(rows.map((row) => [row.tier, row.unit, row.field])).toEqual([
+      ['480p', 'second', 'seconds+input_video_seconds'],
+      ['720p', 'second', 'seconds+input_video_seconds'],
+    ])
+    expect(rows[0].supply).toBeCloseTo(0.15)
+    expect(tierMarkups(rows, { '480p': 0.01 })).toEqual({
+      '480p': { field: 'seconds+input_video_seconds', per_second: 0.01 },
+    })
+  })
+
+  it('returns no rows when several seconds fields have different prices', () => {
+    expect(
+      markupRows(
+        'tier("base", u("seconds") * 0.4 + u("input_video_seconds") * 0.2)',
+        {
+          seconds: { type: 'number', unit: 'second' },
+          input_video_seconds: { type: 'number', unit: 'second' },
+        },
+        undefined
+      )
+    ).toEqual([])
+  })
+
   it('returns no rows for a count that is not images', () => {
     expect(
       markupRows(

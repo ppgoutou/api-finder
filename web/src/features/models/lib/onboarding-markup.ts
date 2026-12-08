@@ -40,6 +40,12 @@ import type {
   UpstreamApplyMarkup,
 } from '../types'
 
+/**
+ * Joins the usage fields of a row whose fields share one unit price; the
+ * server raises each of them by the markup.
+ */
+const SHARED_FIELD_SEPARATOR = '+'
+
 /** The usage field of a task plugin that prices each generated video. */
 const VIDEO_COUNT_FIELD = 'videos'
 
@@ -55,6 +61,7 @@ export type MarkupRow = {
   source?: ParsedTaskTier
   /** What the prices of the row are per. */
   unit: 'second' | 'image' | 'video'
+  /** The usage field, or several joined by "+" when they share the price. */
   field: string
   /** Set for a token-priced tier; its per-second prices assume this rate. */
   tokensPerSecond?: number
@@ -83,19 +90,31 @@ export function markupRows(
   const seen = new Set<string>()
   for (const tier of getTaskPricingDisplayTiers(expression, schema)) {
     const fields = Object.keys(tier.unitPrices)
-    if (tier.constant !== 0 || fields.length !== 1 || seen.has(tier.label)) {
+    const price = tier.unitPrices[fields[0]]
+    // Several kinds of seconds may share one price, such as output and
+    // reference video seconds in (u("seconds") + u("input_video_seconds")) *
+    // price; their markup then raises them all, so the row names every one.
+    const sharedSeconds = fields.every(
+      (name) =>
+        schema[name]?.unit === 'second' && tier.unitPrices[name] === price
+    )
+    if (
+      tier.constant !== 0 ||
+      fields.length === 0 ||
+      (fields.length > 1 && !sharedSeconds) ||
+      seen.has(tier.label)
+    ) {
       return []
     }
     seen.add(tier.label)
     const field = fields[0]
-    const price = tier.unitPrices[field]
     const unit = schema[field]?.unit
     if (unit === 'second') {
       rows.push({
         tier: tier.label,
         source: tier,
         unit: 'second',
-        field,
+        field: fields.join(SHARED_FIELD_SEPARATOR),
         supply: price,
         reference: false,
       })
