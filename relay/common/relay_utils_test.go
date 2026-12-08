@@ -146,17 +146,24 @@ func TestValidateTaskPromptLength(t *testing.T) {
 	for _, tc := range []struct {
 		name    string
 		request any
+		model   string
 		wantErr bool
 	}{
-		{"legacy request at the limit", TaskSubmitReq{Prompt: atLimit}, false},
-		{"legacy request one over", TaskSubmitReq{Prompt: atLimit + "猫"}, true},
-		{"decoded body one over", map[string]any{"prompt": atLimit + "a"}, true},
-		{"surrounding spaces are not counted", map[string]any{"prompt": "  " + atLimit + "\n"}, false},
-		{"body without a prompt", map[string]any{"model": "m"}, false},
-		{"no request", nil, false},
+		{"legacy request at the limit", TaskSubmitReq{Prompt: atLimit}, "magi-2-MF", false},
+		{"legacy request one over", TaskSubmitReq{Prompt: atLimit + "猫"}, "magi-2-MF", true},
+		{"decoded body one over", map[string]any{"prompt": atLimit + "a"}, "", true},
+		{"surrounding spaces are not counted", map[string]any{"prompt": "  " + atLimit + "\n"}, "", false},
+		{"seedance at its limit", map[string]any{"prompt": strings.Repeat("猫", 8000)}, "seedance-2.0-YH", false},
+		{"seedance one over", map[string]any{"prompt": strings.Repeat("猫", 8001)}, "C-seedance-2.0", true},
+		{"wan3 at its limit", map[string]any{"prompt": strings.Repeat("猫", 8000)}, "wan3-YH", false},
+		{"wan 3.0 one over", map[string]any{"prompt": strings.Repeat("猫", 8001)}, "D-wan-3.0-P", true},
+		{"happywan at its limit", map[string]any{"prompt": strings.Repeat("猫", 10000)}, "happywan-AM", false},
+		{"happywan one over", map[string]any{"prompt": strings.Repeat("猫", 10001)}, "happywan-YH", true},
+		{"body without a prompt", map[string]any{"model": "m"}, "m", false},
+		{"no request", nil, "", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			taskErr := ValidateTaskPromptLength(tc.request)
+			taskErr := ValidateTaskPromptLength(tc.request, tc.model)
 			if !tc.wantErr {
 				assert.Nil(t, taskErr)
 				return

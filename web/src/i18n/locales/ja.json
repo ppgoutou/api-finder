@@ -8122,6 +8122,8 @@
     "At most 100 characters": "100 文字以内",
     "At most 5000 characters": "5000 文字以内",
     "At most 7500 characters": "7500 文字以内",
+    "At most 8000 characters": "8000 文字以内",
+    "At most 10000 characters": "10000 文字以内",
     "Remove this clip?": "この作品を削除しますか？",
     "\"{{title}}\" leaves the gallery when you save, and its uploaded files are deleted then.": "保存すると「{{title}}」は作品集から削除され、アップロードしたファイルも削除されます。",
     "Pay {{amount}} with {{method}}": "{{method}} で {{amount}} を支払う",

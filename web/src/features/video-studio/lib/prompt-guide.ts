@@ -18,9 +18,9 @@ For commercial licensing, please contact support@quantumnous.com
 */
 
 /**
- * Longest prompt the studio accepts for any model, in Unicode characters.
- * The gateway rejects longer task prompts with the same number
- * (MaxTaskPromptLength in relay/common/relay_utils.go).
+ * Longest prompt the studio accepts for a model without a limit of its own,
+ * in Unicode characters. The gateway holds task prompts to the same per-model
+ * numbers (TaskPromptMaxLength in relay/common/relay_utils.go).
  */
 export const STUDIO_PROMPT_MAX_LENGTH = 5000
 
@@ -68,8 +68,21 @@ export function promptGuide(modelName: string | undefined): PromptGuide {
   // are not dropped.
   if (name.includes('seedance') || /(^|-)sd-?2/.test(name)) {
     return {
-      maxLength: STUDIO_PROMPT_MAX_LENGTH,
+      maxLength: 8000,
       hint: 'Seedance works best with up to 500 Chinese characters or 1,000 English words.',
+    }
+  }
+  // HappyWan before Wan 3: both names contain "wan".
+  if (name.includes('happywan')) {
+    return {
+      maxLength: 10000,
+      hint: 'Wan handles long, detailed prompts.',
+    }
+  }
+  if (/wan-?3/.test(name)) {
+    return {
+      maxLength: 8000,
+      hint: 'Wan handles long, detailed prompts.',
     }
   }
   if (name.includes('wan')) {

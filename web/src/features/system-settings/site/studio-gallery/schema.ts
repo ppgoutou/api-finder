@@ -56,6 +56,7 @@ const galleryItemSchema = z
         code: 'custom',
         path: ['prompt'],
         // 'At most 2000 characters' / 'At most 5000 characters'
+        // 'At most 8000 characters' / 'At most 10000 characters'
         message: `At most ${max} characters`,
       })
     }

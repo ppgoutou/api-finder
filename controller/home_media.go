@@ -16,6 +16,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/QuantumNous/new-api/common"
+	relaycommon "github.com/QuantumNous/new-api/relay/common"
 	"github.com/gin-gonic/gin"
 )
 
@@ -342,7 +343,9 @@ func validateStudioGallery(value string) error {
 		return errInvalidStudioGallery
 	}
 	for _, item := range settings.Items {
-		promptLimit := 7500
+		// Works saved under the old 7500-character studio cap stay valid;
+		// models with a higher task limit take theirs.
+		promptLimit := max(7500, relaycommon.TaskPromptMaxLength(item.Spec))
 		spec := strings.ToLower(item.Spec)
 		if strings.Contains(spec, "minimax") || strings.Contains(spec, "hailuo") {
 			promptLimit = 2000

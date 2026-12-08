@@ -8122,6 +8122,8 @@
     "At most 100 characters": "最多 100 个字符",
     "At most 5000 characters": "最多 5000 个字符",
     "At most 7500 characters": "最多 7500 个字符",
+    "At most 8000 characters": "最多 8000 个字符",
+    "At most 10000 characters": "最多 10000 个字符",
     "Remove this clip?": "确定移除这条作品吗？",
     "\"{{title}}\" leaves the gallery when you save, and its uploaded files are deleted then.": "保存后「{{title}}」会从作品集移除，它上传的文件也会一并删除。",
     "Pay {{amount}} with {{method}}": "{{method}} 付款 {{amount}}",
