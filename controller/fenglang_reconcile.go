@@ -24,6 +24,9 @@ const (
 	fenglangReconcileListLimit  = 200
 	fenglangReconcileMaxListed  = 20
 	fenglangReconcileErrorEvery = 6 * time.Hour
+	// fenglangReconcileMaxCatchUp bounds how far back a run reaches for hours
+	// that earlier failed runs left unchecked.
+	fenglangReconcileMaxCatchUp = 12 * time.Hour
 )
 
 // fenglangOrder is one row of fenglang's GET /tasks, read field by field
@@ -301,9 +304,15 @@ func reconcileFenglang(ctx context.Context, from, to time.Time) (fenglangReconci
 func fenglangReconcileText(result fenglangReconcileResult, orphans []fenglangOrder) string {
 	sort.Slice(orphans, func(i, j int) bool { return orphans[i].Created.Before(orphans[j].Created) })
 	location := time.FixedZone("CST", 8*3600)
+	from := time.Unix(result.From, 0).In(location)
+	to := time.Unix(result.To, 0).In(location)
+	toText := to.Format("15:04")
+	if from.Format("01-02") != to.Format("01-02") {
+		toText = to.Format("01-02 15:04")
+	}
 	lines := []string{
 		fmt.Sprintf("【%s】🔴 妖火对账：%d 单在妖火有、我们这边没有任务", common.SystemName, result.Orphans-result.Refunded),
-		fmt.Sprintf("时间段：%s – %s（北京时间）", time.Unix(result.From, 0).In(location).Format("01-02 15:04"), time.Unix(result.To, 0).In(location).Format("15:04")),
+		fmt.Sprintf("时间段：%s – %s（北京时间）", from.Format("01-02 15:04"), toText),
 		fmt.Sprintf("妖火该时段 %d 单，其中 %d 单无对应任务（%d 单已失败退款，不计）", result.InWindow, result.Orphans, result.Refunded),
 	}
 	listed := 0
@@ -330,7 +339,8 @@ func fenglangReconcileText(result fenglangReconcileResult, orphans []fenglangOrd
 }
 
 // fenglangReconcileHandler checks, every hour, the hour that ended an hour ago,
-// so every submission has had time to save its task.
+// so every submission has had time to save its task, plus any earlier hours a
+// failed run left unchecked.
 type fenglangReconcileHandler struct{}
 
 var fenglangReconcileErrors struct {
@@ -349,13 +359,43 @@ func (fenglangReconcileHandler) Interval() time.Duration { return time.Hour }
 
 func (fenglangReconcileHandler) NewPayload() any { return nil }
 
-func fenglangReconcileWindow(now time.Time) (time.Time, time.Time) {
+// fenglangReconcileWindow is the hour that ended an hour ago, reaching back to
+// checkedUntil (the end of the last successful check, 0 when unknown) so hours
+// left by failed runs are checked too, at most fenglangReconcileMaxCatchUp.
+func fenglangReconcileWindow(now time.Time, checkedUntil int64) (time.Time, time.Time) {
 	to := now.Truncate(time.Hour).Add(-time.Hour)
-	return to.Add(-time.Hour), to
+	from := to.Add(-time.Hour)
+	if checkedUntil > 0 && checkedUntil < from.Unix() {
+		from = time.Unix(checkedUntil, 0).In(now.Location())
+		if earliest := to.Add(-fenglangReconcileMaxCatchUp); from.Before(earliest) {
+			from = earliest
+		}
+	}
+	return from, to
+}
+
+// fenglangReconcileCheckedUntil is the end of the latest window a recent run
+// checked successfully, or 0 when there is none.
+func fenglangReconcileCheckedUntil(now time.Time) int64 {
+	since := now.Add(-fenglangReconcileMaxCatchUp - 2*time.Hour).Unix()
+	results, err := model.GetSystemTaskResultsSince(model.SystemTaskTypeFenglangReconcile, since)
+	if err != nil {
+		common.SysLog(common.LogText("failed to read fenglang reconcile history: %s", err.Error()))
+		return 0
+	}
+	var checkedUntil int64
+	for _, raw := range results {
+		var result fenglangReconcileResult
+		if common.UnmarshalJsonStr(raw, &result) == nil {
+			checkedUntil = max(checkedUntil, result.To)
+		}
+	}
+	return checkedUntil
 }
 
 func (fenglangReconcileHandler) Run(ctx context.Context, task *model.SystemTask, runnerID string) {
-	from, to := fenglangReconcileWindow(time.Now())
+	now := time.Now()
+	from, to := fenglangReconcileWindow(now, fenglangReconcileCheckedUntil(now))
 	result, err := reconcileFenglang(ctx, from, to)
 	bot := system_setting.GetBalanceAlertSettings()
 	if err != nil {
