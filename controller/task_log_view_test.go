@@ -134,6 +134,10 @@ func TestTaskLogDTOKeepsFailureReasonAndDoesNotMarkPluginTaskLegacy(t *testing.T
 	}
 	failedView := tasksToDto([]*model.Task{failed}, false, common.RoleCommonUser)[0]
 	assert.Equal(t, usererror.ClassifyFailReason("provider rejected the request").Key(), failedView.FailReason)
+	assert.Empty(t, failedView.ResultURL)
+	encodedFailed, err := common.Marshal(failedView)
+	require.NoError(t, err)
+	assert.NotContains(t, string(encodedFailed), "provider rejected the request")
 	assert.Empty(t, failedView.UserFailReason)
 	assert.False(t, failedView.LegacyVideoAvailable)
 	assert.Equal(t, 250000, failedView.RefundedQuota)

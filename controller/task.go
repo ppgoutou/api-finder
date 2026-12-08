@@ -491,8 +491,11 @@ func tasksToDto(tasks []*model.Task, fillUser bool, viewerRole int) []*dto.TaskD
 		if execution := task.PrivateData.Execution; execution != nil {
 			item.RequestID = execution.RequestID
 		}
+		// Task logs never show result_url: a success's media is served through
+		// our proxy, and an unfinished task falls back to its raw fail reason,
+		// which names the supplier and quotes its responses.
+		item.ResultURL = ""
 		if task.Status == model.TaskStatusSuccess {
-			item.ResultURL = ""
 			if taskFailReasonIsLegacyResultURL(task.FailReason) {
 				item.FailReason = ""
 			}

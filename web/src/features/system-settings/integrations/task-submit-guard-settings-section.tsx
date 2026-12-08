@@ -236,8 +236,8 @@ export function TaskSubmitGuardSettingsSection(
           )}
           {switchField(
             'reconcile_enabled',
-            'Hourly fenglang reconciliation',
-            'Every hour, compares the orders fenglang lists for the keys of fenglang channels with our tasks, for the hour that ended an hour ago, and sends orders without a task to the same Feishu bot. Failed and refunded orders are not reported.'
+            'Hourly upstream order reconciliation',
+            'Every hour, compares the orders the upstream lists for the keys of reconciled channels with our tasks, for the hour that ended an hour ago, and sends orders without a task to the same Feishu bot. Failed and refunded orders are not reported.'
           )}
         </SettingsForm>
       </Form>
