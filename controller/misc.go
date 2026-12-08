@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
@@ -280,7 +281,7 @@ func SendPasswordResetEmail(c *gin.Context) {
 	if user, err := model.GetUniqueUserByEmail(email); err == nil {
 		code := common.GenerateVerificationCode(0)
 		common.RegisterVerificationCodeWithKey(email, code, common.PasswordResetPurpose)
-		link := fmt.Sprintf("%s/user/reset?email=%s&token=%s", system_setting.ServerAddress, email, code)
+		link := passwordResetLink(system_setting.ServerAddress, email, code)
 		lang := user.GetSetting().Language
 		if lang == "" {
 			lang = i18n.StatedLang(c)
@@ -312,6 +313,13 @@ func SendPasswordResetEmail(c *gin.Context) {
 type PasswordResetRequest struct {
 	Email string `json:"email"`
 	Token string `json:"token"`
+}
+
+// passwordResetLink builds the link mailed for a password reset. The query is
+// encoded so an address such as a+b@gmail.com is not read back as "a b@...".
+func passwordResetLink(serverAddress string, email string, code string) string {
+	query := url.Values{"email": {email}, "token": {code}}
+	return serverAddress + "/user/reset?" + query.Encode()
 }
 
 func ResetPassword(c *gin.Context) {

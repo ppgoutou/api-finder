@@ -97,6 +97,7 @@ export function UserAuthForm({
   const {
     isTurnstileEnabled,
     turnstileSiteKey,
+    turnstileToken,
     turnstileWidgetKey,
     setTurnstileToken,
     clearTurnstileToken,
@@ -104,6 +105,8 @@ export function UserAuthForm({
     validateTurnstile,
   } = useTurnstile()
   const { handleLoginResult } = useAuthRedirect()
+  // Each try spends the token, so the next one waits for a fresh check.
+  const turnstileReady = !isTurnstileEnabled || Boolean(turnstileToken)
 
   const hasUserAgreement = Boolean(status?.user_agreement_enabled)
   const hasPrivacyPolicy = Boolean(status?.privacy_policy_enabled)
@@ -389,7 +392,7 @@ export function UserAuthForm({
             <Button
               type='submit'
               className='mt-2 w-full justify-center gap-2'
-              disabled={isLoading}
+              disabled={isLoading || !turnstileReady}
             >
               {isLoading ? <Loader2 className='animate-spin' /> : <LogIn />}
               {t('Sign in')}
