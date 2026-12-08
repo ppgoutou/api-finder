@@ -36,6 +36,7 @@ func TestClassifyProductionErrors(t *testing.T) {
 		{"supplier paused the model", Input{Raw: `status_code=409, {"error":{"message":"失败率太高，先暂停一会儿~","type":"invalid_request_error","code":"model_intake_paused"}}`, ErrorCode: bad, ErrorType: "new_api_error", StatusCode: 409}, CodeServiceBusy},
 		{"unreachable asset", Input{Raw: `{"code":"MATERIAL_UNREACHABLE","message":"上传素材无法访问"}`, StatusCode: 400}, CodeMaterialUnreachable},
 		{"asset download timeout", Input{Raw: `参考图登记失败（HTTP 400）：外部素材下载超时，请改用本站直传`, StatusCode: 400}, CodeMaterialDownloadTimeout},
+		{"supplier timed out downloading an asset", Input{Raw: `Timeout while downloading url: https://example.com/a.mp4 Request id: 0217`, StatusCode: 400}, CodeMaterialDownloadTimeout},
 		{"asset needs a public URL", Input{Raw: `first_image_url must be a public http(s) URL`, StatusCode: 400}, CodeMaterialPublicURL},
 		{"frame rate", Input{Raw: `素材转换失败: Frame rate must be between 23.8 FPS and 60 FPS.`, StatusCode: 400}, CodeMaterialFrameRate},
 		{"pixels", Input{Raw: `素材转换失败: Pixel count must be between 407696 and 8295044.`, StatusCode: 400}, CodeMaterialPixels},
@@ -210,7 +211,10 @@ func TestClassifyFailReason(t *testing.T) {
 		"服务在生成过程中重启，本次结果无法确认（上游可能已出图，可到控制台用量日志核对）。点「重试」可重新生成。":                                                                        CodeTaskServiceUnavailable,
 		"The task did not finish within the time limit. You can submit it again. Any deducted quota has been refunded automatically.": CodeTaskTimeout,
 		"The generation task type does not match the requested type.":                                                                 CodeTaskTypeMismatch,
-		"生成失败，冻结积分已退回。": CodeGenerationFailed,
+		"生成失败，冻结积分已退回。":                                                                                                                                CodeGenerationFailed,
+		"Timeout while downloading url=https://example.com/a.png Request id: 0217":                                                                     CodeMaterialDownloadTimeout,
+		"Timeout while downloading url: https://example.com/a.mp4 Request id: 0217":                                                                    CodeMaterialDownloadTimeout,
+		"The parameters `ratio` and `duration` specified in the request are not valid. 上游 identified your task as video editing based on your prompt.": CodeTaskTypeMismatch,
 		"上游生成失败：The parameter `inner_generation__classification` specified in the request is not valid: You requested the reference generation task type, but 上游 classified your task as first-frame-to-video": CodeTaskTypeMismatch,
 	} {
 		assert.Equal(t, want, ClassifyFailReason(reason).Code, reason)
@@ -313,6 +317,7 @@ func TestClassifyKnownPluginValidationTexts(t *testing.T) {
 		"images must hold public http(s) URLs":                                           CodeMaterialPublicURL,
 		"first_image_url must hold public http(s) URLs":                                  CodeMaterialPublicURL,
 		"first/last frame images cannot be combined with reference media in one request": CodeFramesWithReferences,
+		"seedance-2.5-deal2-YH does not take reference videos":                           CodeNoReferenceVideo,
 	} {
 		known, ok := ClassifyKnown(Input{Raw: raw})
 		require.True(t, ok, raw)

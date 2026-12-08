@@ -253,12 +253,14 @@ var codeRules = map[string]string{
 // generated video blocked for copyright is a result, not an asset.
 var (
 	promptTooLongPatterns    = []string{"字符，最多允许", "prompt is too long", "prompt too long", "characters, at most"}
-	taskTypeMismatchPatterns = []string{"inner_generation__classification", "classified your task as", "识别为视频编辑", "task type does not match"}
+	taskTypeMismatchPatterns = []string{"inner_generation__classification", "classified your task as", "identified your task as", "识别为视频编辑", "task type does not match"}
 	inputModerationPatterns  = []string{"未通过内容安全检查", "参考视频：审核", "参考图片：审核", "参考音频：审核", "素材不符合社区规范", "参考素材审核不通过"}
 	outputModerationPatterns = []string{"生成的视频可能涉及版权", "生成的视频：审核", "生成的音频：审核", "生成的音频可能", "output video may", "output audio may"}
 	// Generated audio blocked for copyright is music the model made, not an
 	// asset, so the customer is told to turn audio off or drop music cues.
 	musicCopyrightPatterns = []string{"音乐版权", "生成的音频：审核判定可能涉及版权", "生成的音频可能涉及版权"}
+	// The supplier's own download of a reference URL timed out.
+	materialDownloadTimeoutPatterns = []string{"外部素材下载超时", "timeout while downloading url"}
 	// A reference the supplier could not fetch or open, in its own words.
 	materialUnreachablePatterns = []string{"material_unreachable", "上传素材无法访问", "参考素材下载失败",
 		"source video could not be resolved", "video file cannot be read"}
@@ -280,7 +282,7 @@ var (
 var textRules = []rule{
 	{CodeServiceCannotProcess, []string{"insufficient_balance", "insufficient_credits", "平台积分不足", "余额不足"}},
 	{CodeViolationFee, []string{"violation_fee"}},
-	{CodeNoReferenceVideo, []string{"line_no_refvideo", "不支持的「参考视频"}},
+	{CodeNoReferenceVideo, []string{"line_no_refvideo", "不支持的「参考视频", "does not take reference videos"}},
 	{CodeNoFrames, noFramesPatterns},
 	{CodeLineNoDuration, []string{"line_no_seconds"}},
 	// capability_unsupported names any other feature no line offers; the
@@ -297,7 +299,7 @@ var textRules = []rule{
 	{CodeModerationPrompt, []string{"prompt_blocked", "sensitive_words_detected", "datainspectionfailed", "sensitive_content", "涉及敏感内容"}},
 	{CodePromptTooLong, promptTooLongPatterns},
 	{CodeTaskTypeMismatch, taskTypeMismatchPatterns},
-	{CodeMaterialDownloadTimeout, []string{"外部素材下载超时"}},
+	{CodeMaterialDownloadTimeout, materialDownloadTimeoutPatterns},
 	{CodeMaterialUnreachable, materialUnreachablePatterns},
 	{CodeMaterialPublicURL, []string{"public http(s) url", "media_url_required", "公网 http", "仅接受 http(s)"}},
 	{CodeMaterialFrameRate, materialFrameRatePatterns},
@@ -354,7 +356,7 @@ var failReasonRules = []rule{
 	// A task that already ran was stopped by review, so these name the result.
 	// They stay out of the submission rules, where they would be the prompt.
 	{CodeModerationOutput, []string{"未通过审核", "未通过上游审核", "可能不合规", "内容违规"}},
-	{CodeMaterialDownloadTimeout, []string{"外部素材下载超时"}},
+	{CodeMaterialDownloadTimeout, materialDownloadTimeoutPatterns},
 	{CodeMaterialUnreachable, materialUnreachablePatterns},
 	{CodeMaterialFrameRate, materialFrameRatePatterns},
 	{CodeMaterialPixels, materialPixelsPatterns},
