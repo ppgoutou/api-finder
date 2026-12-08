@@ -48,7 +48,7 @@ type seoShareCard struct {
 
 // seoShareCards are the pictures a shared link can show. Adding ?v=2 to a page
 // address picks the second card, and so on; any other address shows the first.
-// Cards 5-7, 10 and 11 carry dated prices and cards 8 and 9 measured figures (from
+// Cards 5-7, 10, 11, 13 and 16-19 carry dated prices and cards 8 and 9 measured figures (from
 // /api/perf-metrics): redraw them under new file names when those change.
 var seoShareCards = []seoShareCard{
 	{"/share-card-v1.jpg", "Turn one sentence into cinematic video: an animated swimmer waves as a shark fin surfaces at sunset"},
@@ -66,6 +66,10 @@ var seoShareCards = []seoShareCard{
 	{"/share-card-v13-affiliate-prices.jpg", "AI video from $0.030 per second, up to 85% below official prices, and 10% referral commission until December 31, 2026"},
 	{"/share-card-v14-affiliate-ladder.jpg", "Referral earnings at 10%: 10 friends spending $100 earn you $100, 50 friends spending $200 earn you $1,000, until December 31, 2026"},
 	{"/share-card-v15-affiliate-christmas.jpg", "Merry Christmas: share AI video at up to 85% off and keep 10% of your friends' top-ups until December 31, 2026"},
+	{"/share-card-v16-happywan-price.jpg", "HappyWan at 1080p for $0.078 per second VIP, 56% below the official $0.176, reference videos free, December 2026"},
+	{"/share-card-v17-happywan-compare.jpg", "HappyWan VIP vs official per second, December 2026: 1080p $0.078 vs $0.176, 720p $0.046 vs $0.088, 480p $0.024 vs $0.044, reference videos free"},
+	{"/share-card-v18-happywan-ref-free.jpg", "HappyWan reference videos are free on every clip; 1080p $0.078 per second VIP, official $0.176, December 2026"},
+	{"/share-card-v19-happywan-receipt.jpg", "A 45-second 1080p HappyWan video for $3.51 VIP instead of $7.94 official, reference videos and images free, December 2026"},
 }
 
 var seoPages = map[string]seoPage{
