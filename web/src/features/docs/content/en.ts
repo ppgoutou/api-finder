@@ -108,19 +108,20 @@ Models differ in resolution, duration and billing, see Choosing a model and Imag
 | \`seedance-2.5-flash-YH\` | 480p–720p | 4–30 s | Per second |
 | \`wan3-YH\` | 480p–720p | 2–30 s | Per second |
 | \`happywan-AM\` | 480p–1080p | 4–45 s | Per video |
+| \`happywan-YH\` | 480p–1080p | 2–45 s | Per second |
 | \`doubao-seedance-2-5-261111\` | 480p–1080p | 4–30 s | Per token |
 
-**Reference limits**: the Seedance 2.0 models take up to 9 images, 3 videos and 3 audios; \`seedance-2.5-YH\`, \`seedance-2.5-stable-YH\` and \`doubao-seedance-2-5-261111\` up to 30 images, 10 videos and 10 audios; \`seedance-2.5-flash-YH\` and \`wan3-YH\` up to 10 images, 5 videos and 5 audios; \`happywan-AM\` up to 50 images, 10 videos and 10 audios. \`wan3-YH\`, \`magi-2-12s-AM\` and \`magi-2-MF\` take reference media only, no first or last frame.
+**Reference limits**: the Seedance 2.0 models take up to 9 images, 3 videos and 3 audios; \`seedance-2.5-YH\`, \`seedance-2.5-stable-YH\` and \`doubao-seedance-2-5-261111\` up to 30 images, 10 videos and 10 audios; \`seedance-2.5-flash-YH\` and \`wan3-YH\` up to 10 images, 5 videos and 5 audios; \`happywan-AM\` and \`happywan-YH\` up to 50 images, 10 videos and 10 audios. \`wan3-YH\`, \`happywan-YH\`, \`magi-2-12s-AM\` and \`magi-2-MF\` take reference media only, no first or last frame.
 
 **Which one to pick**
 
-- **Long videos**: \`happywan-AM\` goes up to 45 seconds per clip, the Seedance 2.5 models and \`wan3-YH\` up to 30 seconds;
+- **Long videos**: \`happywan-AM\` and \`happywan-YH\` go up to 45 seconds per clip, the Seedance 2.5 models and \`wan3-YH\` up to 30 seconds;
 - **Per-video price**: \`happywan-AM\` charges one price per video whatever the duration or resolution;
 - **Faster and cheaper**: models with \`fast\`, \`mini\` or \`flash\` in the name;
 - **Many references**: \`seedance-2.5-YH\`, \`seedance-2.5-stable-YH\` and \`doubao-seedance-2-5-261111\` take up to 30 reference images, 10 reference videos and 10 reference audios;
 - **Official model**: \`doubao-seedance-2-5-261111\` runs on ByteDance Volcano Engine and can generate sound.
 
-**Aspect ratios**: \`seedance-2.5-stable-YH\` and \`seedance-2.5-flash-YH\` take \`16:9\`, \`9:16\`, \`1:1\`, \`4:3\`, \`3:4\` and \`21:9\`; the other \`-YH\` models also take \`9:21\`; \`happywan-AM\` takes \`16:9\`, \`9:16\`, \`1:1\`, \`4:3\`, \`3:4\` and \`21:9\`; the official model takes \`21:9\`, \`16:9\`, \`4:3\`, \`1:1\`, \`3:4\`, \`9:16\` and \`adaptive\`.`,
+**Aspect ratios**: \`seedance-2.5-stable-YH\` and \`seedance-2.5-flash-YH\` take \`16:9\`, \`9:16\`, \`1:1\`, \`4:3\`, \`3:4\` and \`21:9\`; the other \`-YH\` models also take \`9:21\`, except \`happywan-YH\`, which takes \`16:9\`, \`9:16\`, \`1:1\`, \`4:3\` and \`3:4\` only; \`happywan-AM\` takes \`16:9\`, \`9:16\`, \`1:1\`, \`4:3\`, \`3:4\` and \`21:9\`; the official model takes \`21:9\`, \`16:9\`, \`4:3\`, \`1:1\`, \`3:4\`, \`9:16\` and \`adaptive\`.`,
         },
       ],
     },
@@ -176,7 +177,7 @@ A duration or resolution outside the model's range, or a prompt that is too long
 - **Reference media**: pass reference images, videos and audios in \`images\`, \`videos\` and \`audios\`, and describe in the prompt how they appear in the video;
 - **First/last frames**: set the first frame with \`first_image_url\`, optionally the last with \`last_image_url\`, and the model generates the motion in between.
 
-\`wan3-YH\`, \`magi-2-12s-AM\` and \`magi-2-MF\` take reference media only, not first/last frames; a request with frames is refused.
+\`wan3-YH\`, \`happywan-YH\`, \`magi-2-12s-AM\` and \`magi-2-MF\` take reference media only, not first/last frames; a request with frames is refused.
 
 **Media requirements**: every file must be a public HTTP(S) link that can be fetched directly, not an address behind a login or a local path. See Choosing a model for the count limits.`,
         },
