@@ -20,6 +20,7 @@ import {
   BadgeCheck,
   ChevronRight,
   CirclePause,
+  FlaskConical,
   Play,
   ShieldCheck,
   ThumbsUp,
@@ -123,6 +124,8 @@ const MODEL_BADGE_CLASSES: Record<HeaderBadge, string> = {
   hot: 'bg-destructive text-destructive-foreground',
   new: 'bg-success text-success-foreground',
   nsfw: 'bg-nsfw text-white',
+  // Neutral and inverted, so it reads as a test label beside the colored ones.
+  beta: 'bg-foreground text-background',
 }
 
 export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
@@ -687,10 +690,13 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
                 <li
                   key={badge}
                   className={cn(
-                    'rounded-md px-1.5 py-0.5 text-micro',
+                    'flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-micro',
                     MODEL_BADGE_CLASSES[badge]
                   )}
                 >
+                  {badge === 'beta' && (
+                    <FlaskConical aria-hidden='true' className='size-3' />
+                  )}
                   {modelBadgeLabel(badge, t)}
                 </li>
               )
