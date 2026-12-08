@@ -163,6 +163,9 @@ export function ImageComposer(props: ImageComposerProps) {
       SUBMIT_LOCK_MS
     )
     markDraftSubmitted('image', userId, draft.prompt)
+    // Cleared at once, not after the images come back, so a prompt typed
+    // while they are drawn is kept; a failed request stays as a retry card.
+    studio.clear()
     props.onSubmitted?.()
     await generate(buildImageRequests(draft, plugin), draft.count)
     balance.refresh()

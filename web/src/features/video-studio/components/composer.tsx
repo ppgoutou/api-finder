@@ -181,7 +181,10 @@ export function Composer(props: ComposerProps) {
     }
     const request = buildVideoRequest(draft)
     const created = await submitVideos(request, draft.count, props.onSubmitted)
-    if (created > 0) markDraftSubmitted('video', userId, draft.prompt)
+    if (created === 0) return
+    markDraftSubmitted('video', userId, draft.prompt)
+    // The work is listed now, so the composer starts empty for the next one.
+    studio.clear()
   }
 
   const modes: {

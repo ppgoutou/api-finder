@@ -195,7 +195,7 @@ describe('Composer', () => {
     )
   })
 
-  it('submits the prompt with the uploaded reference URL and tells its page', async () => {
+  it('submits the prompt with the uploaded reference URL, tells its page and empties the composer', async () => {
     const user = userEvent.setup()
     const onSubmitted = vi.fn()
     render(<Composer onSubmitted={onSubmitted} />)
@@ -217,6 +217,10 @@ describe('Composer', () => {
       images: ['https://site.example/video-assets/cat.png'],
     })
     expect(screen.getByText('¥0.75')).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Video prompt' })).toHaveValue(
+      ''
+    )
+    expect(screen.queryByText('@Image1')).not.toBeInTheDocument()
   })
 
   it('hides the frame modes for a model that takes reference files only', () => {
@@ -763,6 +767,11 @@ describe('Composer modes', () => {
     render(<Composer onSubmitted={vi.fn()} />)
     await uploadImage(user)
     await user.click(screen.getByRole('button', { name: 'Text to video' }))
+    await user.click(
+      screen.getByRole('button', { name: 'All-in-one reference' })
+    )
+    expect(screen.getByText('@Image1')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Text to video' }))
     await user.type(
       screen.getByRole('textbox', { name: 'Video prompt' }),
       'a cat runs'
@@ -772,10 +781,6 @@ describe('Composer modes', () => {
 
     await waitFor(() => expect(createMock).toHaveBeenCalledOnce())
     expect(createMock.mock.calls[0][0]).not.toHaveProperty('images')
-    await user.click(
-      screen.getByRole('button', { name: 'All-in-one reference' })
-    )
-    expect(screen.getByText('@Image1')).toBeInTheDocument()
   })
 
   it('uses an image dropped in image mode as the first frame', async () => {
