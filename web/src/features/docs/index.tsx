@@ -18,34 +18,15 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useTranslation } from 'react-i18next'
 
-import { CopyButton } from '@/components/copy-button'
 import { PublicLayout } from '@/components/layout'
 import { Markdown } from '@/components/ui/markdown'
 import { useStatus } from '@/hooks/use-status'
 import { normalizeInterfaceLanguage } from '@/i18n/languages'
 
+import { CodeSample } from './components/code-sample'
 import { EN_DOCS } from './content/en'
 import { ZH_DOCS } from './content/zh'
 import type { DocBlock } from './types'
-
-function CodeSample(props: { label: string; code: string }) {
-  const { t } = useTranslation()
-  return (
-    <figure className='border-border/60 my-4 overflow-hidden rounded-xl border bg-slate-950 text-slate-200'>
-      <figcaption className='flex items-center justify-between gap-3 border-b border-slate-800 px-4 py-1.5'>
-        <span className='truncate text-xs text-slate-400'>{props.label}</span>
-        <CopyButton
-          value={props.code}
-          className='text-slate-300 hover:bg-slate-800 hover:text-white'
-          aria-label={t('Copy code')}
-        />
-      </figcaption>
-      <pre className='text-body-sm overflow-x-auto p-4 font-mono leading-relaxed'>
-        <code>{props.code}</code>
-      </pre>
-    </figure>
-  )
-}
 
 /**
  * Developer documentation for the video API. Chinese interfaces read the

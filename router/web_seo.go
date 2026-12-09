@@ -205,7 +205,14 @@ var seoHomeTemplate = template.Must(template.New("seo-home").Parse(`<style>html.
       </section>
       <section>
         <h2>For developers</h2>
-        <p>Prefer code? Create an API key in the console and generate the same videos with the video API.</p>
+        <p>Prefer code? Create an API key in the console and generate the same videos with the <a href="/docs">video API</a>.</p>
+        {{- if .Landings}}
+        <ul>
+          {{- range .Landings}}
+          <li><a href="{{.Href}}">{{.Name}} API</a></li>
+          {{- end}}
+        </ul>
+        {{- end}}
       </section>
       <footer>
         {{- if .Contact}}
@@ -229,7 +236,7 @@ var seoCatalogTemplate = template.Must(template.New("seo-catalog").Parse(`<style
       <p>{{.Model.Description}}</p>
       {{- end}}
       <p>Model ID: <code>{{.Model.ID}}</code>. Billed per use with no subscription or minimum spend.</p>
-      <p><a href="/sign-up">Sign up to try {{.Model.Name}}</a> · <a href="/pricing">Compare all models</a></p>
+      <p><a href="/sign-up">Sign up to try {{.Model.Name}}</a> · <a href="/pricing">Compare all models</a>{{if .ModelLanding}} · <a href="{{.ModelLanding.Href}}">{{.ModelLanding.Label}} guide</a>{{end}}</p>
       {{- else}}
       <h1 style="font-size:2rem;line-height:1.2;margin:16px 0">AI video and image model pricing</h1>
       <p>{{.Description}}</p>
@@ -238,19 +245,90 @@ var seoCatalogTemplate = template.Must(template.New("seo-catalog").Parse(`<style
         <li><a href="{{.Href}}">{{.Name}}</a>{{if .Summary}} — {{.Summary}}{{end}}</li>
         {{- end}}
       </ul>
+      {{- if .Landings}}
+      <h2>Video API guides</h2>
+      <ul>
+        {{- range .Landings}}
+        <li><a href="{{.Href}}">{{.Name}} API</a></li>
+        {{- end}}
+      </ul>
+      {{- end}}
       <p><a href="/sign-up">Sign up free</a> · <a href="/docs">Read the API docs</a></p>
+      {{- end}}
+    </div>
+    `))
+
+// seoLandingTemplate is a static rendering of a model family landing page, or
+// of the /video-api index, for crawlers and clients without JavaScript.
+var seoLandingTemplate = template.Must(template.New("seo-landing").Parse(`<style>html.js #prerender{display:none}</style>
+    <script>document.documentElement.classList.add('js')</script>
+    <div id="prerender" style="max-width:960px;margin:0 auto;padding:96px 24px 48px;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;line-height:1.6">
+      <nav><a href="/">{{.SiteName}}</a> · <a href="/video-api">Video APIs</a> · <a href="/pricing">Pricing</a> · <a href="/docs">API docs</a></nav>
+      {{- with .Landing}}
+      <h1 style="font-size:2rem;line-height:1.2;margin:16px 0">{{.Name}} API</h1>
+      <p>{{.Intro}}</p>
+      <ul>
+        {{- range .Highlights}}
+        <li>{{.}}</li>
+        {{- end}}
+      </ul>
+      <p><a href="/sign-up">Sign up free and try {{.Name}}</a> · <a href="/docs">Read the API docs</a></p>
+      {{- range .Sections}}
+      <section>
+        <h2>{{.Heading}}</h2>
+        <p>{{.Body}}</p>
+      </section>
+      {{- end}}
+      <section>
+        <h2>{{.Name}} models and prices</h2>
+        <ul>
+          {{- range .Models}}
+          <li><a href="{{.Href}}">{{.Name}}</a>{{if .Summary}} — {{.Summary}}{{end}}</li>
+          {{- end}}
+        </ul>
+      </section>
+      <section>
+        <h2>Quick start</h2>
+        <pre><code>{{.Sample}}</code></pre>
+      </section>
+      <section>
+        <h2>FAQ</h2>
+        {{- range .FAQ}}
+        <h3>{{.Question}}</h3>
+        <p>{{.Answer}}</p>
+        {{- end}}
+      </section>
+      {{- if .Related}}
+      <section>
+        <h2>Other video APIs</h2>
+        <ul>
+          {{- range .Related}}
+          <li><a href="{{.Href}}">{{.Label}}</a></li>
+          {{- end}}
+        </ul>
+      </section>
+      {{- end}}
+      {{- else}}
+      <h1 style="font-size:2rem;line-height:1.2;margin:16px 0">AI video generation APIs</h1>
+      <p>{{.Description}}</p>
+      <ul>
+        {{- range .Landings}}
+        <li><a href="{{.Href}}">{{.Name}} API</a> — {{.Description}}</li>
+        {{- end}}
+      </ul>
+      <p><a href="/sign-up">Sign up free</a> · <a href="/pricing">See all prices</a></p>
       {{- end}}
     </div>
     `))
 
 // seoModel is one model an anonymous visitor sees on the pricing page.
 type seoModel struct {
-	ID          string
-	Href        string
-	Name        string
-	Description string
+	ID          string `json:"id"`
+	Href        string `json:"href"`
+	Name        string `json:"name"`
+	Description string `json:"description"`
 	// Summary is the description cut to the length of a meta description.
-	Summary string
+	Summary string `json:"summary"`
 }
 
 // loadVisitorPricing is swapped in tests, which have no pricing database.
@@ -269,6 +347,15 @@ func visitorModels() []seoModel {
 	}
 	slices.SortFunc(models, func(a, b seoModel) int { return cmp.Compare(a.ID, b.ID) })
 	return models
+}
+
+// seoSearchName drops the one-letter line marker from a display name, such as
+// the "(F)" in "Seedance 2.0 (F)", which nobody searches for.
+func seoSearchName(name string) string {
+	if n := len(name); n > 4 && name[n-4] == ' ' && name[n-3] == '(' && name[n-1] == ')' && name[n-2] >= 'A' && name[n-2] <= 'Z' {
+		return name[:n-4]
+	}
+	return name
 }
 
 func newSEOModel(item model.Pricing) seoModel {
@@ -295,8 +382,8 @@ func newSEOModel(item model.Pricing) seoModel {
 }
 
 type seoLink struct {
-	Href  string
-	Label string
+	Href  string `json:"href"`
+	Label string `json:"label"`
 }
 
 type seoView struct {
@@ -315,6 +402,11 @@ type seoView struct {
 	LegalLinks []seoLink
 	Models     []seoModel
 	Model      *seoModel
+	// ModelLanding links a model page to its family's landing page.
+	ModelLanding *seoLink
+	// Landings are the model family pages; Landing is the one being shown.
+	Landings []seoLandingView
+	Landing  *seoLandingView
 }
 
 // seoSnapshot is the option state needed to render SEO output, read once
@@ -432,12 +524,32 @@ func footerContactHTML(footer string) template.HTML {
 func renderIndexPage(c *gin.Context, indexPage []byte, path string) (int, []byte) {
 	status := indexPageStatus(path)
 	page, ok := seoPages[path]
+	isPricing := path == "/pricing" || strings.HasPrefix(path, "/pricing/")
+	isLanding := path == seoLandingRoot || strings.HasPrefix(path, seoLandingRoot+"/")
 	var models []seoModel
-	if path == "/pricing" || strings.HasPrefix(path, "/pricing/") {
+	if isPricing || isLanding || path == "/" {
 		models = visitorModels()
 	}
+	landings := visibleLandings(models)
 	var current *seoModel
-	if !ok {
+	var modelLanding *seoLink
+	var landing *seoLandingView
+	switch {
+	case isLanding:
+		views, found, hub, exists := landingForPath(path, models)
+		if !exists {
+			return http.StatusNotFound, indexPage
+		}
+		landings = views
+		if hub {
+			page = seoPage{Title: seoLandingHubTitle, Description: seoLandingHubDescription}
+			path = seoLandingRoot
+		} else {
+			landing = found
+			page = seoPage{Title: found.Title, Description: found.Description}
+			path = found.Href
+		}
+	case !ok:
 		modelID, isModelPage := strings.CutPrefix(strings.TrimSuffix(path, "/"), "/pricing/")
 		if !isModelPage || models == nil {
 			return status, indexPage
@@ -447,11 +559,18 @@ func renderIndexPage(c *gin.Context, indexPage []byte, path string) (int, []byte
 			return http.StatusNotFound, indexPage
 		}
 		current = &models[index]
-		page = seoPage{Title: current.Name + " API Pricing", Description: current.Summary}
+		name := seoSearchName(current.Name)
+		page = seoPage{Title: name + " API Pricing", Description: current.Summary}
 		if page.Description == "" {
-			page.Description = current.Name + " pricing, capabilities and API model ID. Pay as you go with no subscription."
+			page.Description = name + " pricing, capabilities and API model ID. Pay as you go with no subscription."
 		}
 		path = current.Href
+		for _, l := range landings {
+			if slices.ContainsFunc(l.Models, func(m seoModel) bool { return m.ID == current.ID }) {
+				modelLanding = &seoLink{Href: l.Href, Label: l.Name + " API"}
+				break
+			}
+		}
 	}
 	start := bytes.Index(indexPage, seoHeadStart)
 	end := bytes.Index(indexPage, seoHeadEnd)
@@ -461,16 +580,23 @@ func renderIndexPage(c *gin.Context, indexPage []byte, path string) (int, []byte
 
 	snap := readSEOSnapshot(c)
 	view := seoView{
-		SiteName:    snap.siteName,
-		FullTitle:   page.Title + " | " + snap.siteName,
-		Description: page.Description,
-		URL:         snap.baseURL + path,
-		ShareURL:    snap.baseURL + path,
-		ShareImage:  snap.baseURL + seoShareCards[0].Path,
-		ShareAlt:    seoShareCards[0].Alt,
-		LegalLinks:  snap.legalLinks,
-		Models:      models,
-		Model:       current,
+		SiteName:     snap.siteName,
+		FullTitle:    page.Title + " | " + snap.siteName,
+		Description:  page.Description,
+		URL:          snap.baseURL + path,
+		ShareURL:     snap.baseURL + path,
+		ShareImage:   snap.baseURL + seoShareCards[0].Path,
+		ShareAlt:     seoShareCards[0].Alt,
+		LegalLinks:   snap.legalLinks,
+		Models:       models,
+		Model:        current,
+		ModelLanding: modelLanding,
+		Landings:     landings,
+		Landing:      landing,
+	}
+	if landing != nil {
+		landing.Sample = landingSample(snap.baseURL, landing.Models[0].ID)
+		landing.FAQ = append(slices.Clip(landing.FAQ), seoLandingCommonFAQ...)
 	}
 	if v, err := strconv.Atoi(c.Query("v")); err == nil && v >= 1 && v <= len(seoShareCards) {
 		card := seoShareCards[v-1]
@@ -494,9 +620,13 @@ func renderIndexPage(c *gin.Context, indexPage []byte, path string) (int, []byte
 
 	var bodyTemplate *template.Template
 	switch {
-	case path == "/" && !snap.customHome:
-		bodyTemplate = seoHomeTemplate
-	case models != nil:
+	case path == "/":
+		if !snap.customHome {
+			bodyTemplate = seoHomeTemplate
+		}
+	case isLanding:
+		bodyTemplate = seoLandingTemplate
+	case isPricing && models != nil:
 		bodyTemplate = seoCatalogTemplate
 	}
 	rootAt := bytes.Index(rest, rootDiv)
@@ -524,8 +654,29 @@ func seoStructuredData(snap seoSnapshot, view seoView, path string) template.JS 
 			"@graph": []any{
 				map[string]any{"@type": "Organization", "@id": orgID, "name": snap.siteName, "url": home, "logo": snap.baseURL + "/logo.png"},
 				map[string]any{"@type": "WebSite", "name": snap.siteName, "url": home, "publisher": map[string]any{"@id": orgID}},
+				map[string]any{"@type": "WebApplication", "name": snap.siteName, "url": home, "applicationCategory": "MultimediaApplication", "operatingSystem": "Web", "publisher": map[string]any{"@id": orgID}},
 			},
 		}
+	case strings.HasPrefix(path, seoLandingRoot):
+		crumbs := []any{
+			map[string]any{"@type": "ListItem", "position": 1, "name": "Home", "item": home},
+			map[string]any{"@type": "ListItem", "position": 2, "name": "Video APIs", "item": snap.baseURL + seoLandingRoot},
+		}
+		graph := []any{}
+		if view.Landing != nil {
+			crumbs = append(crumbs, map[string]any{"@type": "ListItem", "position": 3, "name": view.Landing.Name + " API", "item": view.URL})
+			questions := make([]any, 0, len(view.Landing.FAQ))
+			for _, q := range view.Landing.FAQ {
+				questions = append(questions, map[string]any{
+					"@type":          "Question",
+					"name":           q.Question,
+					"acceptedAnswer": map[string]any{"@type": "Answer", "text": q.Answer},
+				})
+			}
+			graph = append(graph, map[string]any{"@type": "FAQPage", "mainEntity": questions})
+		}
+		graph = append(graph, map[string]any{"@type": "BreadcrumbList", "itemListElement": crumbs})
+		data = map[string]any{"@context": "https://schema.org", "@graph": graph}
 	case strings.HasPrefix(path, "/pricing"):
 		crumbs := []any{
 			map[string]any{"@type": "ListItem", "position": 1, "name": "Home", "item": home},
@@ -585,7 +736,33 @@ var spaRouteRoots = map[string]bool{
 	"sign-in": true, "sign-up": true, "subscriptions": true,
 	"system-info": true, "system-settings": true, "task-plugins": true,
 	"ugc-kit": true, "usage-logs": true, "user": true, "user-agreement": true, "users": true,
-	"video-studio": true, "vip": true, "wallet": true,
+	"video-api": true, "video-studio": true, "vip": true, "wallet": true,
+}
+
+// legacySiteRoots are first path segments of the site this domain served
+// before, including its language prefixes. They answer 410 Gone rather than
+// 404, which tells search engines to drop them sooner.
+var legacySiteRoots = map[string]bool{
+	"alternatives": true, "analytics-setup": true, "api-shutdowns": true, "best-for": true,
+	"categories": true, "compare": true, "directory": true, "migration-checklist": true,
+	"source-monitor": true, "sources": true, "use-cases": true,
+	"de": true, "es": true, "fr": true, "it": true, "ja": true, "ko": true, "pt": true, "ru": true, "zh": true,
+}
+
+// movedPages are old addresses of pages that now live elsewhere.
+var movedPages = map[string]string{
+	"/terms": "/user-agreement",
+}
+
+// redirectMovedPage answers a request for an old page address with a
+// permanent redirect to where the page lives now.
+func redirectMovedPage(c *gin.Context) bool {
+	target, ok := movedPages[strings.TrimSuffix(c.Request.URL.Path, "/")]
+	if !ok || (c.Request.Method != http.MethodGet && c.Request.Method != http.MethodHead) {
+		return false
+	}
+	c.Redirect(http.StatusMovedPermanently, target)
+	return true
 }
 
 // indexPageStatus is the HTTP status for the app shell served at path.
@@ -593,6 +770,9 @@ func indexPageStatus(path string) int {
 	first, _, _ := strings.Cut(strings.TrimPrefix(path, "/"), "/")
 	if first == "" || spaRouteRoots[first] {
 		return http.StatusOK
+	}
+	if legacySiteRoots[first] {
+		return http.StatusGone
 	}
 	return http.StatusNotFound
 }
@@ -630,6 +810,12 @@ func serveSitemapXML(c *gin.Context) {
 		paths = append(paths, "/pricing")
 		for _, m := range models {
 			paths = append(paths, m.Href)
+		}
+		if landings := visibleLandings(models); len(landings) > 0 {
+			paths = append(paths, seoLandingRoot)
+			for _, l := range landings {
+				paths = append(paths, l.Href)
+			}
 		}
 	}
 	var b strings.Builder

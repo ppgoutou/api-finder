@@ -9162,6 +9162,13 @@
     "{{count}} video templates": "Шаблонов видео: {{count}}",
     "Six steps from an empty page to a finished clip, plus seven more templates for the formats viral videos use most. Every step has a prompt you can copy or open straight in the studio.": "Шесть шагов от пустой страницы до готового ролика и ещё семь шаблонов для форматов, которые чаще всего встречаются в вирусных видео. У каждого шага есть промпт: скопируйте его или откройте сразу в студии.",
     "Example result": "Пример результата",
-    "Example result: {{step}}": "Пример результата: {{step}}"
+    "Example result: {{step}}": "Пример результата: {{step}}",
+    "Video APIs": "Видео API",
+    "{{name}} API": "API {{name}}",
+    "Read the API docs": "Документация API",
+    "{{name}} models and prices": "Модели и цены {{name}}",
+    "Quick start": "Быстрый старт",
+    "Other video APIs": "Другие видео API",
+    "AI video generation APIs": "API для генерации видео с ИИ"
   }
 }

@@ -39,6 +39,8 @@ import { Route as PricingIndexRouteImport } from './routes/pricing/index'
 import { Route as RankingsIndexRouteImport } from './routes/rankings/index'
 import { Route as SetupIndexRouteImport } from './routes/setup/index'
 import { Route as UgcKitIndexRouteImport } from './routes/ugc-kit/index'
+import { Route as VideoApiIndexRouteImport } from './routes/video-api/index'
+import { Route as VideoApiSlugRouteImport } from './routes/video-api/$slug'
 import { Route as VipIndexRouteImport } from './routes/vip/index'
 import { Route as authUserResetRouteImport } from './routes/(auth)/user/reset'
 import { Route as AuthenticatedChannelsIndexRouteImport } from './routes/_authenticated/channels/index'
@@ -230,6 +232,16 @@ const SetupIndexRoute = SetupIndexRouteImport.update({
 const UgcKitIndexRoute = UgcKitIndexRouteImport.update({
   id: '/ugc-kit/',
   path: '/ugc-kit/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VideoApiIndexRoute = VideoApiIndexRouteImport.update({
+  id: '/video-api/',
+  path: '/video-api/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VideoApiSlugRoute = VideoApiSlugRouteImport.update({
+  id: '/video-api/$slug',
+  path: '/video-api/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const VipIndexRoute = VipIndexRouteImport.update({
@@ -507,6 +519,7 @@ export interface FileRoutesByFullPath {
   '/503': typeof errors503Route
   '/chat2link': typeof AuthenticatedChat2linkRoute
   '/oauth/$provider': typeof OauthProviderRoute
+  '/video-api/$slug': typeof VideoApiSlugRoute
   '/about/': typeof AboutIndexRoute
   '/affiliate/': typeof AffiliateIndexRoute
   '/faq/': typeof FaqIndexRoute
@@ -514,6 +527,7 @@ export interface FileRoutesByFullPath {
   '/rankings/': typeof RankingsIndexRoute
   '/setup/': typeof SetupIndexRoute
   '/ugc-kit/': typeof UgcKitIndexRoute
+  '/video-api/': typeof VideoApiIndexRoute
   '/vip/': typeof VipIndexRoute
   '/user/reset': typeof authUserResetRoute
   '/chat/$chatId': typeof AuthenticatedChatChatIdRoute
@@ -579,6 +593,7 @@ export interface FileRoutesByTo {
   '/503': typeof errors503Route
   '/chat2link': typeof AuthenticatedChat2linkRoute
   '/oauth/$provider': typeof OauthProviderRoute
+  '/video-api/$slug': typeof VideoApiSlugRoute
   '/about': typeof AboutIndexRoute
   '/affiliate': typeof AffiliateIndexRoute
   '/faq': typeof FaqIndexRoute
@@ -586,6 +601,7 @@ export interface FileRoutesByTo {
   '/rankings': typeof RankingsIndexRoute
   '/setup': typeof SetupIndexRoute
   '/ugc-kit': typeof UgcKitIndexRoute
+  '/video-api': typeof VideoApiIndexRoute
   '/vip': typeof VipIndexRoute
   '/user/reset': typeof authUserResetRoute
   '/chat/$chatId': typeof AuthenticatedChatChatIdRoute
@@ -655,6 +671,7 @@ export interface FileRoutesById {
   '/(errors)/503': typeof errors503Route
   '/_authenticated/chat2link': typeof AuthenticatedChat2linkRoute
   '/oauth/$provider': typeof OauthProviderRoute
+  '/video-api/$slug': typeof VideoApiSlugRoute
   '/about/': typeof AboutIndexRoute
   '/affiliate/': typeof AffiliateIndexRoute
   '/faq/': typeof FaqIndexRoute
@@ -662,6 +679,7 @@ export interface FileRoutesById {
   '/rankings/': typeof RankingsIndexRoute
   '/setup/': typeof SetupIndexRoute
   '/ugc-kit/': typeof UgcKitIndexRoute
+  '/video-api/': typeof VideoApiIndexRoute
   '/vip/': typeof VipIndexRoute
   '/(auth)/user/reset': typeof authUserResetRoute
   '/_authenticated/chat/$chatId': typeof AuthenticatedChatChatIdRoute
@@ -730,6 +748,7 @@ export interface FileRouteTypes {
     | '/503'
     | '/chat2link'
     | '/oauth/$provider'
+    | '/video-api/$slug'
     | '/about/'
     | '/affiliate/'
     | '/faq/'
@@ -737,6 +756,7 @@ export interface FileRouteTypes {
     | '/rankings/'
     | '/setup/'
     | '/ugc-kit/'
+    | '/video-api/'
     | '/vip/'
     | '/user/reset'
     | '/chat/$chatId'
@@ -802,6 +822,7 @@ export interface FileRouteTypes {
     | '/503'
     | '/chat2link'
     | '/oauth/$provider'
+    | '/video-api/$slug'
     | '/about'
     | '/affiliate'
     | '/faq'
@@ -809,6 +830,7 @@ export interface FileRouteTypes {
     | '/rankings'
     | '/setup'
     | '/ugc-kit'
+    | '/video-api'
     | '/vip'
     | '/user/reset'
     | '/chat/$chatId'
@@ -877,6 +899,7 @@ export interface FileRouteTypes {
     | '/(errors)/503'
     | '/_authenticated/chat2link'
     | '/oauth/$provider'
+    | '/video-api/$slug'
     | '/about/'
     | '/affiliate/'
     | '/faq/'
@@ -884,6 +907,7 @@ export interface FileRouteTypes {
     | '/rankings/'
     | '/setup/'
     | '/ugc-kit/'
+    | '/video-api/'
     | '/vip/'
     | '/(auth)/user/reset'
     | '/_authenticated/chat/$chatId'
@@ -944,6 +968,7 @@ export interface RootRouteChildren {
   errors500Route: typeof errors500Route
   errors503Route: typeof errors503Route
   OauthProviderRoute: typeof OauthProviderRoute
+  VideoApiSlugRoute: typeof VideoApiSlugRoute
   AboutIndexRoute: typeof AboutIndexRoute
   AffiliateIndexRoute: typeof AffiliateIndexRoute
   FaqIndexRoute: typeof FaqIndexRoute
@@ -951,6 +976,7 @@ export interface RootRouteChildren {
   RankingsIndexRoute: typeof RankingsIndexRoute
   SetupIndexRoute: typeof SetupIndexRoute
   UgcKitIndexRoute: typeof UgcKitIndexRoute
+  VideoApiIndexRoute: typeof VideoApiIndexRoute
   VipIndexRoute: typeof VipIndexRoute
   PricingModelIdIndexRoute: typeof PricingModelIdIndexRoute
 }
@@ -1165,6 +1191,20 @@ declare module '@tanstack/react-router' {
       path: '/ugc-kit'
       fullPath: '/ugc-kit/'
       preLoaderRoute: typeof UgcKitIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/video-api/': {
+      id: '/video-api/'
+      path: '/video-api'
+      fullPath: '/video-api/'
+      preLoaderRoute: typeof VideoApiIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/video-api/$slug': {
+      id: '/video-api/$slug'
+      path: '/video-api/$slug'
+      fullPath: '/video-api/$slug'
+      preLoaderRoute: typeof VideoApiSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/vip/': {
@@ -1636,6 +1676,7 @@ const rootRouteChildren: RootRouteChildren = {
   errors500Route: errors500Route,
   errors503Route: errors503Route,
   OauthProviderRoute: OauthProviderRoute,
+  VideoApiSlugRoute: VideoApiSlugRoute,
   AboutIndexRoute: AboutIndexRoute,
   AffiliateIndexRoute: AffiliateIndexRoute,
   FaqIndexRoute: FaqIndexRoute,
@@ -1643,6 +1684,7 @@ const rootRouteChildren: RootRouteChildren = {
   RankingsIndexRoute: RankingsIndexRoute,
   SetupIndexRoute: SetupIndexRoute,
   UgcKitIndexRoute: UgcKitIndexRoute,
+  VideoApiIndexRoute: VideoApiIndexRoute,
   VipIndexRoute: VipIndexRoute,
   PricingModelIdIndexRoute: PricingModelIdIndexRoute,
 }
