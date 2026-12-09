@@ -96,7 +96,7 @@ it('shows no minimum error at or above the minimum', () => {
   expect(screen.queryByText('最低充值金额：10')).not.toBeInTheDocument()
 })
 
-it('shows at most five presets and keeps the custom tile empty while a preset is selected', () => {
+it('shows at most six presets and keeps the custom tile empty while a preset is selected', () => {
   render(
     <I18nextProvider i18n={i18n}>
       <RechargeFormCard
@@ -105,10 +105,12 @@ it('shows at most five presets and keeps the custom tile empty while a preset is
           enable_stripe_topup: true,
           pay_methods: [],
           min_topup: 10,
-          amount_options: [10, 20, 50, 100, 200, 500],
+          amount_options: [10, 20, 50, 100, 200, 500, 1000],
           discount: {},
         }}
-        presetAmounts={[10, 20, 50, 100, 200, 500].map((value) => ({ value }))}
+        presetAmounts={[10, 20, 50, 100, 200, 500, 1000].map((value) => ({
+          value,
+        }))}
         selectedPreset={10}
         topupAmount={10}
         amountUnit='CNY'
@@ -120,7 +122,7 @@ it('shows at most five presets and keeps the custom tile empty while a preset is
     </I18nextProvider>
   )
 
-  expect(screen.getAllByRole('button')).toHaveLength(5)
+  expect(screen.getAllByRole('button')).toHaveLength(6)
   const custom = screen.getByLabelText('自定义金额（人民币）')
   expect(custom).not.toHaveValue()
   expect(custom).toHaveAttribute('placeholder', '自定义金额')

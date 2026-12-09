@@ -24,6 +24,7 @@ import { formatPaymentAmount } from './format'
 import {
   dispatchSelectedPayment,
   getPaymentCurrency,
+  getCombinedSavingPercent,
   getUsdtBonusForAmount,
   getUsdtBonusTiers,
   hasOnlineTopup,
@@ -152,5 +153,12 @@ describe('USDT bonus tiers', () => {
       next: tiers[1],
     })
     expect(getUsdtBonusForAmount(tiers, 800)).toEqual({ reached: tiers[1] })
+  })
+
+  test('combines the bonus with VIP prices into one overall saving', () => {
+    // 500 paid, 540 credited, spent at 12/13 of the standard price.
+    expect(getCombinedSavingPercent(12 / 13, 8)).toBe(15)
+    expect(getCombinedSavingPercent(1, 5)).toBe(5)
+    expect(getCombinedSavingPercent(0.92, 0)).toBe(8)
   })
 })
