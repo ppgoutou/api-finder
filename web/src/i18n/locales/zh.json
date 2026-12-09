@@ -9045,6 +9045,8 @@
     "Added once this order has received at least {{min}} USDT. If less arrives, the bonus drops to the tier the amount received reaches.": "本订单实际到账满 {{min}} USDT 后发放。到账不足时，按实际到账金额对应的档位发放。",
     "Pay at least {{min}} USDT in one order to get a {{percent}}% bonus.": "单笔订单支付满 {{min}} USDT 可获赠 {{percent}}% 赠金。",
     "Up to {{percent}}% bonus": "最高送 {{percent}}%",
+    "USDT +{{percent}}%": "USDT 送 {{percent}}%",
+    "{{min}} USDT or more: +{{percent}}%": "满 {{min}} USDT 送 {{percent}}%",
     "USDT top-up bonus": "USDT 充值赠金",
     "Adds a percent of the credit to USDT orders whose received amount reaches a tier. Other payment methods get no bonus. The bonus does not count toward VIP and earns no invitation commission.": "USDT 订单实际到账达到档位时，按到账额度的百分比额外赠送。其他支付方式不赠送。赠金不计入 VIP 累计，也不产生邀请返佣。",
     "Bonus tiers": "赠金档位",

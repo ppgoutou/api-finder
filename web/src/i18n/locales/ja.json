@@ -9045,6 +9045,8 @@
     "Added once this order has received at least {{min}} USDT. If less arrives, the bonus drops to the tier the amount received reaches.": "この注文に {{min}} USDT 以上が着金した時点で付与されます。不足した場合は、実際の着金額に応じた段階で付与されます。",
     "Pay at least {{min}} USDT in one order to get a {{percent}}% bonus.": "1 回の注文で {{min}} USDT 以上支払うと {{percent}}% のボーナスが付きます。",
     "Up to {{percent}}% bonus": "最大 {{percent}}% ボーナス",
+    "USDT +{{percent}}%": "USDT +{{percent}}%",
+    "{{min}} USDT or more: +{{percent}}%": "{{min}} USDT 以上で +{{percent}}%",
     "USDT top-up bonus": "USDT チャージボーナス",
     "Adds a percent of the credit to USDT orders whose received amount reaches a tier. Other payment methods get no bonus. The bonus does not count toward VIP and earns no invitation commission.": "着金額が段階に達した USDT 注文に、チャージ額の一定割合を上乗せします。他の支払い方法には付きません。ボーナスは VIP の累計に含まれず、紹介報酬の対象にもなりません。",
     "Bonus tiers": "ボーナス段階",
