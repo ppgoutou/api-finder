@@ -17,6 +17,57 @@ import (
 
 const seoLandingRoot = "/video-api"
 
+// seoLandingJAPrefix puts a landing page in Japanese: /ja/video-api/happywan
+// is the Japanese version of /video-api/happywan.
+const seoLandingJAPrefix = "/ja"
+
+// splitLandingLang returns the language of a landing page path ("en" or "ja")
+// and the path without its language prefix.
+func splitLandingLang(path string) (lang string, rest string) {
+	rest, ok := strings.CutPrefix(path, seoLandingJAPrefix)
+	if ok && (rest == seoLandingRoot || strings.HasPrefix(rest, seoLandingRoot+"/")) {
+		return "ja", rest
+	}
+	return "en", path
+}
+
+// landingHref is the address of a landing page in lang; an empty slug is the
+// /video-api index.
+func landingHref(lang string, slug string) string {
+	href := seoLandingRoot
+	if slug != "" {
+		href += "/" + slug
+	}
+	if lang == "ja" {
+		href = seoLandingJAPrefix + href
+	}
+	return href
+}
+
+// landingHub returns the title and description of the /video-api index in lang.
+func landingHub(lang string) (title string, description string) {
+	if lang == "ja" {
+		return seoLandingHubTitleJA, seoLandingHubDescriptionJA
+	}
+	return seoLandingHubTitle, seoLandingHubDescription
+}
+
+// otherLandingLang is the language a landing page in lang links to.
+func otherLandingLang(lang string) string {
+	if lang == "ja" {
+		return "en"
+	}
+	return "ja"
+}
+
+// landingCommonFAQ returns the questions that follow every page's own, in lang.
+func landingCommonFAQ(lang string) []seoLandingFAQ {
+	if lang == "ja" {
+		return seoLandingCommonFAQJA
+	}
+	return seoLandingCommonFAQ
+}
+
 type seoLandingSection struct {
 	Heading string `json:"heading"`
 	Body    string `json:"body"`
@@ -249,13 +300,19 @@ type seoLandingView struct {
 	Related []seoLink `json:"related"`
 	// Sample creates a video with the family's first model.
 	Sample string `json:"sample"`
+	// Alternate is the same page in the other language, if it has one.
+	Alternate string `json:"alternate,omitempty"`
 }
 
-// visibleLandings lists the landing pages that cover at least one model a
-// visitor can see, so a family taken off sale drops out of the site.
-func visibleLandings(models []seoModel) []seoLandingView {
+// visibleLandings lists the landing pages in lang that cover at least one
+// model a visitor can see, so a family taken off sale drops out of the site.
+func visibleLandings(models []seoModel, lang string) []seoLandingView {
 	var views []seoLandingView
 	for _, landing := range seoLandings {
+		translation, translated := seoLandingJA[landing.Slug]
+		if lang == "ja" && !translated {
+			continue
+		}
 		var covered []seoModel
 		for _, m := range models {
 			if slices.ContainsFunc(landing.prefixes, func(prefix string) bool { return strings.HasPrefix(m.ID, prefix) }) {
@@ -265,7 +322,16 @@ func visibleLandings(models []seoModel) []seoLandingView {
 		if len(covered) == 0 {
 			continue
 		}
-		views = append(views, seoLandingView{seoLanding: landing, Href: seoLandingRoot + "/" + landing.Slug, Models: covered})
+		view := seoLandingView{seoLanding: landing, Href: landingHref(lang, landing.Slug), Models: covered}
+		switch {
+		case lang == "ja":
+			view.Title, view.Description, view.Intro = translation.Title, translation.Description, translation.Intro
+			view.Highlights, view.Sections, view.FAQ = translation.Highlights, translation.Sections, translation.FAQ
+			view.Alternate = landingHref("en", landing.Slug)
+		case translated:
+			view.Alternate = landingHref("ja", landing.Slug)
+		}
+		views = append(views, view)
 	}
 	for i := range views {
 		for j, other := range views {
@@ -277,14 +343,15 @@ func visibleLandings(models []seoModel) []seoLandingView {
 	return views
 }
 
-// landingForPath returns the landing page at path; hub is true for the
-// /video-api index itself.
+// landingForPath returns the landing page at path, in the language of its
+// prefix; hub is true for the /video-api index itself.
 func landingForPath(path string, models []seoModel) (views []seoLandingView, current *seoLandingView, hub bool, found bool) {
-	rest, ok := strings.CutPrefix(strings.TrimSuffix(path, "/"), seoLandingRoot)
+	lang, path := splitLandingLang(strings.TrimSuffix(path, "/"))
+	rest, ok := strings.CutPrefix(path, seoLandingRoot)
 	if !ok || (rest != "" && !strings.HasPrefix(rest, "/")) {
 		return nil, nil, false, false
 	}
-	views = visibleLandings(models)
+	views = visibleLandings(models, lang)
 	if rest == "" {
 		return views, nil, true, len(views) > 0
 	}
@@ -312,28 +379,31 @@ func landingSample(baseURL string, modelID string) string {
 }
 
 // getSEOLanding serves a landing page's copy to the React page, or the list of
-// pages for the hub when no slug is given.
+// pages for the hub when no slug is given; ?lang=ja serves the Japanese copy.
 func getSEOLanding(c *gin.Context) {
 	models := visitorModels()
-	path := seoLandingRoot
-	if slug := c.Param("slug"); slug != "" {
-		path += "/" + slug
+	lang := "en"
+	if c.Query("lang") == "ja" {
+		lang = "ja"
 	}
+	path := landingHref(lang, c.Param("slug"))
 	views, current, hub, found := landingForPath(path, models)
 	if !found {
 		c.JSON(http.StatusNotFound, gin.H{"success": false, "message": "Page not found"})
 		return
 	}
 	if hub {
+		title, description := landingHub(lang)
 		c.JSON(http.StatusOK, gin.H{"success": true, "data": gin.H{
-			"title":       seoLandingHubTitle,
-			"description": seoLandingHubDescription,
+			"title":       title,
+			"description": description,
 			"pages":       views,
+			"alternate":   landingHref(otherLandingLang(lang), ""),
 		}})
 		return
 	}
 	snap := readSEOSnapshot(c)
 	current.Sample = landingSample(snap.baseURL, current.Models[0].ID)
-	current.FAQ = append(slices.Clip(current.FAQ), seoLandingCommonFAQ...)
+	current.FAQ = append(slices.Clip(current.FAQ), landingCommonFAQ(lang)...)
 	c.JSON(http.StatusOK, gin.H{"success": true, "data": current})
 }

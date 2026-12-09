@@ -68,6 +68,8 @@ import { Route as AuthenticatedUsageLogsAuditRouteImport } from './routes/_authe
 import { Route as AuthenticatedUsersIndexRouteImport } from './routes/_authenticated/users/index'
 import { Route as AuthenticatedVideoStudioIndexRouteImport } from './routes/_authenticated/video-studio/index'
 import { Route as AuthenticatedWalletIndexRouteImport } from './routes/_authenticated/wallet/index'
+import { Route as JaVideoApiIndexRouteImport } from './routes/ja/video-api/index'
+import { Route as JaVideoApiSlugRouteImport } from './routes/ja/video-api/$slug'
 import { Route as PricingModelIdIndexRouteImport } from './routes/pricing/$modelId/index'
 import { Route as AuthenticatedSystemSettingsAuthIndexRouteImport } from './routes/_authenticated/system-settings/auth/index'
 import { Route as AuthenticatedSystemSettingsAuthSectionRouteImport } from './routes/_authenticated/system-settings/auth/$section'
@@ -401,6 +403,16 @@ const AuthenticatedWalletIndexRoute =
     path: '/wallet/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const JaVideoApiIndexRoute = JaVideoApiIndexRouteImport.update({
+  id: '/ja/video-api/',
+  path: '/ja/video-api/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JaVideoApiSlugRoute = JaVideoApiSlugRouteImport.update({
+  id: '/ja/video-api/$slug',
+  path: '/ja/video-api/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PricingModelIdIndexRoute = PricingModelIdIndexRouteImport.update({
   id: '/pricing/$modelId/',
   path: '/pricing/$modelId/',
@@ -543,6 +555,7 @@ export interface FileRoutesByFullPath {
   '/models/$section': typeof AuthenticatedModelsSectionRoute
   '/usage-logs/$section': typeof AuthenticatedUsageLogsSectionRoute
   '/usage-logs/audit': typeof AuthenticatedUsageLogsAuditRoute
+  '/ja/video-api/$slug': typeof JaVideoApiSlugRoute
   '/channels/': typeof AuthenticatedChannelsIndexRoute
   '/dashboard/': typeof AuthenticatedDashboardIndexRoute
   '/design/': typeof AuthenticatedDesignIndexRoute
@@ -561,6 +574,7 @@ export interface FileRoutesByFullPath {
   '/users/': typeof AuthenticatedUsersIndexRoute
   '/video-studio/': typeof AuthenticatedVideoStudioIndexRoute
   '/wallet/': typeof AuthenticatedWalletIndexRoute
+  '/ja/video-api/': typeof JaVideoApiIndexRoute
   '/pricing/$modelId/': typeof PricingModelIdIndexRoute
   '/system-settings/auth/$section': typeof AuthenticatedSystemSettingsAuthSectionRoute
   '/system-settings/billing/$section': typeof AuthenticatedSystemSettingsBillingSectionRoute
@@ -618,6 +632,7 @@ export interface FileRoutesByTo {
   '/models/$section': typeof AuthenticatedModelsSectionRoute
   '/usage-logs/$section': typeof AuthenticatedUsageLogsSectionRoute
   '/usage-logs/audit': typeof AuthenticatedUsageLogsAuditRoute
+  '/ja/video-api/$slug': typeof JaVideoApiSlugRoute
   '/channels': typeof AuthenticatedChannelsIndexRoute
   '/dashboard': typeof AuthenticatedDashboardIndexRoute
   '/design': typeof AuthenticatedDesignIndexRoute
@@ -636,6 +651,7 @@ export interface FileRoutesByTo {
   '/users': typeof AuthenticatedUsersIndexRoute
   '/video-studio': typeof AuthenticatedVideoStudioIndexRoute
   '/wallet': typeof AuthenticatedWalletIndexRoute
+  '/ja/video-api': typeof JaVideoApiIndexRoute
   '/pricing/$modelId': typeof PricingModelIdIndexRoute
   '/system-settings/auth/$section': typeof AuthenticatedSystemSettingsAuthSectionRoute
   '/system-settings/billing/$section': typeof AuthenticatedSystemSettingsBillingSectionRoute
@@ -697,6 +713,7 @@ export interface FileRoutesById {
   '/_authenticated/models/$section': typeof AuthenticatedModelsSectionRoute
   '/_authenticated/usage-logs/$section': typeof AuthenticatedUsageLogsSectionRoute
   '/_authenticated/usage-logs/audit': typeof AuthenticatedUsageLogsAuditRoute
+  '/ja/video-api/$slug': typeof JaVideoApiSlugRoute
   '/_authenticated/channels/': typeof AuthenticatedChannelsIndexRoute
   '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
   '/_authenticated/design/': typeof AuthenticatedDesignIndexRoute
@@ -715,6 +732,7 @@ export interface FileRoutesById {
   '/_authenticated/users/': typeof AuthenticatedUsersIndexRoute
   '/_authenticated/video-studio/': typeof AuthenticatedVideoStudioIndexRoute
   '/_authenticated/wallet/': typeof AuthenticatedWalletIndexRoute
+  '/ja/video-api/': typeof JaVideoApiIndexRoute
   '/pricing/$modelId/': typeof PricingModelIdIndexRoute
   '/_authenticated/system-settings/auth/$section': typeof AuthenticatedSystemSettingsAuthSectionRoute
   '/_authenticated/system-settings/billing/$section': typeof AuthenticatedSystemSettingsBillingSectionRoute
@@ -775,6 +793,7 @@ export interface FileRouteTypes {
     | '/models/$section'
     | '/usage-logs/$section'
     | '/usage-logs/audit'
+    | '/ja/video-api/$slug'
     | '/channels/'
     | '/dashboard/'
     | '/design/'
@@ -793,6 +812,7 @@ export interface FileRouteTypes {
     | '/users/'
     | '/video-studio/'
     | '/wallet/'
+    | '/ja/video-api/'
     | '/pricing/$modelId/'
     | '/system-settings/auth/$section'
     | '/system-settings/billing/$section'
@@ -850,6 +870,7 @@ export interface FileRouteTypes {
     | '/models/$section'
     | '/usage-logs/$section'
     | '/usage-logs/audit'
+    | '/ja/video-api/$slug'
     | '/channels'
     | '/dashboard'
     | '/design'
@@ -868,6 +889,7 @@ export interface FileRouteTypes {
     | '/users'
     | '/video-studio'
     | '/wallet'
+    | '/ja/video-api'
     | '/pricing/$modelId'
     | '/system-settings/auth/$section'
     | '/system-settings/billing/$section'
@@ -928,6 +950,7 @@ export interface FileRouteTypes {
     | '/_authenticated/models/$section'
     | '/_authenticated/usage-logs/$section'
     | '/_authenticated/usage-logs/audit'
+    | '/ja/video-api/$slug'
     | '/_authenticated/channels/'
     | '/_authenticated/dashboard/'
     | '/_authenticated/design/'
@@ -946,6 +969,7 @@ export interface FileRouteTypes {
     | '/_authenticated/users/'
     | '/_authenticated/video-studio/'
     | '/_authenticated/wallet/'
+    | '/ja/video-api/'
     | '/pricing/$modelId/'
     | '/_authenticated/system-settings/auth/$section'
     | '/_authenticated/system-settings/billing/$section'
@@ -991,6 +1015,8 @@ export interface RootRouteChildren {
   UgcKitIndexRoute: typeof UgcKitIndexRoute
   VideoApiIndexRoute: typeof VideoApiIndexRoute
   VipIndexRoute: typeof VipIndexRoute
+  JaVideoApiSlugRoute: typeof JaVideoApiSlugRoute
+  JaVideoApiIndexRoute: typeof JaVideoApiIndexRoute
   PricingModelIdIndexRoute: typeof PricingModelIdIndexRoute
 }
 
@@ -1409,6 +1435,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedWalletIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/ja/video-api/': {
+      id: '/ja/video-api/'
+      path: '/ja/video-api'
+      fullPath: '/ja/video-api/'
+      preLoaderRoute: typeof JaVideoApiIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ja/video-api/$slug': {
+      id: '/ja/video-api/$slug'
+      path: '/ja/video-api/$slug'
+      fullPath: '/ja/video-api/$slug'
+      preLoaderRoute: typeof JaVideoApiSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/pricing/$modelId/': {
       id: '/pricing/$modelId/'
       path: '/pricing/$modelId'
@@ -1707,6 +1747,8 @@ const rootRouteChildren: RootRouteChildren = {
   UgcKitIndexRoute: UgcKitIndexRoute,
   VideoApiIndexRoute: VideoApiIndexRoute,
   VipIndexRoute: VipIndexRoute,
+  JaVideoApiSlugRoute: JaVideoApiSlugRoute,
+  JaVideoApiIndexRoute: JaVideoApiIndexRoute,
   PricingModelIdIndexRoute: PricingModelIdIndexRoute,
 }
 export const routeTree = rootRouteImport

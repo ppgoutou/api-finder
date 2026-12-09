@@ -201,6 +201,9 @@ func TestIndexPageStatusIsNotFoundOutsideAppRoutes(t *testing.T) {
 		"/sign-in":                   http.StatusOK,
 		"/usage-logs/audit":          http.StatusOK,
 		"/video-api/seedance-2-0":    http.StatusOK,
+		"/ja/video-api":              http.StatusOK,
+		"/ja/video-api/happywan":     http.StatusOK,
+		"/ja/pricing":                http.StatusGone,
 		"/best-for/no-api-key":       http.StatusGone,
 		"/zh/privacy":                http.StatusGone,
 		"/ja/compare/giphy-vs-klipy": http.StatusGone,
@@ -241,6 +244,10 @@ func TestSPARouteRootsCoverEveryFrontendRoute(t *testing.T) {
 			}
 			seen++
 			if len(segments) == 0 {
+				continue
+			}
+			if "/"+segments[0] == seoLandingJAPrefix && len(segments) > 1 {
+				assert.True(t, localizedRouteRoots[segments[1]], "route %s (%s) is missing from localizedRouteRoots", m[1], file)
 				continue
 			}
 			assert.True(t, spaRouteRoots[segments[0]], "route %s (%s) is missing from spaRouteRoots", m[1], file)
@@ -328,6 +335,50 @@ func TestFooterContactHTMLLinksAddressesInPlainTextFooter(t *testing.T) {
 
 	legacy := "<span>support@example.com</span>"
 	assert.Equal(t, legacy, string(footerContactHTML(legacy)))
+}
+
+func TestJapaneseLandingPages(t *testing.T) {
+	engine := setupSEOTest(t, "", "")
+
+	page := getBody(t, engine, "/ja/video-api/seedance-2-0")
+	// The page language follows the path in a document that declares one.
+	c, _ := gin.CreateTestContext(httptest.NewRecorder())
+	c.Request = httptest.NewRequest(http.MethodGet, "/ja/video-api/seedance-2-0", nil)
+	_, declared := renderIndexPage(c, []byte(strings.Replace(seoTestIndex, "<html>", `<html lang="en">`, 1)), "/ja/video-api/seedance-2-0")
+	assert.Contains(t, string(declared), `<html lang="ja">`)
+	assert.Contains(t, page, "<title>Seedance 2.0 API：秒単位の料金・ドキュメント・サンプル | Acme &lt;Video&gt;</title>")
+	assert.Contains(t, page, `<link rel="canonical" href="https://video.example.com/ja/video-api/seedance-2-0" />`)
+	assert.Contains(t, page, `<link rel="alternate" hreflang="en" href="https://video.example.com/video-api/seedance-2-0" />`)
+	assert.Contains(t, page, `<link rel="alternate" hreflang="ja" href="https://video.example.com/ja/video-api/seedance-2-0" />`)
+	assert.Contains(t, page, `<link rel="alternate" hreflang="x-default" href="https://video.example.com/video-api/seedance-2-0" />`)
+	assert.Contains(t, page, "<h3>Seedance 2.0 はオープンソースですか？</h3>")
+	assert.Contains(t, page, `"name":"BytePlus、Volcano Engine、Alibaba Cloud のアカウントは必要ですか？"`)
+	assert.Contains(t, page, `<a href="/video-api/seedance-2-0" hreflang="en">English</a>`)
+	assert.Contains(t, page, `"item":"https://video.example.com/ja/video-api"`)
+	assert.NotContains(t, page, "Is Seedance 2.0 open source?")
+
+	english := getBody(t, engine, "/video-api/seedance-2-0")
+	assert.Contains(t, english, `<link rel="alternate" hreflang="ja" href="https://video.example.com/ja/video-api/seedance-2-0" />`)
+	assert.Contains(t, english, `<a href="/ja/video-api/seedance-2-0" hreflang="ja">日本語</a>`)
+
+	hub := getBody(t, engine, "/ja/video-api")
+	assert.Contains(t, hub, `<li><a href="/ja/video-api/seedance-2-0">Seedance 2.0 API</a>`)
+	assert.Contains(t, hub, `<link rel="alternate" hreflang="en" href="https://video.example.com/video-api" />`)
+
+	sitemap := getBody(t, engine, "/sitemap.xml")
+	assert.Contains(t, sitemap, "<loc>https://video.example.com/ja/video-api</loc>")
+	assert.Contains(t, sitemap, "<loc>https://video.example.com/ja/video-api/seedance-2-0</loc>")
+
+	for _, path := range []string{"/ja/video-api/happywan", "/ja/video-api/nope", "/ja/compare"} {
+		rec := httptest.NewRecorder()
+		engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+		assert.NotEqual(t, http.StatusOK, rec.Code, path)
+	}
+
+	// Every landing page has a Japanese version.
+	for _, landing := range seoLandings {
+		assert.Contains(t, seoLandingJA, landing.Slug)
+	}
 }
 
 func TestModelFamilyLandingPages(t *testing.T) {
