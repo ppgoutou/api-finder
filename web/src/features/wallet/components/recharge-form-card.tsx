@@ -34,6 +34,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip'
 import { formatLocalCurrencyAmount } from '@/lib/currency'
+import { formatTimestampToDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 import {
@@ -46,6 +47,7 @@ import {
   getDiscountLabel,
   getPaymentIcon,
   getMinTopupAmount,
+  getUsdtBonusForAmount,
   getUsdtBonusTiers,
   isUSDTPayment,
 } from '../lib'
@@ -75,6 +77,8 @@ interface RechargeFormCardProps {
   amountUnit?: 'USD' | 'CNY'
   /** A line under each preset, such as what it buys. */
   amountNote?: (amount: number) => string | undefined
+  /** The USD an entered amount buys, which is about the USDT it costs. */
+  toUSD?: (amount: number) => number
   onOpenBilling?: () => void
   creemProducts?: CreemProduct[]
   enableCreemTopup?: boolean
@@ -98,6 +102,7 @@ export function RechargeFormCard({
   usdExchangeRate = 1,
   amountUnit,
   amountNote,
+  toUSD = (amount) => amount,
   onOpenBilling,
   creemProducts,
   enableCreemTopup,
@@ -138,6 +143,12 @@ export function RechargeFormCard({
   const hasAnyTopup = hasConfigurableTopup || enableCreemTopup
   const usdtBonusTiers = getUsdtBonusTiers(topupInfo)
   const topUsdtBonusPercent = usdtBonusTiers.at(-1)?.percent
+  const usdtBonusEndsAt = topupInfo?.usdt_bonus?.ends_at ?? 0
+  const showUsdtBonus =
+    usdtBonusTiers.length > 0 &&
+    !!topupInfo?.pay_methods?.some(
+      (method) => isUSDTPayment(method.type) && !method.paused
+    )
   const primaryMethod = topupInfo?.pay_methods?.find((item) => !item.paused)
   const stripeMethodIndex =
     topupInfo?.pay_methods?.findIndex(
@@ -233,6 +244,33 @@ export function RechargeFormCard({
           {hasConfigurableTopup && (
             <>
               <div className='flex flex-1 flex-col gap-2.5 sm:gap-3'>
+                {showUsdtBonus && (
+                  <div className='border-success/30 bg-success/10 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border px-3 py-2 text-sm'>
+                    <span className='text-success font-semibold'>
+                      {t('USDT top-up bonus')}
+                    </span>
+                    <span className='text-foreground'>
+                      {usdtBonusTiers
+                        .map((tier) =>
+                          t('{{min}} USDT or more: +{{percent}}%', {
+                            min: tier.minUsdt,
+                            percent: tier.percent,
+                          })
+                        )
+                        .join(' · ')}
+                    </span>
+                    {usdtBonusEndsAt > 0 && (
+                      <span className='text-muted-foreground text-xs'>
+                        {t('Ends {{time}}', {
+                          time: formatTimestampToDate(usdtBonusEndsAt).slice(
+                            0,
+                            16
+                          ),
+                        })}
+                      </span>
+                    )}
+                  </div>
+                )}
                 <div className='grid flex-1 auto-rows-fr grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-2.5'>
                   {/* The sixth tile is the custom amount, so at most five presets show. */}
                   {presetAmounts.slice(0, 5).map((preset) => {
@@ -241,6 +279,12 @@ export function RechargeFormCard({
                       topupInfo?.discount?.[preset.value] ||
                       1.0
                     const hasDiscount = discount < 1
+                    const usdtBonus = showUsdtBonus
+                      ? getUsdtBonusForAmount(
+                          usdtBonusTiers,
+                          toUSD(preset.value)
+                        ).reached
+                      : undefined
                     return (
                       <Button
                         key={preset.value}
@@ -260,6 +304,13 @@ export function RechargeFormCard({
                             className='bg-brand absolute top-0 right-0 flex size-5 items-center justify-center rounded-bl-lg text-white'
                           >
                             <Check className='size-3.5' strokeWidth={3} />
+                          </span>
+                        )}
+                        {usdtBonus && (
+                          <span className='bg-success text-caption absolute top-0 left-0 rounded-br-lg px-1.5 py-0.5 leading-4 font-semibold text-white'>
+                            {t('USDT +{{percent}}%', {
+                              percent: usdtBonus.percent,
+                            })}
                           </span>
                         )}
                         <div className='flex w-full items-center justify-center gap-2'>

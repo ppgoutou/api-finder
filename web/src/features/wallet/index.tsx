@@ -357,6 +357,7 @@ export function Wallet(props: WalletProps) {
                       usdExchangeRate={creditExchangeRate}
                       amountUnit={amountUnit}
                       amountNote={amountNote}
+                      toUSD={units.toUSD}
                       onOpenBilling={() => setBillingDialogOpen(true)}
                       creemProducts={topupInfo?.creem_products}
                       enableCreemTopup={topupInfo?.enable_creem_topup}

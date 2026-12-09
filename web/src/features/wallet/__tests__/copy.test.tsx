@@ -280,3 +280,55 @@ it('points a USDT payment below every tier at the first one', () => {
   expect(screen.queryByText('USDT 赠金')).not.toBeInTheDocument()
   expect(screen.getByText(/支付满 100 USDT 可获赠 5% 赠金/)).toBeVisible()
 })
+
+function renderUsdtBonusCard(paused: boolean) {
+  render(
+    <I18nextProvider i18n={i18n}>
+      <RechargeFormCard
+        topupInfo={{
+          enable_online_topup: false,
+          enable_stripe_topup: true,
+          enable_usdt_topup: true,
+          pay_methods: [{ type: 'usdt', name: 'USDT (TRC-20)', paused }],
+          min_topup: 10,
+          amount_options: [50, 100, 200],
+          discount: {},
+          usdt_bonus: {
+            tiers: [
+              { min_usdt: '100', percent: '5' },
+              { min_usdt: '500', percent: '8' },
+            ],
+            ends_at: 0,
+          },
+        }}
+        presetAmounts={[{ value: 50 }, { value: 100 }, { value: 200 }]}
+        selectedPreset={null}
+        topupAmount={50}
+        amountUnit='USD'
+        paymentLoading={null}
+        onSelectPreset={vi.fn()}
+        onTopupAmountChange={vi.fn()}
+        onPaymentMethodSelect={vi.fn()}
+      />
+    </I18nextProvider>
+  )
+}
+
+it('lists the USDT bonus tiers and tags the presets that reach one', () => {
+  renderUsdtBonusCard(false)
+
+  expect(
+    screen.getByText('满 100 USDT 送 5% · 满 500 USDT 送 8%')
+  ).toBeVisible()
+  expect(screen.getAllByText('USDT 送 5%')).toHaveLength(2)
+  expect(screen.getByRole('button', { name: /^\$50/ })).not.toHaveTextContent(
+    'USDT 送'
+  )
+})
+
+it('hides the USDT bonus while USDT top-up is paused', () => {
+  renderUsdtBonusCard(true)
+
+  expect(screen.queryByText('USDT 充值赠金')).not.toBeInTheDocument()
+  expect(screen.queryByText('USDT 送 5%')).not.toBeInTheDocument()
+})

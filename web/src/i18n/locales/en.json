@@ -9045,6 +9045,8 @@
     "Added once this order has received at least {{min}} USDT. If less arrives, the bonus drops to the tier the amount received reaches.": "Added once this order has received at least {{min}} USDT. If less arrives, the bonus drops to the tier the amount received reaches.",
     "Pay at least {{min}} USDT in one order to get a {{percent}}% bonus.": "Pay at least {{min}} USDT in one order to get a {{percent}}% bonus.",
     "Up to {{percent}}% bonus": "Up to {{percent}}% bonus",
+    "USDT +{{percent}}%": "USDT +{{percent}}%",
+    "{{min}} USDT or more: +{{percent}}%": "{{min}} USDT or more: +{{percent}}%",
     "USDT top-up bonus": "USDT top-up bonus",
     "Adds a percent of the credit to USDT orders whose received amount reaches a tier. Other payment methods get no bonus. The bonus does not count toward VIP and earns no invitation commission.": "Adds a percent of the credit to USDT orders whose received amount reaches a tier. Other payment methods get no bonus. The bonus does not count toward VIP and earns no invitation commission.",
     "Bonus tiers": "Bonus tiers",
