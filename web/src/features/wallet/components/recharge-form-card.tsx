@@ -33,7 +33,8 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
-import { formatLocalCurrencyAmount } from '@/lib/currency'
+import { getVipSavingPercent, type MembershipInfo } from '@/features/membership'
+import { formatLocalCurrencyAmount, getCurrencyDisplay } from '@/lib/currency'
 import { formatTimestampToDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -60,6 +61,7 @@ import type {
 } from '../types'
 import { CreemProductsSection } from './creem-products-section'
 import { StripeAcceptedMethods } from './stripe-accepted-methods'
+import { UsdtTopupOffer } from './usdt-topup-offer'
 
 interface RechargeFormCardProps {
   topupInfo: TopupInfo | null
@@ -79,6 +81,8 @@ interface RechargeFormCardProps {
   amountNote?: (amount: number) => string | undefined
   /** The USD an entered amount buys, which is about the USDT it costs. */
   toUSD?: (amount: number) => number
+  /** The viewer's VIP status, to show what a large USDT top-up unlocks. */
+  membership?: MembershipInfo
   onOpenBilling?: () => void
   creemProducts?: CreemProduct[]
   enableCreemTopup?: boolean
@@ -103,6 +107,7 @@ export function RechargeFormCard({
   amountUnit,
   amountNote,
   toUSD = (amount) => amount,
+  membership,
   onOpenBilling,
   creemProducts,
   enableCreemTopup,
@@ -149,6 +154,25 @@ export function RechargeFormCard({
     !!topupInfo?.pay_methods?.some(
       (method) => isUSDTPayment(method.type) && !method.paused
     )
+  // USDT payments this large make a standard member VIP at once; 0 when the
+  // viewer is VIP already or no single top-up rule is set.
+  const vipThresholdUsd =
+    membership?.enabled &&
+    membership.signed_in &&
+    !membership.is_vip &&
+    membership.single_threshold_quota > 0 &&
+    getVipSavingPercent(membership) > 0
+      ? membership.single_threshold_quota /
+        getCurrencyDisplay().config.quotaPerUnit
+      : 0
+  const upgradesToVip = (usd: number) =>
+    vipThresholdUsd > 0 && usd >= vipThresholdUsd
+  const selectedBonus = getUsdtBonusForAmount(
+    usdtBonusTiers,
+    toUSD(topupAmount)
+  ).reached
+  const selectedBonusPercent = selectedBonus?.percent ?? 0
+  const visiblePresets = presetAmounts.slice(0, 6)
   const primaryMethod = topupInfo?.pay_methods?.find((item) => !item.paused)
   const stripeMethodIndex =
     topupInfo?.pay_methods?.findIndex(
@@ -252,10 +276,15 @@ export function RechargeFormCard({
                     <span className='text-foreground'>
                       {usdtBonusTiers
                         .map((tier) =>
-                          t('{{min}} USDT or more: +{{percent}}%', {
-                            min: tier.minUsdt,
-                            percent: tier.percent,
-                          })
+                          upgradesToVip(tier.minUsdt)
+                            ? t('{{min}} USDT or more: +{{percent}}% and VIP', {
+                                min: tier.minUsdt,
+                                percent: tier.percent,
+                              })
+                            : t('{{min}} USDT or more: +{{percent}}%', {
+                                min: tier.minUsdt,
+                                percent: tier.percent,
+                              })
                         )
                         .join(' · ')}
                     </span>
@@ -271,64 +300,80 @@ export function RechargeFormCard({
                     )}
                   </div>
                 )}
-                <div className='grid flex-1 auto-rows-fr grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-2.5'>
-                  {/* The sixth tile is the custom amount, so at most five presets show. */}
-                  {presetAmounts.slice(0, 5).map((preset) => {
+                <div
+                  className={cn(
+                    'grid flex-1 auto-rows-fr grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-2.5',
+                    // Room for the bonus tags that sit on the tiles' top border.
+                    showUsdtBonus && 'gap-y-4 pt-1.5 sm:gap-y-4'
+                  )}
+                >
+                  {/* Up to six presets; the custom amount fills the last row. */}
+                  {visiblePresets.map((preset) => {
                     const discount =
                       preset.discount ||
                       topupInfo?.discount?.[preset.value] ||
                       1.0
                     const hasDiscount = discount < 1
+                    const presetUsd = toUSD(preset.value)
                     const usdtBonus = showUsdtBonus
-                      ? getUsdtBonusForAmount(
-                          usdtBonusTiers,
-                          toUSD(preset.value)
-                        ).reached
+                      ? getUsdtBonusForAmount(usdtBonusTiers, presetUsd).reached
                       : undefined
                     return (
-                      <Button
-                        key={preset.value}
-                        variant='ghost'
-                        aria-pressed={selectedPreset === preset.value}
-                        className={cn(
-                          'relative flex h-full min-h-12 flex-col items-center justify-center gap-0.5 overflow-hidden rounded-xl border px-3 py-2 text-center whitespace-normal sm:min-h-[52px]',
-                          selectedPreset === preset.value
-                            ? 'border-brand bg-brand/10 text-brand-hover hover:bg-brand/15 hover:text-brand-hover dark:text-brand-on-dark dark:hover:text-brand-on-dark border-2'
-                            : 'border-foreground/25 bg-background hover:border-foreground/40 hover:bg-muted/50'
-                        )}
-                        onClick={() => onSelectPreset(preset)}
-                      >
-                        {selectedPreset === preset.value && (
-                          <span
-                            aria-hidden='true'
-                            className='bg-brand absolute top-0 right-0 flex size-5 items-center justify-center rounded-bl-lg text-white'
-                          >
-                            <Check className='size-3.5' strokeWidth={3} />
-                          </span>
-                        )}
+                      <div key={preset.value} className='relative'>
                         {usdtBonus && (
-                          <span className='bg-success text-caption absolute top-0 left-0 rounded-br-lg px-1.5 py-0.5 leading-4 font-semibold text-white'>
-                            {t('USDT +{{percent}}%', {
-                              percent: usdtBonus.percent,
-                            })}
+                          // Sits on the top border, clear of the price and the
+                          // selected check.
+                          <span
+                            className={cn(
+                              'text-caption pointer-events-none absolute -top-2.5 left-3 z-10 rounded-full px-2 leading-5 font-semibold text-white shadow-xs',
+                              upgradesToVip(presetUsd) ? 'bg-vip' : 'bg-success'
+                            )}
+                          >
+                            {upgradesToVip(presetUsd)
+                              ? t('USDT +{{percent}}% · VIP', {
+                                  percent: usdtBonus.percent,
+                                })
+                              : t('USDT +{{percent}}%', {
+                                  percent: usdtBonus.percent,
+                                })}
                           </span>
                         )}
-                        <div className='flex w-full items-center justify-center gap-2'>
-                          <div className='text-lg font-semibold tabular-nums sm:text-xl'>
-                            {formatCredit(preset.value)}
-                          </div>
-                          {hasDiscount && (
-                            <div className='text-success text-xs font-medium'>
-                              {getDiscountLabel(discount, t)}
-                            </div>
+                        <Button
+                          variant='ghost'
+                          aria-pressed={selectedPreset === preset.value}
+                          className={cn(
+                            'relative flex h-full w-full min-h-12 flex-col items-center justify-center gap-0.5 overflow-hidden rounded-xl border px-3 py-2 text-center whitespace-normal sm:min-h-[52px]',
+                            selectedPreset === preset.value
+                              ? 'border-brand bg-brand/10 text-brand-hover hover:bg-brand/15 hover:text-brand-hover dark:text-brand-on-dark dark:hover:text-brand-on-dark border-2'
+                              : 'border-foreground/25 bg-background hover:border-foreground/40 hover:bg-muted/50'
                           )}
-                        </div>
-                        {amountNote?.(preset.value) && (
-                          <span className='text-muted-foreground text-caption w-full font-normal'>
-                            {amountNote(preset.value)}
-                          </span>
-                        )}
-                      </Button>
+                          onClick={() => onSelectPreset(preset)}
+                        >
+                          {selectedPreset === preset.value && (
+                            <span
+                              aria-hidden='true'
+                              className='bg-brand absolute top-0 right-0 flex size-5 items-center justify-center rounded-bl-lg text-white'
+                            >
+                              <Check className='size-3.5' strokeWidth={3} />
+                            </span>
+                          )}
+                          <div className='flex w-full items-center justify-center gap-2'>
+                            <div className='text-lg font-semibold tabular-nums sm:text-xl'>
+                              {formatCredit(preset.value)}
+                            </div>
+                            {hasDiscount && (
+                              <div className='text-success text-xs font-medium'>
+                                {getDiscountLabel(discount, t)}
+                              </div>
+                            )}
+                          </div>
+                          {amountNote?.(preset.value) && (
+                            <span className='text-muted-foreground text-caption w-full font-normal'>
+                              {amountNote(preset.value)}
+                            </span>
+                          )}
+                        </Button>
+                      </div>
                     )
                   })}
                   <Input
@@ -351,6 +396,11 @@ export function RechargeFormCard({
                     }
                     placeholder={t('Custom Amount')}
                     className={cn(
+                      // Fill the rest of the last row when the presets do.
+                      visiblePresets.length % 2 === 0 && 'col-span-2',
+                      visiblePresets.length % 3 === 0
+                        ? 'sm:col-span-3'
+                        : 'sm:col-span-1',
                       'h-full min-h-12 rounded-xl border border-dashed px-3 text-center text-base font-semibold sm:min-h-[52px]',
                       selectedPreset === null && topupAmount > 0
                         ? 'border-brand bg-brand/10 text-brand-hover dark:bg-brand/10 dark:text-brand-on-dark border-2 border-solid'
@@ -358,6 +408,21 @@ export function RechargeFormCard({
                     )}
                   />
                 </div>
+                {showUsdtBonus && !belowMinTopup && (
+                  <UsdtTopupOffer
+                    amount={formatCredit(topupAmount)}
+                    bonusPercent={selectedBonusPercent}
+                    bonus={formatCredit(
+                      (topupAmount * selectedBonusPercent) / 100
+                    )}
+                    credited={formatCredit(
+                      topupAmount * (1 + selectedBonusPercent / 100)
+                    )}
+                    vipUpgrade={
+                      upgradesToVip(toUSD(topupAmount)) ? membership : undefined
+                    }
+                  />
+                )}
                 {belowMinTopup && (
                   <p
                     id='topup-amount-error'
@@ -445,9 +510,15 @@ export function RechargeFormCard({
                               isUSDTPayment(method.type) &&
                               topUsdtBonusPercent && (
                                 <span className='text-caption max-w-full truncate leading-4 font-normal opacity-80'>
-                                  {t('Up to {{percent}}% bonus', {
-                                    percent: topUsdtBonusPercent,
-                                  })}
+                                  {upgradesToVip(
+                                    usdtBonusTiers.at(-1)?.minUsdt ?? 0
+                                  )
+                                    ? t('Up to {{percent}}% bonus + VIP', {
+                                        percent: topUsdtBonusPercent,
+                                      })
+                                    : t('Up to {{percent}}% bonus', {
+                                        percent: topUsdtBonusPercent,
+                                      })}
                                 </span>
                               )}
                           </span>

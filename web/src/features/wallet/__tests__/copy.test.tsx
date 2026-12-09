@@ -21,6 +21,7 @@ import { createInstance } from 'i18next'
 import { I18nextProvider, initReactI18next } from 'react-i18next'
 import { beforeEach, expect, it, vi } from 'vitest'
 
+import type { MembershipInfo } from '@/features/membership'
 import { BillingHistoryDialog } from '@/features/wallet/components/dialogs/billing-history-dialog'
 import { PaymentConfirmDialog } from '@/features/wallet/components/dialogs/payment-confirm-dialog'
 import en from '@/i18n/locales/en.json'
@@ -281,7 +282,15 @@ it('points a USDT payment below every tier at the first one', () => {
   expect(screen.getByText(/支付满 100 USDT 可获赠 5% 赠金/)).toBeVisible()
 })
 
-function renderUsdtBonusCard(paused: boolean) {
+function renderUsdtBonusCard(
+  paused: boolean,
+  options: {
+    presets?: number[]
+    topupAmount?: number
+    membership?: MembershipInfo
+  } = {}
+) {
+  const presets = options.presets ?? [50, 100, 200]
   render(
     <I18nextProvider i18n={i18n}>
       <RechargeFormCard
@@ -301,9 +310,10 @@ function renderUsdtBonusCard(paused: boolean) {
             ends_at: 0,
           },
         }}
-        presetAmounts={[{ value: 50 }, { value: 100 }, { value: 200 }]}
+        presetAmounts={presets.map((value) => ({ value }))}
         selectedPreset={null}
-        topupAmount={50}
+        topupAmount={options.topupAmount ?? 50}
+        membership={options.membership}
         amountUnit='USD'
         paymentLoading={null}
         onSelectPreset={vi.fn()}
@@ -331,4 +341,54 @@ it('hides the USDT bonus while USDT top-up is paused', () => {
 
   expect(screen.queryByText('USDT 充值赠金')).not.toBeInTheDocument()
   expect(screen.queryByText('USDT 送 5%')).not.toBeInTheDocument()
+})
+
+// A standard member who becomes VIP with one top-up of 500 USD.
+const standardMember: MembershipInfo = {
+  enabled: true,
+  signed_in: true,
+  is_vip: false,
+  total_threshold_quota: 400_000_000,
+  single_threshold_quota: 250_000_000,
+  vip_price_rate: 12 / 13,
+  standard_concurrency: 10,
+  vip_concurrency: 100,
+}
+
+it('marks the tier and preset that also upgrade a standard member to VIP', () => {
+  renderUsdtBonusCard(false, {
+    presets: [10, 20, 50, 100, 200, 500],
+    membership: standardMember,
+  })
+
+  expect(
+    screen.getByText('满 100 USDT 送 5% · 满 500 USDT 送 8% 并升级 VIP')
+  ).toBeVisible()
+  expect(screen.getByText('送 8% · 升 VIP')).toBeVisible()
+  expect(screen.getAllByText('USDT 送 5%')).toHaveLength(2)
+  expect(screen.getByText('最高送 8% + VIP')).toBeVisible()
+  // Six presets fill two rows, so the custom amount takes the whole third.
+  expect(screen.getByRole('spinbutton')).toHaveClass('sm:col-span-3')
+})
+
+it('lists the VIP benefits when the selected amount upgrades a standard member', () => {
+  renderUsdtBonusCard(false, { topupAmount: 500, membership: standardMember })
+
+  const offer = screen.getByRole('region', { name: '这笔 USDT 充值的权益' })
+  expect(offer).toHaveTextContent(/用 USDT 付 \$500，你将获得/)
+  expect(offer).toHaveTextContent('综合约省 15%')
+  expect(offer).toHaveTextContent(/赠金 \$40，到账 \$540/)
+  expect(offer).toHaveTextContent('立即升级 VIP，全站省 8%')
+  expect(offer).toHaveTextContent('并发 10 → 100 个任务')
+})
+
+it('shows only the bonus line to a VIP or below the VIP amount', () => {
+  renderUsdtBonusCard(false, {
+    topupAmount: 500,
+    membership: { ...standardMember, is_vip: true },
+  })
+
+  expect(screen.queryByRole('region')).not.toBeInTheDocument()
+  expect(screen.getByText(/用 USDT 付 \$500，再送 \$40 赠金/)).toBeVisible()
+  expect(screen.queryByText('送 8% · 升 VIP')).not.toBeInTheDocument()
 })

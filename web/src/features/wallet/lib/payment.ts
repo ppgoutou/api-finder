@@ -183,6 +183,20 @@ export function getUsdtBonusForAmount(
 }
 
 /**
+ * Whole-percent saving against standard prices when a bonus of bonusPercent
+ * is spent at VIP prices (vipPriceRate of the standard price): paying 100
+ * buys (100 + bonus) / vipPriceRate of standard-priced usage.
+ */
+export function getCombinedSavingPercent(
+  vipPriceRate: number,
+  bonusPercent: number
+): number {
+  const rate = vipPriceRate > 0 && vipPriceRate < 1 ? vipPriceRate : 1
+  const bonus = Math.max(bonusPercent, 0)
+  return Math.round((1 - rate / (1 + bonus / 100)) * 100)
+}
+
+/**
  * Currency the gateway actually charges in, so payable amounts can carry a
  * unit. Stripe charges the configured USD price; Epay methods (Alipay, WeChat
  * and custom Epay channels) charge CNY. Gateways that price per product or
