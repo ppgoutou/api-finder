@@ -83,11 +83,11 @@ export function studioModelsFromPricing(
     const declaredRatios = model.model_limits?.ratios ?? []
     const limits = model.model_limits
     const durations = limits?.durations
-    const declaresReferences = Boolean(
-      limits?.maxReferenceImages ||
-      limits?.maxReferenceVideos ||
-      limits?.maxReferenceAudios
-    )
+    // A declared 0 means the model takes none of that kind.
+    const declaresReferences =
+      limits?.maxReferenceImages !== undefined ||
+      limits?.maxReferenceVideos !== undefined ||
+      limits?.maxReferenceAudios !== undefined
     const declaredModes = new Set(
       (limits?.modes ?? []).map((mode) => DECLARED_MODES[mode])
     )
@@ -112,9 +112,9 @@ export function studioModelsFromPricing(
         ...(declaresReferences
           ? {
               referenceLimits: {
-                image: limits?.maxReferenceImages || REFERENCE_LIMITS.image,
-                video: limits?.maxReferenceVideos || REFERENCE_LIMITS.video,
-                audio: limits?.maxReferenceAudios || REFERENCE_LIMITS.audio,
+                image: limits?.maxReferenceImages ?? REFERENCE_LIMITS.image,
+                video: limits?.maxReferenceVideos ?? REFERENCE_LIMITS.video,
+                audio: limits?.maxReferenceAudios ?? REFERENCE_LIMITS.audio,
               },
             }
           : {}),

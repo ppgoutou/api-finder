@@ -241,6 +241,24 @@ describe('Composer', () => {
     expect(modes).toEqual(['Text to video', 'All-in-one reference'])
   })
 
+  it('leaves out the video count for a model that takes no reference videos', () => {
+    studioModels.current = [
+      {
+        name: 'seedance-2.5-tehui-SJ',
+        resolutions: ['720p'],
+        duration: [4, 30],
+        ratios: STUDIO_RATIOS,
+        modes: ['text', 'reference'],
+        referenceLimits: { image: 30, video: 0, audio: 10 },
+      },
+    ]
+    render(<Composer onSubmitted={vi.fn()} />)
+
+    expect(screen.getByText('Image 0/30')).toBeVisible()
+    expect(screen.getByText('Audio 0/10')).toBeVisible()
+    expect(screen.queryByText(/^Video \d+\/\d+$/)).toBeNull()
+  })
+
   it('submits a reloaded first-frame image as a reference when the model takes no frames', async () => {
     studioModels.current = [
       {

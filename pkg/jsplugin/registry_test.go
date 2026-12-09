@@ -1225,7 +1225,7 @@ modelLimits: {
 	limits, declared = plugin.Meta.LimitsForModel("ep-endpoint", "long")
 	require.True(t, declared)
 	assert.Equal(t, []int{4, 15, 20, 30}, limits.Durations)
-	assert.Equal(t, [3]int{30, 10, 10}, [3]int{limits.MaxReferenceImages, limits.MaxReferenceVideos, limits.MaxReferenceAudios})
+	assert.Equal(t, [3]int{30, 10, 10}, [3]int{*limits.MaxReferenceImages, *limits.MaxReferenceVideos, *limits.MaxReferenceAudios})
 	_, declared = plugin.Meta.LimitsForModel("unknown")
 	assert.False(t, declared)
 
@@ -1234,7 +1234,17 @@ modelLimits: {
 	require.NoError(t, err)
 	limits, declared = referencesOnly.Meta.LimitsForModel("short")
 	require.True(t, declared)
-	assert.Equal(t, ModelLimits{MaxReferenceImages: 4}, limits)
+	assert.Equal(t, ModelLimits{MaxReferenceImages: new(4)}, limits)
+
+	// A count of 0 says the model takes none of that kind and reaches clients
+	// as 0; a count left out stays absent so clients keep their default.
+	noVideos, err := CompilePlugin(routingTestPluginSource("no-video-limits", 0, `["short"]`, `modelLimits: {short: {maxReferenceImages: 30, maxReferenceVideos: 0}},`, ""), Options{})
+	require.NoError(t, err)
+	limits, declared = noVideos.Meta.LimitsForModel("short")
+	require.True(t, declared)
+	encoded, err := common.Marshal(limits)
+	require.NoError(t, err)
+	assert.JSONEq(t, `{"maxReferenceImages": 30, "maxReferenceVideos": 0}`, string(encoded))
 
 	// Modes alone are a valid declaration: a model that takes no frame images.
 	modesOnly, err := CompilePlugin(routingTestPluginSource("mode-limits", 0, `["short"]`, `modelLimits: {short: {modes: ["text", "reference"]}},`, ""), Options{})
@@ -1250,8 +1260,8 @@ modelLimits: {
 		{"unknown model", `{other: {ratios: ["1:1"]}}`, "not declared"},
 		{"unknown field", `{short: {fps: 24}}`, "unknown field"},
 		{"empty", `{short: {}}`, "durations, ratios, reference counts or modes"},
-		{"zero references", `{short: {maxReferenceVideos: 0}}`, "maxReferenceVideos must be at least 1"},
-		{"too many references", `{short: {maxReferenceImages: 101}}`, "reference counts must lie between 1 and 100"},
+		{"negative references", `{short: {maxReferenceVideos: -1}}`, "maxReferenceVideos must not be negative"},
+		{"too many references", `{short: {maxReferenceImages: 101}}`, "reference counts must lie between 0 and 100"},
 		{"fractional references", `{short: {maxReferenceAudios: 2.5}}`, "must be an integer"},
 		{"half range", `{short: {maxDuration: 15}}`, "declared together"},
 		{"inverted range", `{short: {minDuration: 15, maxDuration: 4}}`, "duration range"},
