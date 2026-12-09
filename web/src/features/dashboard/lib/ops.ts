@@ -150,7 +150,10 @@ export function reconcileWallet(wallet: OpsWallet) {
   const nonOrderCredit = otherCredit + wallet.test_credit.granted_quota
   const inflow = topups + nonOrderCredit
   const outflow =
-    wallet.used_quota + wallet.balance_quota + wallet.negative_quota
+    wallet.used_quota +
+    wallet.pending_task_quota +
+    wallet.balance_quota +
+    wallet.negative_quota
   return {
     topups,
     otherCredit,

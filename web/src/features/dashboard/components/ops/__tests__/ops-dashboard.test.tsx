@@ -71,7 +71,9 @@ const emptyDashboard: OpsDashboardData = {
     topup_quota: 0,
     all_channels_quota: 0,
     used_quota: 0,
+    pending_task_quota: 0,
     balance_quota: 0,
+    prepaid_unspent_quota: 0,
     negative_users: 0,
     negative_quota: 0,
     other_credit: { redemption_quota: 0, rebate_quota: 0, checkin_quota: 0 },
@@ -158,7 +160,7 @@ describe('OpsDashboard date range', () => {
     expect(lastRequest()).toMatchObject({ all_time: true })
     expect(lastRequest()?.start_timestamp).toBeUndefined()
     expect(
-      await screen.findByText('Lifetime usage, including test credit')
+      await screen.findByText('Lifetime usage excluding running tasks, test credit included')
     ).toBeTruthy()
   })
 
@@ -176,7 +178,7 @@ describe('OpsDashboard date range', () => {
     await userEvent.click(screen.getByRole('tab', { name: 'Last 7 days' }))
     await waitForRequests(2)
 
-    await screen.findByText('Usage in this period, including test credit')
+    await screen.findByText('Usage in this period excluding running tasks, test credit included')
     expect(screen.queryByText('Test credit used')).toBeNull()
   })
 

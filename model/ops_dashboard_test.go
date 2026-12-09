@@ -52,6 +52,8 @@ func seedOpsDashboard(t *testing.T) {
 		{Id: 3, Username: "ops_paid", Password: "x", AffCode: "aff3", Role: common.RoleCommonUser, UsedQuota: 100, CreatedAt: opsTestStart - 10},
 		{Id: 4, Username: "ops_owing", Password: "x", AffCode: "aff4", Role: common.RoleCommonUser, Quota: -50, UsedQuota: 50, CreatedAt: opsTestStart - 10},
 		{Id: 5, Username: "ops_dormant", Password: "x", AffCode: "aff5", Role: common.RoleCommonUser, Quota: 400, CreatedAt: opsTestStart - 100000},
+		// Holds only a sign-up bonus: a balance that nobody prepaid.
+		{Id: 6, Username: "ops_bonus", Password: "x", AffCode: "aff6", Role: common.RoleCommonUser, Quota: 300, CreatedAt: 1},
 	}
 	for i := range users {
 		accessToken := "token-" + users[i].Username
@@ -98,7 +100,8 @@ func seedOpsDashboard(t *testing.T) {
 		{UserId: 2, ChannelId: 1, Status: TaskStatusSuccess, CreatedAt: opsTestStart + 1, SubmitTime: opsTestStart + 1, FinishTime: opsTestStart + 301, Properties: Properties{OriginModelName: "video-a"}},
 		{UserId: 2, ChannelId: 1, Status: TaskStatusFailure, FailReason: "boom", CreatedAt: opsTestStart + 2},
 		{UserId: 3, ChannelId: 1, Status: TaskStatusFailure, FailReason: "boom", CreatedAt: opsTestStart + 3},
-		{UserId: 3, ChannelId: 2, Status: TaskStatusQueued, CreatedAt: opsTestStart + 4},
+		// Still running: its charge is held, not used.
+		{UserId: 3, ChannelId: 2, Status: TaskStatusQueued, Quota: 20, CreatedAt: opsTestStart + 4},
 		{UserId: 1, ChannelId: 1, Status: TaskStatusFailure, FailReason: "admin", CreatedAt: opsTestStart + 5},
 	}
 	require.NoError(t, DB.Create(&tasks).Error)
@@ -166,7 +169,7 @@ func assertOpsDashboardFigures(t *testing.T) {
 		// ops_new first paid with a redemption code before the period.
 		NewPayers:         1,
 		ActiveUsers:       2,
-		UsedQuota:         100,
+		UsedQuota:         80,
 		OtherCreditQuota:  320,
 		TestCreditQuota:   240,
 		RegisteredPayers:  1,
@@ -194,18 +197,20 @@ func assertOpsDashboardFigures(t *testing.T) {
 	}, got.Previous)
 
 	assert.Equal(t, OpsWallet{
-		TopupQuota:        25 * opsTestUnit,
-		AllChannelsQuota:  25 * opsTestUnit,
-		UsedQuota:         450,
-		BalanceQuota:      600,
-		NegativeUsers:     1,
-		NegativeQuota:     -50,
-		OtherCredit:       OpsOtherCredit{RedemptionQuota: 1500, RebateQuota: 300, CheckinQuota: 20},
-		RecentUsedQuota:   105,
-		RecentUsedSeconds: opsRunwayWindowSeconds,
-		TestCredit:        OpsTestCredit{GrantedQuota: 280, UsedQuota: 110, Users: 4, UsedUpUsers: 1, PaidAfterUsers: 2},
+		TopupQuota:          25 * opsTestUnit,
+		AllChannelsQuota:    25 * opsTestUnit,
+		UsedQuota:           430,
+		PendingTaskQuota:    20,
+		BalanceQuota:        900,
+		PrepaidUnspentQuota: 600,
+		NegativeUsers:       1,
+		NegativeQuota:       -50,
+		OtherCredit:         OpsOtherCredit{RedemptionQuota: 1500, RebateQuota: 300, CheckinQuota: 20},
+		RecentUsedQuota:     105,
+		RecentUsedSeconds:   opsRunwayWindowSeconds,
+		TestCredit:          OpsTestCredit{GrantedQuota: 280, UsedQuota: 110, Users: 4, UsedUpUsers: 1, PaidAfterUsers: 2},
 	}, got.Wallet)
-	assert.Equal(t, OpsUsers{Registered: 4, TotalPayers: 3, RepeatPayer: 1, Dormant: 1}, got.Users)
+	assert.Equal(t, OpsUsers{Registered: 5, TotalPayers: 3, RepeatPayer: 1, Dormant: 1}, got.Users)
 	assert.Equal(t, OpsPending{Pending: 1, Overdue: 1}, got.Pending)
 	assert.Equal(t, OpsAlerts{OverdueOrders: 1, USDTExceptions: 1, DisputedOrders: 1, LowBalanceChannels: 1}, got.Alerts)
 	assert.Equal(t, OpsLive{TasksQueued: 1}, got.Live)
@@ -257,7 +262,7 @@ func assertOpsDashboardFigures(t *testing.T) {
 	assert.Equal(t, int64(240), stripe.Current.TestCreditQuota, "test credit has no order channel")
 	assert.Equal(t, 25*opsTestUnit, stripe.Wallet.AllChannelsQuota, "reconciliation always spans every channel")
 	assert.Equal(t, OpsPending{Pending: 1}, stripe.Pending)
-	assert.Equal(t, int64(100), stripe.Current.UsedQuota, "usage has no order channel")
+	assert.Equal(t, int64(80), stripe.Current.UsedQuota, "usage has no order channel")
 	assert.Len(t, stripe.Channels, 4, "the channel table is not filtered")
 	assert.Zero(t, stripe.Current.RedemptionQuota, "redemption codes are not a Stripe top-up")
 	assert.Equal(t, map[string]int64{PaymentProviderStripe: 10 * opsTestUnit}, stripe.Trend[0].Topups, "redemption codes have no payment channel")
@@ -268,9 +273,9 @@ func assertOpsDashboardFigures(t *testing.T) {
 	everyone, err := GetOpsDashboard(withInternal)
 	require.NoError(t, err)
 	assert.Equal(t, 27*opsTestUnit, everyone.Current.TopupQuota)
-	assert.Equal(t, int64(599), everyone.Current.UsedQuota)
-	assert.Equal(t, int64(5), everyone.Users.Registered)
-	assert.Equal(t, int64(950), everyone.Wallet.UsedQuota)
+	assert.Equal(t, int64(579), everyone.Current.UsedQuota)
+	assert.Equal(t, int64(6), everyone.Users.Registered)
+	assert.Equal(t, int64(930), everyone.Wallet.UsedQuota)
 	assert.Equal(t, OpsTestCredit{GrantedQuota: 1280, UsedQuota: 610, Users: 5, UsedUpUsers: 1, PaidAfterUsers: 2}, everyone.Wallet.TestCredit)
 	assert.Equal(t, 27*opsTestUnit, everyone.Current.TopupQuota, "test credit never counts as a top-up")
 }
@@ -473,7 +478,7 @@ func TestGetOpsDashboardAllTimeCoversEverythingWithoutComparison(t *testing.T) {
 	assert.Equal(t, int64(4), got.Current.TopupOrders)
 	assert.Equal(t, got.Users.Registered, got.Current.NewUsers)
 	assert.Equal(t, got.Users.TotalPayers, got.Current.RegisteredPayers)
-	assert.Equal(t, int64(105), got.Current.UsedQuota)
+	assert.Equal(t, int64(85), got.Current.UsedQuota, "a running task holds its charge")
 	assert.Equal(t, OpsPeriodStats{}, got.Previous, "an all-time period has nothing to compare with")
 	require.Len(t, got.Trend, 4, "the trend starts on the day of the first usage, not at the epoch")
 	assert.Equal(t, "1970-01-20", got.Trend[0].Date)

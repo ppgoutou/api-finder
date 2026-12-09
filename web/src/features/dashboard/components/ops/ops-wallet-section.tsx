@@ -47,8 +47,16 @@ export function OpsWalletSection(props: OpsSectionProps) {
       label: t('Amount used'),
       value: money(props.allTime ? wallet?.used_quota : current?.used_quota),
       hint: props.allTime
-        ? t('Lifetime usage, including test credit')
-        : t('Usage in this period, including test credit'),
+        ? t('Lifetime usage excluding running tasks, test credit included')
+        : t(
+            'Usage in this period excluding running tasks, test credit included'
+          ),
+      note:
+        (wallet?.pending_task_quota ?? 0) > 0
+          ? t('{{amount}} held by running tasks', {
+              amount: money(wallet?.pending_task_quota),
+            })
+          : undefined,
     },
     {
       key: 'other',
@@ -94,11 +102,14 @@ export function OpsWalletSection(props: OpsSectionProps) {
       value: formatPercent(
         percentOf(testCredit?.paid_after_users ?? 0, testCredit?.users ?? 0)
       ),
-      hint: t('Granted {{granted}} · used up {{usedUp}} · paid after {{paid}}', {
-        granted: testCredit?.users ?? 0,
-        usedUp: testCredit?.used_up_users ?? 0,
-        paid: testCredit?.paid_after_users ?? 0,
-      }),
+      hint: t(
+        'Granted {{granted}} · used up {{usedUp}} · paid after {{paid}}',
+        {
+          granted: testCredit?.users ?? 0,
+          usedUp: testCredit?.used_up_users ?? 0,
+          paid: testCredit?.paid_after_users ?? 0,
+        }
+      ),
       note: t('Covers all time'),
     },
   ]
@@ -112,8 +123,12 @@ export function OpsWalletSection(props: OpsSectionProps) {
       title={t('Wallet')}
       description={
         props.allTime
-          ? t('Lifetime figures. Test credit conversion covers every user ever granted it.')
-          : t('Figures cover the selected period. Test credit conversion covers all time.')
+          ? t(
+              'Lifetime figures. Test credit conversion covers every user ever granted it.'
+            )
+          : t(
+              'Figures cover the selected period. Test credit conversion covers all time.'
+            )
       }
     >
       <OpsStatGrid
