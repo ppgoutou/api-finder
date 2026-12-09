@@ -56,8 +56,25 @@ describe('membership card', () => {
     expect(screen.getByText('15% off every model')).toBeInTheDocument()
     expect(screen.getByText('High concurrency')).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Top up now' }))
+    await user.click(
+      screen.getByRole('button', { name: 'Top up and become VIP' })
+    )
     expect(onTopUp).toHaveBeenCalledOnce()
+  })
+
+  it('shows a standard user the VIP concurrency next to their own', () => {
+    render(<MembershipCard info={standard} />)
+
+    const concurrency = screen.getByText('High concurrency').closest('li')
+    expect(concurrency).toHaveTextContent('10 → 100')
+  })
+
+  it('hides the top-up button when the card has no top-up action', () => {
+    render(<MembershipCard info={standard} />)
+
+    expect(
+      screen.queryByRole('button', { name: 'Top up and become VIP' })
+    ).not.toBeInTheDocument()
   })
 
   it('opens the standard-vs-VIP comparison from the card', async () => {
@@ -87,6 +104,21 @@ describe('membership card', () => {
       'href',
       'https://t.me/vip_desk'
     )
+  })
+
+  it('opens all VIP benefits from the VIP card', async () => {
+    const user = userEvent.setup()
+    render(<MembershipCard info={{ ...standard, is_vip: true }} />)
+
+    expect(screen.getByText('15%')).toBeInTheDocument()
+    await user.click(
+      screen.getByRole('button', { name: /See all VIP benefits/ })
+    )
+    expect(useVipCompare.getState()).toMatchObject({
+      open: true,
+      source: 'wallet-card-vip',
+    })
+    useVipCompare.getState().closeCompare()
   })
 
   it('leaves out the price saving when VIP prices are not lower', () => {
