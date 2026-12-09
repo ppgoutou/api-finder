@@ -9169,6 +9169,10 @@
     "{{name}} models and prices": "{{name}} 模型与价格",
     "Quick start": "快速开始",
     "Other video APIs": "其他视频 API",
-    "AI video generation APIs": "AI 视频生成 API"
+    "AI video generation APIs": "AI 视频生成 API",
+    "Commercial disclosure (Japan)": "特定商取引法标示（日本）",
+    "The administrator has not configured the commercial disclosure yet.": "管理员尚未配置特定商取引法标示。",
+    "Seller, address, contact, prices, payment, delivery and refunds, in Markdown, HTML or a URL": "经营者、地址、联系方式、价格、付款方式、交付时间和退款，支持 Markdown、HTML 或链接",
+    "The disclosure under the Japanese Act on Specified Commercial Transactions that sites selling to consumers in Japan must publish. Leave empty to hide the page.": "面向日本消费者销售的网站须公开的《特定商取引法》标示。留空则隐藏该页面。"
   }
 }

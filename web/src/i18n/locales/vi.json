@@ -9169,6 +9169,10 @@
     "{{name}} models and prices": "Mô hình và giá {{name}}",
     "Quick start": "Bắt đầu nhanh",
     "Other video APIs": "Các API video khác",
-    "AI video generation APIs": "API tạo video AI"
+    "AI video generation APIs": "API tạo video AI",
+    "Commercial disclosure (Japan)": "Công bố thương mại (Nhật Bản)",
+    "The administrator has not configured the commercial disclosure yet.": "Quản trị viên chưa cấu hình công bố thương mại.",
+    "Seller, address, contact, prices, payment, delivery and refunds, in Markdown, HTML or a URL": "Người bán, địa chỉ, liên hệ, giá, thanh toán, giao hàng và hoàn tiền, bằng Markdown, HTML hoặc URL",
+    "The disclosure under the Japanese Act on Specified Commercial Transactions that sites selling to consumers in Japan must publish. Leave empty to hide the page.": "Công bố theo Luật Giao dịch Thương mại Đặc định của Nhật Bản mà các trang bán cho người tiêu dùng tại Nhật phải đăng. Để trống để ẩn trang."
   }
 }

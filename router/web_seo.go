@@ -133,6 +133,10 @@ var seoPages = map[string]seoPage{
 		Title:       "Refund Policy",
 		Description: "When and how unused balance can be refunded.",
 	},
+	"/commercial-disclosure": {
+		Title:       "特定商取引法に基づく表記",
+		Description: "Seller, prices, payment, delivery and refund terms under the Japanese Act on Specified Commercial Transactions.",
+	},
 }
 
 var seoHeadTemplate = template.Must(template.New("seo-head").Parse(`<title>{{.FullTitle}}</title>
@@ -450,6 +454,9 @@ func readSEOSnapshot(c *gin.Context) seoSnapshot {
 	if legal.RefundPolicy != "" {
 		snap.legalLinks = append(snap.legalLinks, seoLink{Href: "/refund-policy", Label: "Refund Policy"})
 	}
+	if legal.CommercialDisclosure != "" {
+		snap.legalLinks = append(snap.legalLinks, seoLink{Href: "/commercial-disclosure", Label: "特定商取引法に基づく表記"})
+	}
 
 	snap.sitemapURLs = []string{"/", "/landing", "/faq", "/affiliate", "/ugc-kit"}
 	if snap.hasAbout {
@@ -726,7 +733,7 @@ func redirectToCanonicalHost(c *gin.Context) bool {
 // A test keeps this list in step with web/src/routes.
 var spaRouteRoots = map[string]bool{
 	"401": true, "403": true, "404": true, "500": true, "503": true,
-	"about": true, "affiliate": true, "channels": true, "chat": true, "chat2link": true,
+	"about": true, "affiliate": true, "commercial-disclosure": true, "channels": true, "chat": true, "chat2link": true,
 	"console": true, "dashboard": true, "design": true, "docs": true, "errors": true, "faq": true,
 	"forgot-password": true, "keys": true, "landing": true, "login": true,
 	"models": true, "my-works": true, "oauth": true, "otp": true, "playground": true,

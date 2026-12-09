@@ -69,6 +69,7 @@ const _systemInfoSchema = z.object({
     privacy_policy: z.string().optional(),
     store_prompts: z.boolean(),
     refund_policy: z.string().optional(),
+    commercial_disclosure: z.string().optional(),
   }),
 })
 
@@ -111,6 +112,9 @@ export function SystemInfoSection({ defaultValues }: SystemInfoSectionProps) {
       privacy_policy: normalizeValue(defaultValues.legal?.privacy_policy),
       store_prompts: Boolean(defaultValues.legal?.store_prompts),
       refund_policy: normalizeValue(defaultValues.legal?.refund_policy),
+      commercial_disclosure: normalizeValue(
+        defaultValues.legal?.commercial_disclosure
+      ),
     },
   }
 
@@ -137,6 +141,7 @@ export function SystemInfoSection({ defaultValues }: SystemInfoSectionProps) {
       privacy_policy: z.string().optional(),
       store_prompts: z.boolean(),
       refund_policy: z.string().optional(),
+      commercial_disclosure: z.string().optional(),
     }),
   })
 
@@ -465,6 +470,32 @@ export function SystemInfoSection({ defaultValues }: SystemInfoSectionProps) {
                     <FormDescription>
                       {t(
                         'Leave empty to hide the refund policy page. Supports Markdown, HTML, or a full URL to redirect users.'
+                      )}{' '}
+                      {t(LANGUAGE_BLOCKS_HINT)}
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name='legal.commercial_disclosure'
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('Commercial disclosure (Japan)')}</FormLabel>
+                    <FormControl>
+                      <LanguageBlocksTextarea
+                        placeholder={t(
+                          'Seller, address, contact, prices, payment, delivery and refunds, in Markdown, HTML or a URL'
+                        )}
+                        rows={6}
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      {t(
+                        'The disclosure under the Japanese Act on Specified Commercial Transactions that sites selling to consumers in Japan must publish. Leave empty to hide the page.'
                       )}{' '}
                       {t(LANGUAGE_BLOCKS_HINT)}
                     </FormDescription>

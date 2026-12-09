@@ -9169,6 +9169,10 @@
     "{{name}} models and prices": "Модели и цены {{name}}",
     "Quick start": "Быстрый старт",
     "Other video APIs": "Другие видео API",
-    "AI video generation APIs": "API для генерации видео с ИИ"
+    "AI video generation APIs": "API для генерации видео с ИИ",
+    "Commercial disclosure (Japan)": "Коммерческое раскрытие (Япония)",
+    "The administrator has not configured the commercial disclosure yet.": "Администратор ещё не настроил коммерческое раскрытие.",
+    "Seller, address, contact, prices, payment, delivery and refunds, in Markdown, HTML or a URL": "Продавец, адрес, контакты, цены, оплата, доставка и возвраты — в Markdown, HTML или ссылкой",
+    "The disclosure under the Japanese Act on Specified Commercial Transactions that sites selling to consumers in Japan must publish. Leave empty to hide the page.": "Раскрытие по японскому закону о специфицированных коммерческих сделках, обязательное для сайтов, продающих потребителям в Японии. Оставьте пустым, чтобы скрыть страницу."
   }
 }

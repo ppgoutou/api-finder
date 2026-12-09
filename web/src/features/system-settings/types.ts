@@ -158,6 +158,7 @@ export type SiteSettings = {
   'legal.privacy_policy': string
   'legal.store_prompts': boolean
   'legal.refund_policy': string
+  'legal.commercial_disclosure': string
   HeaderNavModules: string
   SidebarModulesAdmin: string
 }

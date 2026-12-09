@@ -39,6 +39,14 @@ export async function getRefundPolicy(): Promise<LegalDocumentResponse> {
   return res.data
 }
 
+export async function getCommercialDisclosure(): Promise<LegalDocumentResponse> {
+  const res = await api.get<LegalDocumentResponse>(
+    '/api/commercial-disclosure',
+    { headers: { 'Cache-Control': null } }
+  )
+  return res.data
+}
+
 export async function getPrivacyPolicy(): Promise<LegalDocumentResponse> {
   const res = await api.get<LegalDocumentResponse>('/api/privacy-policy', {
     headers: { 'Cache-Control': null },

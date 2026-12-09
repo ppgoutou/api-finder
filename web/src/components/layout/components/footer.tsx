@@ -86,8 +86,8 @@ function FooterLinkItem(props: { link: FooterLink }) {
   )
 }
 
-// User Agreement / Privacy Policy / Refund Policy, each shown when enabled in
-// System Settings → Site.
+// User Agreement / Privacy Policy / Refund Policy / the Japanese commercial
+// disclosure, each shown when enabled in System Settings → Site.
 function useLegalLinks(): FooterLink[] {
   const { status } = useStatus()
   const links: FooterLink[] = []
@@ -99,6 +99,12 @@ function useLegalLinks(): FooterLink[] {
   }
   if (status?.refund_policy_enabled) {
     links.push({ text: 'Refund Policy', href: '/refund-policy' })
+  }
+  if (status?.commercial_disclosure_enabled) {
+    links.push({
+      text: 'Commercial disclosure (Japan)',
+      href: '/commercial-disclosure',
+    })
   }
   return links
 }

@@ -30,6 +30,7 @@ var accessTokenExemptRoutes = []string{
 	"GET /api/user-agreement",
 	"GET /api/privacy-policy",
 	"GET /api/refund-policy",
+	"GET /api/commercial-disclosure",
 	"GET /api/about",
 	"GET /api/home_page_content",
 	"GET /api/home_showcase",

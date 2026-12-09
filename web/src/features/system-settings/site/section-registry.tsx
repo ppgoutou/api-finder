@@ -64,6 +64,7 @@ const SITE_SECTIONS = [
             privacy_policy: settings['legal.privacy_policy'],
             store_prompts: settings['legal.store_prompts'],
             refund_policy: settings['legal.refund_policy'],
+            commercial_disclosure: settings['legal.commercial_disclosure'],
           },
         }}
       />

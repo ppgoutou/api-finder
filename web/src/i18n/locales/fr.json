@@ -9169,6 +9169,10 @@
     "{{name}} models and prices": "Modèles et prix {{name}}",
     "Quick start": "Démarrage rapide",
     "Other video APIs": "Autres API vidéo",
-    "AI video generation APIs": "API de génération de vidéo IA"
+    "AI video generation APIs": "API de génération de vidéo IA",
+    "Commercial disclosure (Japan)": "Mentions commerciales (Japon)",
+    "The administrator has not configured the commercial disclosure yet.": "L'administrateur n'a pas encore configuré les mentions commerciales.",
+    "Seller, address, contact, prices, payment, delivery and refunds, in Markdown, HTML or a URL": "Vendeur, adresse, contact, prix, paiement, livraison et remboursements, en Markdown, HTML ou URL",
+    "The disclosure under the Japanese Act on Specified Commercial Transactions that sites selling to consumers in Japan must publish. Leave empty to hide the page.": "Les mentions exigées par la loi japonaise sur les transactions commerciales spécifiées pour les sites vendant à des consommateurs au Japon. Laissez vide pour masquer la page."
   }
 }
