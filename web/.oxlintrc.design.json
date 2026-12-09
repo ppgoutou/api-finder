@@ -41,7 +41,7 @@
         "src/features/landing/**",
         "src/features/task-plugins/components/javascript-viewer.tsx",
         "src/features/wallet/components/stripe-accepted-methods.tsx",
-        "src/features/docs/index.tsx",
+        "src/features/docs/components/code-sample.tsx",
         "src/lib/colors.ts"
       ],
       "rules": {

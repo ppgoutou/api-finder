@@ -39,6 +39,7 @@ func setupSEOTest(t *testing.T, homeContent string, refundPolicy string) *gin.En
 		return []model.Pricing{
 			{ModelName: "seedance-2.5", DisplayName: "Seedance 2.5", Description: "<!-- lang:zh -->\n中文说明\n<!-- lang:en -->\nByteDance Seedance 2.5 video model, 4–30 seconds per clip."},
 			{ModelName: "gpt-image-2"},
+			{ModelName: "seedance-2.0-fast-YH", DisplayName: "Seedance 2.0 Fast (F)", Description: "Seedance 2.0 Fast video model."},
 		}
 	}
 
@@ -52,7 +53,7 @@ func setupSEOTest(t *testing.T, homeContent string, refundPolicy string) *gin.En
 	engine.GET("/robots.txt", serveRobotsTxt)
 	engine.GET("/sitemap.xml", serveSitemapXML)
 	engine.NoRoute(func(c *gin.Context) {
-		if redirectToCanonicalHost(c) {
+		if redirectToCanonicalHost(c) || redirectMovedPage(c) {
 			return
 		}
 		status, page := renderIndexPage(c, []byte(seoTestIndex), c.Request.URL.Path)
@@ -190,11 +191,13 @@ func TestIndexPageStatusIsNotFoundOutsideAppRoutes(t *testing.T) {
 		"/pricing/seedance-2.0":      http.StatusOK,
 		"/sign-in":                   http.StatusOK,
 		"/usage-logs/audit":          http.StatusOK,
-		"/best-for/no-api-key":       http.StatusNotFound,
-		"/zh/privacy":                http.StatusNotFound,
-		"/ja/compare/giphy-vs-klipy": http.StatusNotFound,
-		"/directory":                 http.StatusNotFound,
+		"/video-api/seedance-2-0":    http.StatusOK,
+		"/best-for/no-api-key":       http.StatusGone,
+		"/zh/privacy":                http.StatusGone,
+		"/ja/compare/giphy-vs-klipy": http.StatusGone,
+		"/directory":                 http.StatusGone,
 		"/pricing-old":               http.StatusNotFound,
+		"/unknown":                   http.StatusNotFound,
 	}
 	for path, want := range cases {
 		assert.Equal(t, want, indexPageStatus(path), path)
@@ -316,4 +319,44 @@ func TestFooterContactHTMLLinksAddressesInPlainTextFooter(t *testing.T) {
 
 	legacy := "<span>support@example.com</span>"
 	assert.Equal(t, legacy, string(footerContactHTML(legacy)))
+}
+
+func TestModelFamilyLandingPages(t *testing.T) {
+	engine := setupSEOTest(t, "", "")
+
+	page := getBody(t, engine, "/video-api/seedance-2-0")
+	assert.Contains(t, page, "<title>Seedance 2.0 API: Pricing per Second, Docs and Examples | Acme &lt;Video&gt;</title>")
+	assert.Contains(t, page, `<link rel="canonical" href="https://video.example.com/video-api/seedance-2-0" />`)
+	assert.Contains(t, page, `>Seedance 2.0 API</h1>`)
+	assert.Contains(t, page, `<li><a href="/pricing/seedance-2.0-fast-YH">Seedance 2.0 Fast (F)</a>`)
+	assert.Contains(t, page, `&#34;model&#34;: &#34;seedance-2.0-fast-YH&#34;`)
+	assert.Contains(t, page, "<h3>Is Seedance 2.0 open source?</h3>")
+	assert.Contains(t, page, `"@type":"FAQPage"`)
+	assert.Contains(t, page, `"name":"Do I need a BytePlus, Volcano Engine or Alibaba Cloud account?"`)
+	// Only families with a model on sale are linked.
+	assert.NotContains(t, page, "/video-api/happywan")
+
+	hub := getBody(t, engine, "/video-api")
+	assert.Contains(t, hub, `<li><a href="/video-api/seedance-2-0">Seedance 2.0 API</a>`)
+
+	// A model page drops the line marker from its title and links its family.
+	model := getBody(t, engine, "/pricing/seedance-2.0-fast-YH")
+	assert.Contains(t, model, "<title>Seedance 2.0 Fast API Pricing | Acme &lt;Video&gt;</title>")
+	assert.Contains(t, model, `<a href="/video-api/seedance-2-0">Seedance 2.0 API guide</a>`)
+	assert.Contains(t, getBody(t, engine, "/"), `<li><a href="/video-api/seedance-2-0">Seedance 2.0 API</a></li>`)
+
+	sitemap := getBody(t, engine, "/sitemap.xml")
+	assert.Contains(t, sitemap, "<loc>https://video.example.com/video-api/seedance-2-0</loc>")
+	assert.NotContains(t, sitemap, "/video-api/wan-3")
+
+	for _, path := range []string{"/video-api/happywan", "/video-api/nope", "/video-apix"} {
+		rec := httptest.NewRecorder()
+		engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+		assert.Equal(t, http.StatusNotFound, rec.Code, path)
+	}
+
+	rec := httptest.NewRecorder()
+	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/terms", nil))
+	assert.Equal(t, http.StatusMovedPermanently, rec.Code)
+	assert.Equal(t, "/user-agreement", rec.Header().Get("Location"))
 }

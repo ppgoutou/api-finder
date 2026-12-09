@@ -9162,6 +9162,13 @@
     "{{count}} video templates": "{{count}} 个视频模板",
     "Six steps from an empty page to a finished clip, plus seven more templates for the formats viral videos use most. Every step has a prompt you can copy or open straight in the studio.": "6 步从零做出一条成片，另外还有 7 个模板，覆盖爆款视频最常用的拍法。每一步都有提示词，可以复制，也能直接在创作页打开。",
     "Example result": "示例效果",
-    "Example result: {{step}}": "示例效果：{{step}}"
+    "Example result: {{step}}": "示例效果：{{step}}",
+    "Video APIs": "视频 API",
+    "{{name}} API": "{{name}} API",
+    "Read the API docs": "查看 API 文档",
+    "{{name}} models and prices": "{{name}} 模型与价格",
+    "Quick start": "快速开始",
+    "Other video APIs": "其他视频 API",
+    "AI video generation APIs": "AI 视频生成 API"
   }
 }

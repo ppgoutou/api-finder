@@ -42,7 +42,7 @@ func SetWebRouter(router *gin.Engine, assets WebAssets, pluginDispatcher gin.Han
 				return
 			}
 			c.Header("Cache-Control", "no-cache")
-			if redirectToCanonicalHost(c) {
+			if redirectToCanonicalHost(c) || redirectMovedPage(c) {
 				return
 			}
 			status, page := renderIndexPage(c, assets.IndexPage, c.Request.URL.Path)
