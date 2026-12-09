@@ -34,7 +34,7 @@ import { requireServerSuccess } from '@/lib/server-error-message'
 import { cn } from '@/lib/utils'
 
 import { getLandingHub, getLandingPage } from './api'
-import type { LandingPage } from './types'
+import type { LandingLang, LandingPage } from './types'
 
 /** The model cards of one family, with live prices from /api/pricing. */
 function FamilyModels(props: { page: LandingPage }) {
@@ -90,6 +90,35 @@ function FamilyModels(props: { page: LandingPage }) {
   )
 }
 
+/**
+ * The translator for a landing page: a Japanese page reads in Japanese
+ * whatever the interface language, since its copy comes from the server in
+ * Japanese.
+ */
+function useLandingT(lang: LandingLang) {
+  const { t, i18n } = useTranslation()
+  return useMemo(
+    () => (lang === 'ja' ? i18n.getFixedT('ja') : t),
+    [lang, i18n, t]
+  )
+}
+
+/** A link to the same page in the other language. */
+function LanguageLink(props: { href?: string; lang: LandingLang }) {
+  if (!props.href) return null
+  const target = props.lang === 'ja' ? 'en' : 'ja'
+  return (
+    <a
+      href={props.href}
+      hrefLang={target}
+      lang={target}
+      className='text-muted-foreground hover:text-foreground text-sm underline-offset-4 hover:underline'
+    >
+      {target === 'ja' ? '日本語' : 'English'}
+    </a>
+  )
+}
+
 function Section(props: { title: string; children: React.ReactNode }) {
   return (
     <section className='border-border/50 border-t py-8'>
@@ -101,13 +130,17 @@ function Section(props: { title: string; children: React.ReactNode }) {
   )
 }
 
-/** A model family landing page, such as /video-api/seedance-2-0. */
-export function VideoApiLanding(props: { slug: string }) {
-  const { t } = useTranslation()
+/**
+ * A model family landing page, such as /video-api/seedance-2-0, or its
+ * Japanese version under /ja.
+ */
+export function VideoApiLanding(props: { slug: string; lang?: LandingLang }) {
+  const lang = props.lang ?? 'en'
+  const t = useLandingT(lang)
   const query = useQuery({
-    queryKey: ['seo-landing', props.slug],
+    queryKey: ['seo-landing', props.slug, lang],
     queryFn: async () =>
-      requireServerSuccess(await getLandingPage(props.slug)).data,
+      requireServerSuccess(await getLandingPage(props.slug, lang)).data,
     meta: { errorToast: false },
     retry: false,
   })
@@ -118,15 +151,24 @@ export function VideoApiLanding(props: { slug: string }) {
   const page = query.data
   return (
     <PublicLayout>
-      <article className='mx-auto max-w-5xl px-4 py-12 md:px-6'>
+      <article
+        lang={lang}
+        className='mx-auto max-w-5xl px-4 py-12 md:px-6'
+      >
         {page ? (
           <>
             <header className='mb-8'>
-              <p className='text-muted-foreground text-eyebrow mb-2 uppercase'>
-                <Link to='/video-api' className='hover:text-foreground'>
-                  {t('Video APIs')}
-                </Link>
-              </p>
+              <div className='mb-2 flex items-center justify-between gap-4'>
+                <p className='text-muted-foreground text-eyebrow uppercase'>
+                  <Link
+                    to={lang === 'ja' ? '/ja/video-api' : '/video-api'}
+                    className='hover:text-foreground'
+                  >
+                    {t('Video APIs')}
+                  </Link>
+                </p>
+                <LanguageLink href={page.alternate} lang={lang} />
+              </div>
               <h1 className='font-display text-heading-1'>
                 {t('{{name}} API', { name: page.name })}
               </h1>
@@ -205,12 +247,13 @@ export function VideoApiLanding(props: { slug: string }) {
   )
 }
 
-/** The /video-api index: one card per model family. */
-export function VideoApiHub() {
-  const { t } = useTranslation()
+/** The /video-api index: one card per model family, in English or Japanese. */
+export function VideoApiHub(props: { lang?: LandingLang }) {
+  const lang = props.lang ?? 'en'
+  const t = useLandingT(lang)
   const query = useQuery({
-    queryKey: ['seo-landing-hub'],
-    queryFn: async () => requireServerSuccess(await getLandingHub()).data,
+    queryKey: ['seo-landing-hub', lang],
+    queryFn: async () => requireServerSuccess(await getLandingHub(lang)).data,
     meta: { errorToast: false },
     retry: false,
   })
@@ -220,10 +263,13 @@ export function VideoApiHub() {
   }
   return (
     <PublicLayout>
-      <div className='mx-auto max-w-5xl px-4 py-12 md:px-6'>
-        <h1 className='font-display text-heading-1'>
-          {t('AI video generation APIs')}
-        </h1>
+      <div lang={lang} className='mx-auto max-w-5xl px-4 py-12 md:px-6'>
+        <div className='flex items-start justify-between gap-4'>
+          <h1 className='font-display text-heading-1'>
+            {t('AI video generation APIs')}
+          </h1>
+          <LanguageLink href={query.data?.alternate} lang={lang} />
+        </div>
         {query.data ? (
           <>
             <p className='text-muted-foreground mt-3 max-w-3xl leading-relaxed'>
@@ -233,7 +279,7 @@ export function VideoApiHub() {
               {query.data.pages.map((p) => (
                 <li key={p.slug}>
                   <Link
-                    to='/video-api/$slug'
+                    to={lang === 'ja' ? '/ja/video-api/$slug' : '/video-api/$slug'}
                     params={{ slug: p.slug }}
                     className='border-border/60 bg-card hover:border-brand block h-full rounded-2xl border p-5 transition-colors'
                   >

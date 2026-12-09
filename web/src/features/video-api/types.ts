@@ -43,10 +43,17 @@ export interface LandingPage {
   models: LandingModel[]
   related: LandingLink[]
   sample: string
+  /** The same page in the other language, if it has one. */
+  alternate?: string
 }
+
+/** The language of a landing page: English, or Japanese under /ja. */
+export type LandingLang = 'en' | 'ja'
+
 
 export interface LandingHub {
   title: string
   description: string
   pages: LandingPage[]
+  alternate?: string
 }
