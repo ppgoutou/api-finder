@@ -89,6 +89,10 @@ export function mapStatusDataToConfig(
       data.custom_currency_exchange_rate,
       DEFAULT_CURRENCY_CONFIG.customCurrencyExchangeRate
     ),
+    jpyExchangeRate: toNumber(
+      data.jpy_exchange_rate,
+      DEFAULT_CURRENCY_CONFIG.jpyExchangeRate
+    ),
   }
 
   return {

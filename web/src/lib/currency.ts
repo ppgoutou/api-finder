@@ -78,7 +78,8 @@ For commercial licensing, please contact support@quantumnous.com
  * 4. **Billing displays**: Use formatBillingCurrencyFromUSD() to avoid token display
  * 5. **Effective exchange rate**: When quotaDisplayType is 'USD', use rate of 1 regardless of config
  * 6. **Interface language**: A 'USD' site shows simplified and traditional
- *    Chinese interfaces in CNY at usdExchangeRate. formatLocalCurrencyAmount()
+ *    Chinese interfaces in CNY at usdExchangeRate, and Japanese interfaces in
+ *    JPY at jpyExchangeRate when it is set. formatLocalCurrencyAmount()
  *    and wallet top-up amounts keep the admin setting, since the backend
  *    prices top-ups by it.
  */
@@ -195,21 +196,42 @@ function getConfig(): CurrencyConfig {
 const CNY_INTERFACE_LANGUAGES = new Set(['zhCN', 'zhTW'])
 
 /**
- * The admin currency config adjusted for the interface language: a 'USD' site
- * displays CNY to Chinese interfaces. Other display types are left as set.
+ * A currency config as displayed: besides the admin display types, a 'USD'
+ * site may display JPY to Japanese interfaces. Admins cannot choose JPY.
  */
-function getDisplayConfig(): CurrencyConfig {
+type DisplayCurrencyConfig = Omit<CurrencyConfig, 'quotaDisplayType'> & {
+  quotaDisplayType: CurrencyDisplayType | 'JPY'
+}
+
+/**
+ * The admin currency config adjusted for the interface language: a 'USD' site
+ * displays CNY to Chinese interfaces and JPY to Japanese interfaces when a
+ * yen rate is set. Other display types are left as set.
+ */
+function getDisplayConfig(): DisplayCurrencyConfig {
   const config = getConfig()
   if (config.quotaDisplayType !== 'USD') return config
   const language = normalizeInterfaceLanguage(
     i18next.resolvedLanguage || i18next.language
   )
-  if (!CNY_INTERFACE_LANGUAGES.has(language)) return config
-  return { ...config, quotaDisplayType: 'CNY' }
+  if (CNY_INTERFACE_LANGUAGES.has(language)) {
+    return { ...config, quotaDisplayType: 'CNY' }
+  }
+  if (language === 'ja' && config.jpyExchangeRate > 0) {
+    return { ...config, quotaDisplayType: 'JPY' }
+  }
+  return config
 }
 
-function getDisplayMeta(config: CurrencyConfig): DisplayMeta {
+function getDisplayMeta(config: DisplayCurrencyConfig): DisplayMeta {
   switch (config.quotaDisplayType) {
+    case 'JPY':
+      return {
+        kind: 'currency',
+        symbol: '¥',
+        currencyCode: 'JPY',
+        exchangeRate: config.jpyExchangeRate,
+      }
     case 'CNY':
       return {
         kind: 'currency',
@@ -239,7 +261,7 @@ function getDisplayMeta(config: CurrencyConfig): DisplayMeta {
   }
 }
 
-function getBillingDisplayMeta(config: CurrencyConfig): DisplayMeta {
+function getBillingDisplayMeta(config: DisplayCurrencyConfig): DisplayMeta {
   const meta = getDisplayMeta(config)
   if (meta.kind === 'tokens') {
     return {
@@ -575,6 +597,8 @@ export function getCurrencyLabel(): string {
   }
 
   switch (config.quotaDisplayType) {
+    case 'JPY':
+      return 'JPY'
     case 'CNY':
       return 'CNY'
     case 'CUSTOM':
