@@ -36,11 +36,14 @@ interface ReferenceUsageProps {
 export function ReferenceUsage(props: ReferenceUsageProps) {
   const { t } = useTranslation()
   const used = countReferences(props.references)
-  const kinds: { kind: AssetKind; label: string }[] = [
-    { kind: 'image', label: t('Image') },
-    { kind: 'video', label: t('Video') },
-    { kind: 'audio', label: t('Audio') },
-  ]
+  // A kind the model takes none of is shown only while files of it are added.
+  const kinds = (
+    [
+      { kind: 'image', label: t('Image') },
+      { kind: 'video', label: t('Video') },
+      { kind: 'audio', label: t('Audio') },
+    ] satisfies { kind: AssetKind; label: string }[]
+  ).filter(({ kind }) => props.limits[kind] > 0 || used[kind] > 0)
   const over = kinds.some(({ kind }) => used[kind] > props.limits[kind])
 
   return (

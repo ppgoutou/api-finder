@@ -162,7 +162,8 @@ type UsageProfile struct {
 // requests. Durations are seconds: the range, and optionally the only values
 // inside it the vendor takes. Ratios are output aspect ratios such as "16:9".
 // The reference counts are the most reference images, videos and audio clips
-// one request takes. Modes are the ways a request may start a video (see
+// one request takes, 0 for a kind the model takes none of and nil when left
+// out. Modes are the ways a request may start a video (see
 // ModelLimitModes); none means every mode. Display only; the plugin's decoder
 // still enforces its own limits.
 type ModelLimits struct {
@@ -170,9 +171,9 @@ type ModelLimits struct {
 	MaxDuration        int      `json:"maxDuration,omitempty"`
 	Durations          []int    `json:"durations,omitempty"`
 	Ratios             []string `json:"ratios,omitempty"`
-	MaxReferenceImages int      `json:"maxReferenceImages,omitempty"`
-	MaxReferenceVideos int      `json:"maxReferenceVideos,omitempty"`
-	MaxReferenceAudios int      `json:"maxReferenceAudios,omitempty"`
+	MaxReferenceImages *int     `json:"maxReferenceImages,omitempty"`
+	MaxReferenceVideos *int     `json:"maxReferenceVideos,omitempty"`
+	MaxReferenceAudios *int     `json:"maxReferenceAudios,omitempty"`
 	Modes              []string `json:"modes,omitempty"`
 }
 
@@ -1540,12 +1541,18 @@ const maxModelLimitValues = 64
 const maxModelLimitReferences = 100
 
 func validateModelLimits(limits ModelLimits) error {
-	references := []int{limits.MaxReferenceImages, limits.MaxReferenceVideos, limits.MaxReferenceAudios}
-	if limits.MinDuration == 0 && limits.MaxDuration == 0 && len(limits.Durations) == 0 && len(limits.Ratios) == 0 && slices.Max(references) == 0 && len(limits.Modes) == 0 {
-		return fmt.Errorf("limits must declare durations, ratios, reference counts or modes")
+	declaresReferences := false
+	for _, count := range []*int{limits.MaxReferenceImages, limits.MaxReferenceVideos, limits.MaxReferenceAudios} {
+		if count == nil {
+			continue
+		}
+		declaresReferences = true
+		if *count < 0 || *count > maxModelLimitReferences {
+			return fmt.Errorf("reference counts must lie between 0 and %d", maxModelLimitReferences)
+		}
 	}
-	if slices.Min(references) < 0 || slices.Max(references) > maxModelLimitReferences {
-		return fmt.Errorf("reference counts must lie between 1 and %d", maxModelLimitReferences)
+	if limits.MinDuration == 0 && limits.MaxDuration == 0 && len(limits.Durations) == 0 && len(limits.Ratios) == 0 && !declaresReferences && len(limits.Modes) == 0 {
+		return fmt.Errorf("limits must declare durations, ratios, reference counts or modes")
 	}
 	if (limits.MinDuration == 0) != (limits.MaxDuration == 0) {
 		return fmt.Errorf("minDuration and maxDuration must be declared together")
@@ -1613,19 +1620,28 @@ func decodeModelLimits(value any) (map[string]ModelLimits, error) {
 		if limits.MaxDuration, err = integerMetaField(entry, "maxDuration"); err != nil {
 			return nil, err
 		}
-		if limits.MaxReferenceImages, err = integerMetaField(entry, "maxReferenceImages"); err != nil {
-			return nil, err
-		}
-		if limits.MaxReferenceVideos, err = integerMetaField(entry, "maxReferenceVideos"); err != nil {
-			return nil, err
-		}
-		if limits.MaxReferenceAudios, err = integerMetaField(entry, "maxReferenceAudios"); err != nil {
-			return nil, err
-		}
-		for _, key := range []string{"maxReferenceImages", "maxReferenceVideos", "maxReferenceAudios"} {
-			if count, _ := integerMetaField(entry, key); entry[key] != nil && count < 1 {
-				return nil, fmt.Errorf("plugin meta modelLimits[%q] %s must be at least 1", model, key)
+		// A declared reference count of 0 means the model takes none of that
+		// kind; a count left out leaves the client's own default.
+		for _, field := range []struct {
+			key    string
+			target **int
+		}{
+			{"maxReferenceImages", &limits.MaxReferenceImages},
+			{"maxReferenceVideos", &limits.MaxReferenceVideos},
+			{"maxReferenceAudios", &limits.MaxReferenceAudios},
+		} {
+			key := field.key
+			if _, exists := entry[key]; !exists {
+				continue
 			}
+			count, err := integerMetaField(entry, key)
+			if err != nil {
+				return nil, err
+			}
+			if count < 0 {
+				return nil, fmt.Errorf("plugin meta modelLimits[%q] %s must not be negative", model, key)
+			}
+			*field.target = &count
 		}
 		if rawDurations, exists := entry["durations"]; exists {
 			items, ok := rawDurations.([]any)

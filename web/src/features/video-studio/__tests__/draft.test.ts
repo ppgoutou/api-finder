@@ -278,6 +278,19 @@ describe('studioModelsFromPricing', () => {
     expect(model.referenceLimits).toEqual({ image: 30, video: 10, audio: 3 })
   })
 
+  it('keeps a declared count of 0 for a kind the model takes none of', () => {
+    const [model] = studioModelsFromPricing([
+      videoModel('seedance-2.5-tehui-SJ', ['720p'], {
+        model_limits: {
+          maxReferenceImages: 30,
+          maxReferenceVideos: 0,
+          maxReferenceAudios: 10,
+        },
+      }),
+    ])
+    expect(model.referenceLimits).toEqual({ image: 30, video: 0, audio: 10 })
+  })
+
   it('keeps only the declared modes, in canvas order', () => {
     const [model] = studioModelsFromPricing([
       videoModel('wan3-YH', ['720p'], {
