@@ -60,10 +60,14 @@ export function OpsLiveSection(props: {
     {
       key: 'unspent',
       label: t('Prepaid, not yet spent'),
-      value: formatOpsMoney(wallet?.balance_quota ?? 0),
-      hint:
+      value: formatOpsMoney(wallet?.prepaid_unspent_quota ?? 0),
+      hint: t(
+        'Top-ups, codes and test credit not yet used. All balances {{amount}}',
+        { amount: formatOpsMoney(wallet?.balance_quota ?? 0) }
+      ),
+      note:
         runway == null
-          ? t('Current balance of all users')
+          ? undefined
           : t('Lasts about {{days}} days at the last 7 days of usage', {
               days: Math.floor(runway),
             }),
@@ -125,7 +129,9 @@ export function OpsLiveSection(props: {
       tone='neutral'
       icon={Activity}
       title={t('Live status')}
-      description={t('Current figures. The time and channel filters do not change them.')}
+      description={t(
+        'Current figures. The time and channel filters do not change them.'
+      )}
     >
       <OpsStatGrid
         stats={stats}

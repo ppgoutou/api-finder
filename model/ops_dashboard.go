@@ -92,16 +92,25 @@ func (credit OpsOtherCredit) total() int64 {
 }
 
 type OpsWallet struct {
-	TopupQuota        int64          `json:"topup_quota"`
-	AllChannelsQuota  int64          `json:"all_channels_quota"`
-	UsedQuota         int64          `json:"used_quota"`
-	BalanceQuota      int64          `json:"balance_quota"`
-	NegativeUsers     int64          `json:"negative_users"`
-	NegativeQuota     int64          `json:"negative_quota"`
-	OtherCredit       OpsOtherCredit `json:"other_credit"`
-	RecentUsedQuota   int64          `json:"recent_used_quota"`
-	RecentUsedSeconds int64          `json:"recent_used_seconds"`
-	TestCredit        OpsTestCredit  `json:"test_credit"`
+	TopupQuota       int64 `json:"topup_quota"`
+	AllChannelsQuota int64 `json:"all_channels_quota"`
+	// UsedQuota leaves out PendingTaskQuota, the quota held by tasks that
+	// have not finished yet.
+	UsedQuota        int64 `json:"used_quota"`
+	PendingTaskQuota int64 `json:"pending_task_quota"`
+	// BalanceQuota is every positive wallet balance. PrepaidUnspentQuota is
+	// the part of it that came from top-ups, redemption codes and test
+	// credit. Wallets do not record where each unit came from, so it assumes
+	// each user spends other credits (sign-up bonuses, check-ins, top-up
+	// bonuses, manual grants) first: min(balance, top-ups + test credit).
+	BalanceQuota        int64          `json:"balance_quota"`
+	PrepaidUnspentQuota int64          `json:"prepaid_unspent_quota"`
+	NegativeUsers       int64          `json:"negative_users"`
+	NegativeQuota       int64          `json:"negative_quota"`
+	OtherCredit         OpsOtherCredit `json:"other_credit"`
+	RecentUsedQuota     int64          `json:"recent_used_quota"`
+	RecentUsedSeconds   int64          `json:"recent_used_seconds"`
+	TestCredit          OpsTestCredit  `json:"test_credit"`
 }
 
 // OpsTestCredit reports promotional money. Wallets do not separate it from paid
@@ -489,6 +498,19 @@ func opsRefundTotal(refunds []opsRefundLog) int64 {
 	return total
 }
 
+// opsPendingTaskQuota is the quota held by tasks submitted in [start, end]
+// that have not finished. Their charge is already in quota_data and in each
+// user's used_quota, but it is not usage until the task succeeds: a failed
+// task gets it back.
+func opsPendingTaskQuota(scope opsScope, start int64, end int64) (int64, error) {
+	var quota int64
+	err := scope.excludeUsers(DB.Model(&Task{}), "user_id").
+		Where("created_at >= ? AND created_at <= ?", start, end).
+		Where("status NOT IN ?", []string{TaskStatusSuccess, TaskStatusFailure}).
+		Select("coalesce(sum(quota), 0)").Scan(&quota).Error
+	return quota, err
+}
+
 // opsNetUsage stays at zero when a period holds refunds of usage from before it.
 func opsNetUsage(gross int64, refunded int64) int64 {
 	return max(gross-refunded, 0)
@@ -581,7 +603,11 @@ func opsPeriodStats(scope opsScope, query OpsDashboardQuery, start int64, end in
 	if err != nil {
 		return stats, err
 	}
-	stats.UsedQuota = opsNetUsage(stats.UsedQuota, opsRefundTotal(refunds))
+	pendingTasks, err := opsPendingTaskQuota(scope, start, end)
+	if err != nil {
+		return stats, err
+	}
+	stats.UsedQuota = opsNetUsage(stats.UsedQuota, opsRefundTotal(refunds)+pendingTasks)
 
 	credit, err := opsOtherCredit(scope, start, end)
 	if err != nil {
@@ -747,9 +773,37 @@ func opsLoadUsersAndWallet(scope opsScope, query OpsDashboardQuery, result *OpsD
 	if err = usedQuery.Select("coalesce(sum(used_quota), 0)").Scan(&result.Wallet.UsedQuota).Error; err != nil {
 		return err
 	}
-	err = users().Where("quota > 0").Select("coalesce(sum(quota), 0)").Scan(&result.Wallet.BalanceQuota).Error
+	if result.Wallet.PendingTaskQuota, err = opsPendingTaskQuota(scope, 0, query.Now); err != nil {
+		return err
+	}
+	result.Wallet.UsedQuota = opsNetUsage(result.Wallet.UsedQuota, result.Wallet.PendingTaskQuota)
+
+	var balances []struct {
+		Id    int
+		Quota int64
+	}
+	if err = users().Where("quota > 0").Select("id, quota").Scan(&balances).Error; err != nil {
+		return err
+	}
+	prepaid := make(map[int]int64)
+	for _, payment := range payments {
+		prepaid[payment.UserId] += payment.Quota
+	}
+	var grants []struct {
+		UserId int
+		Quota  int64
+	}
+	err = scope.excludeUsers(DB.Model(&TestCredit{}), "user_id").
+		Select("user_id, coalesce(sum(quota), 0) as quota").Group("user_id").Scan(&grants).Error
 	if err != nil {
 		return err
+	}
+	for _, grant := range grants {
+		prepaid[grant.UserId] += grant.Quota
+	}
+	for _, balance := range balances {
+		result.Wallet.BalanceQuota += balance.Quota
+		result.Wallet.PrepaidUnspentQuota += min(balance.Quota, prepaid[balance.Id])
 	}
 	if err = users().Where("quota < 0").Count(&result.Wallet.NegativeUsers).Error; err != nil {
 		return err

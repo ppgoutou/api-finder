@@ -306,8 +306,13 @@ export interface OpsPeriodStats {
 export interface OpsWallet {
   topup_quota: number
   all_channels_quota: number
+  /** Usage without the quota held by tasks that have not finished. */
   used_quota: number
+  pending_task_quota: number
+  /** Every positive wallet balance. */
   balance_quota: number
+  /** The part of balance_quota that came from top-ups, codes and test credit. */
+  prepaid_unspent_quota: number
   negative_users: number
   negative_quota: number
   other_credit: {

@@ -42,7 +42,9 @@ const wallet: OpsWallet = {
   topup_quota: 800,
   all_channels_quota: 1000,
   used_quota: 700,
+  pending_task_quota: 20,
   balance_quota: 350,
+  prepaid_unspent_quota: 300,
   negative_users: 1,
   negative_quota: -20,
   other_credit: { redemption_quota: 50, rebate_quota: 20, checkin_quota: 10 },
@@ -172,8 +174,9 @@ describe('wallet figures', () => {
       otherCredit: 30,
       nonOrderCredit: 70,
       inflow: 1120,
-      outflow: 1030,
-      difference: 90,
+      // Quota held by running tasks left the wallets too.
+      outflow: 1050,
+      difference: 70,
     })
   })
 
