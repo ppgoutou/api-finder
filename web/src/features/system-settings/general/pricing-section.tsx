@@ -62,6 +62,7 @@ const createPricingSchema = (t: (key: string) => string) =>
       USDExchangeRate: z.coerce
         .number()
         .min(0.0001, t('Exchange rate must be greater than 0')),
+      JPYExchangeRate: z.coerce.number().min(0, t('Value must be at least 0')),
       DisplayInCurrencyEnabled: z.boolean(),
       DisplayTokenStatEnabled: z.boolean(),
       general_setting: z.object({
@@ -238,9 +239,7 @@ export function PricingSection({ defaultValues }: PricingSectionProps) {
                     <FormLabel>
                       {displayType === 'CNY'
                         ? t('CNY per USD')
-                        : displayType === 'USD'
-                          ? t('USD Exchange Rate')
-                          : t('USD Exchange Rate')}
+                        : t('USD Exchange Rate')}
                     </FormLabel>
                     <FormControl>
                       <Input
@@ -252,6 +251,31 @@ export function PricingSection({ defaultValues }: PricingSectionProps) {
                     <FormDescription>
                       {t(
                         'Real exchange rate between USD and your payment gateway currency'
+                      )}
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
+
+            {displayType === 'USD' && (
+              <FormField
+                control={form.control}
+                name='JPYExchangeRate'
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('JPY per USD')}</FormLabel>
+                    <FormControl>
+                      <Input
+                        type='number'
+                        step='0.01'
+                        {...safeNumberFieldProps(field)}
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      {t(
+                        'Japanese interfaces show amounts in yen at this rate. Display only: payments stay in USD. 0 shows dollars.'
                       )}
                     </FormDescription>
                     <FormMessage />

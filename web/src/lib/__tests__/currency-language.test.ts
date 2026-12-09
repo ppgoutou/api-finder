@@ -31,12 +31,16 @@ import {
   type CurrencyDisplayType,
 } from '@/stores/system-config-store'
 
-function setSiteCurrency(quotaDisplayType: CurrencyDisplayType) {
+function setSiteCurrency(
+  quotaDisplayType: CurrencyDisplayType,
+  jpyExchangeRate = 0
+) {
   useSystemConfigStore.getState().setConfig({
     currency: {
       ...DEFAULT_CURRENCY_CONFIG,
       quotaDisplayType,
       usdExchangeRate: 6.66,
+      jpyExchangeRate,
     },
   })
 }
@@ -86,6 +90,34 @@ describe('display currency by interface language', () => {
     await i18next.changeLanguage('en')
 
     expect(formatCurrencyFromUSD(10)).toBe('¥66.6')
+  })
+
+  it('shows a USD site in JPY for the Japanese interface when a yen rate is set', async () => {
+    setSiteCurrency('USD', 160)
+    await i18next.changeLanguage('ja')
+
+    expect(formatCurrencyFromUSD(10)).toBe('¥1,600')
+    expect(formatBillingCurrencyFromUSD(0.05)).toBe('¥8')
+    expect(getCurrencyLabel()).toBe('JPY')
+    expect(formatLocalCurrencyAmount(10)).toBe('$10')
+  })
+
+  it.each(['en', 'zhCN', 'zhTW', 'fr', 'ru', 'vi', 'xx'])(
+    'ignores the yen rate for the %s interface',
+    async (language) => {
+      setSiteCurrency('USD', 160)
+      await i18next.changeLanguage(language)
+
+      expect(getCurrencyLabel()).not.toBe('JPY')
+    }
+  )
+
+  it('keeps a CNY site in CNY for the Japanese interface', async () => {
+    setSiteCurrency('CNY', 160)
+    await i18next.changeLanguage('ja')
+
+    expect(formatCurrencyFromUSD(10)).toBe('¥66.6')
+    expect(getCurrencyLabel()).toBe('CNY')
   })
 
   it('keeps payment amounts in the site currency for a Chinese interface', async () => {

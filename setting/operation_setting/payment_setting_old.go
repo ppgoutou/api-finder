@@ -22,6 +22,10 @@ var MinTopUp = 1
 
 var USDExchangeRate = 7.3
 
+// JPYExchangeRate is the yen per dollar at which a USD site shows amounts to
+// Japanese interfaces. It only changes what is displayed; 0 shows dollars.
+var JPYExchangeRate = 160.0
+
 var PayMethods = []map[string]string{
 	{
 		"name": "支付宝",

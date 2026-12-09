@@ -9173,6 +9173,8 @@
     "Commercial disclosure (Japan)": "特定商取引法に基づく表記",
     "The administrator has not configured the commercial disclosure yet.": "特定商取引法に基づく表記はまだ設定されていません。",
     "Seller, address, contact, prices, payment, delivery and refunds, in Markdown, HTML or a URL": "販売事業者、所在地、連絡先、販売価格、支払方法、引渡時期、返品・返金について（Markdown、HTML、URL）",
-    "The disclosure under the Japanese Act on Specified Commercial Transactions that sites selling to consumers in Japan must publish. Leave empty to hide the page.": "日本の消費者に販売するサイトが掲載すべき「特定商取引法に基づく表記」です。空欄にするとページを非表示にします。"
+    "The disclosure under the Japanese Act on Specified Commercial Transactions that sites selling to consumers in Japan must publish. Leave empty to hide the page.": "日本の消費者に販売するサイトが掲載すべき「特定商取引法に基づく表記」です。空欄にするとページを非表示にします。",
+    "JPY per USD": "1 米ドルあたりの円",
+    "Japanese interfaces show amounts in yen at this rate. Display only: payments stay in USD. 0 shows dollars.": "日本語画面ではこのレートで金額を円表示します。表示のみで、決済は米ドルのままです。0 にするとドル表示になります。"
   }
 }
