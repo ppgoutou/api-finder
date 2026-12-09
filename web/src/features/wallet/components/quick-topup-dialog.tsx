@@ -30,7 +30,7 @@ import { usePayment } from '../hooks/use-payment'
 import { useTopupAmountNote } from '../hooks/use-topup-amount-note'
 import { useTopupInfo } from '../hooks/use-topup-info'
 import { useTopupUnits } from '../hooks/use-topup-units'
-import { getMinTopupAmount } from '../lib'
+import { getMinTopupAmount, getUsdtBonusTiers } from '../lib'
 import type { PaymentMethod } from '../types'
 import { PaymentConfirmDialog } from './dialogs/payment-confirm-dialog'
 
@@ -208,6 +208,7 @@ export function QuickTopupDialog(props: {
         }
         usdExchangeRate={units.creditExchangeRate}
         usdtActiveOrderExpiresAt={payment.usdtActiveOrderExpiresAt}
+        usdtBonusTiers={getUsdtBonusTiers(topupInfo)}
       />
     </>
   )

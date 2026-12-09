@@ -17,7 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useQueryClient } from '@tanstack/react-query'
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { SectionPageLayout } from '@/components/layout'
@@ -65,6 +65,7 @@ import { useTopupAmountNote } from './hooks/use-topup-amount-note'
 import { useTopupUnits } from './hooks/use-topup-units'
 import {
   getMinTopupAmount,
+  getUsdtBonusTiers,
   dispatchSelectedPayment,
   hasOnlineTopup,
 } from './lib'
@@ -106,6 +107,10 @@ export function Wallet(props: WalletProps) {
   const queryClient = useQueryClient()
   const { data: membership } = useMembership()
   const { topupInfo, presetAmounts, loading: topupLoading } = useTopupInfo()
+  const usdtBonusTiers = useMemo(
+    () => getUsdtBonusTiers(topupInfo),
+    [topupInfo]
+  )
 
   const units = useTopupUnits()
   const { creditExchangeRate, amountUnit } = units
@@ -462,6 +467,7 @@ export function Wallet(props: WalletProps) {
         discountRate={getDiscountRate()}
         usdExchangeRate={creditExchangeRate}
         usdtActiveOrderExpiresAt={usdtActiveOrderExpiresAt}
+        usdtBonusTiers={usdtBonusTiers}
       />
 
       <TransferDialog

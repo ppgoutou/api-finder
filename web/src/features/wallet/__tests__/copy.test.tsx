@@ -242,3 +242,41 @@ it('keeps the usual USDT confirmation when no order is open', () => {
   expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: '确认付款' })).toBeVisible()
 })
+
+const usdtBonusTiers = [
+  { minUsdt: 100, percent: 5 },
+  { minUsdt: 500, percent: 8 },
+]
+
+function renderUsdtBonusDialog(topupAmount: number, paymentAmount: number) {
+  render(
+    <I18nextProvider i18n={i18n}>
+      <PaymentConfirmDialog
+        open
+        onOpenChange={vi.fn()}
+        onConfirm={vi.fn()}
+        topupAmount={topupAmount}
+        paymentAmount={paymentAmount}
+        paymentMethod={{ type: 'usdt', name: 'USDT (TRC-20)' }}
+        calculating={false}
+        processing={false}
+        usdtBonusTiers={usdtBonusTiers}
+      />
+    </I18nextProvider>
+  )
+}
+
+it('shows the bonus of the highest tier a USDT payment reaches', () => {
+  renderUsdtBonusDialog(500, 500)
+
+  expect(screen.getByText('USDT 赠金')).toBeVisible()
+  expect(screen.getByText(/（8%）/)).toBeVisible()
+  expect(screen.getByText(/满 500 USDT 后发放/)).toBeVisible()
+})
+
+it('points a USDT payment below every tier at the first one', () => {
+  renderUsdtBonusDialog(50, 50)
+
+  expect(screen.queryByText('USDT 赠金')).not.toBeInTheDocument()
+  expect(screen.getByText(/支付满 100 USDT 可获赠 5% 赠金/)).toBeVisible()
+})

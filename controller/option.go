@@ -235,6 +235,17 @@ func UpdateOption(c *gin.Context) {
 			common.ApiErrorT(c, "Enter a valid promotion end time")
 			return
 		}
+	case "USDTBonusTiers":
+		if _, err := setting.ParseUSDTBonusTiers(option.Value.(string)); err != nil {
+			common.ApiErrorT(c, "Enter bonus tiers as USDT:percent pairs, such as 100:5,500:8, with both rising and each percent at most 50")
+			return
+		}
+	case "USDTBonusEndsAt":
+		endsAt, err := strconv.ParseInt(strings.TrimSpace(option.Value.(string)), 10, 64)
+		if err != nil || endsAt < 0 {
+			common.ApiErrorT(c, "Enter a valid promotion end time")
+			return
+		}
 	case "AffPromoName":
 		if utf8.RuneCountInString(option.Value.(string)) > 2000 {
 			common.ApiErrorT(c, "The promotion name can be up to {{max}} characters", map[string]any{"max": 2000})

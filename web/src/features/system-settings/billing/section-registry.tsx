@@ -200,6 +200,8 @@ const BILLING_SECTIONS = [
           USDTWebhookSecret: settings.USDTWebhookSecret ?? '',
           USDTEnvironment: settings.USDTEnvironment ?? '',
           USDTContractAddress: settings.USDTContractAddress ?? '',
+          USDTBonusTiers: settings.USDTBonusTiers ?? '',
+          USDTBonusEndsAt: Number(settings.USDTBonusEndsAt) || 0,
         }}
         waffoPancakeProvisionedStoreID={settings.WaffoPancakeStoreID ?? ''}
         waffoPancakeProvisionedProductID={settings.WaffoPancakeProductID ?? ''}

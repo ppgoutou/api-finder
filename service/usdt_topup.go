@@ -154,6 +154,7 @@ func StartUSDTTopUp(ctx context.Context, userId int, amount int64, group string,
 		ExpectedAmount: expectedAmount,
 		ReceivedTotal:  "0",
 		DiscountRate:   quote.Discount.String(),
+		BonusTiers:     setting.FormatUSDTBonusTiers(setting.ActiveUSDTBonusTiers(now)),
 		ExpiresAt:      now + usdtIntentExpiresInSeconds,
 		SyncStatus:     model.USDTOrderSyncOpen,
 	}
