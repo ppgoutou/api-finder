@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as authRouteRouteImport } from './routes/(auth)/route'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as CommercialDisclosureRouteImport } from './routes/commercial-disclosure'
 import { Route as DocsRouteImport } from './routes/docs'
 import { Route as LandingRouteImport } from './routes/landing'
 import { Route as PrivacyPolicyRouteImport } from './routes/privacy-policy'
@@ -96,6 +97,11 @@ const authRouteRoute = authRouteRouteImport.update({
 } as any)
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CommercialDisclosureRoute = CommercialDisclosureRouteImport.update({
+  id: '/commercial-disclosure',
+  path: '/commercial-disclosure',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DocsRoute = DocsRouteImport.update({
@@ -499,6 +505,7 @@ const AuthenticatedSystemSettingsSiteSectionRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/commercial-disclosure': typeof CommercialDisclosureRoute
   '/docs': typeof DocsRoute
   '/landing': typeof LandingRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
@@ -574,6 +581,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/commercial-disclosure': typeof CommercialDisclosureRoute
   '/docs': typeof DocsRoute
   '/landing': typeof LandingRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
@@ -651,6 +659,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/(auth)': typeof authRouteRouteWithChildren
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/commercial-disclosure': typeof CommercialDisclosureRoute
   '/docs': typeof DocsRoute
   '/landing': typeof LandingRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
@@ -728,6 +737,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/commercial-disclosure'
     | '/docs'
     | '/landing'
     | '/privacy-policy'
@@ -803,6 +813,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/commercial-disclosure'
     | '/docs'
     | '/landing'
     | '/privacy-policy'
@@ -879,6 +890,7 @@ export interface FileRouteTypes {
     | '/'
     | '/(auth)'
     | '/_authenticated'
+    | '/commercial-disclosure'
     | '/docs'
     | '/landing'
     | '/privacy-policy'
@@ -957,6 +969,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   authRouteRoute: typeof authRouteRouteWithChildren
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  CommercialDisclosureRoute: typeof CommercialDisclosureRoute
   DocsRoute: typeof DocsRoute
   LandingRoute: typeof LandingRoute
   PrivacyPolicyRoute: typeof PrivacyPolicyRoute
@@ -1002,6 +1015,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/commercial-disclosure': {
+      id: '/commercial-disclosure'
+      path: '/commercial-disclosure'
+      fullPath: '/commercial-disclosure'
+      preLoaderRoute: typeof CommercialDisclosureRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/docs': {
@@ -1665,6 +1685,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   authRouteRoute: authRouteRouteWithChildren,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  CommercialDisclosureRoute: CommercialDisclosureRoute,
   DocsRoute: DocsRoute,
   LandingRoute: LandingRoute,
   PrivacyPolicyRoute: PrivacyPolicyRoute,

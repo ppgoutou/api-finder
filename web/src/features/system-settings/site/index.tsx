@@ -42,6 +42,7 @@ const defaultSiteSettings: SiteSettings = {
   'legal.privacy_policy': '',
   'legal.store_prompts': false,
   'legal.refund_policy': '',
+  'legal.commercial_disclosure': '',
   HeaderNavModules: '',
   SidebarModulesAdmin: '',
 }

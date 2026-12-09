@@ -110,6 +110,15 @@ func TestRenderIndexPageServesSameMetadataAndHomeCopyToEveryone(t *testing.T) {
 	assert.Equal(t, seoTestIndex, getBody(t, engine, "/dashboard"))
 }
 
+func TestCommercialDisclosureIsLinkedOnlyWhenConfigured(t *testing.T) {
+	engine := setupSEOTest(t, "", "")
+	assert.NotContains(t, getBody(t, engine, "/"), `href="/commercial-disclosure"`)
+
+	system_setting.GetLegalSettings().CommercialDisclosure = "販売事業者: Acme"
+	assert.Contains(t, getBody(t, engine, "/"), `<a href="/commercial-disclosure">特定商取引法に基づく表記</a>`)
+	assert.Contains(t, getBody(t, engine, "/commercial-disclosure"), "<title>特定商取引法に基づく表記 | Acme &lt;Video&gt;</title>")
+}
+
 func TestShareCardFollowsVersionQuery(t *testing.T) {
 	engine := setupSEOTest(t, "", "")
 	// Redrawn cards get new file names, so the n-th card's file is read from

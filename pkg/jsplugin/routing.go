@@ -413,6 +413,7 @@ var reservedRouteNamespaces = []string{
 	"/landing",
 	"/privacy-policy",
 	"/refund-policy",
+	"/commercial-disclosure",
 	"/robots.txt",
 	"/sitemap.xml",
 	"/user-agreement",
