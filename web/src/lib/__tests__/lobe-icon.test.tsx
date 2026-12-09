@@ -130,6 +130,14 @@ describe('Lobe icons', () => {
     expect(icon).toHaveAttribute('fill', 'currentColor')
   })
 
+  it('draws the Moss image mark at the requested size', () => {
+    const { container } = render(getLobeIcon('Moss', 32))
+    const image = container.querySelector('img')
+    expect(image).toHaveAttribute('src', expect.stringContaining('moss'))
+    expect(image).toHaveAttribute('width', '32')
+    expect(image).toHaveAttribute('height', '32')
+  })
+
   it('keeps placeholders for missing names and preserves custom icons', () => {
     const { rerender } = render(getLobeIcon('NotAnInstalledIcon', 30))
     expect(screen.getByText('N')).toHaveStyle({ width: '30px', height: '30px' })
@@ -145,6 +153,7 @@ describe('Lobe icons', () => {
         'OpenAI',
         'Claude.Color',
         'SGLang',
+        'Moss',
         'SandAI',
         'Sub2API',
         'Wan',
