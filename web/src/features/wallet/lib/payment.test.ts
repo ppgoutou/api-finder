@@ -24,6 +24,8 @@ import { formatPaymentAmount } from './format'
 import {
   dispatchSelectedPayment,
   getPaymentCurrency,
+  getUsdtBonusForAmount,
+  getUsdtBonusTiers,
   hasOnlineTopup,
   isStripePayment,
   isWaffoPayment,
@@ -119,5 +121,36 @@ describe('USDT payable amounts', () => {
 
   test('keeps the six decimals of a USDT amount instead of treating it as an ISO currency', () => {
     expect(formatPaymentAmount(14.705883, 'USDT')).toContain('14.705883 USDT')
+  })
+})
+
+describe('USDT bonus tiers', () => {
+  const info = {
+    usdt_bonus: {
+      tiers: [
+        { min_usdt: '500', percent: '8' },
+        { min_usdt: '100', percent: '5' },
+        { min_usdt: 'x', percent: '3' },
+      ],
+      ends_at: 0,
+    },
+  } as unknown as TopupInfo
+
+  test('reads valid tiers lowest threshold first', () => {
+    expect(getUsdtBonusTiers(info)).toEqual([
+      { minUsdt: 100, percent: 5 },
+      { minUsdt: 500, percent: 8 },
+    ])
+    expect(getUsdtBonusTiers({ usdt_bonus: null } as TopupInfo)).toEqual([])
+  })
+
+  test('finds the reached tier and the next one for an amount', () => {
+    const tiers = getUsdtBonusTiers(info)
+    expect(getUsdtBonusForAmount(tiers, 99.5)).toEqual({ next: tiers[0] })
+    expect(getUsdtBonusForAmount(tiers, 100)).toEqual({
+      reached: tiers[0],
+      next: tiers[1],
+    })
+    expect(getUsdtBonusForAmount(tiers, 800)).toEqual({ reached: tiers[1] })
   })
 })

@@ -8,6 +8,7 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/logger"
+	"github.com/QuantumNous/new-api/setting"
 
 	"github.com/shopspring/decimal"
 	"gorm.io/gorm"
@@ -45,10 +46,16 @@ type USDTOrder struct {
 	// DiscountRate is the preset discount in force when the order was made;
 	// one USDT buys 1/DiscountRate USD of credit, whatever amount arrives.
 	DiscountRate string `json:"discount_rate" gorm:"type:varchar(40)"`
-	ExpiresAt    int64  `json:"expires_at" gorm:"index"`
-	SyncStatus   string `json:"sync_status" gorm:"type:varchar(16);index"`
-	CreatedAt    int64  `json:"created_at" gorm:"autoCreateTime"`
-	UpdatedAt    int64  `json:"updated_at" gorm:"autoUpdateTime"`
+	// BonusTiers is the USDT top-up bonus in force when the order was made, as
+	// setting.FormatUSDTBonusTiers writes it; empty means none.
+	BonusTiers string `json:"bonus_tiers" gorm:"type:varchar(255)"`
+	// BonusQuota is the bonus credited so far. It is outside the top-up's
+	// credited quota, so it buys no VIP progress and earns no commission.
+	BonusQuota int    `json:"bonus_quota" gorm:"default:0"`
+	ExpiresAt  int64  `json:"expires_at" gorm:"index"`
+	SyncStatus string `json:"sync_status" gorm:"type:varchar(16);index"`
+	CreatedAt  int64  `json:"created_at" gorm:"autoCreateTime"`
+	UpdatedAt  int64  `json:"updated_at" gorm:"autoUpdateTime"`
 }
 
 func (USDTOrder) TableName() string {
@@ -170,6 +177,11 @@ type usdtCredit struct {
 	rebate *AffRebate
 }
 
+type usdtBonus struct {
+	quota   int
+	percent string
+}
+
 // SettleUSDTIntent credits every transfer of the intent not yet credited. The
 // wallet is paid per transfer by the amount that actually arrived, so
 // underpaid, overpaid and repeated transfers all follow the same rule. It can
@@ -177,6 +189,7 @@ type usdtCredit struct {
 func SettleUSDTIntent(snapshot *USDTIntentSnapshot, callerIp string) error {
 	topUp := &TopUp{}
 	var credits []usdtCredit
+	var bonus *usdtBonus
 	completedNow := false
 	var membership *MembershipChange
 
@@ -240,6 +253,9 @@ func SettleUSDTIntent(snapshot *USDTIntentSnapshot, callerIp string) error {
 				return err
 			}
 		}
+		if bonus, err = grantUSDTTopUpBonus(tx, topUp.UserId, order); err != nil {
+			return err
+		}
 
 		order.IntentId = snapshot.IntentId
 		order.DepositAddress = snapshot.DepositAddress
@@ -260,6 +276,10 @@ func SettleUSDTIntent(snapshot *USDTIntentSnapshot, callerIp string) error {
 		RecordTopupLog(topUp.UserId, common.NewMessage("Online top-up succeeded, amount added: {{quota}}, payment amount: {{amount}}", map[string]any{"quota": logger.FormatQuota(credit.quota), "amount": credit.amount + " USDT"}), callerIp, topUp.PaymentMethod, PaymentProviderUSDT)
 		recordAffRebateLog(credit.rebate)
 	}
+	if bonus != nil {
+		syncCreditUserQuotaCache(topUp.UserId, bonus.quota, common.LogText("usdt topup bonus"))
+		RecordTopupLog(topUp.UserId, common.NewMessage("USDT top-up bonus added: {{quota}} ({{percent}}%)", map[string]any{"quota": logger.FormatQuota(bonus.quota), "percent": bonus.percent}), callerIp, topUp.PaymentMethod, PaymentProviderUSDT)
+	}
 	announceMembershipChange(membership)
 	if completedNow {
 		notifyTopUpCompleted(topUp.UserId, topUp.TradeNo, creditedQuota)
@@ -267,6 +287,54 @@ func SettleUSDTIntent(snapshot *USDTIntentSnapshot, callerIp string) error {
 		notifyPaymentReceived(topUp.UserId, creditedQuota)
 	}
 	return nil
+}
+
+// grantUSDTTopUpBonus brings the order's bonus up to the tier its credited
+// transfers reach together, so a payment split into several transfers counts
+// as one and a later retry never pays the same bonus twice. The bonus is a
+// percent of the quota those transfers bought. A wallet at its limit gets no
+// bonus now; the next settlement of the order tries again.
+func grantUSDTTopUpBonus(tx *gorm.DB, userId int, order *USDTOrder) (*usdtBonus, error) {
+	tiers, err := setting.ParseUSDTBonusTiers(order.BonusTiers)
+	if err != nil || len(tiers) == 0 {
+		return nil, err
+	}
+	var receipts []USDTReceipt
+	if err := tx.Where("trade_no = ? AND status = ?", order.TradeNo, USDTReceiptStatusCredited).Find(&receipts).Error; err != nil {
+		return nil, err
+	}
+	received := decimal.Zero
+	paidQuota := decimal.Zero
+	for _, receipt := range receipts {
+		amount, err := decimal.NewFromString(receipt.Amount)
+		if err != nil {
+			return nil, fmt.Errorf("invalid usdt receipt amount: %q", receipt.Amount)
+		}
+		received = received.Add(amount)
+		paidQuota = paidQuota.Add(decimal.NewFromInt(int64(receipt.CreditedQuota)))
+	}
+	percent := setting.USDTBonusPercent(tiers, received)
+	if !percent.IsPositive() {
+		return nil, nil
+	}
+	target, err := common.WalletQuotaFromDecimalStrict(paidQuota.Mul(percent).Div(decimal.NewFromInt(100)).Floor())
+	if err != nil {
+		return nil, err
+	}
+	grant := target - order.BonusQuota
+	if grant <= 0 {
+		return nil, nil
+	}
+	err = creditTopUpQuota(tx, userId, grant, nil)
+	if errors.Is(err, ErrTopUpQuotaLimitExceeded) {
+		common.SysError(common.LogText("usdt bonus for order %s waits: wallet limit reached", order.TradeNo))
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	order.BonusQuota = target
+	return &usdtBonus{quota: grant, percent: percent.String()}, nil
 }
 
 // settleUSDTReceipt credits one transfer inside the settlement transaction. A

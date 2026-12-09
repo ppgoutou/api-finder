@@ -120,6 +120,8 @@ func InitOptionMap() {
 	common.OptionMap["USDTEnvironment"] = setting.USDTEnvironment
 	common.OptionMap["USDTContractAddress"] = setting.USDTContractAddress
 	common.OptionMap["USDTReconcileCursor"] = setting.USDTReconcileCursor
+	common.OptionMap["USDTBonusTiers"] = setting.USDTBonusTiers
+	common.OptionMap["USDTBonusEndsAt"] = strconv.FormatInt(setting.USDTBonusEndsAt, 10)
 	common.OptionMap["CreemApiKey"] = setting.CreemApiKey
 	common.OptionMap["CreemProducts"] = setting.CreemProducts
 	common.OptionMap["CreemTestMode"] = strconv.FormatBool(setting.CreemTestMode)
@@ -580,6 +582,10 @@ func updateOptionMap(key string, value string) (err error) {
 		setting.USDTContractAddress = value
 	case "USDTReconcileCursor":
 		setting.USDTReconcileCursor = value
+	case "USDTBonusTiers":
+		setting.USDTBonusTiers = value
+	case "USDTBonusEndsAt":
+		setting.USDTBonusEndsAt, _ = strconv.ParseInt(value, 10, 64)
 	case "CreemApiKey":
 		setting.CreemApiKey = value
 	case "CreemProducts":

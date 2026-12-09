@@ -39,8 +39,10 @@ import {
   formatPaymentAmount,
   getPaymentCurrency,
   getPaymentIcon,
+  getUsdtBonusForAmount,
   isStripePayment,
   isUSDTPayment,
+  type UsdtBonusTier,
 } from '../../lib'
 import type { PaymentMethod } from '../../types'
 
@@ -56,6 +58,7 @@ interface PaymentConfirmDialogProps {
   discountRate?: number
   usdExchangeRate?: number
   usdtActiveOrderExpiresAt?: number
+  usdtBonusTiers?: UsdtBonusTier[]
 }
 
 export function PaymentConfirmDialog({
@@ -70,6 +73,7 @@ export function PaymentConfirmDialog({
   discountRate = DEFAULT_DISCOUNT_RATE,
   usdExchangeRate = 1,
   usdtActiveOrderExpiresAt,
+  usdtBonusTiers = [],
 }: PaymentConfirmDialogProps) {
   const { t } = useTranslation()
   const opensActiveUsdtOrder =
@@ -79,6 +83,10 @@ export function PaymentConfirmDialog({
   const originalAmount = hasDiscount ? paymentAmount / discountRate : 0
   const discountAmount = hasDiscount ? originalAmount - paymentAmount : 0
   const paymentCurrency = getPaymentCurrency(paymentMethod?.type)
+  const usdtBonus =
+    isUSDTPayment(paymentMethod?.type ?? '') && paymentAmount > 0
+      ? getUsdtBonusForAmount(usdtBonusTiers, paymentAmount)
+      : {}
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
@@ -151,6 +159,42 @@ export function PaymentConfirmDialog({
                 )}
               </AlertDescription>
             </Alert>
+          )}
+
+          {usdtBonus.reached && !calculating && (
+            <div className='bg-muted/50 space-y-1 rounded-lg p-3'>
+              <div className='flex items-center justify-between text-sm'>
+                <span className='text-muted-foreground'>{t('USDT bonus')}</span>
+                <span className='text-success font-semibold'>
+                  {t('+{{amount}} ({{percent}}%)', {
+                    amount: formatLocalCurrencyAmount(
+                      ((topupAmount * usdtBonus.reached.percent) / 100) *
+                        usdExchangeRate,
+                      { digitsLarge: 2, digitsSmall: 2, abbreviate: false }
+                    ),
+                    percent: usdtBonus.reached.percent,
+                  })}
+                </span>
+              </div>
+              <p className='text-muted-foreground text-xs'>
+                {t(
+                  'Added once this order has received at least {{min}} USDT. If less arrives, the bonus drops to the tier the amount received reaches.',
+                  { min: usdtBonus.reached.minUsdt }
+                )}
+              </p>
+            </div>
+          )}
+
+          {!usdtBonus.reached && usdtBonus.next && !calculating && (
+            <p className='text-muted-foreground text-xs'>
+              {t(
+                'Pay at least {{min}} USDT in one order to get a {{percent}}% bonus.',
+                {
+                  min: usdtBonus.next.minUsdt,
+                  percent: usdtBonus.next.percent,
+                }
+              )}
+            </p>
           )}
 
           {hasDiscount && !calculating && (

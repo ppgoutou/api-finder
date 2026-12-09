@@ -351,6 +351,8 @@ export type BillingSettings = {
   USDTWebhookSecret: string
   USDTEnvironment: string
   USDTContractAddress: string
+  USDTBonusTiers: string
+  USDTBonusEndsAt: number
   CreemApiKey: string
   CreemWebhookSecret: string
   CreemTestMode: boolean

@@ -161,7 +161,17 @@ func GetTopUpInfo(c *gin.Context) {
 		"min_topup":      operation_setting.GetMinTopUpAmount(),
 		"amount_options": operation_setting.GetPaymentSetting().AmountOptions,
 		"discount":       operation_setting.GetPaymentSetting().AmountDiscount,
-		"topup_link":     common.TopUpLink,
+		"usdt_bonus": func() any {
+			if !enableUSDT {
+				return nil
+			}
+			tiers := setting.ActiveUSDTBonusTiers(time.Now().Unix())
+			if len(tiers) == 0 {
+				return nil
+			}
+			return gin.H{"tiers": tiers, "ends_at": setting.USDTBonusEndsAt}
+		}(),
+		"topup_link": common.TopUpLink,
 	}
 	common.ApiSuccess(c, data)
 }

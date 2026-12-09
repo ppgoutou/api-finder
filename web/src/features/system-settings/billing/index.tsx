@@ -98,6 +98,8 @@ const defaultBillingSettings: BillingSettings = {
   USDTWebhookSecret: '',
   USDTEnvironment: '',
   USDTContractAddress: '',
+  USDTBonusTiers: '',
+  USDTBonusEndsAt: 0,
   CreemApiKey: '',
   CreemWebhookSecret: '',
   CreemTestMode: false,

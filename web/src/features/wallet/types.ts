@@ -148,6 +148,8 @@ export interface TopupInfo {
   amount_options: number[]
   /** Discount rates by amount */
   discount: Record<number, number>
+  /** USDT top-up bonus in force, or null when there is none */
+  usdt_bonus?: UsdtBonusInfo | null
   /** Optional topup link for purchasing codes */
   topup_link?: string
   /** Whether Creem topup is enabled */
@@ -166,6 +168,21 @@ export interface TopupInfo {
   payment_compliance_confirmed?: boolean
   /** Current compliance terms version */
   payment_compliance_terms_version?: string
+}
+
+/**
+ * A USDT bonus tier: an order that receives at least min_usdt gets percent of
+ * its credit on top. Both are decimal strings.
+ */
+export interface UsdtBonusTierInfo {
+  min_usdt: string
+  percent: string
+}
+
+export interface UsdtBonusInfo {
+  tiers: UsdtBonusTierInfo[]
+  /** Unix seconds after which new orders get no bonus; 0 means no end */
+  ends_at: number
 }
 
 /**

@@ -42,7 +42,13 @@ import {
   WALLET_HEADER_ACTION_CLASS,
   WALLET_SURFACE_CLASS,
 } from '../constants'
-import { getDiscountLabel, getPaymentIcon, getMinTopupAmount } from '../lib'
+import {
+  getDiscountLabel,
+  getPaymentIcon,
+  getMinTopupAmount,
+  getUsdtBonusTiers,
+  isUSDTPayment,
+} from '../lib'
 import type {
   PaymentMethod,
   PresetAmount,
@@ -130,6 +136,8 @@ export function RechargeFormCard({
     enableWaffoTopup ||
     enableWaffoPancakeTopup
   const hasAnyTopup = hasConfigurableTopup || enableCreemTopup
+  const usdtBonusTiers = getUsdtBonusTiers(topupInfo)
+  const topUsdtBonusPercent = usdtBonusTiers.at(-1)?.percent
   const primaryMethod = topupInfo?.pay_methods?.find((item) => !item.paused)
   const stripeMethodIndex =
     topupInfo?.pay_methods?.findIndex(
@@ -382,6 +390,15 @@ export function RechargeFormCard({
                                 {disabledLabel}
                               </span>
                             )}
+                            {!disabledLabel &&
+                              isUSDTPayment(method.type) &&
+                              topUsdtBonusPercent && (
+                                <span className='text-caption max-w-full truncate leading-4 font-normal opacity-80'>
+                                  {t('Up to {{percent}}% bonus', {
+                                    percent: topUsdtBonusPercent,
+                                  })}
+                                </span>
+                              )}
                           </span>
                         </Button>
                       )

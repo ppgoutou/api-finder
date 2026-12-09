@@ -190,6 +190,8 @@ const paymentSchema = z.object({
   USDTWebhookSecret: z.string(),
   USDTEnvironment: z.string(),
   USDTContractAddress: z.string(),
+  USDTBonusTiers: z.string(),
+  USDTBonusEndsAt: z.coerce.number().int().min(0),
 })
 
 type PaymentFormValues = z.infer<typeof paymentSchema>
@@ -761,6 +763,11 @@ export function PaymentSettingsSection({
         next: values.USDTContractAddress.trim(),
         previous: initialRef.current.USDTContractAddress.trim(),
       },
+      {
+        key: 'USDTBonusTiers',
+        next: values.USDTBonusTiers.trim(),
+        previous: initialRef.current.USDTBonusTiers.trim(),
+      },
     ]
     for (const update of usdtTextUpdates) {
       if (update.next !== update.previous) {
@@ -772,6 +779,9 @@ export function PaymentSettingsSection({
     }
     if (values.USDTPaused !== initialRef.current.USDTPaused) {
       updates.push({ key: 'USDTPaused', value: values.USDTPaused })
+    }
+    if (values.USDTBonusEndsAt !== initialRef.current.USDTBonusEndsAt) {
+      updates.push({ key: 'USDTBonusEndsAt', value: values.USDTBonusEndsAt })
     }
     // Saved secrets never reach the browser, so a blank field keeps them.
     if (values.USDTApiSecret.trim()) {
@@ -884,6 +894,8 @@ export function PaymentSettingsSection({
     USDTWebhookSecret: currentFormValues.USDTWebhookSecret,
     USDTEnvironment: currentFormValues.USDTEnvironment,
     USDTContractAddress: currentFormValues.USDTContractAddress,
+    USDTBonusTiers: currentFormValues.USDTBonusTiers,
+    USDTBonusEndsAt: currentFormValues.USDTBonusEndsAt,
   }
 
   const waffoPancakeValues: WaffoPancakeSettingsValues = {

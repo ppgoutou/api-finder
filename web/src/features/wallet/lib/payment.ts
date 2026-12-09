@@ -145,6 +145,43 @@ export function isUSDTPayment(paymentType: string): boolean {
 
 export type PaymentCurrency = 'USD' | 'CNY' | 'USDT'
 
+export interface UsdtBonusTier {
+  minUsdt: number
+  percent: number
+}
+
+/**
+ * The USDT bonus tiers the wallet offers, lowest threshold first. Tiers that
+ * do not parse are dropped.
+ */
+export function getUsdtBonusTiers(
+  topupInfo: TopupInfo | null | undefined
+): UsdtBonusTier[] {
+  const tiers = topupInfo?.usdt_bonus?.tiers ?? []
+  return tiers
+    .map((tier) => ({
+      minUsdt: Number(tier.min_usdt),
+      percent: Number(tier.percent),
+    }))
+    .filter((tier) => tier.minUsdt > 0 && tier.percent > 0)
+    .sort((a, b) => a.minUsdt - b.minUsdt)
+}
+
+/**
+ * The tier a payment of usdt reaches and the next one up, if any.
+ */
+export function getUsdtBonusForAmount(
+  tiers: UsdtBonusTier[],
+  usdt: number
+): { reached?: UsdtBonusTier; next?: UsdtBonusTier } {
+  let reached: UsdtBonusTier | undefined
+  for (const tier of tiers) {
+    if (usdt >= tier.minUsdt) reached = tier
+  }
+  const next = tiers.find((tier) => usdt < tier.minUsdt)
+  return { reached, next }
+}
+
 /**
  * Currency the gateway actually charges in, so payable amounts can carry a
  * unit. Stripe charges the configured USD price; Epay methods (Alipay, WeChat

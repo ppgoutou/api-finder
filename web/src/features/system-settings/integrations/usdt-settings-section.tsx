@@ -18,7 +18,9 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useTranslation } from 'react-i18next'
 
+import { DateTimePicker } from '@/components/datetime-picker'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -41,6 +43,8 @@ export interface UsdtSettingsValues {
   USDTWebhookSecret: string
   USDTEnvironment: string
   USDTContractAddress: string
+  USDTBonusTiers: string
+  USDTBonusEndsAt: number
 }
 
 const USDT_ENVIRONMENT_LABELS: Record<string, string> = {
@@ -219,6 +223,70 @@ export function UsdtSettingsSection(props: UsdtSettingsSectionProps) {
             />
             <p className='text-muted-foreground text-xs'>
               {t('Leave blank unless rotating the secret')}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className='space-y-4'>
+        <div>
+          <h3 className='text-lg font-medium'>{t('USDT top-up bonus')}</h3>
+          <p className='text-muted-foreground text-sm'>
+            {t(
+              'Adds a percent of the credit to USDT orders whose received amount reaches a tier. Other payment methods get no bonus. The bonus does not count toward VIP and earns no invitation commission.'
+            )}
+          </p>
+        </div>
+
+        <div className='grid gap-4 sm:grid-cols-2'>
+          <div className='grid gap-1.5'>
+            <Label htmlFor='usdt-bonus-tiers'>{t('Bonus tiers')}</Label>
+            <Input
+              id='usdt-bonus-tiers'
+              placeholder='100:5,500:8'
+              value={values.USDTBonusTiers}
+              onChange={(event) =>
+                props.onValueChange('USDTBonusTiers', event.target.value)
+              }
+            />
+            <p className='text-muted-foreground text-xs'>
+              {t(
+                'USDT received:bonus percent, separated by commas. 100:5,500:8 gives 5% from 100 USDT and 8% from 500 USDT. Leave empty for no bonus.'
+              )}
+            </p>
+          </div>
+
+          <div className='grid gap-1.5'>
+            <Label>{t('Promotion end time')}</Label>
+            <div className='flex gap-2'>
+              <DateTimePicker
+                value={
+                  values.USDTBonusEndsAt
+                    ? new Date(values.USDTBonusEndsAt * 1000)
+                    : undefined
+                }
+                onChange={(date) =>
+                  props.onValueChange(
+                    'USDTBonusEndsAt',
+                    date ? Math.floor(date.getTime() / 1000) : 0
+                  )
+                }
+                placeholder={t('No end time')}
+              />
+              {values.USDTBonusEndsAt ? (
+                <Button
+                  type='button'
+                  variant='outline'
+                  onClick={() => props.onValueChange('USDTBonusEndsAt', 0)}
+                >
+                  {t('Clear')}
+                </Button>
+              ) : null}
+            </div>
+            <p className='text-muted-foreground text-xs'>
+              {t(
+                'Orders made from this time on get no bonus. Orders made before it keep their bonus. Leave empty for no end.'
+              )}
             </p>
           </div>
         </div>
