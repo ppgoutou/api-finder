@@ -607,12 +607,12 @@ describe('Composer balance check', () => {
 })
 
 describe('Composer prompt length guide', () => {
-  it('describes the empty prompt with the Seedance advice and a 0 / 5,000 counter', () => {
+  it('describes the empty prompt with the Seedance advice and a 0 / 8,000 counter', () => {
     render(<Composer onSubmitted={vi.fn()} />)
 
     const prompt = screen.getByRole('textbox', { name: 'Video prompt' })
     expect(prompt).toHaveAccessibleDescription(
-      /^Seedance works best.*words\. 0 \/ 5,000 characters$/
+      /^Seedance works best.*words\. 0 \/ 8,000 characters$/
     )
   })
 
@@ -639,7 +639,7 @@ describe('Composer prompt length guide', () => {
     await user.type(prompt, 'a cat')
 
     expect(prompt).toHaveAccessibleDescription(
-      /^Seedance works best.* 5 \/ 5,000 characters$/
+      /^Seedance works best.* 5 \/ 8,000 characters$/
     )
     expect(prompt).toHaveAttribute('aria-invalid', 'false')
   })
@@ -650,12 +650,12 @@ describe('Composer prompt length guide', () => {
     const prompt = screen.getByRole('textbox', { name: 'Video prompt' })
 
     await user.click(prompt)
-    await user.paste('猫'.repeat(5001))
+    await user.paste('猫'.repeat(8001))
     await user.click(screen.getByRole('button', { name: 'Generate video' }))
 
-    expect(prompt).toHaveValue('猫'.repeat(5001))
+    expect(prompt).toHaveValue('猫'.repeat(8001))
     expect(prompt).toHaveAttribute('aria-invalid', 'true')
-    expect(prompt).toHaveAccessibleDescription(/5,001 \/ 5,000 characters$/)
+    expect(prompt).toHaveAccessibleDescription(/8,001 \/ 8,000 characters$/)
     expect(createMock).not.toHaveBeenCalled()
   })
 })

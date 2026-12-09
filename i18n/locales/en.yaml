@@ -134,6 +134,8 @@ user_error.fallback: "This request did not succeed. Please send the request ID t
 user_error.prompt_too_long: "The prompt is too long for this model. Any charge has been refunded. Please shorten it and submit again."
 user_error.frames_paired: "The first frame and last frame must be provided together. Please add the missing one or remove both, then submit again."
 user_error.frames_with_references: "First or last frame images cannot be used together with reference assets. Please use one or the other, then submit again."
+user_error.single_image_only: "This model makes one image per request. To get several images, send several requests."
+user_error.ref_video_over_output: "The reference videos add up to more than the video length you chose. Any charge has been refunded. Please shorten or remove reference videos, or choose a longer length, then submit again."
 user_error.task_type_mismatch: "The assets do not match the selected generation mode, for example reference images were treated as a first frame. Any charge has been refunded. Please check the mode and assets, then submit again."
 user_error.moderation_input: "An uploaded asset did not pass the content review, so generation did not start. Any charge has been refunded. Please replace that asset and submit again."
 user_error.moderation_music_copyright: "The generated audio was blocked because it may involve music copyright. Any charge has been refunded. Turn off audio generation, or remove music, song and lyric descriptions from the prompt, then submit again."

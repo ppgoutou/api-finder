@@ -135,6 +135,8 @@ user_error.fallback: "本次請求未成功。請將請求 ID 提供給客服，
 user_error.prompt_too_long: "提示詞超出該模型的長度上限，如已扣費，費用已退回。請精簡提示詞後重新提交。"
 user_error.frames_paired: "首幀和尾幀需要同時提供。請補上缺少的一張，或兩張都移除後重新提交。"
 user_error.frames_with_references: "首幀/尾幀不能和參考素材一起使用。請二選一後重新提交。"
+user_error.single_image_only: "該模型每次只生成一張圖。需要多張請分多次提交。"
+user_error.ref_video_over_output: "參考影片的總時長超過了所選的生成時長。如已扣費，費用已退回。請縮短或去掉部分參考影片，或調長生成時長後重新提交。"
 user_error.task_type_mismatch: "素材與所選生成模式不相符（例如參考圖被當成了首幀）。如已扣費，費用已退回。請檢查生成模式和素材後重新提交。"
 user_error.moderation_input: "上傳的素材未通過內容審核，任務未開始生成，如已扣費，費用已退回。請更換該素材後重新提交。"
 user_error.moderation_music_copyright: "生成的音訊可能涉及音樂版權，已被攔截，如已扣費，費用已退回。請關閉生成音訊，或移除提示詞中的音樂、歌曲、歌詞描述後重新提交。"

@@ -211,10 +211,12 @@ func TestClassifyFailReason(t *testing.T) {
 		"服务在生成过程中重启，本次结果无法确认（上游可能已出图，可到控制台用量日志核对）。点「重试」可重新生成。":                                                                        CodeTaskServiceUnavailable,
 		"The task did not finish within the time limit. You can submit it again. Any deducted quota has been refunded automatically.": CodeTaskTimeout,
 		"The generation task type does not match the requested type.":                                                                 CodeTaskTypeMismatch,
-		"生成失败，冻结积分已退回。":                                                                                                                                CodeGenerationFailed,
-		"Timeout while downloading url=https://example.com/a.png Request id: 0217":                                                                     CodeMaterialDownloadTimeout,
-		"Timeout while downloading url: https://example.com/a.mp4 Request id: 0217":                                                                    CodeMaterialDownloadTimeout,
-		"The parameters `ratio` and `duration` specified in the request are not valid. 上游 identified your task as video editing based on your prompt.": CodeTaskTypeMismatch,
+		"生成失败，冻结积分已退回。":                                                                                                                                                                                        CodeGenerationFailed,
+		"Timeout while downloading url=https://example.com/a.png Request id: 0217":                                                                                                                             CodeMaterialDownloadTimeout,
+		"Timeout while downloading url: https://example.com/a.mp4 Request id: 0217":                                                                                                                            CodeMaterialDownloadTimeout,
+		"File download timed out. Please check the image URL or try again later | 文件下载超时，请检查图片链接或稍后重试":                                                                                                         CodeMaterialDownloadTimeout,
+		"素材预检未通过：全部视频参考总时长为 10.000 秒，不能超过任务生成时长 3 秒。":                                                                                                                                                          CodeRefVideoOverOutput,
+		"The parameters `ratio` and `duration` specified in the request are not valid. 上游 identified your task as video editing based on your prompt.":                                                         CodeTaskTypeMismatch,
 		"上游生成失败：The parameter `inner_generation__classification` specified in the request is not valid: You requested the reference generation task type, but 上游 classified your task as first-frame-to-video": CodeTaskTypeMismatch,
 	} {
 		assert.Equal(t, want, ClassifyFailReason(reason).Code, reason)
@@ -311,13 +313,14 @@ func TestDeclaredCodeWinsOverTextRules(t *testing.T) {
 func TestClassifyKnownPluginValidationTexts(t *testing.T) {
 	for raw, want := range map[string]string{
 		"prompt is required": CodePromptRequired,
-		"seedance-2.5-AM ratio must be one of 21:9, 16:9, 4:3, 1:1, 3:4, 9:16":           CodeInvalidResolution,
-		"magi-2-MF resolution must be one of 1080p":                                      CodeInvalidResolution,
-		"seedance-2.0-YH seconds must be an integer between 4 and 15":                    CodeInvalidDuration,
-		"images must hold public http(s) URLs":                                           CodeMaterialPublicURL,
-		"first_image_url must hold public http(s) URLs":                                  CodeMaterialPublicURL,
-		"first/last frame images cannot be combined with reference media in one request": CodeFramesWithReferences,
-		"seedance-2.5-deal2-YH does not take reference videos":                           CodeNoReferenceVideo,
+		"seedance-2.5-AM ratio must be one of 21:9, 16:9, 4:3, 1:1, 3:4, 9:16":                            CodeInvalidResolution,
+		"magi-2-MF resolution must be one of 1080p":                                                       CodeInvalidResolution,
+		"seedance-2.0-YH seconds must be an integer between 4 and 15":                                     CodeInvalidDuration,
+		"images must hold public http(s) URLs":                                                            CodeMaterialPublicURL,
+		"first_image_url must hold public http(s) URLs":                                                   CodeMaterialPublicURL,
+		"first/last frame images cannot be combined with reference media in one request":                  CodeFramesWithReferences,
+		"seedance-2.5-deal2-YH does not take reference videos":                                            CodeNoReferenceVideo,
+		"dola-seedream-5.5-t2i-YH generates one image per request; send several requests for more images": CodeSingleImageOnly,
 	} {
 		known, ok := ClassifyKnown(Input{Raw: raw})
 		require.True(t, ok, raw)

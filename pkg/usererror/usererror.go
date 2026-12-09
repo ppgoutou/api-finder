@@ -28,6 +28,7 @@ const (
 	CodeRatioRequired             = "ratio_required"
 	CodeFramesPaired              = "frames_paired"
 	CodeFramesWithReferences      = "frames_with_references"
+	CodeSingleImageOnly           = "single_image_only"
 	CodeTaskTypeMismatch          = "task_type_mismatch"
 	CodeInvalidDuration           = "invalid_duration"
 	CodeInvalidResolution         = "invalid_resolution"
@@ -41,6 +42,7 @@ const (
 	CodeMaterialRequirements      = "material_requirements"
 	CodeMaterialDuration          = "material_duration"
 	CodeMaterialDuration30s       = "material_duration_30s"
+	CodeRefVideoOverOutput        = "ref_video_over_output"
 	CodeMaterialProcessing        = "material_processing"
 	CodeModerationRealPerson      = "moderation_real_person"
 	CodeModerationInput           = "moderation_input"
@@ -90,6 +92,7 @@ var messages = map[string]string{
 	CodeRatioRequired:             "Please select a video aspect ratio.",
 	CodeFramesPaired:              "The first frame and last frame must be provided together. Please add the missing one or remove both, then submit again.",
 	CodeFramesWithReferences:      "First or last frame images cannot be used together with reference assets. Please use one or the other, then submit again.",
+	CodeSingleImageOnly:           "This model makes one image per request. To get several images, send several requests.",
 	CodeTaskTypeMismatch:          "The assets do not match the selected generation mode, for example reference images were treated as a first frame. Any charge has been refunded. Please check the mode and assets, then submit again.",
 	CodeInvalidDuration:           "This model does not support this duration. Please choose another one as shown on the page.",
 	CodeInvalidResolution:         "This model does not support this resolution or size. Please choose another one.",
@@ -103,6 +106,7 @@ var messages = map[string]string{
 	CodeMaterialRequirements:      "An asset does not meet the requirements: images must be wider than 300 pixels, and reference audio or video must be 2-15 seconds each and at most 15 seconds in total. Any charge has been refunded. Please adjust and submit again.",
 	CodeMaterialDuration:          "A reference audio or video is too long or too short for this model. Any charge has been refunded. Please trim it and submit again.",
 	CodeMaterialDuration30s:       "Each reference audio or video can be at most 30 seconds. Any charge has been refunded. Please trim it and submit again.",
+	CodeRefVideoOverOutput:        "The reference videos add up to more than the video length you chose. Any charge has been refunded. Please shorten or remove reference videos, or choose a longer length, then submit again.",
 	CodeMaterialProcessing:        "An asset could not be processed. Any charge has been refunded. Please upload it again and submit again.",
 	CodeModerationRealPerson:      "An asset may contain a real person's face or private information and did not pass the content review, so generation did not start. Any charge has been refunded. Please use another asset or edit the prompt, then submit again.",
 	CodeModerationInput:           "An uploaded asset did not pass the content review, so generation did not start. Any charge has been refunded. Please replace that asset and submit again.",
@@ -260,7 +264,7 @@ var (
 	// asset, so the customer is told to turn audio off or drop music cues.
 	musicCopyrightPatterns = []string{"音乐版权", "生成的音频：审核判定可能涉及版权", "生成的音频可能涉及版权"}
 	// The supplier's own download of a reference URL timed out.
-	materialDownloadTimeoutPatterns = []string{"外部素材下载超时", "timeout while downloading url"}
+	materialDownloadTimeoutPatterns = []string{"外部素材下载超时", "文件下载超时", "timeout while downloading url", "file download timed out"}
 	// A reference the supplier could not fetch or open, in its own words.
 	materialUnreachablePatterns = []string{"material_unreachable", "上传素材无法访问", "参考素材下载失败",
 		"source video could not be resolved", "video file cannot be read"}
@@ -271,6 +275,9 @@ var (
 	noFramesPatterns          = []string{"不支持首帧", "takes reference media only", "不支持的「首帧", "不支持的「首尾帧", "不支持的「尾帧"}
 	materialFrameRatePatterns = []string{"frame rate must", "参考视频帧率"}
 	materialPixelsPatterns    = []string{"pixel count must", "宽高或像素数量不符合"}
+	// Fenglang's asset check: all reference videos together may not run
+	// longer than the video being made.
+	refVideoOverOutputPatterns = []string{"视频参考总时长", "不能超过任务生成时长"}
 	// Checked after copyright, which names an asset: these name neither side,
 	// and a supplier uses them for the result.
 	generalModerationPatterns = []string{"审核判定", "敏感画面", "content moderation", "内容审核未通过",
@@ -308,6 +315,8 @@ var textRules = []rule{
 	{CodeMaterialProcessing, materialProcessingPatterns},
 	{CodeFramesPaired, []string{"must be provided together"}},
 	{CodeFramesWithReferences, []string{"cannot be combined with reference media"}},
+	{CodeSingleImageOnly, []string{"one image per request"}},
+	{CodeRefVideoOverOutput, refVideoOverOutputPatterns},
 	{CodePromptRequired, []string{"prompt is required", "missing `prompt`", "prompt 不能为空"}},
 	{CodeModelRequired, []string{"model field is required", "model_name_required"}},
 	{CodeRefImageRequired, []string{"at least one reference image"}},
@@ -362,6 +371,7 @@ var failReasonRules = []rule{
 	{CodeMaterialPixels, materialPixelsPatterns},
 	{CodeMaterialRequirements, []string{"请检查上传素材"}},
 	{CodeMaterialDuration30s, []string{"要求大于 0 且不超过 30 秒"}},
+	{CodeRefVideoOverOutput, refVideoOverOutputPatterns},
 	{CodeMaterialDuration, []string{"素材时长"}},
 	{CodeMaterialProcessing, materialProcessingPatterns},
 	// Fenglang gives up on assets it could not prepare within 5 minutes.
