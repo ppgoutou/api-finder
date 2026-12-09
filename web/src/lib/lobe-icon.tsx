@@ -34,6 +34,7 @@ import {
   type ReactNode,
 } from 'react'
 
+import mossLogo from '@/assets/brand-icons/moss.png'
 import sglangLogo from '@/assets/brand-icons/sglang.svg'
 import { IconSandAi } from '@/assets/custom/icon-sand-ai'
 import { IconSub2api } from '@/assets/custom/icon-sub2api'
@@ -43,6 +44,17 @@ const CUSTOM_ICONS: Record<string, ComponentType<{ size?: number }>> = {
   SGLang: (props) => (
     <img
       src={sglangLogo}
+      alt=''
+      aria-hidden='true'
+      width={props.size ?? 20}
+      height={props.size ?? 20}
+      className='object-contain'
+    />
+  ),
+  // Moss Image's own mark: the image carries its colors, so it is drawn as is.
+  Moss: (props) => (
+    <img
+      src={mossLogo}
       alt=''
       aria-hidden='true'
       width={props.size ?? 20}
