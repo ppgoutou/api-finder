@@ -19,6 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 import {
   Cancel01Icon,
   CrownIcon,
+  SnowIcon,
   Wallet01Icon,
 } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
@@ -73,6 +74,7 @@ export function WelcomeGiftDialog(props: WelcomeGiftDialogProps) {
     }
   }
 
+  const empty = prize?.kind === 'none'
   let prizeTitle = ''
   let prizeText = ''
   if (prize?.kind === 'vip') {
@@ -81,6 +83,20 @@ export function WelcomeGiftDialog(props: WelcomeGiftDialogProps) {
   } else if (prize?.kind === 'credit') {
     prizeTitle = t('{{amount}} test credit', { amount: prize.amount })
     prizeText = t('The credit is in your wallet. Try any model with it.')
+  } else if (empty) {
+    prizeTitle = t('No prize this time')
+    prizeText = t('Thanks for taking part. Merry Christmas and happy creating!')
+  }
+  let prizeIcon = Wallet01Icon
+  if (prize?.kind === 'vip') prizeIcon = CrownIcon
+  if (empty) prizeIcon = SnowIcon
+  let title = t('A welcome gift for you')
+  let description = t('Open the box to draw VIP days or test credit.')
+  if (stage === 'revealed') {
+    title = empty ? t('Thanks for taking part') : t('You got a gift!')
+    description = empty
+      ? t('This box was empty.')
+      : t('It has been added to your account.')
   }
 
   return (
@@ -110,20 +126,16 @@ export function WelcomeGiftDialog(props: WelcomeGiftDialogProps) {
         </Button>
 
         <div className='wg-stage relative flex flex-col items-center px-6 pt-10 pb-7 text-center'>
-          <GiftBoxBackdrop stage={stage} />
+          <GiftBoxBackdrop stage={stage} empty={empty} />
 
           <p className='text-caption text-accent-night relative font-semibold tracking-[0.18em] uppercase'>
             {t('Merry Christmas')}
           </p>
           <DialogTitle className='relative mt-2 text-xl font-semibold text-white'>
-            {stage === 'revealed'
-              ? t('You got a gift!')
-              : t('A welcome gift for you')}
+            {title}
           </DialogTitle>
           <DialogDescription className='relative mt-1.5 text-sm text-white/65'>
-            {stage === 'revealed'
-              ? t('It has been added to your account.')
-              : t('Open the box to draw VIP days or test credit.')}
+            {description}
           </DialogDescription>
 
           <div className='relative mt-4 h-60 w-full'>
@@ -131,7 +143,7 @@ export function WelcomeGiftDialog(props: WelcomeGiftDialogProps) {
               <div className='wg-prize rounded-card absolute inset-x-0 top-6 mx-auto flex w-64 flex-col items-center border border-white/15 bg-white/[0.07] px-5 py-6 backdrop-blur-sm'>
                 <span className='from-vip-from to-vip-to shadow-vip-to/40 flex size-14 items-center justify-center rounded-full bg-linear-135 text-white shadow-lg'>
                   <HugeiconsIcon
-                    icon={prize.kind === 'vip' ? CrownIcon : Wallet01Icon}
+                    icon={prizeIcon}
                     strokeWidth={2}
                     className='size-7'
                   />
@@ -152,7 +164,7 @@ export function WelcomeGiftDialog(props: WelcomeGiftDialogProps) {
               className='wg-box-button rounded-card absolute inset-0 mx-auto block w-60 cursor-pointer disabled:opacity-100'
               data-stage={stage}
             >
-              <GiftBox stage={stage} />
+              <GiftBox stage={stage} empty={empty} />
             </Button>
           </div>
 
@@ -164,7 +176,7 @@ export function WelcomeGiftDialog(props: WelcomeGiftDialogProps) {
               className='wg-prize-action relative mt-2 w-full'
               onClick={() => props.onUsePrize?.(prize)}
             >
-              {prize.kind === 'vip' ? t('Start creating') : t('Try a model')}
+              {prize.kind === 'credit' ? t('Try a model') : t('Start creating')}
             </Button>
           ) : (
             <p

@@ -5,17 +5,30 @@ import "github.com/QuantumNous/new-api/setting/config"
 const (
 	WelcomeGiftPrizeVip    = "vip"
 	WelcomeGiftPrizeCredit = "credit"
+	// WelcomeGiftPrizeNone is a draw that won nothing: the chance left over
+	// when the prizes add up to less than 100%.
+	WelcomeGiftPrizeNone = "none"
 )
 
 // WelcomeGiftPrize is one prize of the welcome-gift draw. A VIP prize moves
 // the user to their VIP group for VipDays; a credit prize adds CreditCNY yuan
-// of test credit. Weight is the prize's share of the draw against the other
-// prizes; 0 takes it out.
+// of test credit. Percent is the prize's chance out of 100; 0 takes it out.
 type WelcomeGiftPrize struct {
 	Kind      string  `json:"kind"`
 	VipDays   int     `json:"vip_days"`
 	CreditCNY float64 `json:"credit_cny"`
-	Weight    int     `json:"weight"`
+	Percent   float64 `json:"percent"`
+	// Weight is the field prizes were saved with before chances became
+	// percentages; a prize without Percent uses it as its percentage.
+	Weight float64 `json:"weight,omitempty"`
+}
+
+// Chance returns the prize's chance out of 100.
+func (p WelcomeGiftPrize) Chance() float64 {
+	if p.Percent > 0 {
+		return p.Percent
+	}
+	return p.Weight
 }
 
 // WelcomeGiftSetting gives every user who registers from StartTime on one
@@ -31,9 +44,9 @@ type WelcomeGiftSetting struct {
 
 var welcomeGiftSetting = WelcomeGiftSetting{
 	Prizes: []WelcomeGiftPrize{
-		{Kind: WelcomeGiftPrizeVip, VipDays: 1, Weight: 60},
-		{Kind: WelcomeGiftPrizeVip, VipDays: 7, Weight: 10},
-		{Kind: WelcomeGiftPrizeCredit, CreditCNY: 5, Weight: 30},
+		{Kind: WelcomeGiftPrizeVip, VipDays: 1, Percent: 60},
+		{Kind: WelcomeGiftPrizeVip, VipDays: 7, Percent: 10},
+		{Kind: WelcomeGiftPrizeCredit, CreditCNY: 5, Percent: 30},
 	},
 }
 
@@ -53,12 +66,12 @@ func (s *WelcomeGiftSetting) OpenAt(registeredAt int64, now int64) bool {
 	return s.EndTime <= 0 || now < s.EndTime
 }
 
-// DrawablePrizes lists the prizes that can be drawn: a positive weight and
+// DrawablePrizes lists the prizes that can be drawn: a positive chance and
 // amount, and VIP prizes only when the user can be moved to a VIP group.
 func (s *WelcomeGiftSetting) DrawablePrizes(vipAvailable bool) []WelcomeGiftPrize {
 	prizes := make([]WelcomeGiftPrize, 0, len(s.Prizes))
 	for _, prize := range s.Prizes {
-		if prize.Weight <= 0 {
+		if prize.Chance() <= 0 {
 			continue
 		}
 		switch prize.Kind {

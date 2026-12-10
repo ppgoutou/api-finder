@@ -22,7 +22,7 @@ export const WELCOME_GIFT_QUERY_KEY = ['welcome-gift'] as const
 
 /** The user's welcome-gift draw as the server stores it. */
 export type WelcomeGiftDraw = {
-  kind: 'vip' | 'credit'
+  kind: 'vip' | 'credit' | 'none'
   vip_days: number
   credit_cny: number
   quota: number
