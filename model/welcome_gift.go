@@ -17,6 +17,9 @@ var (
 	ErrWelcomeGiftDrawn       = errors.New("welcome gift has already been drawn")
 )
 
+// welcomeGiftRoll returns a draw's roll in [0, 100); tests replace it.
+var welcomeGiftRoll = func() float64 { return rand.Float64() * 100 }
+
 const (
 	welcomeGiftVipActive = "active"
 	welcomeGiftVipEnded  = "ended"
@@ -76,20 +79,22 @@ func WelcomeGiftStatus(user *User) (draw *WelcomeGiftDraw, eligible bool, err er
 	return nil, len(setting.DrawablePrizes(welcomeGiftVipGroup(user.Group) != "")) > 0, nil
 }
 
-// pickWelcomeGiftPrize draws one prize by weight; roll is in [0, total).
-func pickWelcomeGiftPrize(prizes []operation_setting.WelcomeGiftPrize, roll func(total int) int) operation_setting.WelcomeGiftPrize {
-	total := 0
+// pickWelcomeGiftPrize draws by each prize's chance out of 100; roll is in
+// [0, 100). A roll past every prize wins nothing. Chances that add up to more
+// than 100 are scaled down to 100, so every draw then wins a prize.
+func pickWelcomeGiftPrize(prizes []operation_setting.WelcomeGiftPrize, roll float64) (operation_setting.WelcomeGiftPrize, bool) {
+	total := 0.0
 	for _, prize := range prizes {
-		total += prize.Weight
+		total += prize.Chance()
 	}
-	pick := roll(total)
+	pick := roll * max(total, 100) / 100
 	for _, prize := range prizes {
-		if pick < prize.Weight {
-			return prize
+		if pick < prize.Chance() {
+			return prize, true
 		}
-		pick -= prize.Weight
+		pick -= prize.Chance()
 	}
-	return prizes[len(prizes)-1]
+	return operation_setting.WelcomeGiftPrize{}, false
 }
 
 // DrawWelcomeGift runs a user's one draw and hands out the prize in the same
@@ -111,13 +116,17 @@ func DrawWelcomeGift(userId int) (*WelcomeGiftDraw, error) {
 	}
 	vipGroup := welcomeGiftVipGroup(user.Group)
 	prizes := operation_setting.GetWelcomeGiftSetting().DrawablePrizes(vipGroup != "")
-	prize := pickWelcomeGiftPrize(prizes, rand.IntN)
+	prize, won := pickWelcomeGiftPrize(prizes, welcomeGiftRoll())
 
 	now := GetDBTimestamp()
 	draw = &WelcomeGiftDraw{UserId: userId, Kind: prize.Kind, CreatedAt: now}
-	if prize.Kind == operation_setting.WelcomeGiftPrizeCredit {
+	switch {
+	case !won:
+		draw.Kind = operation_setting.WelcomeGiftPrizeNone
+		err = DB.Create(draw).Error
+	case prize.Kind == operation_setting.WelcomeGiftPrizeCredit:
 		err = drawWelcomeGiftCredit(draw, prize)
-	} else {
+	default:
 		err = drawWelcomeGiftVip(draw, prize, user.Group, vipGroup)
 	}
 	if err != nil {

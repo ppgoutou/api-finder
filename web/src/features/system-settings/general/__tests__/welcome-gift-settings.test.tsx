@@ -34,9 +34,13 @@ import { SettingsPageProvider } from '../../components/settings-page-context'
 import { WelcomeGiftSettingsSection } from '../welcome-gift-settings-section'
 
 const PRIZES =
-  '[{"kind":"vip","vip_days":1,"weight":60},{"kind":"vip","vip_days":7,"weight":10},{"kind":"credit","credit_cny":5,"weight":30}]'
+  '[{"kind":"vip","vip_days":1,"percent":40},{"kind":"vip","vip_days":7,"percent":10},{"kind":"credit","credit_cny":5,"percent":30}]'
 
-function Fixture(props: { enabled: boolean; startTime: number }) {
+function Fixture(props: {
+  enabled: boolean
+  startTime: number
+  prizes: string
+}) {
   const [container, setContainer] = useState<HTMLDivElement | null>(null)
   return (
     <>
@@ -47,7 +51,7 @@ function Fixture(props: { enabled: boolean; startTime: number }) {
             enabled: props.enabled,
             startTime: props.startTime,
             endTime: 0,
-            prizes: PRIZES,
+            prizes: props.prizes,
           }}
         />
       </SettingsPageProvider>
@@ -55,13 +59,19 @@ function Fixture(props: { enabled: boolean; startTime: number }) {
   )
 }
 
-async function renderSettings(enabled: boolean, startTime: number) {
+async function renderSettings(
+  enabled: boolean,
+  startTime: number,
+  prizes = PRIZES
+) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   })
   const router = createRouter({
     routeTree: createRootRoute({
-      component: () => <Fixture enabled={enabled} startTime={startTime} />,
+      component: () => (
+        <Fixture enabled={enabled} startTime={startTime} prizes={prizes} />
+      ),
     }),
     history: createMemoryHistory({ initialEntries: ['/'] }),
   })
@@ -87,12 +97,39 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-test('each prize shows its chance out of the total weight', async () => {
+test('the share the prizes leave out is shown as no prize', async () => {
   await renderSettings(true, 1_700_000_000)
 
-  expect(screen.getByText('60.0%')).toBeInTheDocument()
-  expect(screen.getByText('10.0%')).toBeInTheDocument()
-  expect(screen.getByText('30.0%')).toBeInTheDocument()
+  expect(
+    screen.getByText('Prizes add up to 80%, so 20% of draws win nothing.')
+  ).toBeInTheDocument()
+})
+
+test('chances over 100% show an error and are not saved', async () => {
+  const user = userEvent.setup()
+  await renderSettings(true, 1_700_000_000)
+
+  const chances = screen.getAllByRole('spinbutton', { name: 'Chance (%)' })
+  await user.clear(chances[0])
+  await user.type(chances[0], '70')
+  await user.click(
+    screen.getByRole('button', { name: 'Save welcome gift settings' })
+  )
+
+  expect(
+    await screen.findByText('The chances add up to more than 100%')
+  ).toBeInTheDocument()
+  expect(api.put).not.toHaveBeenCalled()
+})
+
+test('prizes saved with the old weight field load as percentages', async () => {
+  await renderSettings(
+    true,
+    1_700_000_000,
+    '[{"kind":"credit","credit_cny":5,"weight":25}]'
+  )
+
+  expect(screen.getByRole('spinbutton', { name: 'Chance (%)' })).toHaveValue(25)
 })
 
 test('turning the gift on without a start time starts it now', async () => {
@@ -126,8 +163,8 @@ test('removing a prize saves the remaining prizes as JSON', async () => {
     expect(savedValue('welcome_gift_setting.prizes')).toBeDefined()
   )
   expect(JSON.parse(savedValue('welcome_gift_setting.prizes') ?? '')).toEqual([
-    { kind: 'vip', vip_days: 1, credit_cny: 0, weight: 60 },
-    { kind: 'credit', vip_days: 0, credit_cny: 5, weight: 30 },
+    { kind: 'vip', vip_days: 1, credit_cny: 0, percent: 40 },
+    { kind: 'credit', vip_days: 0, credit_cny: 5, percent: 30 },
   ])
   expect(savedValue('welcome_gift_setting.enabled')).toBeUndefined()
 })

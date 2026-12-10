@@ -22,6 +22,8 @@ export type WelcomeGiftPrize =
   | { kind: 'vip'; days: number }
   /** Test credit; `amount` is already formatted in the visitor's currency. */
   | { kind: 'credit'; amount: string }
+  /** The draw won nothing. */
+  | { kind: 'none' }
 
 /**
  * Where the gift box is in its show: waiting for a tap, shaking while the

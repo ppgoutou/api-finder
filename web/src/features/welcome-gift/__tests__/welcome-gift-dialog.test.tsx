@@ -89,4 +89,18 @@ describe('WelcomeGiftDialog', () => {
     expect(box).toBeEnabled()
     expect(screen.queryByText(/test credit$/)).not.toBeInTheDocument()
   })
+
+  it('shows a no-prize result without a prize to use', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    const onDraw = vi.fn().mockResolvedValue({ kind: 'none' })
+    renderDialog(onDraw)
+
+    await user.click(screen.getByRole('button', { name: 'Open the gift box' }))
+    await act(() => vi.advanceTimersByTimeAsync(GIFT_SHAKE_MS))
+
+    expect(screen.getByText('No prize this time')).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Thanks for taking part' })
+    ).toBeInTheDocument()
+  })
 })

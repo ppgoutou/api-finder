@@ -47,12 +47,19 @@ const SNOW = Array.from({ length: 22 }, (_, i) => ({
 
 type GiftBoxSceneProps = {
   stage: GiftBoxStage
+  /** The box opened on no prize: no light burst or confetti. */
+  empty?: boolean
 }
 
 /** The snow, glow and light burst behind the gift box. */
 export function GiftBoxBackdrop(props: GiftBoxSceneProps) {
   return (
-    <div aria-hidden className='wg-backdrop' data-stage={props.stage}>
+    <div
+      aria-hidden
+      className='wg-backdrop'
+      data-stage={props.stage}
+      data-empty={props.empty || undefined}
+    >
       {SNOW.map((flake) => (
         <span
           key={`${flake.left}-${flake.delay}`}
@@ -76,7 +83,12 @@ export function GiftBoxBackdrop(props: GiftBoxSceneProps) {
 /** The drawn gift box: it bobs while waiting, shakes, then bursts open. */
 export function GiftBox(props: GiftBoxSceneProps) {
   return (
-    <div className='wg-box' data-stage={props.stage} aria-hidden>
+    <div
+      className='wg-box'
+      data-stage={props.stage}
+      data-empty={props.empty || undefined}
+      aria-hidden
+    >
       <div className='wg-confetti'>
         {CONFETTI.map((piece) => (
           <span

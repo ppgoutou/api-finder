@@ -40,8 +40,8 @@ func insertWelcomeGiftUser(t *testing.T, id int, group string, registeredAt int6
 }
 
 var (
-	oneDayVip  = operation_setting.WelcomeGiftPrize{Kind: operation_setting.WelcomeGiftPrizeVip, VipDays: 1, Weight: 1}
-	fiveYuanTC = operation_setting.WelcomeGiftPrize{Kind: operation_setting.WelcomeGiftPrizeCredit, CreditCNY: 5, Weight: 1}
+	oneDayVip  = operation_setting.WelcomeGiftPrize{Kind: operation_setting.WelcomeGiftPrizeVip, VipDays: 1, Percent: 100}
+	fiveYuanTC = operation_setting.WelcomeGiftPrize{Kind: operation_setting.WelcomeGiftPrizeCredit, CreditCNY: 5, Percent: 100}
 )
 
 func TestWelcomeGiftEligibility(t *testing.T) {
@@ -167,30 +167,48 @@ func TestEndDueWelcomeGiftVip(t *testing.T) {
 	}
 }
 
-func TestPickWelcomeGiftPrizeFollowsWeights(t *testing.T) {
-	prizes := []operation_setting.WelcomeGiftPrize{
-		{Kind: operation_setting.WelcomeGiftPrizeVip, VipDays: 1, Weight: 60},
-		{Kind: operation_setting.WelcomeGiftPrizeVip, VipDays: 7, Weight: 10},
-		{Kind: operation_setting.WelcomeGiftPrizeCredit, CreditCNY: 5, Weight: 30},
-	}
+func TestWelcomeGiftRollPastEveryPrizeWinsNothing(t *testing.T) {
+	setupWelcomeGiftTest(t, operation_setting.WelcomeGiftPrize{Kind: operation_setting.WelcomeGiftPrizeCredit, CreditCNY: 5, Percent: 50})
+	originalRoll := welcomeGiftRoll
+	welcomeGiftRoll = func() float64 { return 75 }
+	t.Cleanup(func() { welcomeGiftRoll = originalRoll })
+	user := insertWelcomeGiftUser(t, 580, "default", welcomeGiftStart+10)
+
+	draw, err := DrawWelcomeGift(580)
+	require.NoError(t, err)
+	assert.Equal(t, operation_setting.WelcomeGiftPrizeNone, draw.Kind)
+	require.NoError(t, DB.First(user, 580).Error)
+	assert.Equal(t, 0, user.Quota)
+	assert.Equal(t, "default", membershipGroup(t, 580))
+
+	_, err = DrawWelcomeGift(580)
+	assert.ErrorIs(t, err, ErrWelcomeGiftDrawn)
+}
+
+func TestPickWelcomeGiftPrizeFollowsChances(t *testing.T) {
+	vip1 := operation_setting.WelcomeGiftPrize{Kind: operation_setting.WelcomeGiftPrizeVip, VipDays: 1, Percent: 30}
+	vip7 := operation_setting.WelcomeGiftPrize{Kind: operation_setting.WelcomeGiftPrizeVip, VipDays: 7, Percent: 10}
+	credit := operation_setting.WelcomeGiftPrize{Kind: operation_setting.WelcomeGiftPrizeCredit, CreditCNY: 5, Percent: 10}
 	cases := []struct {
-		roll    int
+		name    string
+		prizes  []operation_setting.WelcomeGiftPrize
+		roll    float64
+		won     bool
 		vipDays int
-		kind    string
 	}{
-		{roll: 0, vipDays: 1, kind: operation_setting.WelcomeGiftPrizeVip},
-		{roll: 59, vipDays: 1, kind: operation_setting.WelcomeGiftPrizeVip},
-		{roll: 60, vipDays: 7, kind: operation_setting.WelcomeGiftPrizeVip},
-		{roll: 69, vipDays: 7, kind: operation_setting.WelcomeGiftPrizeVip},
-		{roll: 70, kind: operation_setting.WelcomeGiftPrizeCredit},
-		{roll: 99, kind: operation_setting.WelcomeGiftPrizeCredit},
+		{name: "first prize", prizes: []operation_setting.WelcomeGiftPrize{vip1, vip7, credit}, roll: 0, won: true, vipDays: 1},
+		{name: "end of the first prize", prizes: []operation_setting.WelcomeGiftPrize{vip1, vip7, credit}, roll: 29.9, won: true, vipDays: 1},
+		{name: "second prize", prizes: []operation_setting.WelcomeGiftPrize{vip1, vip7, credit}, roll: 30, won: true, vipDays: 7},
+		{name: "third prize", prizes: []operation_setting.WelcomeGiftPrize{vip1, vip7, credit}, roll: 45, won: true},
+		{name: "past 50 percent wins nothing", prizes: []operation_setting.WelcomeGiftPrize{vip1, vip7, credit}, roll: 50, won: false},
+		{name: "chances over 100 are scaled down", prizes: []operation_setting.WelcomeGiftPrize{{Kind: operation_setting.WelcomeGiftPrizeCredit, CreditCNY: 5, Percent: 150}}, roll: 99.9, won: true},
+		{name: "a legacy weight counts as percent", prizes: []operation_setting.WelcomeGiftPrize{{Kind: operation_setting.WelcomeGiftPrizeVip, VipDays: 3, Weight: 40}}, roll: 39, won: true, vipDays: 3},
 	}
 	for _, tc := range cases {
-		prize := pickWelcomeGiftPrize(prizes, func(total int) int {
-			assert.Equal(t, 100, total)
-			return tc.roll
+		t.Run(tc.name, func(t *testing.T) {
+			prize, won := pickWelcomeGiftPrize(tc.prizes, tc.roll)
+			assert.Equal(t, tc.won, won)
+			assert.Equal(t, tc.vipDays, prize.VipDays)
 		})
-		assert.Equal(t, tc.kind, prize.Kind, "roll %d", tc.roll)
-		assert.Equal(t, tc.vipDays, prize.VipDays, "roll %d", tc.roll)
 	}
 }

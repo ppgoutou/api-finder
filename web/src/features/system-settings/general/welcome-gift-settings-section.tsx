@@ -44,6 +44,9 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
+import { toIntlLocale } from '@/i18n/languages'
+import { formatNumber } from '@/lib/format'
+import { cn } from '@/lib/utils'
 
 import {
   SettingsForm,
@@ -59,19 +62,25 @@ const prizeSchema = z
     kind: z.enum(['vip', 'credit']),
     // VIP days for a VIP prize, yuan of test credit for a credit prize.
     amount: z.coerce.number().positive(),
-    weight: z.coerce.number().int().min(0),
+    // Chance out of 100; whatever the prizes leave wins nothing.
+    percent: z.coerce.number().min(0).max(100),
   })
   .refine((prize) => prize.kind !== 'vip' || Number.isInteger(prize.amount), {
     message: 'VIP days must be a whole number',
     path: ['amount'],
   })
 
-const schema = z.object({
-  enabled: z.boolean(),
-  startTime: z.number().int().min(0),
-  endTime: z.number().int().min(0),
-  prizes: z.array(prizeSchema),
-})
+const schema = z
+  .object({
+    enabled: z.boolean(),
+    startTime: z.number().int().min(0),
+    endTime: z.number().int().min(0),
+    prizes: z.array(prizeSchema),
+  })
+  .refine((values) => totalChance(values.prizes) <= 100, {
+    message: 'The chances add up to more than 100%',
+    path: ['prizes'],
+  })
 
 type Values = z.infer<typeof schema>
 type Prize = Values['prizes'][number]
@@ -80,6 +89,8 @@ type SavedPrize = {
   kind?: string
   vip_days?: number
   credit_cny?: number
+  percent?: number
+  // Prizes saved before chances were percentages.
   weight?: number
 }
 
@@ -94,11 +105,20 @@ function parseWelcomeGiftPrizes(json: string): Prize[] {
         prize.kind === 'credit'
           ? Number(prize.credit_cny) || 0
           : Number(prize.vip_days) || 0,
-      weight: Number(prize.weight) || 0,
+      percent: Number(prize.percent) || Number(prize.weight) || 0,
     }))
   } catch {
     return []
   }
+}
+
+function totalChance(prizes: Array<{ percent: number }>): number {
+  // Whole hundredths, so 33.33 + 66.67 is exactly 100.
+  const hundredths = prizes.reduce(
+    (sum, prize) => sum + Math.round((Number(prize.percent) || 0) * 100),
+    0
+  )
+  return hundredths / 100
 }
 
 function serializePrizes(prizes: Prize[]): string {
@@ -107,7 +127,7 @@ function serializePrizes(prizes: Prize[]): string {
       kind: prize.kind,
       vip_days: prize.kind === 'vip' ? prize.amount : 0,
       credit_cny: prize.kind === 'credit' ? prize.amount : 0,
-      weight: prize.weight,
+      percent: prize.percent,
     }))
   )
 }
@@ -120,7 +140,7 @@ export function WelcomeGiftSettingsSection(props: {
     prizes: string
   }
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const updateOption = useUpdateOption()
   const defaultValues: Values = {
     enabled: props.defaultValues.enabled,
@@ -138,10 +158,11 @@ export function WelcomeGiftSettingsSection(props: {
   const busy = updateOption.isPending || isSubmitting
   const enabled = form.watch('enabled')
   const watchedPrizes = form.watch('prizes')
-  const totalWeight = watchedPrizes.reduce(
-    (sum, prize) => sum + (Number(prize.weight) || 0),
-    0
-  )
+  const locale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
+  const total = totalChance(watchedPrizes)
+  const prizesError =
+    form.formState.errors.prizes?.message ??
+    form.formState.errors.prizes?.root?.message
 
   async function onSubmit(values: Values) {
     const updates: Array<[string, string]> = []
@@ -227,7 +248,7 @@ export function WelcomeGiftSettingsSection(props: {
                   <FormLabel>{t('Welcome gift box')}</FormLabel>
                   <FormDescription>
                     {t(
-                      'New accounts open a gift box once and win VIP days or test credit, drawn by the weights below.'
+                      'New accounts open a gift box once and win VIP days or test credit at the chances below.'
                     )}
                   </FormDescription>
                 </SettingsSwitchContent>
@@ -267,19 +288,16 @@ export function WelcomeGiftSettingsSection(props: {
                   <p className='text-sm font-medium'>{t('Prizes')}</p>
                   <p className='text-muted-foreground text-sm'>
                     {t(
-                      'Chance = weight ÷ total weight. Users who are already VIP only draw from the credit prizes.'
+                      "Enter each prize's chance in %. Whatever is left up to 100% wins nothing. For users who are already VIP, the VIP prizes also count as no prize."
                     )}
                   </p>
                 </div>
                 {prizes.fields.map((row, index) => {
                   const prize = watchedPrizes[index]
-                  const weight = Number(prize?.weight) || 0
-                  const chance =
-                    totalWeight > 0 ? (weight / totalWeight) * 100 : 0
                   return (
                     <div
                       key={row.id}
-                      className='grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_4rem_auto] items-start gap-2'
+                      className='grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_1.5rem_auto] items-start gap-2'
                     >
                       <FormField
                         control={form.control}
@@ -341,15 +359,16 @@ export function WelcomeGiftSettingsSection(props: {
                       />
                       <FormField
                         control={form.control}
-                        name={`prizes.${index}.weight`}
+                        name={`prizes.${index}.percent`}
                         render={({ field }) => (
                           <FormItem>
                             <FormControl>
                               <Input
                                 type='number'
                                 min={0}
-                                step={1}
-                                aria-label={t('Weight')}
+                                max={100}
+                                step='any'
+                                aria-label={t('Chance (%)')}
                                 {...field}
                               />
                             </FormControl>
@@ -358,7 +377,7 @@ export function WelcomeGiftSettingsSection(props: {
                         )}
                       />
                       <span className='text-muted-foreground flex h-8 items-center justify-end text-sm tabular-nums'>
-                        {chance.toFixed(1)}%
+                        %
                       </span>
                       <Button
                         type='button'
@@ -372,12 +391,29 @@ export function WelcomeGiftSettingsSection(props: {
                     </div>
                   )
                 })}
+                <p
+                  className={cn(
+                    'text-sm',
+                    total > 100 ? 'text-destructive' : 'text-muted-foreground'
+                  )}
+                >
+                  {t(
+                    'Prizes add up to {{total}}%, so {{rest}}% of draws win nothing.',
+                    {
+                      total: formatNumber(total, locale),
+                      rest: formatNumber(Math.max(100 - total, 0), locale),
+                    }
+                  )}
+                </p>
+                {prizesError ? (
+                  <p className='text-destructive text-sm'>{t(prizesError)}</p>
+                ) : null}
                 <Button
                   type='button'
                   variant='outline'
                   size='sm'
                   onClick={() =>
-                    prizes.append({ kind: 'vip', amount: 1, weight: 1 })
+                    prizes.append({ kind: 'vip', amount: 1, percent: 0 })
                   }
                 >
                   <HugeiconsIcon icon={Add01Icon} strokeWidth={2} />

@@ -84,6 +84,7 @@ export function WelcomeGift() {
         void queryClient.invalidateQueries({ queryKey: MEMBERSHIP_QUERY_KEY })
         return { kind: 'vip', days: drawn.vip_days }
       }
+      if (drawn.kind === 'none') return { kind: 'none' }
       void queryClient.invalidateQueries({ queryKey: ['wallet'] })
       return { kind: 'credit', amount: formatQuotaWithCurrency(drawn.quota) }
     } catch (error) {
