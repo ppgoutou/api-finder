@@ -98,9 +98,9 @@ func TestPaymentNoticeDatabaseMatrix(t *testing.T) {
 			require.NoError(t, err)
 			assert.Equal(t, "【Site】收款通知\n用户名：payer\n充值金额：¥68.00\n充值次数：第 1 次\n累计充值：¥68.00\n已注册：2 天", text)
 
-			_, err = model.Redeem(code.Key, userId)
+			_, err = model.Redeem(code.Key, userId, "")
 			require.NoError(t, err)
-			_, err = model.Redeem(code.Key, userId)
+			_, err = model.Redeem(code.Key, userId, "")
 			require.Error(t, err)
 			require.NoError(t, db.Delete(&model.Redemption{}, code.Id).Error)
 			require.Len(t, payments, 2)
