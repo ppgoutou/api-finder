@@ -39,16 +39,15 @@ type TestCredit struct {
 	CreatedAt        int64 `json:"created_at" gorm:"bigint;autoCreateTime;index"`
 }
 
-// testCreditQuota converts the fixed yuan amount at the administrator's rate,
-// the same rate wallet top-ups in yuan are credited at.
-func testCreditQuota() (int, error) {
+// testCreditQuota converts a yuan amount of test credit at the
+// administrator's rate, the same rate wallet top-ups in yuan are credited at.
+func testCreditQuota(cny decimal.Decimal) (int, error) {
 	rate := operation_setting.USDExchangeRate
 	if rate <= 0 {
 		return 0, ErrInvalidUserQuotaAdjustment
 	}
 	return common.WalletQuotaFromDecimalStrict(
-		decimal.NewFromInt(TestCreditCNY).
-			Div(decimal.NewFromFloat(rate)).
+		cny.Div(decimal.NewFromFloat(rate)).
 			Mul(decimal.NewFromFloat(common.QuotaPerUnit)),
 	)
 }
@@ -56,7 +55,7 @@ func testCreditQuota() (int, error) {
 // GrantTestCredit adds the fixed test credit and its record in one transaction,
 // so the dashboard never misses a grant that reached a wallet.
 func GrantTestCredit(userID, operatorRole, operatorID int) (*UserQuotaAdjustment, error) {
-	quota, err := testCreditQuota()
+	quota, err := testCreditQuota(decimal.NewFromInt(TestCreditCNY))
 	if err != nil {
 		return nil, err
 	}

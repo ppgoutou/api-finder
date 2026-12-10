@@ -23,6 +23,7 @@ import { CheckinSettingsSection } from '../general/checkin-settings-section'
 import { MembershipSettingsSection } from '../general/membership-settings-section'
 import { PricingSection } from '../general/pricing-section'
 import { QuotaSettingsSection } from '../general/quota-settings-section'
+import { WelcomeGiftSettingsSection } from '../general/welcome-gift-settings-section'
 import { PaymentSettingsSection } from '../integrations/payment-settings-section'
 import { RatioSettingsCard } from '../models/ratio-settings-card'
 import type { BillingSettings } from '../types'
@@ -235,6 +236,20 @@ const BILLING_SECTIONS = [
           standardConcurrency:
             settings['membership_setting.standard_concurrency'],
           vipConcurrency: settings['membership_setting.vip_concurrency'],
+        }}
+      />
+    ),
+  },
+  {
+    id: 'welcome-gift',
+    titleKey: 'Welcome gift',
+    build: (settings: BillingSettings) => (
+      <WelcomeGiftSettingsSection
+        defaultValues={{
+          enabled: settings['welcome_gift_setting.enabled'],
+          startTime: settings['welcome_gift_setting.start_time'],
+          endTime: settings['welcome_gift_setting.end_time'],
+          prizes: settings['welcome_gift_setting.prizes'],
         }}
       />
     ),
