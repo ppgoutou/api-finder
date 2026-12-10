@@ -136,6 +136,11 @@ const defaultBillingSettings: BillingSettings = {
   'membership_setting.vip_support_telegram': '',
   'membership_setting.standard_concurrency': 10,
   'membership_setting.vip_concurrency': 100,
+  'welcome_gift_setting.enabled': false,
+  'welcome_gift_setting.start_time': 0,
+  'welcome_gift_setting.end_time': 0,
+  'welcome_gift_setting.prizes':
+    '[{"kind":"vip","vip_days":1,"weight":60},{"kind":"vip","vip_days":7,"weight":10},{"kind":"credit","credit_cny":5,"weight":30}]',
 }
 
 export function BillingSettings() {

@@ -30,6 +30,7 @@ vi.mock('@/features/video-studio/components/studio-task-tray', () => ({
   StudioTaskTray: () => null,
 }))
 vi.mock('@/components/command-menu', () => ({ CommandMenu: () => null }))
+vi.mock('@/features/welcome-gift', () => ({ WelcomeGift: () => null }))
 
 describe('AuthenticatedLayout', () => {
   it('clips page overflow so focusing an offscreen input cannot scroll the page header away', () => {
