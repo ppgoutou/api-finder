@@ -18,25 +18,45 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useTranslation } from 'react-i18next'
 
+import { Avatar, AvatarGroup, AvatarGroupCount } from '@/components/ui/avatar'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { getLobeIcon } from '@/lib/lobe-icon'
+import { cn } from '@/lib/utils'
 
 import { MODEL_TYPES, getModelTypeLabels } from '../constants'
+
+/** Logos shown on one tab before the rest fold into "+N". */
+const MAX_TAB_LOGOS = 8
 
 type PricingKindTabsProps = {
   value: string
   /** Models of each kind the current search finds. */
   counts: { video: number; image: number }
+  /** Icon names of each kind's models, in display order. */
+  logos?: { video: string[]; image: string[] }
   onChange: (value: string) => void
   className?: string
 }
 
-/** Video or image models: the page lists one kind at a time. */
+/**
+ * Video or image models: the page lists one kind at a time. Each tab is a
+ * full-width half of a tall segmented control, with its models' logos on the
+ * right from tablet width up.
+ */
 export function PricingKindTabs(props: PricingKindTabsProps) {
   const { t } = useTranslation()
   const labels = getModelTypeLabels(t)
   const kinds = [
-    { value: MODEL_TYPES.VIDEO, count: props.counts.video },
-    { value: MODEL_TYPES.IMAGE, count: props.counts.image },
+    {
+      value: MODEL_TYPES.VIDEO,
+      count: props.counts.video,
+      logos: props.logos?.video ?? [],
+    },
+    {
+      value: MODEL_TYPES.IMAGE,
+      count: props.counts.image,
+      logos: props.logos?.image ?? [],
+    },
   ]
 
   return (
@@ -45,19 +65,53 @@ export function PricingKindTabs(props: PricingKindTabsProps) {
       onValueChange={(value) => props.onChange(String(value))}
       className={props.className}
     >
-      <TabsList aria-label={t('Model Type')} className='p-1 group-data-horizontal/tabs:h-11'>
-        {kinds.map((kind) => (
-          <TabsTrigger
-            key={kind.value}
-            value={kind.value}
-            className='text-body-sm gap-2 px-4'
-          >
-            {labels[kind.value]}
-            <span className='bg-muted text-muted-foreground text-caption rounded-md px-1.5 py-0.5 tabular-nums'>
-              {kind.count}
-            </span>
-          </TabsTrigger>
-        ))}
+      <TabsList
+        aria-label={t('Model Type')}
+        className='w-full gap-1 rounded-2xl p-1 group-data-horizontal/tabs:h-[4.5rem]'
+      >
+        {kinds.map((kind) => {
+          const shown = kind.logos.slice(0, MAX_TAB_LOGOS)
+          const hidden = kind.logos.length - shown.length
+          return (
+            <TabsTrigger
+              key={kind.value}
+              value={kind.value}
+              className='min-w-0 justify-between gap-4 rounded-xl px-4 sm:px-5'
+            >
+              <span className='flex items-center gap-2'>
+                <span className='text-body-lg font-semibold'>
+                  {labels[kind.value]}
+                </span>
+                <span className='bg-muted text-muted-foreground text-caption rounded-md px-1.5 py-0.5 tabular-nums'>
+                  {kind.count}
+                </span>
+              </span>
+              {shown.length > 0 && (
+                <AvatarGroup
+                  aria-hidden='true'
+                  className='hidden -space-x-1.5 md:flex'
+                >
+                  {shown.map((icon) => (
+                    <Avatar
+                      key={icon}
+                      className={cn(
+                        'bg-background items-center justify-center',
+                        'after:hidden'
+                      )}
+                    >
+                      {getLobeIcon(icon, 16)}
+                    </Avatar>
+                  ))}
+                  {hidden > 0 && (
+                    <AvatarGroupCount className='text-caption'>
+                      +{hidden}
+                    </AvatarGroupCount>
+                  )}
+                </AvatarGroup>
+              )}
+            </TabsTrigger>
+          )
+        })}
       </TabsList>
     </Tabs>
   )
