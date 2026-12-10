@@ -22,6 +22,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
   officialDraftError,
+  type ImageOfficialDraft,
+  type ImageOfficialLayout,
   type OfficialPriceDraft,
   type OfficialPriceLayout,
   type TokenOfficialDraft,
@@ -266,10 +268,58 @@ function VideoFields(
   )
 }
 
+function ImageFields(
+  props: FieldsProps<ImageOfficialDraft> & { layout: ImageOfficialLayout }
+) {
+  const { t, i18n } = useTranslation()
+  const optionField = props.layout.optionField
+  const optionDefinition = optionField
+    ? props.layout.schema[optionField]
+    : undefined
+  const priceLabel = t('{{label}} ({{currency}} {{suffix}})', {
+    label: t('Price per image'),
+    currency: props.currency.label,
+    suffix: t('/image'),
+    // React escapes the text; keep "/" literal under any i18n setup.
+    interpolation: { escapeValue: false },
+  })
+
+  return (
+    <div className='grid gap-3 sm:grid-cols-2'>
+      {props.layout.options.map((option) => {
+        const id = `${props.idPrefix}-image-${option || 'base'}`
+        const label = optionField
+          ? `${taskEnumLabel(optionDefinition, option, i18n.language)} ${priceLabel}`
+          : priceLabel
+        return (
+          <div key={option} className='space-y-1'>
+            <Label htmlFor={id} className='text-xs'>
+              {label}
+            </Label>
+            <PricingAmountInput
+              id={id}
+              value={props.draft.rows[option] ?? ''}
+              currency={props.currency}
+              disabled={props.disabled}
+              placeholder='0'
+              onChange={(usd) =>
+                props.onChange({
+                  ...props.draft,
+                  rows: { ...props.draft.rows, [option]: usd },
+                })
+              }
+            />
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
 /**
  * Official price inputs in the layout the pricing page shows the price in:
- * per second by resolution for video models, per 1M tokens for token models.
- * The draft holds USD; the inputs show the administrator's currency.
+ * per second by resolution for video models, per image for image models,
+ * per 1M tokens for token models. The draft holds USD; the inputs show the administrator's currency.
  */
 export function OfficialPriceFields(props: {
   layout: OfficialPriceLayout
@@ -311,13 +361,26 @@ export function OfficialPriceFields(props: {
           cny={props.cny}
         />
       )}
+      {props.layout.kind === 'image' && props.draft.kind === 'image' && (
+        <ImageFields
+          layout={props.layout}
+          draft={props.draft}
+          onChange={props.onChange}
+          currency={currency}
+          disabled={props.disabled}
+          idPrefix={props.idPrefix}
+        />
+      )}
       {error && (
         <p role='alert' className='text-destructive text-xs'>
-          {error === 'missing-second'
-            ? t('Enter the price per second for every resolution.')
-            : t(
-                'Enter the reference video price for every resolution, or for none.'
-              )}
+          {error === 'missing-second' &&
+            t('Enter the price per second for every resolution.')}
+          {error === 'missing-reference' &&
+            t(
+              'Enter the reference video price for every resolution, or for none.'
+            )}
+          {error === 'missing-image-price' &&
+            t('Enter the price per image for every resolution.')}
         </p>
       )}
     </div>

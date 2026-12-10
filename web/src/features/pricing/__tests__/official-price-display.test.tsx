@@ -21,6 +21,8 @@ import { cleanup, render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { usePricingPreferencesStore } from '@/stores/pricing-preferences-store'
+
 import {
   ModelDetailsContent,
   type ModelDetailsContentProps,
@@ -136,6 +138,8 @@ describe('image model details', () => {
     billing_mode: 'tiered_expr',
     billing_expr:
       'u("resolution") == "1K" ? tier("1K", u("image_count") * 0.04) : tier("4K", u("image_count") * 0.09)',
+    official_price_expr:
+      'u("resolution") == "1K" ? tier("1K", u("image_count") * 0.1) : tier("4K", u("image_count") * 0.2)',
     billing_usage_schema: {
       image_count: { type: 'number', unit: 'count' },
       resolution: { enum: ['1K', '4K'] },
@@ -160,8 +164,9 @@ describe('image model details', () => {
     viewerVipGroup: 'vip',
     isVip: false,
   }
+  const region = () => screen.getByRole('region', { name: 'Price per image' })
   const bodyRows = () =>
-    within(screen.getByRole('region', { name: 'Price per image' }))
+    within(region())
       .getAllByRole('row')
       .slice(1)
       .map((row) =>
@@ -170,53 +175,63 @@ describe('image model details', () => {
           .map((cell) => cell.textContent)
       )
 
-  it('lists the standard and VIP price of every resolution', () => {
+  afterEach(() => {
+    usePricingPreferencesStore.setState({ vipPriceView: null })
+  })
+
+  it('lists the group price, official price and discount of every resolution', () => {
     renderDetails(imageModel, { vip: visitorVip })
 
     expect(bodyRows()).toEqual([
-      ['1K', '$0.08', '$0.072', 'Save 10%'],
-      ['4K', '$0.18', '$0.162', 'Save 10%'],
+      ['1K', '$0.08', '$0.1', '20% off'],
+      ['4K', '$0.18', '$0.2', '10% off'],
     ])
     expect(
-      screen.getByRole('link', { name: 'Join VIP to get this price' })
-    ).toHaveAttribute('href', '/vip')
-    expect(screen.queryByText('Pricing by Group')).not.toBeInTheDocument()
-  })
-
-  it('shows one standard and VIP price for a fixed-price image model', () => {
-    renderDetails(fixedPriceModel, { vip: visitorVip })
-
-    expect(bodyRows()).toEqual([['$0.08', '$0.072', 'Save 10%']])
-    expect(
-      screen.getByRole('columnheader', { name: 'Standard price / request' })
+      within(region()).getByRole('columnheader', { name: 'Discount rate' })
     ).toBeVisible()
+    expect(within(region()).queryByText('vip')).toBeNull()
   })
 
-  it('shows only the standard price when the model has no VIP price', () => {
-    renderDetails(imageModel)
-
-    expect(bodyRows()).toEqual([
-      ['1K', '$0.08'],
-      ['4K', '$0.18'],
-    ])
-    expect(screen.queryByRole('link')).not.toBeInTheDocument()
-  })
-
-  it('never lists a VIP group as a standard group for a VIP viewer', () => {
+  it('shows the VIP group price to a VIP viewer', () => {
     renderDetails(imageModel, {
       vip: { ...visitorVip, isVip: true },
       groupRatio: { vip: 1.8 },
       usableGroup: { vip: { desc: '', ratio: 1.8 } },
     })
 
+    expect(within(region()).getByText('vip')).toBeVisible()
     expect(bodyRows()).toEqual([
-      ['1K', '$0.08', '$0.072', 'Save 10%'],
-      ['4K', '$0.18', '$0.162', 'Save 10%'],
+      ['1K', '$0.072', '$0.1', '28% off'],
+      ['4K', '$0.162', '$0.2', '19% off'],
     ])
-    expect(screen.getByText('Your price')).toBeInTheDocument()
   })
 
-  it('gives every other group its own price and no VIP price', () => {
+  it('shows the VIP group price when a visitor turns on the VIP switch', () => {
+    usePricingPreferencesStore.setState({ vipPriceView: 'vip' })
+    renderDetails(imageModel, { vip: visitorVip })
+
+    expect(bodyRows()[0]).toEqual(['1K', '$0.072', '$0.1', '28% off'])
+  })
+
+  it('hides the official price and discount when the model has none', () => {
+    renderDetails({ ...imageModel, official_price_expr: undefined })
+
+    expect(bodyRows()).toEqual([
+      ['1K', '$0.08'],
+      ['4K', '$0.18'],
+    ])
+    expect(
+      within(region()).queryByRole('columnheader', { name: 'Discount rate' })
+    ).toBeNull()
+  })
+
+  it('shows one price for a fixed-price image model', () => {
+    renderDetails(fixedPriceModel, { vip: visitorVip })
+
+    expect(bodyRows()).toEqual([['$0.08']])
+  })
+
+  it('gives every other standard group its own table', () => {
     renderDetails(
       { ...imageModel, enable_groups: ['default', 'vip', 'partner'] },
       {
@@ -229,10 +244,9 @@ describe('image model details', () => {
       }
     )
 
-    const region = screen.getByRole('region', { name: 'Price per image' })
-    expect(within(region).getByText('partner')).toBeVisible()
-    const partner = within(region).getAllByRole('table')[1]
+    expect(within(region()).getByText('partner')).toBeVisible()
+    const partner = within(region()).getAllByRole('table')[1]
     expect(within(partner).getByText('$0.12')).toBeVisible()
-    expect(within(partner).queryByText('VIP price / image')).toBeNull()
+    expect(within(partner).getByText('20% above official')).toBeVisible()
   })
 })

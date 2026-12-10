@@ -142,7 +142,7 @@ export function OfficialPriceEditor(props: { modelName: string }) {
       {entry && !layout && (
         <p className='text-muted-foreground text-xs'>
           {t(
-            'Official prices are only shown for models priced per second or per token.'
+            'Official prices are only shown for models priced per second, per image or per token.'
           )}
         </p>
       )}

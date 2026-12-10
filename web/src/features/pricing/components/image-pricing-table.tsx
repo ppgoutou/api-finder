@@ -28,40 +28,30 @@ import { useSystemConfigStore } from '@/stores/system-config-store'
 
 import { formatTaskUsageUnitPrice } from '../lib/dynamic-price'
 import { getConfiguredGroupRatio } from '../lib/model-helpers'
+import { priceRatio } from '../lib/price-comparison'
 import { taskEnumLabel, taskUsageUnitLabel } from '../lib/task-price-display'
 import {
   IMAGE_COUNT_FIELD,
   IMAGE_PRICE_FRACTION_DIGITS,
   type ImagePricing,
 } from '../lib/video-pricing'
-import {
-  getCardVipRatios,
-  type CardVipRatios,
-  type VipPriceContext,
-} from '../lib/vip-price'
 import type { PricingModel } from '../types'
-import { CardVipFootnote } from './card-vip-price'
+import { DiscountBadge, ResponsiveHeader } from './price-comparison-section'
 
 type ImagePricingTableProps = {
   model: PricingModel
   pricing: ImagePricing
-  /** Standard groups the viewer can use; each has its own table. */
+  /** Vendor's published price per image; its columns are hidden when absent. */
+  officialPricing: ImagePricing | null
+  /** The groups shown, each with its own table: the VIP group, or the standard groups. */
   groups: string[]
   groupRatio: Record<string, number>
-  /** The ratios the model's card compares, for a viewer of VIP groups only. */
-  vipRatios: CardVipRatios | null
-  vip?: VipPriceContext
   priceRate: number
   usdExchangeRate: number
   showRechargePrice: boolean
 }
 
 type ImagePricingRow = ImagePricing['rows'][number]
-type ImagePricingGroup = {
-  group: string
-  ratio: number
-  vipRatios: CardVipRatios | null
-}
 
 /** Equal-width, centered columns; a phone keeps them within the screen. */
 const headClass =
@@ -69,34 +59,28 @@ const headClass =
 const cellClass = 'px-1 py-2.5 text-center whitespace-normal sm:px-2'
 const priceCellClass = 'font-mono text-xs tabular-nums sm:text-sm'
 
-/** Standard and VIP price of one image, for each option such as resolution. */
+/**
+ * The price of one image in each shown group beside the official price and
+ * the discount, for each option such as resolution, laid out like the video
+ * price comparison.
+ */
 export function ImagePricingTable(props: ImagePricingTableProps) {
   const { t, i18n } = useTranslation()
   // Prices follow the site currency; re-render when it changes.
   useSystemConfigStore((state) => state.config.currency)
+  const siteName = useSystemConfigStore((state) => state.config.systemName)
   const schema = props.model.billing_usage_schema
   const optionField = props.pricing.optionField
   const unit = schema?.[IMAGE_COUNT_FIELD]
     ? taskUsageUnitLabel(schema[IMAGE_COUNT_FIELD], i18n.language, t('image'))
     : t('request')
-
-  const groups = props.groups.map((group): ImagePricingGroup => {
-    const vipRatios = getCardVipRatios(props.model, group, props.vip)
-    return {
-      group,
-      ratio:
-        vipRatios?.standardRatio ??
-        getConfiguredGroupRatio(props.groupRatio, group),
-      vipRatios,
-    }
-  })
-  if (groups.length === 0 && props.vipRatios) {
-    groups.push({
-      group: 'default',
-      ratio: props.vipRatios.standardRatio,
-      vipRatios: props.vipRatios,
-    })
-  }
+  const groups = props.groups.length > 0 ? props.groups : ['default']
+  const officialPrices = new Map(
+    (props.officialPricing?.rows ?? []).map((row) => [
+      row.option ?? '',
+      row.price,
+    ])
+  )
   const formatPrice = (price: number, ratio: number) =>
     formatTaskUsageUnitPrice(price, {
       tokenUnit: 'M',
@@ -107,9 +91,7 @@ export function ImagePricingTable(props: ImagePricingTableProps) {
       fractionDigits: IMAGE_PRICE_FRACTION_DIGITS,
     })
 
-  function columns(
-    entry: ImagePricingGroup
-  ): StaticDataTableColumn<ImagePricingRow>[] {
+  function columns(ratio: number): StaticDataTableColumn<ImagePricingRow>[] {
     const list: StaticDataTableColumn<ImagePricingRow>[] = []
     if (optionField) {
       list.push({
@@ -122,61 +104,69 @@ export function ImagePricingTable(props: ImagePricingTableProps) {
       })
     }
     list.push({
-      id: 'standard',
-      header: `${t('Standard price')} / ${unit}`,
-      className: headClass,
-      cellClassName: cn(
-        cellClass,
-        priceCellClass,
-        entry.vipRatios ? 'text-muted-foreground' : 'font-semibold'
+      id: 'ours',
+      header: (
+        <ResponsiveHeader
+          short={siteName}
+          full={t('{{site}} price / {{unit}}', { site: siteName, unit })}
+        />
       ),
-      cell: (row) => formatPrice(row.price, entry.ratio),
+      className: headClass,
+      cellClassName: cn(cellClass, priceCellClass, 'font-semibold'),
+      cell: (row) => formatPrice(row.price, ratio),
     })
-    const vipRatios = entry.vipRatios
-    if (!vipRatios) return list
+    if (officialPrices.size === 0) return list
     list.push(
       {
-        id: 'vip',
-        header: `${t('VIP price')} / ${unit}`,
-        className: cn(headClass, 'text-vip'),
-        cellClassName: cn(cellClass, priceCellClass, 'text-vip font-semibold'),
-        cell: (row) => formatPrice(row.price, vipRatios.vipRatio),
+        id: 'official',
+        header: (
+          <ResponsiveHeader
+            short={t('Official Price')}
+            full={t('Official price / {{unit}}', { unit })}
+          />
+        ),
+        className: headClass,
+        cellClassName: cn(cellClass, priceCellClass, 'text-muted-foreground'),
+        cell: (row) => {
+          const official = officialPrices.get(row.option ?? '')
+          return official === undefined ? '-' : formatPrice(official, 1)
+        },
       },
       {
-        id: 'saving',
-        header: t('You save'),
+        id: 'discount',
+        header: t('Discount rate'),
         className: headClass,
         cellClassName: cellClass,
-        cell: () => (
-          <span className='bg-vip text-vip-foreground rounded-full px-1.5 py-px text-xs font-semibold whitespace-nowrap'>
-            {t('Save {{percent}}%', { percent: vipRatios.savingPercent })}
-          </span>
+        cell: (row) => (
+          <DiscountBadge
+            ratio={priceRatio(
+              row.price * ratio,
+              officialPrices.get(row.option ?? '')
+            )}
+          />
         ),
       }
     )
     return list
   }
 
-  const offersVip = groups.some((entry) => entry.vipRatios !== null)
-
   return (
     <section aria-label={t('Price per image')} className='space-y-4'>
-      {groups.map((entry) => (
-        <div key={entry.group} className='space-y-2'>
+      {groups.map((group) => (
+        <div key={group} className='space-y-2'>
           {/* A lone default group needs no label. */}
-          {(groups.length > 1 || entry.group !== 'default') && (
-            <GroupBadge group={entry.group} size='sm' />
+          {(groups.length > 1 || group !== 'default') && (
+            <GroupBadge group={group} size='sm' />
           )}
           <StaticDataTable
             tableClassName='table-fixed text-sm'
             headerRowClassName='hover:bg-transparent'
             data={props.pricing.rows}
             getRowKey={(row) => row.option ?? ''}
-            columns={columns(entry)}
+            columns={columns(getConfiguredGroupRatio(props.groupRatio, group))}
           />
         </div>
       ))}
-      {offersVip && <CardVipFootnote isVip={props.vip?.isVip === true} />}
     </section>
   )
 }
