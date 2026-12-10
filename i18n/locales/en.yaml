@@ -94,6 +94,7 @@ user_error.material_download_timeout: "Downloading an asset timed out. Please up
 user_error.material_public_url: "Assets must use a publicly accessible http(s) link, or be uploaded on this site."
 user_error.material_frame_rate: "Video assets must be 24-60 FPS. Please adjust and upload again."
 user_error.material_pixels: "An asset's resolution is too low or too high. Please adjust it and upload again."
+user_error.material_aspect_ratio: "A reference image is too wide or too tall for this model. Any charge has been refunded. Please crop it closer to 16:9, 9:16 or 1:1, or use another image, then submit again."
 user_error.material_requirements: "An asset does not meet the requirements: images must be wider than 300 pixels, and reference audio or video must be 2-15 seconds each and at most 15 seconds in total. Any charge has been refunded. Please adjust and submit again."
 user_error.moderation_real_person: "An asset may contain a real person's face or private information and did not pass the content review, so generation did not start. Any charge has been refunded. Please use another asset or edit the prompt, then submit again."
 user_error.moderation_copyright: "An asset may be subject to copyright restrictions and did not pass review. Please use another asset and try again."
