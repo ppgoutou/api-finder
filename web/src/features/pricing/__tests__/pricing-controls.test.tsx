@@ -38,15 +38,14 @@ function toolbarProps(): PricingToolbarProps {
     showTokenUnitToggle: true,
     viewMode: 'card',
     quotaTypeFilter: 'all',
-    modelTypeFilter: 'all',
-    categoryFilter: 'all',
+    modelType: 'video',
+    activeCategory: 'all',
     onSortChange: vi.fn(),
     onTokenUnitChange: vi.fn(),
     onRechargePriceChange: vi.fn(),
     onViewModeChange: vi.fn(),
     onQuotaTypeChange: vi.fn(),
-    onModelTypeChange: vi.fn(),
-    onCategoryChange: vi.fn(),
+    onCategorySelect: vi.fn(),
     categories: [],
     models: [],
     hasActiveFilters: false,
@@ -56,96 +55,77 @@ function toolbarProps(): PricingToolbarProps {
 }
 
 describe('pricing controls', () => {
-  it('counts models by pricing and model type and updates when the catalog changes', () => {
+  it('counts video models per video and per second and updates when the catalog changes', () => {
     const props = toolbarProps()
     const base: PricingModel = {
       id: 1,
-      model_name: 'image-model',
+      model_name: 'per-video-model',
       vendor_name: 'Vendor A',
       quota_type: 0,
       model_ratio: 1,
       completion_ratio: 1,
       enable_groups: ['default'],
-      tags: 'Image',
-      supported_endpoint_types: ['openai', 'image-generation'],
+      supported_endpoint_types: ['openai'],
+      billing_usage_schema: { videos: { type: 'number', unit: 'count' } },
     }
     const models: PricingModel[] = [
       base,
       {
         ...base,
         id: 2,
-        model_name: 'per-video-model',
-        supported_endpoint_types: ['openai'],
-        billing_usage_schema: { videos: { type: 'number', unit: 'count' } },
+        model_name: 'per-second-model',
+        billing_usage_schema: { seconds: { type: 'number', unit: 'second' } },
       },
       {
         ...base,
         id: 3,
-        model_name: 'per-second-model',
-        supported_endpoint_types: ['openai'],
+        model_name: 'per-second-model-2',
         billing_usage_schema: { seconds: { type: 'number', unit: 'second' } },
       },
     ]
     const { rerender } = render(<PricingSidebar {...props} models={models} />)
 
     expect(
-      screen.getByRole('button', { name: /^Token-based\s*1$/ })
+      screen.getByRole('button', { name: /^Per video\s*1$/ })
     ).toBeVisible()
     expect(
-      screen.getByRole('button', { name: /^Per Request\s*1$/ })
+      screen.getByRole('button', { name: /^Per second billing\s*2$/ })
     ).toBeVisible()
-    expect(
-      screen.getByRole('button', { name: /^Duration billing\s*1$/ })
-    ).toBeVisible()
-    expect(
-      screen.getByRole('button', { name: /^Video Models\s*2$/ })
-    ).toBeVisible()
-    expect(
-      screen.getByRole('button', { name: /^Image Models\s*1$/ })
-    ).toBeVisible()
+    expect(screen.queryByRole('button', { name: /Model Type/ })).toBeNull()
 
     // A type no listed model has is left out.
-    rerender(<PricingSidebar {...props} models={[models[0]]} />)
+    rerender(<PricingSidebar {...props} models={models.slice(0, 2)} />)
     expect(
-      screen.queryByRole('button', { name: /^Duration billing/ })
-    ).not.toBeInTheDocument()
-    expect(
-      screen.queryByRole('button', { name: /^Video Models/ })
-    ).not.toBeInTheDocument()
-    // ...unless it is the active filter, so it can still be switched off.
+      screen.getByRole('button', { name: /^Per second billing\s*1$/ })
+    ).toBeVisible()
     rerender(
       <PricingSidebar {...props} quotaTypeFilter='task' models={[models[0]]} />
     )
+    // ...unless it is the active filter, so it can still be switched off.
     expect(
-      screen.getByRole('button', { name: /^Duration billing\s*0$/ })
+      screen.getByRole('button', { name: /^Per second billing\s*0$/ })
     ).toBeVisible()
   })
 
-  it('shows only the category, pricing and model type sections when rendered', () => {
+  it('hides the pricing type when every listed model is billed the same way', () => {
+    const image: PricingModel = {
+      id: 1,
+      model_name: 'image-model',
+      quota_type: 1,
+      model_ratio: 1,
+      completion_ratio: 1,
+      enable_groups: ['default'],
+      supported_endpoint_types: ['image-generation'],
+    }
     render(
       <PricingSidebar
         {...toolbarProps()}
-        categories={[{ id: 'c1', name: 'Seedance', models: ['m'] }]}
-        models={[
-          {
-            id: 1,
-            model_name: 'm',
-            vendor_name: 'Vendor A',
-            quota_type: 0,
-            model_ratio: 1,
-            completion_ratio: 1,
-            enable_groups: ['default'],
-            tags: 'Video',
-            supported_endpoint_types: ['openai'],
-          },
-        ]}
+        modelType='image'
+        models={[image, { ...image, id: 2, model_name: 'image-model-2' }]}
       />
     )
 
-    const sections = screen
-      .getAllByRole('button', { expanded: true })
-      .map((section) => section.textContent)
-    expect(sections).toEqual(['Categories', 'Pricing Type', 'Model Type'])
+    expect(screen.queryByRole('button', { name: 'Pricing Type' })).toBeNull()
   })
 
   it('changes the token unit and keeps the selected unit pressed when clicked again', async () => {
@@ -207,9 +187,7 @@ describe('pricing controls', () => {
   })
 
   it('opens mobile filters from the left, selects a pricing type, and restores focus on close', async () => {
-    const props = {
-      ...toolbarProps(),
-      models: [
+    const models: PricingModel[] = [
         {
           id: 1,
           model_name: 'per-video-model',
@@ -219,20 +197,30 @@ describe('pricing controls', () => {
           enable_groups: ['default'],
           supported_endpoint_types: ['openai'],
           billing_usage_schema: {
-            videos: { type: 'number' as const, unit: 'count' as const },
+            videos: { type: 'number', unit: 'count' },
           },
         },
-      ],
-    }
+        {
+          id: 2,
+          model_name: 'per-second-model',
+          quota_type: 0,
+          model_ratio: 1,
+          completion_ratio: 1,
+          enable_groups: ['default'],
+          supported_endpoint_types: ['openai'],
+          billing_usage_schema: {
+            seconds: { type: 'number', unit: 'second' },
+          },
+        },
+    ]
+    const props = { ...toolbarProps(), models }
     const user = userEvent.setup()
     const { rerender } = render(<PricingToolbar {...props} />)
     await user.click(screen.getByRole('button', { name: 'Filter' }))
     const dialog = await screen.findByRole('dialog', { name: 'Filter' })
     expect(dialog).toHaveAttribute('data-side', 'left')
     expect(within(dialog).getByRole('button', { name: 'Reset' })).toBeDisabled()
-    await user.click(
-      within(dialog).getByRole('button', { name: /Per Request/ })
-    )
+    await user.click(within(dialog).getByRole('button', { name: /Per video/ }))
     expect(props.onQuotaTypeChange).toHaveBeenCalledWith('request')
     rerender(
       <PricingToolbar
@@ -243,14 +231,14 @@ describe('pricing controls', () => {
       />
     )
     expect(
-      within(dialog).getByRole('button', { name: /Per Request/ })
+      within(dialog).getByRole('button', { name: /Per video/ })
     ).toHaveAttribute('aria-pressed', 'true')
     await user.click(within(dialog).getByRole('button', { name: 'Reset' }))
     expect(props.onClearFilters).toHaveBeenCalledOnce()
     await user.keyboard('{Escape}')
     expect(await screen.findByRole('button', { name: /Filter/ })).toHaveFocus()
   })
-  it('lists configured categories with visible model counts and selects one', async () => {
+  it('lists the series with visible model counts and jumps to one when clicked', async () => {
     const user = userEvent.setup()
     const props = toolbarProps()
     const base: PricingModel = {
@@ -281,20 +269,21 @@ describe('pricing controls', () => {
       />
     )
 
-    expect(
-      screen.getByRole('button', { name: /^All Categories\s*3$/ })
-    ).toBeVisible()
+    expect(screen.getByRole('button', { name: /^All\s*3$/ })).toHaveAttribute(
+      'aria-current',
+      'location'
+    )
     expect(screen.queryByRole('button', { name: /^Empty/ })).toBeNull()
     expect(
       screen.getByRole('button', { name: /^Other models\s*1$/ })
     ).toBeVisible()
     await user.click(screen.getByRole('button', { name: /^Seedance 2.0\s*2$/ }))
-    expect(props.onCategoryChange).toHaveBeenCalledWith('sd20')
+    expect(props.onCategorySelect).toHaveBeenCalledWith('sd20')
   })
 
-  it('hides the category filter when no category is configured', () => {
+  it('hides the series list when no category is configured', () => {
     render(<PricingSidebar {...toolbarProps()} />)
 
-    expect(screen.queryByRole('button', { name: /All Categories/ })).toBeNull()
+    expect(screen.queryByRole('navigation', { name: 'Series' })).toBeNull()
   })
 })

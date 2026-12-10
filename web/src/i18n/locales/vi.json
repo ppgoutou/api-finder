@@ -9208,6 +9208,11 @@
     "Seller, address, contact, prices, payment, delivery and refunds, in Markdown, HTML or a URL": "Người bán, địa chỉ, liên hệ, giá, thanh toán, giao hàng và hoàn tiền, bằng Markdown, HTML hoặc URL",
     "The disclosure under the Japanese Act on Specified Commercial Transactions that sites selling to consumers in Japan must publish. Leave empty to hide the page.": "Công bố theo Luật Giao dịch Thương mại Đặc định của Nhật Bản mà các trang bán cho người tiêu dùng tại Nhật phải đăng. Để trống để ẩn trang.",
     "JPY per USD": "JPY mỗi USD",
-    "Japanese interfaces show amounts in yen at this rate. Display only: payments stay in USD. 0 shows dollars.": "Giao diện tiếng Nhật hiển thị số tiền bằng yên theo tỷ giá này. Chỉ để hiển thị: thanh toán vẫn bằng USD. 0 hiển thị đô la."
+    "Japanese interfaces show amounts in yen at this rate. Display only: payments stay in USD. 0 shows dollars.": "Giao diện tiếng Nhật hiển thị số tiền bằng yên theo tỷ giá này. Chỉ để hiển thị: thanh toán vẫn bằng USD. 0 hiển thị đô la.",
+    "Per second billing": "Tính phí theo giây",
+    "Find models by series.": "Tìm mô hình theo dòng.",
+    "Series": "Dòng",
+    "Show all {{count}}": "Hiện tất cả {{count}}",
+    "Show less": "Thu gọn"
   }
 }

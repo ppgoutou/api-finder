@@ -130,5 +130,8 @@ export const VIEW_MODES = {
 
 export type ViewMode = (typeof VIEW_MODES)[keyof typeof VIEW_MODES]
 
+/** Models a long category section shows before it is opened. */
+export const SECTION_PREVIEW_COUNT = 3
+
 /** Default page size for pricing table */
 export const DEFAULT_PRICING_PAGE_SIZE = 20

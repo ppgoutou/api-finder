@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useSearch } from '@tanstack/react-router'
+import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useMemo, useCallback, useState } from 'react'
 
 import { useDebounce } from '@/hooks/use-debounce'
@@ -28,17 +28,21 @@ import {
   MODEL_TYPES,
   DEFAULT_TOKEN_UNIT,
   VIEW_MODES,
+  type ModelTypeOption,
   type ViewMode,
 } from '../constants'
-import { filterByCategory } from '../lib/categories'
-import { filterAndSortModels } from '../lib/filters'
-import type { PricingCategory, PricingModel, TokenUnit } from '../types'
+import {
+  filterAndSortModels,
+  filterByModelType,
+  filterBySearch,
+  getModelType,
+} from '../lib/filters'
+import type { PricingModel, TokenUnit } from '../types'
 
 type FilterState = {
   search?: string
   sort?: string
   vendor?: string
-  category?: string
   group?: string
   quotaType?: string
   modelType?: string
@@ -48,6 +52,11 @@ type FilterState = {
   rechargePrice?: boolean
 }
 
+/** The page shows one kind at a time, video unless the link asks for images. */
+function normalizeModelType(value: unknown): ModelTypeOption {
+  return value === MODEL_TYPES.IMAGE ? MODEL_TYPES.IMAGE : MODEL_TYPES.VIDEO
+}
+
 function normalizeViewMode(value: unknown): ViewMode {
   if (value === VIEW_MODES.TABLE) {
     return VIEW_MODES.TABLE
@@ -55,16 +64,13 @@ function normalizeViewMode(value: unknown): ViewMode {
   return VIEW_MODES.CARD
 }
 
-export function useFilters(
-  models: PricingModel[],
-  categories: PricingCategory[] = []
-) {
+export function useFilters(models: PricingModel[]) {
   const search = useSearch({ from: '/pricing/' })
+  const navigate = useNavigate({ from: '/pricing/' })
   const [filterState, setFilterState] = useState<FilterState>(() => ({
     search: search.search,
     sort: search.sort,
     vendor: search.vendor,
-    category: search.category,
     group: search.group,
     quotaType: search.quotaType,
     modelType: search.modelType,
@@ -78,10 +84,11 @@ export function useFilters(
   const debouncedSearchInput = useDebounce(searchInput, 200)
   const sortBy = filterState.sort || SORT_OPTIONS.NAME
   const vendorFilter = filterState.vendor || FILTER_ALL
-  const categoryFilter = filterState.category || FILTER_ALL
+  // A deep-linked category is where the list scrolls to, not a filter.
+  const initialCategory = search.category
   const groupFilter = filterState.group || FILTER_ALL
   const quotaTypeFilter = filterState.quotaType || QUOTA_TYPES.ALL
-  const modelTypeFilter = filterState.modelType || MODEL_TYPES.ALL
+  const modelTypeFilter = normalizeModelType(filterState.modelType)
   const tagFilter = filterState.tag || FILTER_ALL
   const tokenUnit: TokenUnit =
     filterState.tokenUnit === 'K' ? 'K' : DEFAULT_TOKEN_UNIT
@@ -109,22 +116,26 @@ export function useFilters(
       updateFilters({ sort: v === SORT_OPTIONS.NAME ? undefined : v }),
     [updateFilters]
   )
-  const setCategoryFilter = useCallback(
-    (v: string) =>
-      updateFilters({ category: v === FILTER_ALL ? undefined : v }),
-    [updateFilters]
-  )
   const setQuotaTypeFilter = useCallback(
     (v: string) =>
       updateFilters({ quotaType: v === QUOTA_TYPES.ALL ? undefined : v }),
     [updateFilters]
   )
+  // Switching kind starts its list over: the other kind's pricing types do
+  // not apply. The kind goes in the link so it can be shared.
   const setModelTypeFilter = useCallback(
-    (v: string) =>
-      updateFilters({
-        modelType: v === MODEL_TYPES.ALL ? undefined : v,
-      }),
-    [updateFilters]
+    (v: string) => {
+      const modelType =
+        normalizeModelType(v) === MODEL_TYPES.IMAGE
+          ? MODEL_TYPES.IMAGE
+          : undefined
+      updateFilters({ modelType, quotaType: undefined })
+      void navigate({
+        search: (prev) => ({ ...prev, modelType, quotaType: undefined }),
+        replace: true,
+      })
+    },
+    [updateFilters, navigate]
   )
   const setTokenUnit = useCallback(
     (v: TokenUnit) =>
@@ -144,22 +155,17 @@ export function useFilters(
   const filteredModels = useMemo(() => {
     if (!models || models.length === 0) return []
 
-    return filterAndSortModels(
-      filterByCategory(models, categoryFilter, categories),
-      {
-        search: debouncedSearchInput,
-        vendor: vendorFilter,
-        group: groupFilter,
-        quotaType: quotaTypeFilter,
-        modelType: modelTypeFilter,
-        tag: tagFilter,
-        sortBy,
-      }
-    )
+    return filterAndSortModels(models, {
+      search: debouncedSearchInput,
+      vendor: vendorFilter,
+      group: groupFilter,
+      quotaType: quotaTypeFilter,
+      modelType: modelTypeFilter,
+      tag: tagFilter,
+      sortBy,
+    })
   }, [
     models,
-    categories,
-    categoryFilter,
     debouncedSearchInput,
     vendorFilter,
     groupFilter,
@@ -172,49 +178,45 @@ export function useFilters(
   const hasActiveFilters = useMemo(
     () =>
       vendorFilter !== FILTER_ALL ||
-      categoryFilter !== FILTER_ALL ||
       groupFilter !== FILTER_ALL ||
       quotaTypeFilter !== QUOTA_TYPES.ALL ||
-      modelTypeFilter !== MODEL_TYPES.ALL ||
       tagFilter !== FILTER_ALL,
-    [
-      vendorFilter,
-      categoryFilter,
-      groupFilter,
-      quotaTypeFilter,
-      modelTypeFilter,
-      tagFilter,
-    ]
+    [vendorFilter, groupFilter, quotaTypeFilter, tagFilter]
   )
 
   const activeFilterCount = useMemo(
     () =>
       (vendorFilter !== FILTER_ALL ? 1 : 0) +
-      (categoryFilter !== FILTER_ALL ? 1 : 0) +
       (groupFilter !== FILTER_ALL ? 1 : 0) +
       (quotaTypeFilter !== QUOTA_TYPES.ALL ? 1 : 0) +
-      (modelTypeFilter !== MODEL_TYPES.ALL ? 1 : 0) +
       (tagFilter !== FILTER_ALL ? 1 : 0),
-    [
-      vendorFilter,
-      categoryFilter,
-      groupFilter,
-      quotaTypeFilter,
-      modelTypeFilter,
-      tagFilter,
-    ]
+    [vendorFilter, groupFilter, quotaTypeFilter, tagFilter]
   )
 
   const clearFilters = useCallback(() => {
     updateFilters({
       vendor: undefined,
-      category: undefined,
       group: undefined,
       quotaType: undefined,
-      modelType: undefined,
       tag: undefined,
     })
   }, [updateFilters])
+
+  // The models of the shown kind, for the filter counts.
+  const kindModels = useMemo(
+    () => filterByModelType(models || [], modelTypeFilter),
+    [models, modelTypeFilter]
+  )
+
+  // How many models of each kind the search finds, shown on the kind tabs so
+  // a search that only matches the other kind still leads somewhere.
+  const kindCounts = useMemo(() => {
+    const counts = { video: 0, image: 0 }
+    for (const model of filterBySearch(models || [], debouncedSearchInput)) {
+      counts[getModelType(model) === MODEL_TYPES.IMAGE ? 'image' : 'video']++
+    }
+    return counts
+  }, [models, debouncedSearchInput])
 
   const clearSearch = useCallback(() => {
     updateFilters({ search: undefined })
@@ -224,7 +226,7 @@ export function useFilters(
     searchInput,
     sortBy,
     vendorFilter,
-    categoryFilter,
+    initialCategory,
     groupFilter,
     quotaTypeFilter,
     modelTypeFilter,
@@ -234,13 +236,14 @@ export function useFilters(
     showRechargePrice,
     setSearchInput,
     setSortBy,
-    setCategoryFilter,
     setQuotaTypeFilter,
     setModelTypeFilter,
     setTokenUnit,
     setViewMode,
     setShowRechargePrice,
     filteredModels,
+    kindModels,
+    kindCounts,
     hasActiveFilters,
     activeFilterCount,
     clearFilters,

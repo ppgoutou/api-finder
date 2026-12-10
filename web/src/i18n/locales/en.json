@@ -9208,6 +9208,11 @@
     "Seller, address, contact, prices, payment, delivery and refunds, in Markdown, HTML or a URL": "Seller, address, contact, prices, payment, delivery and refunds, in Markdown, HTML or a URL",
     "The disclosure under the Japanese Act on Specified Commercial Transactions that sites selling to consumers in Japan must publish. Leave empty to hide the page.": "The disclosure under the Japanese Act on Specified Commercial Transactions that sites selling to consumers in Japan must publish. Leave empty to hide the page.",
     "JPY per USD": "JPY per USD",
-    "Japanese interfaces show amounts in yen at this rate. Display only: payments stay in USD. 0 shows dollars.": "Japanese interfaces show amounts in yen at this rate. Display only: payments stay in USD. 0 shows dollars."
+    "Japanese interfaces show amounts in yen at this rate. Display only: payments stay in USD. 0 shows dollars.": "Japanese interfaces show amounts in yen at this rate. Display only: payments stay in USD. 0 shows dollars.",
+    "Per second billing": "Per second billing",
+    "Find models by series.": "Find models by series.",
+    "Series": "Series",
+    "Show all {{count}}": "Show all {{count}}",
+    "Show less": "Show less"
   }
 }

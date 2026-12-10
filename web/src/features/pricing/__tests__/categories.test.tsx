@@ -26,8 +26,8 @@ import { api } from '@/lib/api'
 
 import { usePricingData } from '../hooks/use-pricing-data'
 import {
+  categoryNavItems,
   comparisonForModels,
-  filterByCategory,
   groupModelsByCategory,
   modelBadgesByName,
   UNCATEGORIZED_CATEGORY,
@@ -93,15 +93,25 @@ describe('pricing categories', () => {
     expect(sections.map((section) => section.id)).toEqual(['sd25', 'sd20'])
   })
 
-  it('filters to one category, to the uncategorized models, or keeps all for an unknown id', () => {
-    expect(names(filterByCategory(models, 'sd20', categories))).toEqual([
-      'seedance-2.0',
-      'sd-2.0-线路1',
+  it('lists all, each category holding a listed model, then the uncategorized ones with their counts', () => {
+    const items = categoryNavItems(models, categories, i18next.t)
+
+    expect(items.map((item) => [item.id, item.count])).toEqual([
+      ['all', 4],
+      ['sd25', 1],
+      ['sd20', 2],
+      [UNCATEGORIZED_CATEGORY, 1],
     ])
-    expect(
-      names(filterByCategory(models, UNCATEGORIZED_CATEGORY, categories))
-    ).toEqual(['wan3.0'])
-    expect(filterByCategory(models, 'deleted', categories)).toHaveLength(4)
+  })
+
+  it('counts only the models of the listed kind and lists nothing without categories', () => {
+    const items = categoryNavItems(models.slice(0, 2), categories, i18next.t)
+
+    expect(items.map((item) => [item.id, item.count])).toEqual([
+      ['all', 2],
+      ['sd20', 2],
+    ])
+    expect(categoryNavItems(models, [], i18next.t)).toEqual([])
   })
 
   it('collects card badges across categories in the fixed badge order and skips empty or unknown ones', () => {

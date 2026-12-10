@@ -29,15 +29,9 @@ import {
 } from '@/components/ui/collapsible'
 import { cn } from '@/lib/utils'
 
-import {
-  FILTER_ALL,
-  MODEL_TYPES,
-  QUOTA_TYPES,
-  getModelTypeLabels,
-  getQuotaTypeLabels,
-} from '../constants'
-import { UNCATEGORIZED_CATEGORY } from '../lib/categories'
-import { getModelQuotaType, getModelType } from '../lib/filters'
+import { MODEL_TYPES, QUOTA_TYPES, getQuotaTypeLabels } from '../constants'
+import { categoryNavItems } from '../lib/categories'
+import { getModelQuotaType } from '../lib/filters'
 import type { PricingCategory, PricingModel } from '../types'
 
 type FilterOption = {
@@ -57,12 +51,15 @@ type FilterSectionProps = {
 
 export interface PricingSidebarProps {
   quotaTypeFilter: string
-  modelTypeFilter: string
-  categoryFilter: string
+  /** The kind the page lists: video or image. */
+  modelType: string
+  /** The series the list is scrolled to. */
+  activeCategory: string
   onQuotaTypeChange: (value: string) => void
-  onModelTypeChange: (value: string) => void
-  onCategoryChange: (value: string) => void
+  /** Scrolls the list to a series. */
+  onCategorySelect: (value: string) => void
   categories: PricingCategory[]
+  /** Models of the listed kind. */
   models: PricingModel[]
   hasActiveFilters: boolean
   onClearFilters: () => void
@@ -136,95 +133,58 @@ export const PricingSidebar = memo(function PricingSidebar(
   props: PricingSidebarProps
 ) {
   const { t } = useTranslation()
-  const counts = useMemo(() => {
+  const quotaCounts = useMemo(() => {
     const quotas = { token: 0, request: 0, task: 0 }
-    const modelTypes = { video: 0, image: 0 }
     for (const model of props.models) {
       const quotaType = getModelQuotaType(model)
       if (quotaType === QUOTA_TYPES.TASK) quotas.task++
       if (quotaType === QUOTA_TYPES.TOKEN) quotas.token++
       if (quotaType === QUOTA_TYPES.REQUEST) quotas.request++
-      if (getModelType(model) === MODEL_TYPES.IMAGE) modelTypes.image++
-      else modelTypes.video++
     }
-    return { quotas, modelTypes }
+    return quotas
   }, [props.models])
-  const categoryOptions = useMemo((): FilterOption[] => {
-    if (props.categories.length === 0) return []
-    const visible = new Set(props.models.map((model) => model.model_name))
-    const categorized = new Set<string>()
-    const options: FilterOption[] = [
-      { value: FILTER_ALL, label: t('All Categories'), count: visible.size },
-    ]
-    for (const category of props.categories) {
-      let count = 0
-      for (const name of category.models) {
-        categorized.add(name)
-        if (visible.has(name)) count++
-      }
-      if (count > 0) {
-        options.push({ value: category.id, label: category.name, count })
-      }
-    }
-    const rest = [...visible].filter((name) => !categorized.has(name)).length
-    if (rest > 0) {
-      options.push({
-        value: UNCATEGORIZED_CATEGORY,
-        label: t('Other models'),
-        count: rest,
-      })
-    }
-    return options
-  }, [props.categories, props.models, t])
+  const seriesItems = useMemo(
+    () => categoryNavItems(props.models, props.categories, t),
+    [props.categories, props.models, t]
+  )
   const quotaTypeLabels = getQuotaTypeLabels(t)
-  const modelTypeLabels = getModelTypeLabels(t)
+  // Video models are billed per video or per second, so name them that way.
+  const isVideo = props.modelType === MODEL_TYPES.VIDEO
+  const requestLabel = isVideo
+    ? t('Per video')
+    : quotaTypeLabels[QUOTA_TYPES.REQUEST]
+  const taskLabel = isVideo
+    ? t('Per second billing')
+    : quotaTypeLabels[QUOTA_TYPES.TASK]
 
   // A type no listed model has is no choice at all: leave it out unless it is
   // the active filter.
+  const quotaChoices: FilterOption[] = [
+    {
+      value: QUOTA_TYPES.TOKEN,
+      label: quotaTypeLabels[QUOTA_TYPES.TOKEN],
+      count: quotaCounts.token,
+    },
+    {
+      value: QUOTA_TYPES.REQUEST,
+      label: requestLabel,
+      count: quotaCounts.request,
+    },
+    { value: QUOTA_TYPES.TASK, label: taskLabel, count: quotaCounts.task },
+  ].filter(
+    (option) => option.count > 0 || option.value === props.quotaTypeFilter
+  )
+  // With one pricing type there is nothing to pick between.
+  const showQuotaSection =
+    quotaChoices.length > 1 || props.quotaTypeFilter !== QUOTA_TYPES.ALL
   const quotaOptions: FilterOption[] = [
     {
       value: QUOTA_TYPES.ALL,
       label: quotaTypeLabels[QUOTA_TYPES.ALL],
       count: props.models.length,
     },
-    {
-      value: QUOTA_TYPES.TOKEN,
-      label: quotaTypeLabels[QUOTA_TYPES.TOKEN],
-      count: counts.quotas.token,
-    },
-    {
-      value: QUOTA_TYPES.REQUEST,
-      label: quotaTypeLabels[QUOTA_TYPES.REQUEST],
-      count: counts.quotas.request,
-    },
-    {
-      value: QUOTA_TYPES.TASK,
-      label: quotaTypeLabels[QUOTA_TYPES.TASK],
-      count: counts.quotas.task,
-    },
-  ].filter(
-    (option) => option.count > 0 || option.value === props.quotaTypeFilter
-  )
-
-  const modelTypeOptions: FilterOption[] = [
-    {
-      value: MODEL_TYPES.ALL,
-      label: modelTypeLabels[MODEL_TYPES.ALL],
-      count: props.models.length,
-    },
-    {
-      value: MODEL_TYPES.VIDEO,
-      label: modelTypeLabels[MODEL_TYPES.VIDEO],
-      count: counts.modelTypes.video,
-    },
-    {
-      value: MODEL_TYPES.IMAGE,
-      label: modelTypeLabels[MODEL_TYPES.IMAGE],
-      count: counts.modelTypes.image,
-    },
-  ].filter(
-    (option) => option.count > 0 || option.value === props.modelTypeFilter
-  )
+    ...quotaChoices,
+  ]
 
   return (
     <aside className={cn('bg-card rounded-xl border p-3', props.className)}>
@@ -232,7 +192,7 @@ export const PricingSidebar = memo(function PricingSidebar(
         <div>
           <h2 className='text-card-title text-foreground'>{t('Filter')}</h2>
           <p className='text-muted-foreground mt-1 text-xs'>
-            {t('Refine models by category, pricing type, and model type.')}
+            {t('Find models by series.')}
           </p>
         </div>
         <Button
@@ -255,26 +215,49 @@ export const PricingSidebar = memo(function PricingSidebar(
       )}
 
       <div className='space-y-1'>
-        {categoryOptions.length > 0 && (
+        {seriesItems.length > 0 && (
+          <nav
+            aria-label={t('Series')}
+            className='border-border/70 border-b pb-3 last:border-b-0'
+          >
+            <h3 className='text-foreground py-2.5 text-sm font-semibold'>
+              {t('Series')}
+            </h3>
+            <ul className='flex flex-col gap-0.5'>
+              {seriesItems.map((item) => {
+                const active = props.activeCategory === item.id
+                return (
+                  <li key={item.id}>
+                    <Button
+                      type='button'
+                      variant={active ? 'secondary' : 'ghost'}
+                      size='sm'
+                      onClick={() => props.onCategorySelect(item.id)}
+                      aria-current={active ? 'location' : undefined}
+                      className={cn(
+                        'h-9 w-full justify-between gap-2 px-2.5 font-normal',
+                        active && 'font-semibold'
+                      )}
+                    >
+                      <span className='truncate'>{item.label}</span>
+                      <span className='text-muted-foreground text-caption tabular-nums'>
+                        {item.count}
+                      </span>
+                    </Button>
+                  </li>
+                )
+              })}
+            </ul>
+          </nav>
+        )}
+        {showQuotaSection && (
           <FilterSection
-            title={t('Categories')}
-            value={props.categoryFilter}
-            options={categoryOptions}
-            onChange={props.onCategoryChange}
+            title={t('Pricing Type')}
+            value={props.quotaTypeFilter}
+            options={quotaOptions}
+            onChange={props.onQuotaTypeChange}
           />
         )}
-        <FilterSection
-          title={t('Pricing Type')}
-          value={props.quotaTypeFilter}
-          options={quotaOptions}
-          onChange={props.onQuotaTypeChange}
-        />
-        <FilterSection
-          title={t('Model Type')}
-          value={props.modelTypeFilter}
-          options={modelTypeOptions}
-          onChange={props.onModelTypeChange}
-        />
       </div>
     </aside>
   )

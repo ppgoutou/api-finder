@@ -99,23 +99,45 @@ export function groupModelsByCategory(
 }
 
 /** Keeps the models of one category, or of none for UNCATEGORIZED_CATEGORY. */
-export function filterByCategory(
-  models: PricingModel[],
-  categoryId: string,
-  categories: PricingCategory[]
-): PricingModel[] {
-  if (categoryId === FILTER_ALL) return models
-  if (categoryId === UNCATEGORIZED_CATEGORY) {
-    const categorized = categorizedModelNames(categories)
-    return models.filter((model) => !categorized.has(model.model_name))
-  }
-  const category = categories.find((item) => item.id === categoryId)
-  if (!category) return models
-  const members = new Set(category.models)
-  return models.filter((model) => members.has(model.model_name))
+/** The DOM id of a category's section in the model list. */
+export function categorySectionId(categoryId: string): string {
+  return `pricing-section-${categoryId}`
 }
 
-/** Maps each model name to its card badges, in PRICING_MODEL_BADGES order. */
+export type CategoryNavItem = { id: string; label: string; count: number }
+
+/**
+ * The series a visitor can jump to: "All", each category holding a listed
+ * model with its count, then the uncategorized models.
+ */
+export function categoryNavItems(
+  models: PricingModel[],
+  categories: PricingCategory[],
+  t: TFunction
+): CategoryNavItem[] {
+  if (categories.length === 0) return []
+  const listed = new Set(models.map((model) => model.model_name))
+  const items: CategoryNavItem[] = [
+    { id: FILTER_ALL, label: t('All'), count: listed.size },
+  ]
+  for (const category of categories) {
+    const count = category.models.filter((name) => listed.has(name)).length
+    if (count > 0) {
+      items.push({ id: category.id, label: category.name, count })
+    }
+  }
+  const categorized = categorizedModelNames(categories)
+  const rest = [...listed].filter((name) => !categorized.has(name)).length
+  if (rest > 0) {
+    items.push({
+      id: UNCATEGORIZED_CATEGORY,
+      label: t('Other models'),
+      count: rest,
+    })
+  }
+  return items
+}
+
 export function modelBadgesByName(
   categories: PricingCategory[]
 ): Map<string, PricingModelBadge[]> {
