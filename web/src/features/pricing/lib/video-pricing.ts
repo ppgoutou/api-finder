@@ -616,6 +616,64 @@ export function getImagePricing(model: PricingModel): ImagePricing | null {
 }
 
 /**
+ * Starting prices of an image model whose price per image depends on several
+ * enums, such as resolution, series and quality: the lowest price of each
+ * value of one of them, resolution when the schema has it. Falls back to
+ * getImagePricing, and returns null when a tier does not set that enum, adds a
+ * per-request charge or prices any other field.
+ */
+export function getImageStartingPricing(
+  model: PricingModel
+): ImagePricing | null {
+  const exact = getImagePricing(model)
+  if (exact) return exact
+  if (model.billing_mode !== 'tiered_expr' || !model.billing_expr) return null
+  if (model.billing_plugin_variants?.length) return null
+  const schema = model.billing_usage_schema
+  const numberFields = getTaskNumberFields(schema)
+  const enumFields = getTaskEnumFields(schema)
+  if (
+    !schema ||
+    numberFields.length !== 1 ||
+    numberFields[0][0] !== IMAGE_COUNT_FIELD ||
+    enumFields.length < 2
+  ) {
+    return null
+  }
+  const split = splitBillingExprAndRequestRules(model.billing_expr)
+  if (split.requestRuleExpr?.trim()) return null
+
+  const optionEntry =
+    enumFields.find((entry) => entry[0] === 'resolution') ?? enumFields[0]
+  const optionField = optionEntry[0]
+  const lowest = new Map<string, number>()
+  for (const tier of getTaskPricingDisplayTiers(split.billingExpr, schema)) {
+    const option = tier.conditions.find(
+      (condition) => condition.field === optionField
+    )?.value
+    const price = tier.unitPrices[IMAGE_COUNT_FIELD]
+    if (
+      option === undefined ||
+      price === undefined ||
+      tier.conditionText ||
+      tier.constant !== 0 ||
+      Object.keys(tier.unitPrices).some((field) => field !== IMAGE_COUNT_FIELD)
+    ) {
+      return null
+    }
+    lowest.set(option, Math.min(price, lowest.get(option) ?? price))
+  }
+
+  const rows = (optionEntry[1].enum ?? []).flatMap((option) => {
+    const price = lowest.get(option)
+    return price === undefined ? [] : [{ option, price }]
+  })
+  return rows.length > 0 && rows.length === lowest.size
+    ? { optionField, rows }
+    : null
+}
+
+/**
  * Per-second prices of a video model billed by video tokens, for orders without
  * a reference video: each resolution's token price times its reference tokens
  * per second. Returns null unless one token field is priced by a resolution
