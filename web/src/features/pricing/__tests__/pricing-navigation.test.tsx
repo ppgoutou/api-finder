@@ -64,6 +64,28 @@ describe('pricing kind tabs', () => {
   })
 })
 
+describe('pricing kind tabs logos', () => {
+  it('folds logos past the eighth into a +N count when a kind has more', () => {
+    render(
+      <PricingKindTabs
+        value='video'
+        counts={{ video: 3, image: 10 }}
+        logos={{
+          video: ['SandAI'],
+          image: Array.from({ length: 10 }, (_, i) => `Icon${i}`),
+        }}
+        onChange={vi.fn()}
+      />
+    )
+
+    const imageTab = screen.getByRole('tab', { name: /Image Models/ })
+    expect(imageTab).toHaveTextContent('+2')
+    expect(
+      screen.getByRole('tab', { name: /Video Models/ })
+    ).not.toHaveTextContent('+')
+  })
+})
+
 describe('pricing series jump bar', () => {
   it('marks the series in view and jumps to the one clicked', async () => {
     const user = userEvent.setup()

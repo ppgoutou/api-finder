@@ -57,6 +57,7 @@ import {
   categoryNavItems,
   categorySectionId,
   groupModelsByCategory,
+  kindLogoIcons,
   modelBadgesByName,
 } from './lib/categories'
 import { getModelType } from './lib/filters'
@@ -186,6 +187,10 @@ export function Pricing() {
   }, [models, categories, modelTypeFilter, setModelTypeFilter])
 
   const modelBadges = useMemo(() => modelBadgesByName(categories), [categories])
+  const kindLogos = useMemo(
+    () => kindLogoIcons(models || [], categories),
+    [models, categories]
+  )
   const distributionSections = useMemo(
     () => groupModelsByCategory(models || [], categories),
     [models, categories]
@@ -320,6 +325,7 @@ export function Pricing() {
           <PricingKindTabs
             value={modelTypeFilter}
             counts={kindCounts}
+            logos={kindLogos}
             onChange={setModelTypeFilter}
             className='mb-4'
           />

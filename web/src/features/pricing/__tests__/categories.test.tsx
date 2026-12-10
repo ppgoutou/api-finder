@@ -29,6 +29,7 @@ import {
   categoryNavItems,
   comparisonForModels,
   groupModelsByCategory,
+  kindLogoIcons,
   modelBadgesByName,
   UNCATEGORIZED_CATEGORY,
 } from '../lib/categories'
@@ -270,6 +271,35 @@ describe('pricing categories', () => {
     it('keeps text that names no model', () => {
       const text = 'Doubao is the most stable.\n\n- faster\n- cheaper'
       expect(comparisonForModels(text, [fast])).toBe(text)
+    })
+  })
+})
+
+describe('kind logos', () => {
+  it('lists each icon once per kind, in category order, then uncategorized', () => {
+    const image = (name: string, icon: string): PricingModel => ({
+      ...model(name),
+      vendor_icon: icon,
+      supported_endpoint_types: ['image-generation'],
+    })
+    const models: PricingModel[] = [
+      { ...model('wan-3.0'), vendor_icon: 'Bailian.Color' },
+      { ...model('magi-2'), icon: 'SandAI', vendor_icon: 'Other' },
+      { ...model('seedance-2.0'), vendor_icon: 'Doubao.Color' },
+      { ...model('seedance-2.5'), vendor_icon: 'Doubao.Color' },
+      image('gpt-image-2', 'OpenAI'),
+      image('nanobanana-3', 'Gemini.Color'),
+      model('no-icon'),
+    ]
+    const categories: PricingCategory[] = [
+      { id: 'magi', name: 'MAGI-2', models: ['magi-2'] },
+      { id: 'sd', name: 'Seedance', models: ['seedance-2.0', 'seedance-2.5'] },
+      { id: 'nb', name: 'Nano Banana', models: ['nanobanana-3'] },
+    ]
+
+    expect(kindLogoIcons(models, categories)).toEqual({
+      video: ['SandAI', 'Doubao.Color', 'Bailian.Color'],
+      image: ['Gemini.Color', 'OpenAI'],
     })
   })
 })
