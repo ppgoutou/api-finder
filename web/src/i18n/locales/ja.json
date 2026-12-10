@@ -1,5 +1,18 @@
 {
   "translation": {
+    "Merry Christmas": "メリークリスマス",
+    "You got a gift!": "プレゼントが当たりました！",
+    "A welcome gift for you": "新規登録プレゼント",
+    "It has been added to your account.": "アカウントに付与されました。",
+    "Open the box to draw VIP days or test credit.": "ボックスを開けて VIP 日数またはテストクレジットを抽選します。",
+    "{{days}}-day VIP": "VIP {{days}} 日間",
+    "VIP prices on every model are on for your account now.": "すべてのモデルで VIP 価格が適用されました。",
+    "{{amount}} test credit": "テストクレジット {{amount}}",
+    "The credit is in your wallet. Try any model with it.": "クレジットはウォレットに入りました。どのモデルでもお試しいただけます。",
+    "Open the gift box": "ギフトボックスを開ける",
+    "Try a model": "モデルを試す",
+    "Opening…": "開封中…",
+    "Tap the box. One draw per account.": "ボックスをタップ。抽選は 1 アカウント 1 回です。",
     "File unavailable": "利用できません",
     "Make the same": "同じものを作る",
     "Materials": "素材",

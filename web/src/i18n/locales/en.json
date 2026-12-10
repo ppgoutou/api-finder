@@ -1,5 +1,18 @@
 {
   "translation": {
+    "Merry Christmas": "Merry Christmas",
+    "You got a gift!": "You got a gift!",
+    "A welcome gift for you": "A welcome gift for you",
+    "It has been added to your account.": "It has been added to your account.",
+    "Open the box to draw VIP days or test credit.": "Open the box to draw VIP days or test credit.",
+    "{{days}}-day VIP": "{{days}}-day VIP",
+    "VIP prices on every model are on for your account now.": "VIP prices on every model are on for your account now.",
+    "{{amount}} test credit": "{{amount}} test credit",
+    "The credit is in your wallet. Try any model with it.": "The credit is in your wallet. Try any model with it.",
+    "Open the gift box": "Open the gift box",
+    "Try a model": "Try a model",
+    "Opening…": "Opening…",
+    "Tap the box. One draw per account.": "Tap the box. One draw per account.",
     "File unavailable": "File unavailable",
     "Make the same": "Make the same",
     "Materials": "Materials",

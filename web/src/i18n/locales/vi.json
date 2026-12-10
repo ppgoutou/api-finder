@@ -1,5 +1,18 @@
 {
   "translation": {
+    "Merry Christmas": "Giáng sinh vui vẻ",
+    "You got a gift!": "Bạn đã nhận được quà!",
+    "A welcome gift for you": "Quà chào mừng dành cho bạn",
+    "It has been added to your account.": "Đã được thêm vào tài khoản của bạn.",
+    "Open the box to draw VIP days or test credit.": "Mở hộp để nhận ngày VIP hoặc tín dụng dùng thử.",
+    "{{days}}-day VIP": "VIP {{days}} ngày",
+    "VIP prices on every model are on for your account now.": "Giá VIP cho mọi mô hình đã được áp dụng cho tài khoản của bạn.",
+    "{{amount}} test credit": "{{amount}} tín dụng dùng thử",
+    "The credit is in your wallet. Try any model with it.": "Tín dụng đã vào ví. Hãy thử bất kỳ mô hình nào.",
+    "Open the gift box": "Mở hộp quà",
+    "Try a model": "Thử một mô hình",
+    "Opening…": "Đang mở…",
+    "Tap the box. One draw per account.": "Chạm vào hộp. Mỗi tài khoản một lượt.",
     "File unavailable": "Không còn",
     "Make the same": "Tạo giống vậy",
     "Materials": "Tư liệu",

@@ -1,5 +1,18 @@
 {
   "translation": {
+    "Merry Christmas": "С Рождеством",
+    "You got a gift!": "Вы получили подарок!",
+    "A welcome gift for you": "Приветственный подарок для вас",
+    "It has been added to your account.": "Он уже добавлен в ваш аккаунт.",
+    "Open the box to draw VIP days or test credit.": "Откройте коробку и выиграйте дни VIP или тестовый баланс.",
+    "{{days}}-day VIP": "VIP на {{days}} дн.",
+    "VIP prices on every model are on for your account now.": "Цены VIP на все модели уже действуют для вашего аккаунта.",
+    "{{amount}} test credit": "{{amount}} тестового баланса",
+    "The credit is in your wallet. Try any model with it.": "Баланс зачислен в кошелёк. Попробуйте любую модель.",
+    "Open the gift box": "Открыть подарочную коробку",
+    "Try a model": "Попробовать модель",
+    "Opening…": "Открываем…",
+    "Tap the box. One draw per account.": "Нажмите на коробку. Один розыгрыш на аккаунт.",
     "File unavailable": "Недоступен",
     "Make the same": "Сделать такое же",
     "Materials": "Материалы",

@@ -1,5 +1,18 @@
 {
   "translation": {
+    "Merry Christmas": "聖誕快樂",
+    "You got a gift!": "恭喜你抽中了！",
+    "A welcome gift for you": "送你一份新人禮",
+    "It has been added to your account.": "獎勵已發放到你的帳戶。",
+    "Open the box to draw VIP days or test credit.": "打開禮盒，抽取 VIP 天數或測試金。",
+    "{{days}}-day VIP": "{{days}} 天 VIP",
+    "VIP prices on every model are on for your account now.": "你的帳戶已享有全部模型的 VIP 價格。",
+    "{{amount}} test credit": "{{amount}} 測試金",
+    "The credit is in your wallet. Try any model with it.": "測試金已到帳，可用於體驗任意模型。",
+    "Open the gift box": "打開禮盒",
+    "Try a model": "去試用模型",
+    "Opening…": "正在打開…",
+    "Tap the box. One draw per account.": "點擊禮盒抽獎，每個帳戶僅一次機會。",
     "File unavailable": "已失效",
     "Make the same": "製作同款",
     "Materials": "素材",

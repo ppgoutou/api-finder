@@ -1,5 +1,18 @@
 {
   "translation": {
+    "Merry Christmas": "圣诞快乐",
+    "You got a gift!": "恭喜你抽中了！",
+    "A welcome gift for you": "送你一份新人礼",
+    "It has been added to your account.": "奖励已发放到你的账户。",
+    "Open the box to draw VIP days or test credit.": "打开礼盒，抽取 VIP 天数或测试金。",
+    "{{days}}-day VIP": "{{days}} 天 VIP",
+    "VIP prices on every model are on for your account now.": "你的账户已享受全部模型的 VIP 价格。",
+    "{{amount}} test credit": "{{amount}} 测试金",
+    "The credit is in your wallet. Try any model with it.": "测试金已到账，可用于体验任意模型。",
+    "Open the gift box": "打开礼盒",
+    "Try a model": "去试用模型",
+    "Opening…": "正在打开…",
+    "Tap the box. One draw per account.": "点击礼盒抽奖，每个账户仅一次机会。",
     "File unavailable": "已失效",
     "Make the same": "制作同款",
     "Materials": "素材",

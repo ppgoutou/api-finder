@@ -1707,3 +1707,424 @@ For commercial licensing, please contact support@quantumnous.com
     animation: none;
   }
 }
+
+/* ── Welcome gift (Christmas draw) ──
+ * A red and gold gift box on the night stage. Ready: it bobs and the lid
+ * wiggles. Opening: it shakes while the draw runs. Revealed: the lid flies
+ * off, light rays and confetti burst out and the prize card rises. Motion
+ * only uses transform and opacity. */
+.wg-stop-red-light {
+  stop-color: #ef4444;
+}
+.wg-stop-red-dark {
+  stop-color: #9f1239;
+}
+.wg-stop-gold-light {
+  stop-color: #fde68a;
+}
+.wg-stop-gold-dark {
+  stop-color: #d97706;
+}
+.wg-dot {
+  fill: #ffffff;
+  opacity: 0.22;
+}
+.wg-knot {
+  fill: #fbbf24;
+}
+.wg-inner-shade {
+  fill: #000000;
+  opacity: 0.18;
+}
+.wg-shadow {
+  fill: #000000;
+  opacity: 0.35;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.wg-sparkles path {
+  fill: #fde68a;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.wg-stage {
+  isolation: isolate;
+}
+.wg-backdrop {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: radial-gradient(
+    120% 70% at 50% 0%,
+    rgb(124 58 237 / 0.35),
+    transparent 60%
+  );
+}
+.wg-snow {
+  position: absolute;
+  top: -8px;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 9999px;
+  background: #ffffff;
+  opacity: 0.7;
+  animation: wg-snow var(--duration) linear infinite;
+}
+.wg-glow {
+  position: absolute;
+  left: 50%;
+  top: 58%;
+  width: 260px;
+  height: 260px;
+  margin: -130px 0 0 -130px;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle,
+    rgb(251 191 36 / 0.32),
+    rgb(124 58 237 / 0.18) 45%,
+    transparent 70%
+  );
+  animation: wg-glow 2.6s ease-in-out infinite;
+}
+.wg-rays {
+  position: absolute;
+  left: 50%;
+  top: 58%;
+  width: 520px;
+  height: 520px;
+  margin: -260px 0 0 -260px;
+  opacity: 0;
+  transform: scale(0.2);
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgb(253 230 138 / 0.28) 0deg 8deg,
+    transparent 8deg 22deg
+  );
+  mask-image: radial-gradient(circle, #000 15%, transparent 62%);
+}
+.wg-backdrop[data-stage='revealed'] .wg-rays {
+  animation:
+    wg-rays-in 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.2) forwards,
+    wg-rays-spin 14s linear infinite;
+}
+.wg-backdrop[data-stage='revealed'] .wg-glow {
+  animation: wg-glow-burst 0.9s ease-out forwards;
+}
+
+.wg-box {
+  position: relative;
+  width: 240px;
+  height: 240px;
+  margin: 0 auto;
+}
+.wg-box-art {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.wg-box-art g {
+  transform-box: fill-box;
+}
+.wg-body {
+  transform-origin: 50% 100%;
+}
+.wg-lid {
+  transform-origin: 50% 100%;
+}
+
+.wg-box[data-stage='ready'] .wg-box-art {
+  animation: wg-bob 2.8s ease-in-out infinite;
+}
+.wg-box[data-stage='ready'] .wg-lid {
+  animation: wg-lid-peek 2.8s ease-in-out infinite;
+}
+.wg-box[data-stage='ready'] .wg-shadow {
+  animation: wg-shadow 2.8s ease-in-out infinite;
+}
+.wg-box[data-stage='ready'] .wg-sparkles path {
+  animation: wg-twinkle 1.8s ease-in-out infinite;
+}
+.wg-box[data-stage='ready'] .wg-sparkles path:nth-child(2) {
+  animation-delay: 0.6s;
+}
+.wg-box[data-stage='ready'] .wg-sparkles path:nth-child(3) {
+  animation-delay: 1.2s;
+}
+.wg-box-button[data-stage='ready']:hover .wg-box-art {
+  animation-duration: 1.2s;
+}
+.wg-box-button[data-stage='ready']:hover .wg-lid {
+  animation: wg-lid-rattle 0.45s ease-in-out infinite;
+}
+
+.wg-box[data-stage='opening'] .wg-box-art {
+  animation: wg-shake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) infinite;
+}
+.wg-box[data-stage='opening'] .wg-lid {
+  animation: wg-lid-rattle 0.2s ease-in-out infinite;
+}
+.wg-box[data-stage='opening'] .wg-sparkles path {
+  animation: wg-twinkle 0.5s ease-in-out infinite;
+}
+
+.wg-box[data-stage='revealed'] .wg-lid {
+  animation: wg-lid-off 0.75s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+.wg-box[data-stage='revealed'] .wg-body {
+  animation: wg-body-drop 0.8s 0.15s cubic-bezier(0.5, 0, 0.75, 0) forwards;
+}
+.wg-box[data-stage='revealed'] .wg-shadow,
+.wg-box[data-stage='revealed'] .wg-sparkles {
+  animation: wg-fade-out 0.4s 0.3s forwards;
+}
+
+.wg-confetti {
+  pointer-events: none;
+  position: absolute;
+  left: 50%;
+  top: 45%;
+}
+.wg-confetti-piece {
+  position: absolute;
+  width: 8px;
+  height: 12px;
+  margin: -6px 0 0 -4px;
+  border-radius: 2px;
+  opacity: 0;
+}
+.wg-confetti-piece[data-tone='0'] {
+  background: #fbbf24;
+}
+.wg-confetti-piece[data-tone='1'] {
+  background: #ef4444;
+}
+.wg-confetti-piece[data-tone='2'] {
+  background: #22c55e;
+}
+.wg-confetti-piece[data-tone='3'] {
+  background: #a78bfa;
+  border-radius: 9999px;
+  width: 8px;
+  height: 8px;
+}
+.wg-confetti-piece[data-tone='4'] {
+  background: #ffffff;
+}
+.wg-box[data-stage='revealed'] .wg-confetti-piece {
+  animation: wg-confetti 1.4s cubic-bezier(0.15, 0.7, 0.4, 1) forwards;
+}
+
+.wg-prize {
+  animation: wg-prize-in 0.65s 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+}
+.wg-prize-action {
+  animation: wg-fade-up 0.5s 0.8s ease-out both;
+}
+.wg-box-button[data-stage='revealed'] {
+  pointer-events: none;
+}
+
+@keyframes wg-snow {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(14px, 520px, 0);
+  }
+}
+@keyframes wg-glow {
+  0%,
+  100% {
+    opacity: 0.7;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+}
+@keyframes wg-glow-burst {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1.7);
+  }
+  100% {
+    opacity: 0.85;
+    transform: scale(1.35);
+  }
+}
+@keyframes wg-rays-in {
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes wg-rays-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes wg-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+@keyframes wg-shadow {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.35;
+  }
+  50% {
+    transform: scale(0.86);
+    opacity: 0.22;
+  }
+}
+@keyframes wg-lid-peek {
+  0%,
+  62%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+  70% {
+    transform: translateY(-7px) rotate(-4deg);
+  }
+  78% {
+    transform: translateY(-2px) rotate(3deg);
+  }
+  86% {
+    transform: translateY(-4px) rotate(-1deg);
+  }
+}
+@keyframes wg-lid-rattle {
+  0%,
+  100% {
+    transform: translateY(-2px) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(-6px) rotate(3deg);
+  }
+}
+@keyframes wg-shake {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0);
+  }
+  20% {
+    transform: translate(-4px, 1px) rotate(-6deg);
+  }
+  40% {
+    transform: translate(4px, -1px) rotate(6deg);
+  }
+  60% {
+    transform: translate(-3px, 0) rotate(-4deg);
+  }
+  80% {
+    transform: translate(3px, -1px) rotate(4deg);
+  }
+}
+@keyframes wg-twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.6) rotate(0);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15) rotate(25deg);
+  }
+}
+@keyframes wg-lid-off {
+  0% {
+    transform: translateY(0) rotate(0);
+    opacity: 1;
+  }
+  35% {
+    transform: translate(-6px, -70px) rotate(-14deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-60px, -150px) rotate(-42deg);
+    opacity: 0;
+  }
+}
+@keyframes wg-body-drop {
+  0% {
+    transform: scale(1, 1);
+    opacity: 1;
+  }
+  25% {
+    transform: scale(1.08, 0.9);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(40px) scale(0.9);
+    opacity: 0;
+  }
+}
+@keyframes wg-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes wg-confetti {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0) scale(0.4);
+  }
+  60% {
+    opacity: 1;
+    transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--x), calc(var(--y) + 70px))
+      rotate(calc(var(--r) + 180deg)) scale(0.9);
+  }
+}
+@keyframes wg-prize-in {
+  from {
+    opacity: 0;
+    transform: translateY(60px) scale(0.5);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes wg-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wg-snow,
+  .wg-glow,
+  .wg-rays,
+  .wg-box *,
+  .wg-prize,
+  .wg-prize-action {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+  .wg-box[data-stage='revealed'] {
+    visibility: hidden;
+  }
+}
