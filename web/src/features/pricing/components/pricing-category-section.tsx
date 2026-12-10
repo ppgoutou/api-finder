@@ -32,7 +32,7 @@ import { CategoryComparison } from './category-comparison'
 
 type PricingCategorySectionViewProps = {
   section: PricingCategorySection
-  /** Lists every model at once, as when a search is running. */
+  /** Lists every model at once, as on the image tab or while a search runs. */
   showAll: boolean
   renderModels: (models: PricingModel[]) => ReactNode
 }
