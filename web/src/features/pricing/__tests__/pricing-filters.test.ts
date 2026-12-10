@@ -142,4 +142,14 @@ describe('pricing search', () => {
       'seedance2.0-T',
     ])
   })
+
+  it('finds the models of a category when the query is its series name', () => {
+    const banana = pricingModel({ model_name: 'nanobanana-3-MF' })
+    const categories = [
+      { id: 'nb', name: 'Nano Banana', models: ['nanobanana-3-MF'] },
+    ]
+    expect(
+      names(filterBySearch([banana, perVideo], 'Nano Banana', categories))
+    ).toEqual(['nanobanana-3-MF'])
+  })
 })

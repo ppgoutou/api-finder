@@ -16,8 +16,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { render, screen, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 
 import { ModelDistribution } from '../components/model-distribution'
 import { UNCATEGORIZED_CATEGORY } from '../lib/categories'
@@ -50,6 +50,8 @@ describe('model distribution', () => {
             models: [model('wan-3.0')],
           },
         ]}
+        search=''
+        onSelect={vi.fn()}
       />
     )
 
@@ -63,8 +65,48 @@ describe('model distribution', () => {
   })
 
   it('renders nothing when no category is configured', () => {
-    const { container } = render(<ModelDistribution sections={[]} />)
+    const { container } = render(
+      <ModelDistribution sections={[]} search='' onSelect={vi.fn()} />
+    )
 
     expect(container).toBeEmptyDOMElement()
+  })
+
+  it('hands the clicked series to onSelect when a series chip is clicked', () => {
+    const onSelect = vi.fn()
+    const section = {
+      id: 'nb',
+      name: 'Nano Banana',
+      models: [model('nanobanana-3')],
+    }
+    render(
+      <ModelDistribution sections={[section]} search='' onSelect={onSelect} />
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Nano Banana' }))
+
+    expect(onSelect).toHaveBeenCalledWith(section)
+  })
+
+  it('marks the chip pressed when the search equals its series name', () => {
+    render(
+      <ModelDistribution
+        sections={[
+          { id: 'nb', name: 'Nano Banana', models: [model('nanobanana-3')] },
+          { id: 'w3', name: 'Wan 3.0', models: [model('wan-3.0')] },
+        ]}
+        search='nano banana'
+        onSelect={vi.fn()}
+      />
+    )
+
+    expect(screen.getByRole('button', { name: 'Nano Banana' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    )
+    expect(screen.getByRole('button', { name: 'Wan 3.0' })).toHaveAttribute(
+      'aria-pressed',
+      'false'
+    )
   })
 })

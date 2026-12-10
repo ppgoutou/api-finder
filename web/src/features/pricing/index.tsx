@@ -58,6 +58,7 @@ import {
   categorySectionId,
   groupModelsByCategory,
   modelBadgesByName,
+  type PricingCategorySection,
 } from './lib/categories'
 import { getModelType } from './lib/filters'
 import { showsTokenPrice } from './lib/video-pricing'
@@ -114,7 +115,7 @@ export function Pricing() {
     activeFilterCount,
     clearFilters,
     clearSearch,
-  } = useFilters(models || [])
+  } = useFilters(models || [], categories)
 
   const handleModelClick = useCallback((modelName: string) => {
     setSelectedModelName(modelName)
@@ -189,6 +190,27 @@ export function Pricing() {
   const distributionSections = useMemo(
     () => groupModelsByCategory(models || [], categories),
     [models, categories]
+  )
+
+  // A series chip puts its name in the search, opening the kind its models
+  // belong to; clicking the chip that is already searched clears the search.
+  const handleSeriesSelect = useCallback(
+    (section: PricingCategorySection) => {
+      if (searchInput.trim().toLowerCase() === section.name.toLowerCase()) {
+        clearSearch()
+        return
+      }
+      setSearchInput(section.name)
+      const kind = section.models[0] ? getModelType(section.models[0]) : null
+      if (kind && kind !== modelTypeFilter) setModelTypeFilter(kind)
+    },
+    [
+      searchInput,
+      clearSearch,
+      setSearchInput,
+      modelTypeFilter,
+      setModelTypeFilter,
+    ]
   )
 
   const renderModels = (sectionModels: PricingModel[]) => {
@@ -309,7 +331,11 @@ export function Pricing() {
                   'Search model name, provider, endpoint, or tag...'
                 )}
               />
-              <ModelDistribution sections={distributionSections} />
+              <ModelDistribution
+                sections={distributionSections}
+                search={searchInput}
+                onSelect={handleSeriesSelect}
+              />
             </div>
             <MembershipPriceCard
               info={membership}
