@@ -65,11 +65,10 @@ export interface PricingToolbarProps {
   viewMode: ViewMode
   onViewModeChange: (value: ViewMode) => void
   quotaTypeFilter: string
-  modelTypeFilter: string
-  categoryFilter: string
+  modelType: string
+  activeCategory: string
   onQuotaTypeChange: (value: string) => void
-  onModelTypeChange: (value: string) => void
-  onCategoryChange: (value: string) => void
+  onCategorySelect: (value: string) => void
   categories: PricingCategory[]
   models: PricingModel[]
   hasActiveFilters: boolean
@@ -203,18 +202,18 @@ export function PricingToolbar(props: PricingToolbarProps) {
         >
           <SheetHeader className={sideDrawerHeaderClassName()}>
             <SheetTitle>{t('Filter')}</SheetTitle>
-            <SheetDescription>
-              {t('Refine models by category, pricing type, and model type.')}
-            </SheetDescription>
+            <SheetDescription>{t('Find models by series.')}</SheetDescription>
           </SheetHeader>
           <div className={sideDrawerFormClassName('gap-0')}>
             <PricingSidebar
               quotaTypeFilter={props.quotaTypeFilter}
-              modelTypeFilter={props.modelTypeFilter}
-              categoryFilter={props.categoryFilter}
+              modelType={props.modelType}
+              activeCategory={props.activeCategory}
               onQuotaTypeChange={props.onQuotaTypeChange}
-              onModelTypeChange={props.onModelTypeChange}
-              onCategoryChange={props.onCategoryChange}
+              onCategorySelect={(value) => {
+                setMobileFiltersOpen(false)
+                props.onCategorySelect(value)
+              }}
               categories={props.categories}
               models={props.models}
               hasActiveFilters={props.hasActiveFilters}

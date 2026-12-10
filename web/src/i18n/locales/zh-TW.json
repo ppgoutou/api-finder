@@ -9209,6 +9209,11 @@
     "Seller, address, contact, prices, payment, delivery and refunds, in Markdown, HTML or a URL": "經營者、地址、聯絡方式、價格、付款方式、交付時間和退款，支援 Markdown、HTML 或連結",
     "The disclosure under the Japanese Act on Specified Commercial Transactions that sites selling to consumers in Japan must publish. Leave empty to hide the page.": "面向日本消費者銷售的網站須公開的《特定商取引法》標示。留空則隱藏該頁面。",
     "JPY per USD": "1 美元兌日圓",
-    "Japanese interfaces show amounts in yen at this rate. Display only: payments stay in USD. 0 shows dollars.": "日語介面依此匯率將金額顯示為日圓。僅影響顯示，付款仍以美元計。填 0 則顯示美元。"
+    "Japanese interfaces show amounts in yen at this rate. Display only: payments stay in USD. 0 shows dollars.": "日語介面依此匯率將金額顯示為日圓。僅影響顯示，付款仍以美元計。填 0 則顯示美元。",
+    "Per second billing": "按秒計費",
+    "Find models by series.": "按系列查找模型。",
+    "Series": "系列",
+    "Show all {{count}}": "展開全部 {{count}} 個",
+    "Show less": "收起"
   }
 }

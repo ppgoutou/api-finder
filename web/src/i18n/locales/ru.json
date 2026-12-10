@@ -9209,6 +9209,11 @@
     "Seller, address, contact, prices, payment, delivery and refunds, in Markdown, HTML or a URL": "Продавец, адрес, контакты, цены, оплата, доставка и возвраты — в Markdown, HTML или ссылкой",
     "The disclosure under the Japanese Act on Specified Commercial Transactions that sites selling to consumers in Japan must publish. Leave empty to hide the page.": "Раскрытие по японскому закону о специфицированных коммерческих сделках, обязательное для сайтов, продающих потребителям в Японии. Оставьте пустым, чтобы скрыть страницу.",
     "JPY per USD": "JPY за 1 USD",
-    "Japanese interfaces show amounts in yen at this rate. Display only: payments stay in USD. 0 shows dollars.": "Японский интерфейс показывает суммы в иенах по этому курсу. Только отображение: оплата остаётся в USD. 0 — показывать доллары."
+    "Japanese interfaces show amounts in yen at this rate. Display only: payments stay in USD. 0 shows dollars.": "Японский интерфейс показывает суммы в иенах по этому курсу. Только отображение: оплата остаётся в USD. 0 — показывать доллары.",
+    "Per second billing": "Посекундная оплата",
+    "Find models by series.": "Ищите модели по сериям.",
+    "Series": "Серия",
+    "Show all {{count}}": "Показать все ({{count}})",
+    "Show less": "Свернуть"
   }
 }

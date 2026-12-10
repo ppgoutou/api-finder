@@ -17,7 +17,15 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useNavigate } from '@tanstack/react-router'
-import { lazy, Suspense, useCallback, useMemo, useState } from 'react'
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { PublicLayout } from '@/components/layout'
@@ -32,22 +40,26 @@ import {
   PricingTable,
   PricingSidebar,
   PricingToolbar,
-  CategoryComparison,
   ModelCardGrid,
   ModelDistribution,
   PricingHeroNote,
   PricingLiveStats,
 } from './components'
-import { VIEW_MODES } from './constants'
+import { PricingCategoryNav } from './components/pricing-category-nav'
+import { PricingCategorySectionView } from './components/pricing-category-section'
+import { PricingKindTabs } from './components/pricing-kind-tabs'
+import { FILTER_ALL, VIEW_MODES } from './constants'
+import { useActiveSection } from './hooks/use-active-section'
 import { useFilters } from './hooks/use-filters'
 import { usePricingData } from './hooks/use-pricing-data'
 import { useVipPriceContext } from './hooks/use-vip-price-context'
 import {
+  categoryNavItems,
+  categorySectionId,
   groupModelsByCategory,
   modelBadgesByName,
-  UNCATEGORIZED_CATEGORY,
-  type PricingCategorySection,
 } from './lib/categories'
+import { getModelType } from './lib/filters'
 import { showsTokenPrice } from './lib/video-pricing'
 import type { PricingModel } from './types'
 
@@ -81,7 +93,7 @@ export function Pricing() {
   const {
     searchInput,
     sortBy,
-    categoryFilter,
+    initialCategory,
     groupFilter,
     quotaTypeFilter,
     modelTypeFilter,
@@ -90,18 +102,19 @@ export function Pricing() {
     showRechargePrice,
     setSearchInput,
     setSortBy,
-    setCategoryFilter,
     setQuotaTypeFilter,
     setModelTypeFilter,
     setTokenUnit,
     setViewMode,
     setShowRechargePrice,
     filteredModels,
+    kindModels,
+    kindCounts,
     hasActiveFilters,
     activeFilterCount,
     clearFilters,
     clearSearch,
-  } = useFilters(models || [], categories)
+  } = useFilters(models || [])
 
   const handleModelClick = useCallback((modelName: string) => {
     setSelectedModelName(modelName)
@@ -133,6 +146,45 @@ export function Pricing() {
     () => groupModelsByCategory(filteredModels, categories),
     [filteredModels, categories]
   )
+  const navItems = useMemo(
+    () => categoryNavItems(kindModels, categories, t),
+    [kindModels, categories, t]
+  )
+  const { active: activeCategory, jumpTo } = useActiveSection(
+    categorySections.map((section) => section.id)
+  )
+  const listRef = useRef<HTMLDivElement>(null)
+  const scrollToCategory = useCallback(
+    (categoryId: string) => {
+      jumpTo(categoryId)
+      if (categoryId === FILTER_ALL) {
+        listRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }
+    },
+    [jumpTo]
+  )
+
+  // A link naming a category opens the kind that category belongs to and
+  // scrolls to it once its section is on the page.
+  const pendingCategory = useRef(initialCategory)
+  useEffect(() => {
+    const categoryId = pendingCategory.current
+    if (!categoryId || !models || models.length === 0) return
+    const category = categories.find((item) => item.id === categoryId)
+    const member = models.find((model) =>
+      category?.models.includes(model.model_name)
+    )
+    const kind = member ? getModelType(member) : null
+    if (kind && kind !== modelTypeFilter) {
+      setModelTypeFilter(kind)
+      return
+    }
+    pendingCategory.current = undefined
+    document
+      .getElementById(categorySectionId(categoryId))
+      ?.scrollIntoView({ block: 'start' })
+  }, [models, categories, modelTypeFilter, setModelTypeFilter])
+
   const modelBadges = useMemo(() => modelBadgesByName(categories), [categories])
   const distributionSections = useMemo(
     () => groupModelsByCategory(models || [], categories),
@@ -187,44 +239,15 @@ export function Pricing() {
 
     return (
       <div className='space-y-8'>
-        {categorySections.map((section) => renderCategorySection(section))}
+        {categorySections.map((section) => (
+          <PricingCategorySectionView
+            key={section.id}
+            section={section}
+            showAll={Boolean(searchInput)}
+            renderModels={renderModels}
+          />
+        ))}
       </div>
-    )
-  }
-
-  const renderCategorySection = (section: PricingCategorySection) => {
-    const name =
-      section.id === UNCATEGORIZED_CATEGORY ? t('Other models') : section.name
-    return (
-      <section
-        key={section.id}
-        aria-labelledby={`pricing-category-${section.id}`}
-        className='space-y-3'
-      >
-        <div className='flex flex-wrap items-baseline gap-x-3 gap-y-1 px-1'>
-          <h2
-            id={`pricing-category-${section.id}`}
-            className='text-foreground text-lg font-semibold'
-          >
-            {name}
-          </h2>
-          <span className='text-muted-foreground text-xs'>
-            {t('{{count}} models', { count: section.models.length })}
-          </span>
-          {(section.description || section.comparison) && (
-            <div className='text-muted-foreground flex w-full flex-wrap items-center gap-x-3 gap-y-1 text-sm'>
-              {section.description && <p>{section.description}</p>}
-              {section.comparison && (
-                <CategoryComparison
-                  categoryName={name}
-                  comparison={section.comparison}
-                />
-              )}
-            </div>
-          )}
-        </div>
-        {renderModels(section.models)}
-      </section>
     )
   }
 
@@ -294,16 +317,25 @@ export function Pricing() {
             />
           </header>
 
-          <div className='grid gap-4 xl:grid-cols-[280px_minmax(0,1fr)]'>
+          <PricingKindTabs
+            value={modelTypeFilter}
+            counts={kindCounts}
+            onChange={setModelTypeFilter}
+            className='mb-4'
+          />
+
+          <div
+            ref={listRef}
+            className='grid scroll-mt-24 gap-4 xl:grid-cols-[280px_minmax(0,1fr)]'
+          >
             <PricingSidebar
               quotaTypeFilter={quotaTypeFilter}
-              modelTypeFilter={modelTypeFilter}
-              categoryFilter={categoryFilter}
+              modelType={modelTypeFilter}
+              activeCategory={activeCategory}
               onQuotaTypeChange={setQuotaTypeFilter}
-              onModelTypeChange={setModelTypeFilter}
-              onCategoryChange={setCategoryFilter}
+              onCategorySelect={scrollToCategory}
               categories={categories}
-              models={models || []}
+              models={kindModels}
               hasActiveFilters={hasActiveFilters}
               onClearFilters={clearFilters}
               className='hover-scrollbar sticky top-20 hidden max-h-[calc(100dvh-6rem)] self-start overflow-y-auto xl:block'
@@ -312,7 +344,7 @@ export function Pricing() {
             <main className='min-w-0 space-y-4'>
               <PricingToolbar
                 filteredCount={filteredModels.length}
-                totalCount={models?.length}
+                totalCount={kindModels.length}
                 sortBy={sortBy}
                 onSortChange={setSortBy}
                 tokenUnit={tokenUnit}
@@ -326,16 +358,22 @@ export function Pricing() {
                 viewMode={viewMode}
                 onViewModeChange={setViewMode}
                 quotaTypeFilter={quotaTypeFilter}
-                modelTypeFilter={modelTypeFilter}
-                categoryFilter={categoryFilter}
+                modelType={modelTypeFilter}
+                activeCategory={activeCategory}
                 onQuotaTypeChange={setQuotaTypeFilter}
-                onModelTypeChange={setModelTypeFilter}
-                onCategoryChange={setCategoryFilter}
+                onCategorySelect={scrollToCategory}
                 categories={categories}
-                models={models || []}
+                models={kindModels}
                 hasActiveFilters={hasActiveFilters}
                 activeFilterCount={activeFilterCount}
                 onClearFilters={clearFilters}
+              />
+
+              <PricingCategoryNav
+                items={navItems}
+                activeCategory={activeCategory}
+                onSelect={scrollToCategory}
+                className='xl:hidden'
               />
 
               {renderPricingContent()}
