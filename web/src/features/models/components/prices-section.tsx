@@ -49,8 +49,43 @@ import {
 } from '../lib/pricing-categories'
 import { OnboardingMarkupTable } from './onboarding/onboarding-markup-table'
 
-/** The group filter value that lists every priced model. */
-const ALL_GROUPS = '__all__'
+/** The filter value that lists every priced model. */
+const ALL = '__all__'
+
+type ModelKind = 'video' | 'image'
+
+type FilterItem = { value: string; label: string }
+
+type FilterSelectProps = {
+  label: string
+  value: string
+  items: FilterItem[]
+  onChange: (value: string) => void
+}
+
+/** One picker of the filter bar; its first item lists every model. */
+function FilterSelect(props: FilterSelectProps) {
+  return (
+    <Select
+      value={props.value}
+      items={props.items}
+      onValueChange={(value) => {
+        if (value) props.onChange(value)
+      }}
+    >
+      <SelectTrigger className='w-44' aria-label={props.label}>
+        <SelectValue placeholder={props.label} />
+      </SelectTrigger>
+      <SelectContent>
+        {props.items.map((item) => (
+          <SelectItem key={item.value} value={item.value}>
+            {item.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+}
 
 /** Every model with its channel groups, channel-only models included. */
 const GROUP_SOURCE_PARAMS = { page_size: 1000, include_channel_models: true }
@@ -63,13 +98,18 @@ const NAME_RULE_EXACT = 0
  * so each model's adjustment can be changed and saved on its own; a save
  * rewrites the charged price at once. The group picker on top sets the
  * group whose prices every table shows and lists only the models that group
- * can call; all models show the base group's prices.
+ * can call; all models show the base group's prices. The channel and type
+ * pickers narrow the list to the models a channel serves and to video or
+ * image models. Each card is titled with the name visitors see, the API
+ * name under it; search and sorting use the visitor name.
  * Admin only: it shows supply prices.
  */
 export function PricesSection() {
   const { t } = useTranslation()
   const canEdit = useCanEditModelPricing()
-  const [group, setGroup] = useState(ALL_GROUPS)
+  const [group, setGroup] = useState(ALL)
+  const [channel, setChannel] = useState(ALL)
+  const [kind, setKind] = useState(ALL)
   const [search, setSearch] = useState('')
 
   const pricing = useModelPricing([], canEdit)
@@ -105,26 +145,33 @@ export function PricesSection() {
       ),
     [options.data]
   )
-  const modelGroups = useMemo(
+  const servedModels = useMemo(
     () =>
       new Map(
         (served.data?.items ?? [])
           .filter((model) => model.name_rule === NAME_RULE_EXACT)
-          .map((model) => [model.model_name, model.enable_groups ?? []])
+          .map((model) => [model.model_name, model])
       ),
     [served.data]
   )
   const markups = report.data?.markups
-  const priced = useMemo(
-    () =>
-      (pricing.data?.entries ?? [])
-        .filter(
-          (entry) =>
-            entryMarkupRows(entry, markups?.[entry.model_name]).length > 0
-        )
-        .sort((a, b) => a.model_name.localeCompare(b.model_name)),
-    [pricing.data, markups]
-  )
+  const priced = useMemo(() => {
+    const models = []
+    for (const entry of pricing.data?.entries ?? []) {
+      const rows = entryMarkupRows(entry, markups?.[entry.model_name])
+      if (rows.length === 0) continue
+      const model = servedModels.get(entry.model_name)
+      const kind: ModelKind = rows[0].unit === 'image' ? 'image' : 'video'
+      models.push({
+        entry,
+        kind,
+        shownName: model?.display_name?.trim() || entry.model_name,
+        groups: model?.enable_groups ?? [],
+        channels: (model?.bound_channels ?? []).map((bound) => bound.name),
+      })
+    }
+    return models.sort((a, b) => a.shownName.localeCompare(b.shownName))
+  }, [pricing.data, markups, servedModels])
 
   if (!canEdit) {
     return (
@@ -147,40 +194,52 @@ export function PricesSection() {
   const groups = Object.keys(groupRatios).sort()
   const keyword = search.trim().toLowerCase()
   const shown = priced.filter(
-    (entry) =>
-      (group === ALL_GROUPS ||
-        (modelGroups.get(entry.model_name) ?? []).includes(group)) &&
-      (!keyword || entry.model_name.toLowerCase().includes(keyword))
+    (model) =>
+      (group === ALL || model.groups.includes(group)) &&
+      (channel === ALL || model.channels.includes(channel)) &&
+      (kind === ALL || model.kind === kind) &&
+      (!keyword || model.shownName.toLowerCase().includes(keyword))
   )
   const groupItems = [
-    { value: ALL_GROUPS, label: t('All models') },
+    { value: ALL, label: t('All models') },
     ...groups.map((name) => ({
       value: name,
       label: `${name} ×${groupRatios[name]}`,
     })),
   ]
+  const channelItems = [
+    { value: ALL, label: t('All channels') },
+    ...[...new Set(priced.flatMap((model) => model.channels))]
+      .sort((a, b) => a.localeCompare(b))
+      .map((name) => ({ value: name, label: name })),
+  ]
+  const kindItems = [
+    { value: ALL, label: t('All Types') },
+    { value: 'video', label: t('Video') },
+    { value: 'image', label: t('Image') },
+  ]
 
   return (
     <div className='flex h-full min-h-0 flex-col gap-4'>
       <div className='flex flex-wrap items-center gap-2'>
-        <Select
+        <FilterSelect
+          label={t('Group')}
           value={group}
           items={groupItems}
-          onValueChange={(value) => {
-            if (value) setGroup(value)
-          }}
-        >
-          <SelectTrigger className='w-48' aria-label={t('Group')}>
-            <SelectValue placeholder={t('Group')} />
-          </SelectTrigger>
-          <SelectContent>
-            {groupItems.map((item) => (
-              <SelectItem key={item.value} value={item.value}>
-                {item.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+          onChange={setGroup}
+        />
+        <FilterSelect
+          label={t('Channel')}
+          value={channel}
+          items={channelItems}
+          onChange={setChannel}
+        />
+        <FilterSelect
+          label={t('Type')}
+          value={kind}
+          items={kindItems}
+          onChange={setKind}
+        />
         <div className='relative w-full sm:w-64'>
           <Search
             aria-hidden
@@ -202,11 +261,14 @@ export function PricesSection() {
         <EmptyState title={t('No models found')} bordered />
       ) : (
         <div className='min-h-0 flex-1 space-y-4 overflow-y-auto pb-4'>
-          {shown.map((entry) => (
+          {shown.map(({ entry, shownName }) => (
             <TitledCard
               key={entry.model_name}
-              title={entry.model_name}
-              titleClassName='font-mono'
+              title={shownName}
+              description={
+                shownName === entry.model_name ? undefined : entry.model_name
+              }
+              descriptionClassName='font-mono'
             >
               <OnboardingMarkupTable
                 entry={entry}
@@ -215,7 +277,7 @@ export function PricesSection() {
                 groupRatios={groupRatios}
                 categories={categories}
                 // An unknown group shows the base group's prices.
-                group={group === ALL_GROUPS ? '' : group}
+                group={group === ALL ? '' : group}
               />
             </TitledCard>
           ))}
