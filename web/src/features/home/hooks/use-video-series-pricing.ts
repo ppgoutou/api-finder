@@ -110,7 +110,7 @@ function resolutionRank(option: string): number {
 
 /**
  * The category a variant category is named after: "Seedance 2.0 fast" and
- * "Seedance 2.0 -NSFW" both belong to "Seedance 2.0". An empty category is
+ * "Seedance 2.0 Mini" both belong to "Seedance 2.0". An empty category is
  * nobody's parent, so its variants still get cards of their own.
  */
 function findParentCategory(
@@ -155,7 +155,7 @@ function isBetterPrice(
  * square, in
  * the category order the admin set. Each card prices only the models of its
  * own category; variant categories named after it (Seedance 2.0 fast, Seedance
- * 2.0 Mini, Seedance 2.0 -NSFW) are listed by name but never set its price.
+ * 2.0 Mini) are listed by name but never set its price.
  * An image category lists each per-image model with its price. Categories
  * with no priced model the viewer can buy are left out.
  */

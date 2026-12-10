@@ -211,7 +211,7 @@ describe('studioModelsFromPricing', () => {
 
   it('offers a model billed per video token with its resolutions', () => {
     const models = studioModelsFromPricing([
-      pricingModel('seedance-2-0-pro-NSFW', {
+      pricingModel('seedance-2-0-pro-lite', {
         billing_mode: 'tiered_expr',
         billing_expr:
           'u("resolution") == "720p" && u("video_input") == "video" ? tier("720p·video", u("tokens") * 6.708 / 1000000) : ' +
@@ -227,8 +227,8 @@ describe('studioModelsFromPricing', () => {
     ])
     expect(models).toEqual([
       {
-        name: 'seedance-2-0-pro-NSFW',
-        label: 'seedance-2-0-pro-NSFW',
+        name: 'seedance-2-0-pro-lite',
+        label: 'seedance-2-0-pro-lite',
         resolutions: ['720p', '1080p'],
         duration: [4, 15],
         ratios: DEFAULT_STUDIO_RATIOS,
@@ -254,7 +254,7 @@ describe('studioModelsFromPricing', () => {
 
   it('uses 4 to 15 seconds and every Seedance ratio but 9:21 for a video model without declared limits', () => {
     const [model] = studioModelsFromPricing([
-      videoModel('seedance-2-0-fast-NSFW', ['480p', '720p']),
+      videoModel('seedance-2-0-fast-lite', ['480p', '720p']),
     ])
     expect(model.duration).toEqual([4, 15])
     expect(model.durations).toBeUndefined()

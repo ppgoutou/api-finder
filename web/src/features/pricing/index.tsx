@@ -42,7 +42,6 @@ import {
   PricingToolbar,
   ModelCardGrid,
   ModelDistribution,
-  PricingHeroNote,
   PricingLiveStats,
 } from './components'
 import { PricingCategoryNav } from './components/pricing-category-nav'
@@ -289,10 +288,11 @@ export function Pricing() {
                 <h1 className='plaza-rise font-display text-heading-1'>
                   {t('Model Square')}
                 </h1>
-                <PricingHeroNote
-                  models={models || []}
-                  className='plaza-rise [animation-delay:0.08s]'
-                />
+                <p className='plaza-rise text-muted-foreground text-body sm:text-body-lg [animation-delay:0.08s]'>
+                  {t(
+                    'Multi-channel groups billed per second, per token or per request, pick what fits.'
+                  )}
+                </p>
               </div>
               <PricingLiveStats
                 modelCount={models?.length || 0}

@@ -33,7 +33,6 @@ export type PricingModelBadge =
   | 'hot'
   | 'new'
   | 'stable'
-  | 'nsfw'
   | 'beta'
 
 /** Administrator-defined pricing page category; models are in display order. */

@@ -123,7 +123,6 @@ const MODEL_BADGE_CLASSES: Record<HeaderBadge, string> = {
   recommended: 'bg-brand text-white',
   hot: 'bg-destructive text-destructive-foreground',
   new: 'bg-success text-success-foreground',
-  nsfw: 'bg-nsfw text-white',
   // Neutral and inverted, so it reads as a test label beside the colored ones.
   beta: 'bg-foreground text-background',
 }

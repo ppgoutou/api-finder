@@ -49,13 +49,6 @@ describe('Docs', () => {
   it.each([
     ['English', EN_DOCS],
     ['Chinese', ZH_DOCS],
-  ])('keeps NSFW models out of the %s docs', (_language, docs) => {
-    expect(JSON.stringify(docs)).not.toMatch(/nsfw|720p-P/i)
-  })
-
-  it.each([
-    ['English', EN_DOCS],
-    ['Chinese', ZH_DOCS],
   ])('keeps models no longer sold out of the %s docs', (_language, docs) => {
     expect(JSON.stringify(docs)).not.toMatch(/doubao-seedance-2-0/)
   })

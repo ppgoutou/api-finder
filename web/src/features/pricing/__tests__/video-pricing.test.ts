@@ -425,7 +425,7 @@ describe('per-video pricing', () => {
           'u("resolution") == "480p" && u("video_input") == "none" ? tier("480p·none", u("tokens") * 16.692 / 1000000) : ' +
           'u("resolution") == "720p" && u("video_input") == "video" ? tier("720p·video", u("tokens") * 9.984 / 1000000) : ' +
           'tier("720p·none", u("tokens") * 16 / 1000000)',
-        { model_name: 'seedance-2-5-NSFW', billing_usage_schema: TOKEN_SCHEMA }
+        { model_name: 'seedance-2-5-lite', billing_usage_schema: TOKEN_SCHEMA }
       )
     )
 

@@ -33,7 +33,6 @@ export const PRESSED_BADGE_CLASSES: Record<PricingModelBadge, string> = {
   new: 'aria-pressed:border-success aria-pressed:bg-success aria-pressed:text-success-foreground aria-pressed:hover:bg-success/90 aria-pressed:hover:text-success-foreground',
   stable:
     'aria-pressed:border-success aria-pressed:bg-success aria-pressed:text-success-foreground aria-pressed:hover:bg-success/90 aria-pressed:hover:text-success-foreground',
-  nsfw: 'aria-pressed:border-nsfw aria-pressed:bg-nsfw aria-pressed:text-white aria-pressed:hover:bg-nsfw/90 aria-pressed:hover:text-white',
   beta: 'aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background aria-pressed:hover:bg-foreground/90 aria-pressed:hover:text-background',
 }
 
