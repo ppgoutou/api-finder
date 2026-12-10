@@ -103,6 +103,7 @@ var alertClasses = map[string]alertClass{
 	CodeRefVideoOverOutput:        {SeverityUser, AlertCategoryMaterial},
 	CodeMaterialDuration30s:       {SeverityUser, AlertCategoryMaterial},
 	CodeMaterialPixels:            {SeverityUser, AlertCategoryMaterial},
+	CodeMaterialAspectRatio:       {SeverityUser, AlertCategoryMaterial},
 	CodeMaterialRequirements:      {SeverityUser, AlertCategoryMaterial},
 	CodeModerationRealPerson:      {SeverityUser, AlertCategoryModeration},
 	CodeModerationInput:           {SeverityUser, AlertCategoryModeration},

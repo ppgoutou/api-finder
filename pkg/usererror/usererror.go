@@ -39,6 +39,7 @@ const (
 	CodeMaterialPublicURL         = "material_public_url"
 	CodeMaterialFrameRate         = "material_frame_rate"
 	CodeMaterialPixels            = "material_pixels"
+	CodeMaterialAspectRatio       = "material_aspect_ratio"
 	CodeMaterialRequirements      = "material_requirements"
 	CodeMaterialDuration          = "material_duration"
 	CodeMaterialDuration30s       = "material_duration_30s"
@@ -103,6 +104,7 @@ var messages = map[string]string{
 	CodeMaterialPublicURL:         "Assets must use a publicly accessible http(s) link, or be uploaded on this site.",
 	CodeMaterialFrameRate:         "Video assets must be 24-60 FPS. Please adjust and upload again.",
 	CodeMaterialPixels:            "An asset's resolution is too low or too high. Please adjust it and upload again.",
+	CodeMaterialAspectRatio:       "A reference image is too wide or too tall for this model. Any charge has been refunded. Please crop it closer to 16:9, 9:16 or 1:1, or use another image, then submit again.",
 	CodeMaterialRequirements:      "An asset does not meet the requirements: images must be wider than 300 pixels, and reference audio or video must be 2-15 seconds each and at most 15 seconds in total. Any charge has been refunded. Please adjust and submit again.",
 	CodeMaterialDuration:          "A reference audio or video is too long or too short for this model. Any charge has been refunded. Please trim it and submit again.",
 	CodeMaterialDuration30s:       "Each reference audio or video can be at most 30 seconds. Any charge has been refunded. Please trim it and submit again.",
@@ -275,6 +277,8 @@ var (
 	noFramesPatterns          = []string{"不支持首帧", "takes reference media only", "不支持的「首帧", "不支持的「首尾帧", "不支持的「尾帧"}
 	materialFrameRatePatterns = []string{"frame rate must", "参考视频帧率"}
 	materialPixelsPatterns    = []string{"pixel count must", "宽高或像素数量不符合"}
+	// Fenglang's check on one reference image's width ÷ height.
+	materialAspectRatioPatterns = []string{"参考图比例不符合要求"}
 	// Fenglang's asset check: all reference videos together may not run
 	// longer than the video being made.
 	refVideoOverOutputPatterns = []string{"视频参考总时长", "不能超过任务生成时长"}
@@ -311,6 +315,7 @@ var textRules = []rule{
 	{CodeMaterialPublicURL, []string{"public http(s) url", "media_url_required", "公网 http", "仅接受 http(s)"}},
 	{CodeMaterialFrameRate, materialFrameRatePatterns},
 	{CodeMaterialPixels, materialPixelsPatterns},
+	{CodeMaterialAspectRatio, materialAspectRatioPatterns},
 	{CodeMaterialRequirements, []string{"请检查上传素材"}},
 	{CodeMaterialProcessing, materialProcessingPatterns},
 	{CodeFramesPaired, []string{"must be provided together"}},
@@ -369,6 +374,7 @@ var failReasonRules = []rule{
 	{CodeMaterialUnreachable, materialUnreachablePatterns},
 	{CodeMaterialFrameRate, materialFrameRatePatterns},
 	{CodeMaterialPixels, materialPixelsPatterns},
+	{CodeMaterialAspectRatio, materialAspectRatioPatterns},
 	{CodeMaterialRequirements, []string{"请检查上传素材"}},
 	{CodeMaterialDuration30s, []string{"要求大于 0 且不超过 30 秒"}},
 	{CodeRefVideoOverOutput, refVideoOverOutputPatterns},
@@ -467,8 +473,11 @@ func walletAmount(amount string) string {
 // supplier's quote of the surrounding prompt and are dropped.
 var (
 	flaggedTermMarker = regexp.MustCompile(`(?i)(命中的词|命中词|命中敏感词|敏感词|违禁词|flagged words?|sensitive words?|blocked words?|banned words?)\s*[:：]`)
-	flaggedTermQuote  = regexp.MustCompile(`[（(][^（）()]*[）)]`)
-	flaggedTermSplit  = regexp.MustCompile(`[、,，;；/|]`)
+	// A supplier quote of the prompt may itself hold brackets, so「…」quotes
+	// go first, then any bracket pair left.
+	flaggedTermPromptQuote = regexp.MustCompile(`[（(]\s*原文\s*[:：]?\s*「.*?」\s*[）)]`)
+	flaggedTermQuote       = regexp.MustCompile(`[（(][^（）()]*[）)]`)
+	flaggedTermSplit       = regexp.MustCompile(`[、,，;；/|]`)
 )
 
 const (
@@ -483,7 +492,8 @@ func flaggedTerms(raw string) []string {
 	if marker == nil {
 		return nil
 	}
-	rest := flaggedTermQuote.ReplaceAllString(raw[marker[1]:], "、")
+	rest := flaggedTermPromptQuote.ReplaceAllString(raw[marker[1]:], "、")
+	rest = flaggedTermQuote.ReplaceAllString(rest, "、")
 	if end := strings.IndexAny(rest, "。\"\n"); end >= 0 {
 		rest = rest[:end]
 	}

@@ -95,6 +95,7 @@ user_error.material_download_timeout: "素材下载超时，请改用本站上�
 user_error.material_public_url: "素材需要使用公网可访问的 http(s) 链接，或改用本站上传。"
 user_error.material_frame_rate: "视频素材帧率需为 24–60 FPS，请调整后重新上传。"
 user_error.material_pixels: "素材分辨率过小或过大，请调整后重新上传。"
+user_error.material_aspect_ratio: "参考图太宽或太高，超出了该模型允许的宽高比。如已扣费，费用已退回。请把图片裁成接近 16:9、9:16 或 1:1，或换一张图后重新提交。"
 user_error.material_requirements: "素材不符合要求：图片宽度需大于 300 像素，参考音视频每段 2–15 秒、总时长不超过 15 秒。如已扣费，费用已退回，请调整后重新提交。"
 user_error.moderation_real_person: "素材疑似包含真人人脸或隐私信息，未通过内容审核，任务未开始生成，费用已退回。请更换素材或修改提示词后重新提交。"
 user_error.moderation_copyright: "素材可能涉及版权限制，未通过审核。请更换素材后重试。"
