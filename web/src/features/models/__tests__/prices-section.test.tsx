@@ -72,6 +72,9 @@ function mockApi() {
               secondEntry('video-a', 0.1),
               secondEntry('video-b', 0.2),
               imageEntry('image-a', 0.05),
+              // Priced once, but no enabled channel serves them now.
+              secondEntry('video-old', 0.3),
+              imageEntry('image-gone', 0.04),
               // A token ratio price takes no adjustment, so it is not listed.
               {
                 model_name: 'chat',
@@ -102,6 +105,7 @@ function mockApi() {
             items: [
               {
                 model_name: 'video-a',
+                square_state: 'visible',
                 display_name: 'Zeta Video',
                 name_rule: 0,
                 enable_groups: ['default', 'vip'],
@@ -109,15 +113,22 @@ function mockApi() {
               },
               {
                 model_name: 'video-b',
+                square_state: 'visible',
                 name_rule: 0,
                 enable_groups: ['default'],
                 bound_channels: [{ name: 'South', type: 1 }],
               },
               {
                 model_name: 'image-a',
+                square_state: 'visible',
                 name_rule: 0,
                 enable_groups: ['default'],
                 bound_channels: [{ name: 'North', type: 1 }],
+              },
+              {
+                model_name: 'video-old',
+                name_rule: 0,
+                square_state: 'unavailable',
               },
               // A prefix rule's groups do not belong to one model.
               { model_name: 'video', name_rule: 1, enable_groups: ['vip'] },
@@ -184,6 +195,32 @@ describe('PricesSection', () => {
     expect(await screen.findByText('video-a')).toBeTruthy()
     expect(screen.getByText('video-b')).toBeTruthy()
     expect(screen.queryByText('chat')).toBeNull()
+  })
+
+  it('hides models off sale until the off-sale status is picked', async () => {
+    mockApi()
+    renderSection()
+    await screen.findByText('video-a')
+
+    expect(screen.queryByText('video-old')).toBeNull()
+    expect(screen.queryByText('image-gone')).toBeNull()
+    expect(screen.getByText('3 models')).toBeTruthy()
+
+    await userEvent.click(screen.getByRole('combobox', { name: 'Sale status' }))
+    await userEvent.click(
+      await screen.findByRole('option', { name: 'Off sale' })
+    )
+
+    expect(screen.getByText('video-old')).toBeTruthy()
+    expect(screen.getByText('image-gone')).toBeTruthy()
+    expect(screen.queryByText('video-a')).toBeNull()
+
+    await userEvent.click(screen.getByRole('combobox', { name: 'Sale status' }))
+    await userEvent.click(
+      await screen.findByRole('option', { name: 'All Status' })
+    )
+
+    expect(screen.getByText('5 models')).toBeTruthy()
   })
 
   it('titles a card with the visitor name and keeps the API name under it', async () => {

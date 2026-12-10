@@ -54,6 +54,11 @@ const ALL = '__all__'
 
 type ModelKind = 'video' | 'image'
 
+type SaleStatus = 'on' | 'off'
+
+/** The sale status picker starts on models visitors can buy now. */
+const ON_SALE: SaleStatus = 'on'
+
 type FilterItem = { value: string; label: string }
 
 type FilterSelectProps = {
@@ -100,7 +105,9 @@ const NAME_RULE_EXACT = 0
  * group whose prices every table shows and lists only the models that group
  * can call; all models show the base group's prices. The channel and type
  * pickers narrow the list to the models a channel serves and to video or
- * image models. Each card is titled with the name visitors see, the API
+ * image models. The sale status picker starts on the models the public model
+ * square lists, so prices kept for models taken off sale stay out of the
+ * way until asked for. Each card is titled with the name visitors see, the API
  * name under it; search and sorting use the visitor name.
  * Admin only: it shows supply prices.
  */
@@ -110,6 +117,7 @@ export function PricesSection() {
   const [group, setGroup] = useState(ALL)
   const [channel, setChannel] = useState(ALL)
   const [kind, setKind] = useState(ALL)
+  const [sale, setSale] = useState<string>(ON_SALE)
   const [search, setSearch] = useState('')
 
   const pricing = useModelPricing([], canEdit)
@@ -162,10 +170,14 @@ export function PricesSection() {
       if (rows.length === 0) continue
       const model = servedModels.get(entry.model_name)
       const kind: ModelKind = rows[0].unit === 'image' ? 'image' : 'video'
+      // The square state follows the public catalog: a live channel and
+      // metadata that does not hide the model.
+      const sale: SaleStatus = model?.square_state === 'visible' ? 'on' : 'off'
       models.push({
         entry,
         kind,
         shownName: model?.display_name?.trim() || entry.model_name,
+        sale,
         groups: model?.enable_groups ?? [],
         channels: (model?.bound_channels ?? []).map((bound) => bound.name),
       })
@@ -195,6 +207,7 @@ export function PricesSection() {
   const keyword = search.trim().toLowerCase()
   const shown = priced.filter(
     (model) =>
+      (sale === ALL || model.sale === sale) &&
       (group === ALL || model.groups.includes(group)) &&
       (channel === ALL || model.channels.includes(channel)) &&
       (kind === ALL || model.kind === kind) &&
@@ -213,6 +226,11 @@ export function PricesSection() {
       .sort((a, b) => a.localeCompare(b))
       .map((name) => ({ value: name, label: name })),
   ]
+  const saleItems = [
+    { value: ALL, label: t('All Status') },
+    { value: 'on', label: t('On sale') },
+    { value: 'off', label: t('Off sale') },
+  ]
   const kindItems = [
     { value: ALL, label: t('All Types') },
     { value: 'video', label: t('Video') },
@@ -222,6 +240,12 @@ export function PricesSection() {
   return (
     <div className='flex h-full min-h-0 flex-col gap-4'>
       <div className='flex flex-wrap items-center gap-2'>
+        <FilterSelect
+          label={t('Sale status')}
+          value={sale}
+          items={saleItems}
+          onChange={setSale}
+        />
         <FilterSelect
           label={t('Group')}
           value={group}
