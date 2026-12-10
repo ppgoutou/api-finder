@@ -25,7 +25,7 @@ import {
   type ModelTypeOption,
   type QuotaTypeOption,
 } from '../constants'
-import type { PricingModel } from '../types'
+import type { PricingCategory, PricingModel } from '../types'
 import { hasTaskUsageSchema, isPerCountTaskModel } from './dynamic-price'
 
 // ----------------------------------------------------------------------------
@@ -33,17 +33,26 @@ import { hasTaskUsageSchema, isPerCountTaskModel } from './dynamic-price'
 // ----------------------------------------------------------------------------
 
 /**
- * Filter models by search query
+ * Filter models by search query. A model also matches when the name of a
+ * category it belongs to holds the query, so a series name such as
+ * "Nano Banana" finds models named "nanobanana-3".
  */
 export function filterBySearch(
   models: PricingModel[],
-  query: string
+  query: string,
+  categories: PricingCategory[] = []
 ): PricingModel[] {
   if (!query) return models
 
   const lowerQuery = query.toLowerCase()
+  const inMatchedCategory = new Set(
+    categories
+      .filter((category) => category.name.toLowerCase().includes(lowerQuery))
+      .flatMap((category) => category.models)
+  )
   return models.filter(
     (m) =>
+      inMatchedCategory.has(m.model_name) ||
       m.model_name?.toLowerCase().includes(lowerQuery) ||
       m.display_name?.toLowerCase().includes(lowerQuery) ||
       m.description?.toLowerCase().includes(lowerQuery) ||
@@ -164,9 +173,10 @@ export function filterAndSortModels(
     modelType: string
     tag: string
     sortBy: string
+    categories?: PricingCategory[]
   }
 ): PricingModel[] {
-  let result = filterBySearch(models, filters.search)
+  let result = filterBySearch(models, filters.search, filters.categories)
   result = filterByVendor(result, filters.vendor)
   result = filterByGroup(result, filters.group)
   result = filterByQuotaType(result, filters.quotaType)

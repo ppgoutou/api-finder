@@ -37,7 +37,7 @@ import {
   filterBySearch,
   getModelType,
 } from '../lib/filters'
-import type { PricingModel, TokenUnit } from '../types'
+import type { PricingCategory, PricingModel, TokenUnit } from '../types'
 
 type FilterState = {
   search?: string
@@ -64,7 +64,10 @@ function normalizeViewMode(value: unknown): ViewMode {
   return VIEW_MODES.CARD
 }
 
-export function useFilters(models: PricingModel[]) {
+export function useFilters(
+  models: PricingModel[],
+  categories: PricingCategory[] = []
+) {
   const search = useSearch({ from: '/pricing/' })
   const navigate = useNavigate({ from: '/pricing/' })
   const [filterState, setFilterState] = useState<FilterState>(() => ({
@@ -163,9 +166,11 @@ export function useFilters(models: PricingModel[]) {
       modelType: modelTypeFilter,
       tag: tagFilter,
       sortBy,
+      categories,
     })
   }, [
     models,
+    categories,
     debouncedSearchInput,
     vendorFilter,
     groupFilter,
@@ -212,11 +217,15 @@ export function useFilters(models: PricingModel[]) {
   // a search that only matches the other kind still leads somewhere.
   const kindCounts = useMemo(() => {
     const counts = { video: 0, image: 0 }
-    for (const model of filterBySearch(models || [], debouncedSearchInput)) {
+    for (const model of filterBySearch(
+      models || [],
+      debouncedSearchInput,
+      categories
+    )) {
       counts[getModelType(model) === MODEL_TYPES.IMAGE ? 'image' : 'video']++
     }
     return counts
-  }, [models, debouncedSearchInput])
+  }, [models, debouncedSearchInput, categories])
 
   const clearSearch = useCallback(() => {
     updateFilters({ search: undefined })

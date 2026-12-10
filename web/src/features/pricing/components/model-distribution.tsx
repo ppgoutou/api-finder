@@ -19,6 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 import { useTranslation } from 'react-i18next'
 
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
 import {
@@ -29,10 +30,17 @@ import {
 type ModelDistributionProps = {
   /** Sections built from every enabled model, not the filtered list. */
   sections: PricingCategorySection[]
+  /** The search text; the chip whose name it equals shows as pressed. */
+  search: string
+  /** A series chip was clicked: put its name in the search box. */
+  onSelect: (section: PricingCategorySection) => void
   className?: string
 }
 
-/** Hero line naming every category that holds an enabled model. */
+/**
+ * Hero line naming every category that holds an enabled model. Clicking a
+ * series fills the search with its name; clicking it again clears it.
+ */
 export function ModelDistribution(props: ModelDistributionProps) {
   const { t } = useTranslation()
   if (props.sections.length === 0) return null
@@ -42,18 +50,39 @@ export function ModelDistribution(props: ModelDistributionProps) {
       aria-label={t('Model distribution')}
       className={cn('flex flex-wrap gap-2', props.className)}
     >
-      {props.sections.map((section) => (
-        <li key={section.id}>
-          <Badge
-            variant='outline'
-            className='bg-card text-body-sm h-7 px-3 font-medium'
-          >
-            {section.id === UNCATEGORIZED_CATEGORY
-              ? t('Other models')
-              : section.name}
-          </Badge>
-        </li>
-      ))}
+      {props.sections.map((section) => {
+        if (section.id === UNCATEGORIZED_CATEGORY) {
+          return (
+            <li key={section.id}>
+              <Badge
+                variant='outline'
+                className='bg-card text-body-sm h-7 px-3 font-medium'
+              >
+                {t('Other models')}
+              </Badge>
+            </li>
+          )
+        }
+        const pressed =
+          props.search.trim().toLowerCase() === section.name.toLowerCase()
+        return (
+          <li key={section.id}>
+            <Button
+              type='button'
+              variant={pressed ? 'default' : 'outline'}
+              size='sm'
+              aria-pressed={pressed}
+              onClick={() => props.onSelect(section)}
+              className={cn(
+                'text-body-sm h-7 rounded-full px-3 font-medium',
+                !pressed && 'bg-card'
+              )}
+            >
+              {section.name}
+            </Button>
+          </li>
+        )
+      })}
     </ul>
   )
 }
