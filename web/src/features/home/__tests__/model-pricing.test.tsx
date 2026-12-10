@@ -229,7 +229,7 @@ describe('home model pricing', () => {
         { name: 'Seedance 2.0', models: ['E-seedance-2.0', 'G-seedance-2.0'] },
         { name: 'Seedance 2.0 fast', models: ['G-seedance-2.0-fast'] },
         { name: 'Seedance 2.0 Mini', models: ['E-seedance-2.0-mini'] },
-        { name: 'Seedance 2.0 -NSFW', models: [] },
+        { name: 'Seedance 2.0 Pro', models: [] },
       ]
     )
     renderPricing()

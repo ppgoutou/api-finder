@@ -27,12 +27,11 @@ export const PRICING_MODEL_BADGES = [
   'hot',
   'new',
   'stable',
-  'nsfw',
   'beta',
 ] as const satisfies readonly PricingModelBadge[]
 
 /**
- * Label of a card badge; HOT, NEW, NSFW and BETA read the same in every language. A
+ * Label of a card badge; HOT, NEW and BETA read the same in every language. A
  * stable card shows no label, so only administrators see the stable one.
  */
 export function modelBadgeLabel(
@@ -41,7 +40,6 @@ export function modelBadgeLabel(
 ): string {
   if (badge === 'recommended') return t('Recommended')
   if (badge === 'stable') return t('Stable')
-  if (badge === 'nsfw') return 'NSFW'
   if (badge === 'beta') return 'BETA'
   return badge === 'hot' ? 'HOT' : 'NEW'
 }

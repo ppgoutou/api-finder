@@ -871,7 +871,7 @@ it('lists the conditions of a token-billed video model only in the group table',
       <ModelDetailsContent
         model={{
           ...model,
-          model_name: 'seedance-2-0-pro-NSFW',
+          model_name: 'seedance-2-0-pro-lite',
           billing_expr:
             'u("video_input") == "video" ? tier("video", u("tokens") * 4 / 1000000) : tier("none", u("tokens") * 6 / 1000000)',
           billing_usage_schema: {
