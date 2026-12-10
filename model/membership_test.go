@@ -185,7 +185,7 @@ func TestRedemptionCodesCountTowardVip(t *testing.T) {
 	require.Equal(t, "default", membershipGroup(t, 500))
 
 	require.NoError(t, DB.Create(&Redemption{Key: "membercode300", Status: common.RedemptionCodeStatusEnabled, Quota: int(300 * common.QuotaPerUnit)}).Error)
-	_, err := Redeem("membercode300", 500)
+	_, err := Redeem("membercode300", 500, "")
 	require.NoError(t, err)
 	assert.Equal(t, "vip", membershipGroup(t, 500))
 

@@ -811,7 +811,7 @@ func TestAffRebateHoldsEachRebateThenSettlesAndFollowsRefunds(t *testing.T) {
 
 	redemption := model.Redemption{Key: "rebate-redemption-key-0000000001", Status: common.RedemptionCodeStatusEnabled, Quota: 1000}
 	require.NoError(t, db.Create(&redemption).Error)
-	_, err := model.Redeem(redemption.Key, invitee.Id)
+	_, err := model.Redeem(redemption.Key, invitee.Id, "")
 	require.NoError(t, err)
 	redeemed := rebateFor(model.AffRebateSourceRedemption, strconv.Itoa(redemption.Id))
 	assert.Equal(t, 30, redeemed.RebateQuota)

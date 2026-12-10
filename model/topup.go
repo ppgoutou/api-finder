@@ -35,6 +35,7 @@ const (
 	PaymentMethodWaffoPancake = "waffo_pancake"
 	PaymentMethodBalance      = "balance"
 	PaymentMethodUSDT         = "usdt"
+	PaymentMethodRedemption   = "redemption"
 )
 
 const (

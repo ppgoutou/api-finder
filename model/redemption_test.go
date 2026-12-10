@@ -129,9 +129,20 @@ func setupRedeemFixture(t *testing.T, quota int) (userId int, key string) {
 func TestRedeemCreditsQuotaExactlyOnce(t *testing.T) {
 	userId, key := setupRedeemFixture(t, 500)
 
-	quota, err := Redeem(key, userId)
+	quota, err := Redeem(key, userId, "203.0.113.7")
 	require.NoError(t, err)
 	assert.Equal(t, 500, quota)
+
+	// The top-up log carries admin audit info like paid top-ups do.
+	var topupLog Log
+	require.NoError(t, LOG_DB.Where("user_id = ? AND type = ?", userId, LogTypeTopup).First(&topupLog).Error)
+	assert.Equal(t, "203.0.113.7", topupLog.Ip)
+	var other map[string]any
+	require.NoError(t, common.UnmarshalJsonStr(topupLog.Other, &other))
+	adminInfo, ok := other["admin_info"].(map[string]any)
+	require.True(t, ok, "redemption top-up log should carry admin_info")
+	assert.Equal(t, PaymentMethodRedemption, adminInfo["payment_method"])
+	assert.Equal(t, "203.0.113.7", adminInfo["caller_ip"])
 
 	var user User
 	require.NoError(t, DB.First(&user, "id = ?", userId).Error)
@@ -143,7 +154,7 @@ func TestRedeemCreditsQuotaExactlyOnce(t *testing.T) {
 	assert.Equal(t, userId, redemption.UsedUserId)
 
 	// Redeeming the same code again must fail and must not credit quota.
-	_, err = Redeem(key, userId)
+	_, err = Redeem(key, userId, "")
 	require.Error(t, err)
 	require.NoError(t, DB.First(&user, "id = ?", userId).Error)
 	assert.Equal(t, 500, user.Quota)
@@ -153,7 +164,7 @@ func TestRedeemRejectsWalletOverflow(t *testing.T) {
 	userId, key := setupRedeemFixture(t, 11)
 	require.NoError(t, DB.Model(&User{}).Where("id = ?", userId).Update("quota", common.MaxWalletQuota-10).Error)
 
-	_, err := Redeem(key, userId)
+	_, err := Redeem(key, userId, "")
 	require.ErrorIs(t, err, ErrRedeemFailed)
 
 	var user User
@@ -190,7 +201,7 @@ func TestRedeemConcurrentSingleSuccess(t *testing.T) {
 	for i := range goroutines {
 		go func(idx int) {
 			defer wg.Done()
-			if _, err := Redeem(key, userId); err == nil {
+			if _, err := Redeem(key, userId, ""); err == nil {
 				successes[idx] = true
 			}
 		}(i)
