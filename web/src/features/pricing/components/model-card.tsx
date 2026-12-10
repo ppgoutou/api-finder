@@ -64,7 +64,7 @@ import {
   taskUsageUnitLabel,
 } from '../lib/task-price-display'
 import {
-  getImagePricing,
+  getImageStartingPricing,
   getPerVideoPricing,
   getTokenVideoPricing,
   getVideoPricing,
@@ -218,7 +218,7 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
     [props.model]
   )
   const imagePricing = useMemo(
-    () => getImagePricing(props.model),
+    () => getImageStartingPricing(props.model),
     [props.model]
   )
   const tryKind = useMemo((): StudioKind | null => {

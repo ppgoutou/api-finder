@@ -437,14 +437,49 @@ describe('image model card', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('keeps the generic price display when two options set the price', () => {
+  const resolutionAndQuality: Partial<PricingModel> = {
+    billing_expr:
+      'u("resolution") == "1K" && u("quality") == "standard" ? tier("1K-standard", u("image_count") * 0.04) : u("resolution") == "1K" && u("quality") == "premium" ? tier("1K-premium", u("image_count") * 0.08) : u("resolution") == "2K" && u("quality") == "standard" ? tier("2K-standard", u("image_count") * 0.05) : tier("2K-premium", u("image_count") * 0.1)',
+    billing_usage_schema: {
+      image_count: { type: 'number', unit: 'count' },
+      quality: { enum: ['standard', 'premium'] },
+      resolution: { enum: ['1K', '2K'] },
+    },
+  }
+
+  it('lists each resolution at its lowest price when quality also sets the price', () => {
+    renderCard(imageModel(resolutionAndQuality))
+
+    const list = screen.getByLabelText('Per image')
+    expect(
+      within(list)
+        .getAllByRole('term')
+        .map((term) => term.textContent)
+    ).toEqual(['2K'])
+    expect(screen.getByText('$0.04')).toBeInTheDocument()
+    expect(screen.getByText('$0.05')).toBeInTheDocument()
+    expect(screen.queryByText('$0.08')).not.toBeInTheDocument()
+    expect(screen.getByText(/image from.*1K/)).toBeInTheDocument()
+  })
+
+  it('shows the lowest price of each resolution at its VIP price when quality also sets the price', async () => {
+    const user = userEvent.setup()
+    renderCard(imageModel(resolutionAndQuality))
+
+    await user.click(screen.getByRole('button', { name: 'VIP' }))
+
+    expect(screen.getByText('$0.036')).toBeInTheDocument()
+    expect(screen.getByText('$0.045')).toBeInTheDocument()
+    expect(screen.getByText('$0.04').tagName).toBe('S')
+    expect(screen.getByText('Save 10%')).toBeInTheDocument()
+  })
+
+  it('keeps the generic price display when a tier does not set the resolution', () => {
     renderCard(
       imageModel({
-        billing_usage_schema: {
-          image_count: { type: 'number', unit: 'count' },
-          resolution: { enum: ['1K', '2K', '4K'] },
-          quality: { enum: ['low', 'high'] },
-        },
+        billing_expr:
+          'u("quality") == "standard" ? tier("standard", u("image_count") * 0.04) : tier("premium", u("image_count") * 0.08)',
+        billing_usage_schema: resolutionAndQuality.billing_usage_schema,
       })
     )
 
