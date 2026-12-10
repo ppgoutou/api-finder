@@ -46,6 +46,20 @@ function secondEntry(name: string, price: number) {
   }
 }
 
+function imageEntry(name: string, price: number) {
+  const configured = {
+    'billing_setting.billing_mode': 'tiered_expr',
+    'billing_setting.billing_expr': `tier("base", u("image_count") * ${price})`,
+  }
+  return {
+    model_name: name,
+    version: 'v1',
+    configured,
+    effective: configured,
+    usage_schema: { image_count: { type: 'number', unit: 'count' } },
+  }
+}
+
 function mockApi() {
   vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
     if (url === '/api/option/model_pricing') {
@@ -57,6 +71,7 @@ function mockApi() {
             entries: [
               secondEntry('video-a', 0.1),
               secondEntry('video-b', 0.2),
+              imageEntry('image-a', 0.05),
               // A token ratio price takes no adjustment, so it is not listed.
               {
                 model_name: 'chat',
@@ -87,18 +102,27 @@ function mockApi() {
             items: [
               {
                 model_name: 'video-a',
+                display_name: 'Zeta Video',
                 name_rule: 0,
                 enable_groups: ['default', 'vip'],
+                bound_channels: [{ name: 'North', type: 1 }],
               },
               {
                 model_name: 'video-b',
                 name_rule: 0,
                 enable_groups: ['default'],
+                bound_channels: [{ name: 'South', type: 1 }],
+              },
+              {
+                model_name: 'image-a',
+                name_rule: 0,
+                enable_groups: ['default'],
+                bound_channels: [{ name: 'North', type: 1 }],
               },
               // A prefix rule's groups do not belong to one model.
               { model_name: 'video', name_rule: 1, enable_groups: ['vip'] },
             ],
-            total: 3,
+            total: 4,
             page: 1,
             page_size: 1000,
           },
@@ -142,8 +166,9 @@ function renderSection() {
   )
 }
 
-function modelCard(name: string): HTMLElement {
-  return screen.getByText(name).closest('[data-slot="card"]') as HTMLElement
+function modelCard(name: string | HTMLElement): HTMLElement {
+  const element = typeof name === 'string' ? screen.getByText(name) : name
+  return element.closest('[data-slot="card"]') as HTMLElement
 }
 
 afterEach(() => {
@@ -159,6 +184,62 @@ describe('PricesSection', () => {
     expect(await screen.findByText('video-a')).toBeTruthy()
     expect(screen.getByText('video-b')).toBeTruthy()
     expect(screen.queryByText('chat')).toBeNull()
+  })
+
+  it('titles a card with the visitor name and keeps the API name under it', async () => {
+    mockApi()
+    renderSection()
+
+    const card = modelCard(await screen.findByText('Zeta Video'))
+    expect(within(card).getByText('video-a')).toBeTruthy()
+  })
+
+  it('searches by the visitor name, not the API name', async () => {
+    mockApi()
+    renderSection()
+    await screen.findByText('Zeta Video')
+
+    await userEvent.type(
+      screen.getByRole('textbox', { name: 'Search models...' }),
+      'zeta'
+    )
+
+    expect(screen.getByText('video-a')).toBeTruthy()
+    expect(screen.queryByText('video-b')).toBeNull()
+    await userEvent.clear(
+      screen.getByRole('textbox', { name: 'Search models...' })
+    )
+    await userEvent.type(
+      screen.getByRole('textbox', { name: 'Search models...' }),
+      'video-a'
+    )
+    expect(screen.getByText('No models found')).toBeTruthy()
+  })
+
+  it('shows only the models of the picked channel', async () => {
+    mockApi()
+    renderSection()
+    await screen.findByText('Zeta Video')
+
+    await userEvent.click(screen.getByRole('combobox', { name: 'Channel' }))
+    await userEvent.click(await screen.findByRole('option', { name: 'North' }))
+
+    expect(screen.getByText('Zeta Video')).toBeTruthy()
+    expect(screen.getByText('image-a')).toBeTruthy()
+    expect(screen.queryByText('video-b')).toBeNull()
+  })
+
+  it('shows only image models when the image type is picked', async () => {
+    mockApi()
+    renderSection()
+    await screen.findByText('Zeta Video')
+
+    await userEvent.click(screen.getByRole('combobox', { name: 'Type' }))
+    await userEvent.click(await screen.findByRole('option', { name: 'Image' }))
+
+    expect(screen.getByText('image-a')).toBeTruthy()
+    expect(screen.queryByText('Zeta Video')).toBeNull()
+    expect(screen.queryByText('video-b')).toBeNull()
   })
 
   it('shows only the picked group models at that group ratio', async () => {
