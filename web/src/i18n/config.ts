@@ -16,7 +16,11 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import i18n, { type InitOptions } from 'i18next'
+import i18n, {
+  type BackendModule,
+  type InitOptions,
+  type ResourceLanguage,
+} from 'i18next'
 import LanguageDetector from 'i18next-browser-languagedetector'
 import { initReactI18next } from 'react-i18next'
 
@@ -24,24 +28,40 @@ import {
   convertDetectedLanguage,
   INTERFACE_LANGUAGE_STORAGE_KEY,
   toIntlLocale,
+  type InterfaceLanguageCode,
 } from './languages'
-import en from './locales/en.json'
-import fr from './locales/fr.json'
-import ja from './locales/ja.json'
-import ru from './locales/ru.json'
-import vi from './locales/vi.json'
-import zhTW from './locales/zh-TW.json'
-import zhCN from './locales/zh.json'
 
-export const resources = {
-  en,
-  zhCN,
-  fr,
-  ru,
-  ja,
-  vi,
-  zhTW,
-} as const
+type LocaleModule = { default: Record<string, ResourceLanguage> }
+
+// Each locale file is several hundred KB. Bundling all seven into the entry
+// chunk made every visitor download ~5 MB of JSON before the first paint, so
+// each language is its own chunk and only the active one (plus the `en`
+// fallback) is fetched.
+const localeLoaders: Record<
+  InterfaceLanguageCode,
+  () => Promise<LocaleModule>
+> = {
+  en: () => import(/* webpackChunkName: "locale-en" */ './locales/en.json'),
+  zhCN: () => import(/* webpackChunkName: "locale-zh" */ './locales/zh.json'),
+  fr: () => import(/* webpackChunkName: "locale-fr" */ './locales/fr.json'),
+  ru: () => import(/* webpackChunkName: "locale-ru" */ './locales/ru.json'),
+  ja: () => import(/* webpackChunkName: "locale-ja" */ './locales/ja.json'),
+  vi: () => import(/* webpackChunkName: "locale-vi" */ './locales/vi.json'),
+  zhTW: () =>
+    import(/* webpackChunkName: "locale-zh-TW" */ './locales/zh-TW.json'),
+}
+
+// i18next awaits a two-argument `read` that returns a promise.
+export const localeBackend = {
+  type: 'backend',
+  init() {},
+  async read(language: string, namespace: string) {
+    const load = localeLoaders[language as InterfaceLanguageCode]
+    if (!load) return {}
+    const module = await load()
+    return module.default[namespace] ?? {}
+  },
+} as unknown as BackendModule
 
 // The detector used to cache every detected language under `i18nextLng`, which
 // froze a visitor on whatever language their first visit resolved to. Drop that
@@ -57,7 +77,6 @@ i18n.on('languageChanged', (language) => {
 })
 
 export const i18nOptions: InitOptions = {
-  resources,
   fallbackLng: 'en',
   supportedLngs: ['en', 'zhCN', 'fr', 'ru', 'ja', 'vi', 'zhTW'],
   load: 'currentOnly',
@@ -78,6 +97,12 @@ export const i18nOptions: InitOptions = {
   },
 }
 
-i18n.use(LanguageDetector).use(initReactI18next).init(i18nOptions)
+/** Settles once the active language's translations have loaded (or failed). */
+export const i18nReady = i18n
+  .use(localeBackend)
+  .use(LanguageDetector)
+  .use(initReactI18next)
+  .init(i18nOptions)
+  .catch(() => undefined)
 
 export default i18n
