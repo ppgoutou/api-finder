@@ -33,8 +33,9 @@ async function loadPage(browserLanguages: string[]) {
   )
   vi.resetModules()
   const config = await import('../config')
-  const i18n = createInstance().use(LanguageDetector)
+  const i18n = createInstance().use(config.localeBackend).use(LanguageDetector)
   await i18n.init({ ...config.i18nOptions, debug: false })
+  await config.i18nReady
   return { i18n, appI18n: config.default }
 }
 
@@ -89,5 +90,22 @@ describe('interface language detection', () => {
     await appI18n.changeLanguage('zhTW')
 
     expect(document.documentElement.lang).toBe('zh-TW')
+  })
+
+  test('only the active language and the English fallback are loaded', async () => {
+    const { i18n } = await loadPage(['ja-JP'])
+
+    expect(i18n.hasResourceBundle('ja', 'translation')).toBe(true)
+    expect(i18n.hasResourceBundle('en', 'translation')).toBe(true)
+    expect(i18n.hasResourceBundle('fr', 'translation')).toBe(false)
+    expect(i18n.hasResourceBundle('zhCN', 'translation')).toBe(false)
+  })
+
+  test('switching language loads that language before it applies', async () => {
+    const { i18n } = await loadPage(['en-US'])
+
+    await i18n.changeLanguage('zhCN')
+
+    expect(i18n.t('Wallet')).toBe('钱包')
   })
 })

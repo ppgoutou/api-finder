@@ -33,7 +33,7 @@ import { rememberXClickId } from '@/lib/x-click-id'
 import { DirectionProvider } from './context/direction-provider'
 import { FontProvider } from './context/font-provider'
 import { ThemeProvider } from './context/theme-provider'
-import './i18n/config'
+import { i18nReady } from './i18n/config'
 // Generated Routes
 import { routeTree } from './routeTree.gen'
 
@@ -101,10 +101,13 @@ if (!rootElement) {
     /* empty */
   }
 })()
-// The server prerenders static copy of public pages for clients without
-// JavaScript; the app renders the same content, so drop it before mounting.
-document.querySelector('#prerender')?.remove()
-if (!rootElement.innerHTML) {
+// Mount once the active language's translations have arrived, so the first
+// paint is already in the visitor's language instead of flashing raw keys.
+void i18nReady.then(() => {
+  // The server prerenders static copy of public pages for clients without
+  // JavaScript; the app renders the same content, so drop it before mounting.
+  document.querySelector('#prerender')?.remove()
+  if (rootElement.innerHTML) return
   const root = ReactDOM.createRoot(rootElement)
   root.render(
     <StrictMode>
@@ -119,4 +122,4 @@ if (!rootElement.innerHTML) {
       </QueryClientProvider>
     </StrictMode>
   )
-}
+})
