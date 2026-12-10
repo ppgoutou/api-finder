@@ -34,14 +34,21 @@ const OWN_PRICE = 'tier("base", p * 1 + c * 4)'
 
 function mockApi(
   ownPrice?: string,
-  category: Record<string, unknown> = { official_price_expr: CATEGORY_PRICE }
+  category: Record<string, unknown> = { official_price_expr: CATEGORY_PRICE },
+  entry: Partial<ModelPricingConfig['entries'][number]> = {}
 ) {
   const configured: Record<string, string> = ownPrice
     ? { 'billing_setting.official_price_expr': ownPrice }
     : {}
   const snapshot: ModelPricingConfig = {
     entries: [
-      { model_name: 'chat-x', version: 'v1', configured, effective: {} },
+      {
+        model_name: 'chat-x',
+        version: 'v1',
+        configured,
+        effective: {},
+        ...entry,
+      },
     ],
     options: pricingOptions({}),
     empty_version: 'empty',
@@ -124,6 +131,49 @@ describe('model official price editor', () => {
     expect(put.mock.calls[0]).toEqual([
       '/api/option/model_pricing/official',
       { model_name: 'chat-x', expression: 'tier("base", p * 3 + c * 8)' },
+    ])
+  })
+
+  it('takes an image model official price per resolution and saves it as per-image tiers', async () => {
+    const user = userEvent.setup()
+    const put = mockApi(
+      undefined,
+      {},
+      {
+        effective: {
+          'billing_setting.billing_mode': 'tiered_expr',
+          'billing_setting.billing_expr':
+            'u("resolution") == "1K" ? tier("1K", u("image_count") * 0.1) : tier("4K", u("image_count") * 0.2)',
+        },
+        usage_schema: {
+          image_count: { type: 'number', unit: 'count' },
+          resolution: { enum: ['1K', '4K'] },
+        },
+      }
+    )
+    renderEditor()
+
+    const oneK = await screen.findByLabelText('1K Price per image (USD /image)')
+    await user.type(oneK, '0.134')
+    expect(
+      screen.getByText('Enter the price per image for every resolution.')
+    ).toBeVisible()
+    await user.type(
+      screen.getByLabelText('4K Price per image (USD /image)'),
+      '0.24'
+    )
+    await user.click(
+      screen.getByRole('button', { name: 'Save official price' })
+    )
+
+    await waitFor(() => expect(put).toHaveBeenCalledOnce())
+    expect(put.mock.calls[0]).toEqual([
+      '/api/option/model_pricing/official',
+      {
+        model_name: 'chat-x',
+        expression:
+          'u("resolution") == "1K" ? tier("1K", u("image_count") * 0.134) : tier("4K", u("image_count") * 0.24)',
+      },
     ])
   })
 

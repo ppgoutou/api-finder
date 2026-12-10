@@ -23,18 +23,24 @@ import type {
 } from '../types'
 import { hasTaskUsageSchema } from './dynamic-price'
 import { isTokenBasedModel } from './model-helpers'
-import { getTaskEnumFields, TASK_TOKEN_PRICE_SCALE } from './task-expr'
+import {
+  getTaskEnumFields,
+  getTaskNumberFields,
+  TASK_TOKEN_PRICE_SCALE,
+} from './task-expr'
 import {
   exprUsesExtraVars,
   generateExprFromVisualConfig,
   tryParseVisualConfig,
 } from './tier-expr'
 import {
+  getOfficialImagePricing,
   getOfficialVideoPricing,
   getPerVideoPricing,
   getVideoOptionField,
   getVideoSchemaFields,
   VIDEO_TOKENS_PER_SECOND,
+  IMAGE_COUNT_FIELD,
   INPUT_IMAGES_FIELD,
   INPUT_VIDEO_SECONDS_FIELD,
   type VideoSchemaFields,
@@ -42,8 +48,8 @@ import {
 
 /*
  * The official price is display-only. It is edited in the layout the pricing
- * page shows it in: per output second by resolution for video models, per 1M
- * tokens for token models. Every amount here is USD before any group ratio.
+ * page shows it in: per output second by resolution for video models, per
+ * image by resolution for image models, per 1M tokens for token models. Every amount here is USD before any group ratio.
  */
 
 export type TokenOfficialLayout = {
@@ -64,7 +70,20 @@ export type VideoOfficialLayout = {
   inputImages: boolean
 }
 
-export type OfficialPriceLayout = TokenOfficialLayout | VideoOfficialLayout
+/** An image model billed per image, by one option such as resolution or at one price. */
+export type ImageOfficialLayout = {
+  kind: 'image'
+  schema: BillingUsageSchema
+  /** The enum the price depends on; unset for one price. */
+  optionField?: string
+  /** Values of the option field in schema order; one empty option for one price. */
+  options: string[]
+}
+
+export type OfficialPriceLayout =
+  | TokenOfficialLayout
+  | VideoOfficialLayout
+  | ImageOfficialLayout
 
 export type TokenOfficialDraft = {
   kind: 'token'
@@ -91,9 +110,21 @@ export type VideoOfficialDraft = {
   rows: Record<string, VideoOfficialDraftRow>
 }
 
-export type OfficialPriceDraft = TokenOfficialDraft | VideoOfficialDraft
+export type ImageOfficialDraft = {
+  kind: 'image'
+  /** USD per image by option. */
+  rows: Record<string, string>
+}
 
-export type OfficialPriceDraftError = 'missing-second' | 'missing-reference'
+export type OfficialPriceDraft =
+  | TokenOfficialDraft
+  | VideoOfficialDraft
+  | ImageOfficialDraft
+
+export type OfficialPriceDraftError =
+  | 'missing-second'
+  | 'missing-reference'
+  | 'missing-image-price'
 
 function videoLayout(
   schema: BillingUsageSchema | null | undefined
@@ -116,6 +147,29 @@ function videoLayout(
   }
 }
 
+function imageLayout(
+  schema: BillingUsageSchema | null | undefined
+): ImageOfficialLayout | null {
+  if (!schema) return null
+  const numberFields = getTaskNumberFields(schema)
+  const enumFields = getTaskEnumFields(schema)
+  if (
+    numberFields.length !== 1 ||
+    numberFields[0][0] !== IMAGE_COUNT_FIELD ||
+    enumFields.length > 1
+  ) {
+    return null
+  }
+  const option = enumFields[0]
+  if (!option) return { kind: 'image', schema, options: [''] }
+  return {
+    kind: 'image',
+    schema,
+    optionField: option[0],
+    options: option[1].enum ?? [],
+  }
+}
+
 /**
  * The official price layout of a model, following how the pricing page shows
  * its price; null for models shown per request or by other task usage.
@@ -123,7 +177,10 @@ function videoLayout(
 export function officialPriceLayout(
   model: PricingModel
 ): OfficialPriceLayout | null {
-  if (hasTaskUsageSchema(model)) return videoLayout(model.billing_usage_schema)
+  if (hasTaskUsageSchema(model)) {
+    const schema = model.billing_usage_schema
+    return videoLayout(schema) ?? imageLayout(schema)
+  }
   if (!isTokenBasedModel(model)) return null
   const expression =
     model.billing_mode === 'tiered_expr' ? (model.billing_expr ?? '') : ''
@@ -203,6 +260,12 @@ export function categoryOfficialLayout(
 export function emptyOfficialDraft(
   layout: OfficialPriceLayout
 ): OfficialPriceDraft {
+  if (layout.kind === 'image') {
+    return {
+      kind: 'image',
+      rows: Object.fromEntries(layout.options.map((option) => [option, ''])),
+    }
+  }
   if (layout.kind === 'token') {
     return {
       kind: 'token',
@@ -272,6 +335,20 @@ export function officialDraftFromExpr(
 ): OfficialPriceDraft | null {
   if (!expression?.trim()) return emptyOfficialDraft(layout)
   if (layout.kind === 'token') return parseTokenOfficialPrice(expression)
+  if (layout.kind === 'image') {
+    const image = getOfficialImagePricing({
+      billing_usage_schema: layout.schema,
+      official_price_expr: expression,
+    } as PricingModel)
+    if (!image) return null
+    const draft = emptyOfficialDraft(layout) as ImageOfficialDraft
+    for (const row of image.rows) {
+      const option = row.option ?? ''
+      if (!(option in draft.rows)) return null
+      draft.rows[option] = amountText(row.price)
+    }
+    return draft
+  }
   const pricing = getOfficialVideoPricing({
     billing_usage_schema: layout.schema,
     official_price_expr: expression,
@@ -304,6 +381,7 @@ export function isOfficialDraftEmpty(draft: OfficialPriceDraft): boolean {
       filled
     )
   }
+  if (draft.kind === 'image') return !Object.values(draft.rows).some(filled)
   return Object.values(draft.rows).every((row) =>
     Object.values(row).every((value) => !filled(value))
   )
@@ -319,6 +397,11 @@ export function officialDraftError(
   options: { allowBlankRows?: boolean } = {}
 ): OfficialPriceDraftError | null {
   if (draft.kind === 'token' || isOfficialDraftEmpty(draft)) return null
+  if (draft.kind === 'image') {
+    return Object.values(draft.rows).every(filled)
+      ? null
+      : 'missing-image-price'
+  }
   const rows = Object.values(draft.rows)
   if (options.allowBlankRows) {
     const partial = rows.some(
@@ -340,6 +423,8 @@ export function officialDraftFromTable(
   layout: OfficialPriceLayout,
   table: OfficialPriceTable
 ): OfficialPriceDraft | null {
+  // Category tables hold video and token prices only.
+  if (layout.kind === 'image') return null
   if (layout.kind === 'token') {
     if (table.kind !== 'token') return null
     return {
@@ -370,7 +455,7 @@ export function officialDraftFromTable(
 export function officialTableFromDraft(
   draft: OfficialPriceDraft
 ): OfficialPriceTable | null {
-  if (isOfficialDraftEmpty(draft)) return null
+  if (isOfficialDraftEmpty(draft) || draft.kind === 'image') return null
   if (draft.kind === 'token') {
     if (!filled(draft.input) && !filled(draft.output)) return null
     return {
@@ -484,6 +569,26 @@ function videoOfficialExpr(
     .join(' : ')
 }
 
+function imageOfficialExpr(
+  layout: ImageOfficialLayout,
+  draft: ImageOfficialDraft
+): string {
+  const count = usage(IMAGE_COUNT_FIELD)
+  const optionField = layout.optionField
+  if (!optionField) {
+    return `tier("base", ${count} * ${price(draft.rows[''] ?? '')})`
+  }
+  return layout.options
+    .map((option, index) => {
+      const call = `tier(${JSON.stringify(option)}, ${count} * ${price(draft.rows[option] ?? '')})`
+      // The last tier is the fallback for the one option left over.
+      return index === layout.options.length - 1
+        ? call
+        : `${usage(optionField)} == ${JSON.stringify(option)} ? ${call}`
+    })
+    .join(' : ')
+}
+
 /** The expression to save; empty when the draft holds no price, to remove it. */
 export function officialExprFromDraft(
   layout: OfficialPriceLayout,
@@ -492,6 +597,9 @@ export function officialExprFromDraft(
   if (isOfficialDraftEmpty(draft)) return ''
   if (layout.kind === 'video' && draft.kind === 'video') {
     return videoOfficialExpr(layout, draft)
+  }
+  if (layout.kind === 'image' && draft.kind === 'image') {
+    return imageOfficialExpr(layout, draft)
   }
   if (draft.kind !== 'token') return ''
   return generateExprFromVisualConfig({

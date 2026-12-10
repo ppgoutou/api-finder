@@ -95,6 +95,7 @@ import {
 } from '../lib/task-price-display'
 import {
   getImagePricing,
+  getOfficialImagePricing,
   getOfficialVideoPricing,
   getPerVideoPricing,
   getVideoPricing,
@@ -1171,7 +1172,7 @@ export interface ModelDetailsContentProps {
   showRechargePrice?: boolean
   /** The pricing page's group filter, which picks the VIP pair like the cards do. */
   selectedGroup?: string
-  /** VIP pricing for the viewer; image prices list it beside the standard price and video prices follow the cards' VIP switch. */
+  /** VIP pricing for the viewer; video and image prices follow the cards' VIP switch. */
   vip?: VipPriceContext
 }
 
@@ -1179,7 +1180,7 @@ export function ModelDetailsContent(props: ModelDetailsContentProps) {
   const { t } = useTranslation()
   const showRechargePrice = props.showRechargePrice ?? false
 
-  // Video prices follow the cards' VIP switch. VIP prices show as one "vip"
+  // Video and image prices follow the cards' VIP switch. VIP prices show as one "vip"
   // group whichever VIP group they come from; standard prices leave the VIP
   // groups out.
   const vipRatios = getCardVipRatios(
@@ -1294,10 +1295,9 @@ export function ModelDetailsContent(props: ModelDetailsContentProps) {
               <ImagePricingTable
                 model={props.model}
                 pricing={imagePricing}
-                groups={standardGroups}
-                groupRatio={props.groupRatio}
-                vipRatios={vipRatios}
-                vip={props.vip}
+                officialPricing={getOfficialImagePricing(props.model)}
+                groups={videoGroups}
+                groupRatio={videoGroupRatio}
                 priceRate={props.priceRate}
                 usdExchangeRate={props.usdExchangeRate}
                 showRechargePrice={showRechargePrice}

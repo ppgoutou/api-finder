@@ -77,7 +77,7 @@ const headClass =
 const cellClass = 'px-1 py-2.5 text-center whitespace-normal sm:px-2'
 const priceCellClass = 'font-mono text-xs tabular-nums sm:text-sm'
 
-function DiscountBadge(props: { ratio: number | undefined }) {
+export function DiscountBadge(props: { ratio: number | undefined }) {
   const { t } = useTranslation()
   if (props.ratio === undefined) {
     return <span className='text-muted-foreground'>-</span>
@@ -441,7 +441,7 @@ function VideoText(props: { children: React.ReactNode }) {
 }
 
 /** A short column header on phones and the full one from the `sm` breakpoint. */
-function ResponsiveHeader(props: { short: string; full: string }) {
+export function ResponsiveHeader(props: { short: string; full: string }) {
   return (
     <>
       <span className='sm:hidden'>{props.short}</span>

@@ -616,6 +616,24 @@ export function getImagePricing(model: PricingModel): ImagePricing | null {
 }
 
 /**
+ * The vendor's published price per image, read from the model's official price
+ * expression in the layout of getImagePricing. Display-only: group ratios
+ * never apply to it.
+ */
+export function getOfficialImagePricing(
+  model: PricingModel
+): ImagePricing | null {
+  const expression = model.official_price_expr?.trim()
+  if (!expression) return null
+  return getImagePricing({
+    ...model,
+    billing_mode: 'tiered_expr',
+    billing_expr: expression,
+    billing_plugin_variants: undefined,
+  })
+}
+
+/**
  * Starting prices of an image model whose price per image depends on several
  * enums, such as resolution, series and quality: the lowest price of each
  * value of one of them, resolution when the schema has it. Falls back to

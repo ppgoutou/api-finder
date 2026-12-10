@@ -36,7 +36,10 @@ import {
   type OfficialPriceLayout,
   type VideoOfficialDraft,
 } from '../lib/official-price'
-import { getOfficialVideoPricing } from '../lib/video-pricing'
+import {
+  getOfficialImagePricing,
+  getOfficialVideoPricing,
+} from '../lib/video-pricing'
 import type { BillingUsageSchema, PricingModel } from '../types'
 
 const VIDEO_SCHEMA: BillingUsageSchema = {
@@ -44,6 +47,11 @@ const VIDEO_SCHEMA: BillingUsageSchema = {
   reference_video_tokens: { type: 'number', unit: 'token' },
   input_images: { type: 'number', unit: 'count' },
   resolution: { enum: ['480p', '720p'] },
+}
+
+const IMAGE_SCHEMA: BillingUsageSchema = {
+  image_count: { type: 'number', unit: 'count' },
+  resolution: { enum: ['1K', '2K', '4K'] },
 }
 
 const SWITCH_SCHEMA: BillingUsageSchema = {
@@ -113,10 +121,26 @@ describe('official price layout', () => {
         model({
           billing_usage_schema: {
             image_count: { type: 'number', unit: 'count' },
+            input_images: { type: 'number', unit: 'count' },
           },
         })
       )
     ).toBeNull()
+  })
+
+  test('an image schema is edited per resolution, or as one price without one', () => {
+    expect(layoutOf({ billing_usage_schema: IMAGE_SCHEMA })).toMatchObject({
+      kind: 'image',
+      optionField: 'resolution',
+      options: ['1K', '2K', '4K'],
+    })
+    expect(
+      layoutOf({
+        billing_usage_schema: {
+          image_count: { type: 'number', unit: 'count' },
+        },
+      })
+    ).toMatchObject({ kind: 'image', options: [''] })
   })
 
   test('a category of mixed video and token models lists the models that do not fit', () => {
@@ -233,6 +257,55 @@ describe('official price expressions', () => {
       ['720p', 0.8, 1.05],
     ])
     expect(officialDraftFromExpr(layout, expression)).toEqual(draft)
+  })
+
+  test('an image draft is shown by the pricing page as the same per-image prices', () => {
+    const layout = layoutOf({ billing_usage_schema: IMAGE_SCHEMA })
+    const draft = {
+      kind: 'image' as const,
+      rows: { '1K': '0.134', '2K': '0.134', '4K': '0.24' },
+    }
+    const expression = officialExprFromDraft(layout, draft)
+
+    expect(
+      getOfficialImagePricing(
+        model({
+          billing_usage_schema: IMAGE_SCHEMA,
+          official_price_expr: expression,
+        })
+      )
+    ).toEqual({
+      optionField: 'resolution',
+      rows: [
+        { option: '1K', price: 0.134 },
+        { option: '2K', price: 0.134 },
+        { option: '4K', price: 0.24 },
+      ],
+    })
+    expect(officialDraftFromExpr(layout, expression)).toEqual(draft)
+  })
+
+  test('a one-price image draft round-trips through its expression', () => {
+    const layout = layoutOf({
+      billing_usage_schema: { image_count: { type: 'number', unit: 'count' } },
+    })
+    const draft = { kind: 'image' as const, rows: { '': '0.04' } }
+
+    expect(
+      officialDraftFromExpr(layout, officialExprFromDraft(layout, draft))
+    ).toEqual(draft)
+  })
+
+  test('an image draft needs the price of every resolution', () => {
+    expect(
+      officialDraftError({
+        kind: 'image',
+        rows: { '1K': '0.1', '2K': '', '4K': '0.2' },
+      })
+    ).toBe('missing-image-price')
+    expect(
+      officialDraftError({ kind: 'image', rows: { '1K': '0.1', '4K': '0.2' } })
+    ).toBeNull()
   })
 
   test('an empty draft saves as no official price', () => {
