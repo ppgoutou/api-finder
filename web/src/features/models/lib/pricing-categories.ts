@@ -49,6 +49,7 @@ export const pricingCategoryFormSchema = z.object({
   badges: z.record(z.string(), z.array(z.enum(PRICING_MODEL_BADGES))),
   officialPriceExpr: z.string(),
   officialPrice: z.custom<OfficialPriceTable | null>(),
+  modelOfficialPrices: z.custom<Record<string, OfficialPriceTable>>(),
 })
 
 export type PricingCategoryFormValues = z.infer<
@@ -87,6 +88,7 @@ export function parsePricingCategories(
           ...(record.official_price && typeof record.official_price === 'object'
             ? { official_price: record.official_price as OfficialPriceTable }
             : {}),
+          ...parseModelOfficialPrices(record.model_official_prices),
           ...(typeof record.official_price_expr === 'string' &&
           record.official_price_expr.trim()
             ? { official_price_expr: record.official_price_expr }
@@ -97,6 +99,19 @@ export function parsePricingCategories(
   } catch {
     return []
   }
+}
+
+function parseModelOfficialPrices(
+  value: unknown
+): Pick<PricingCategory, 'model_official_prices'> {
+  if (!value || typeof value !== 'object') return {}
+  const result: Record<string, OfficialPriceTable> = {}
+  for (const [name, table] of Object.entries(value)) {
+    if (table && typeof table === 'object') {
+      result[name] = table as OfficialPriceTable
+    }
+  }
+  return Object.keys(result).length > 0 ? { model_official_prices: result } : {}
 }
 
 function parseModelBadges(
@@ -123,6 +138,21 @@ export function selectedModelBadges(
   const result: Record<string, PricingModelBadge[]> = {}
   for (const name of models) {
     if (badges[name]?.length) result[name] = badges[name]
+  }
+  return Object.keys(result).length > 0 ? result : undefined
+}
+
+/**
+ * Official price tables of the selected models only; undefined when none has
+ * one, so the stored option leaves the field out.
+ */
+export function selectedModelOfficialPrices(
+  models: string[],
+  prices: Record<string, OfficialPriceTable>
+): Record<string, OfficialPriceTable> | undefined {
+  const result: Record<string, OfficialPriceTable> = {}
+  for (const name of models) {
+    if (prices[name]) result[name] = prices[name]
   }
   return Object.keys(result).length > 0 ? result : undefined
 }

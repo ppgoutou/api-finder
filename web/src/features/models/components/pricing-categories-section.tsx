@@ -55,6 +55,7 @@ import {
   PRICING_CATEGORIES_OPTION_KEY,
   pricingCategoryOwners,
   selectedModelBadges,
+  selectedModelOfficialPrices,
   type PricingCategoryFormValues,
 } from '../lib/pricing-categories'
 import { PricingCategoryDialog } from './dialogs/pricing-category-dialog'
@@ -118,6 +119,10 @@ export function PricingCategoriesSection() {
       models: values.models,
       badges: selectedModelBadges(values.models, values.badges),
       ...(values.officialPrice ? { official_price: values.officialPrice } : {}),
+      model_official_prices: selectedModelOfficialPrices(
+        values.models,
+        values.modelOfficialPrices
+      ),
       ...(!values.officialPrice && values.officialPriceExpr.trim()
         ? { official_price_expr: values.officialPriceExpr.trim() }
         : {}),

@@ -55,6 +55,9 @@ import {
 } from '../../lib/pricing-categories'
 import { CategoryOfficialPrice } from './category-official-price'
 
+/** Toggle value of the category's own official price. */
+const CATEGORY_SCOPE = '__category__'
+
 export function PricingCategoryDialog(props: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -77,10 +80,14 @@ export function PricingCategoryDialog(props: {
       badges: {},
       officialPriceExpr: '',
       officialPrice: null,
+      modelOfficialPrices: {},
     },
   })
   const canEditPricing = useCanEditModelPricing()
   const [officialBlocked, setOfficialBlocked] = useState(false)
+  // The model whose own official price is being edited; empty for the
+  // category's price.
+  const [officialScope, setOfficialScope] = useState('')
 
   useEffect(() => {
     if (!props.open) return
@@ -92,7 +99,9 @@ export function PricingCategoryDialog(props: {
       badges: props.category?.badges ?? {},
       officialPriceExpr: props.category?.official_price_expr ?? '',
       officialPrice: props.category?.official_price ?? null,
+      modelOfficialPrices: props.category?.model_official_prices ?? {},
     })
+    setOfficialScope('')
   }, [props.open, props.category, form])
 
   // Saved models that are no longer enabled stay listed so they can be removed.
@@ -113,6 +122,10 @@ export function PricingCategoryDialog(props: {
       }))
   }, [props.enabledModels, props.category, props.takenModels, t])
   const selectedModels = form.watch('models')
+  const modelOfficialPrices = form.watch('modelOfficialPrices')
+  const scopeModel = selectedModels.includes(officialScope) ? officialScope : ''
+  // Stable so the price form is not rebuilt while the administrator types.
+  const scopeModels = useMemo(() => [scopeModel], [scopeModel])
 
   return (
     <Dialog
@@ -320,7 +333,65 @@ export function PricingCategoryDialog(props: {
               )}
             />
           )}
-          {canEditPricing && (
+          {canEditPricing && selectedModels.length > 1 && (
+            <div className='space-y-2'>
+              <p className='text-sm font-medium'>
+                {t('Official price applies to')}
+              </p>
+              <ToggleGroup
+                variant='outline'
+                size='sm'
+                spacing={1}
+                className='flex-wrap'
+                aria-label={t('Official price applies to')}
+                disabled={officialBlocked || props.isSaving}
+                value={[scopeModel || CATEGORY_SCOPE]}
+                onValueChange={(value) => {
+                  if (value.length === 0) return
+                  setOfficialScope(value[0] === CATEGORY_SCOPE ? '' : value[0])
+                }}
+              >
+                <ToggleGroupItem value={CATEGORY_SCOPE} className='h-7 px-2'>
+                  {t('Whole category')}
+                </ToggleGroupItem>
+                {selectedModels.map((name) => (
+                  <ToggleGroupItem key={name} value={name} className='h-7 px-2'>
+                    {modelOfficialPrices[name] && (
+                      <Check aria-hidden className='size-3' />
+                    )}
+                    {modelOfficialPrices[name]
+                      ? t('{{model}} (own price)', { model: name })
+                      : name}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
+            </div>
+          )}
+          {canEditPricing && scopeModel && (
+            <FormField
+              control={form.control}
+              name='modelOfficialPrices'
+              render={({ field }) => (
+                <FormItem>
+                  <CategoryOfficialPrice
+                    key={scopeModel}
+                    models={scopeModels}
+                    modelName={scopeModel}
+                    value={field.value[scopeModel] ?? null}
+                    onChange={(table) => {
+                      const next = { ...field.value }
+                      if (table) next[scopeModel] = table
+                      else delete next[scopeModel]
+                      field.onChange(next)
+                    }}
+                    onBlockedChange={setOfficialBlocked}
+                    disabled={props.isSaving}
+                  />
+                </FormItem>
+              )}
+            />
+          )}
+          {canEditPricing && !scopeModel && (
             <FormField
               control={form.control}
               name='officialPrice'
