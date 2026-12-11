@@ -131,7 +131,8 @@ export function Composer(props: ComposerProps) {
     problem = PROMPT_TOO_LONG
   }
   if (unavailable) {
-    problem = 'This model is temporarily unavailable. Pick another model.'
+    problem =
+      'This model is temporarily unavailable and under maintenance. Please switch to another model.'
   }
   const problemParams = { max: formatNumber(guide.maxLength, locale) }
   const limits = referenceLimitsOf(model)
@@ -382,7 +383,7 @@ export function Composer(props: ComposerProps) {
                     ? unitPriceDetail(optionPrice)
                     : undefined,
                   unavailableLabel: option.unavailable
-                    ? t('Temporarily unavailable')
+                    ? t('Under maintenance')
                     : undefined,
                 }))}
                 onChange={(name) => studio.update({ model: name })}

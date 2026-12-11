@@ -135,7 +135,8 @@ export function ImageComposer(props: ImageComposerProps) {
     problem = PROMPT_TOO_LONG
   }
   if (unavailable) {
-    problem = 'This model is temporarily unavailable. Pick another model.'
+    problem =
+      'This model is temporarily unavailable and under maintenance. Please switch to another model.'
   }
   const problemParams = { max: formatNumber(guide.maxLength, locale) }
 
@@ -203,7 +204,7 @@ export function ImageComposer(props: ImageComposerProps) {
                     <ImageIcon className='size-3.5' aria-hidden />
                   ),
                   unavailableLabel: option.unavailable
-                    ? t('Temporarily unavailable')
+                    ? t('Under maintenance')
                     : undefined,
                 }))}
                 onChange={(name) => studio.update({ model: name })}
