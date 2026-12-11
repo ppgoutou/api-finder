@@ -9265,8 +9265,6 @@
     "Japanese interfaces show amounts in yen at this rate. Display only: payments stay in USD. 0 shows dollars.": "Giao diện tiếng Nhật hiển thị số tiền bằng yên theo tỷ giá này. Chỉ để hiển thị: thanh toán vẫn bằng USD. 0 hiển thị đô la.",
     "Per second billing": "Tính phí theo giây",
     "Find models by series.": "Tìm mô hình theo dòng.",
-    "Series": "Dòng",
-    "Show all {{count}}": "Hiện tất cả {{count}}",
-    "Show less": "Thu gọn"
+    "Series": "Dòng"
   }
 }

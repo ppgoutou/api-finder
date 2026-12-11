@@ -9265,8 +9265,6 @@
     "Japanese interfaces show amounts in yen at this rate. Display only: payments stay in USD. 0 shows dollars.": "日語介面依此匯率將金額顯示為日圓。僅影響顯示，付款仍以美元計。填 0 則顯示美元。",
     "Per second billing": "按秒計費",
     "Find models by series.": "按系列查找模型。",
-    "Series": "系列",
-    "Show all {{count}}": "展開全部 {{count}} 個",
-    "Show less": "收起"
+    "Series": "系列"
   }
 }

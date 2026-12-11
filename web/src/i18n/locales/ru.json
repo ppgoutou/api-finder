@@ -9265,8 +9265,6 @@
     "Japanese interfaces show amounts in yen at this rate. Display only: payments stay in USD. 0 shows dollars.": "Японский интерфейс показывает суммы в иенах по этому курсу. Только отображение: оплата остаётся в USD. 0 — показывать доллары.",
     "Per second billing": "Посекундная оплата",
     "Find models by series.": "Ищите модели по сериям.",
-    "Series": "Серия",
-    "Show all {{count}}": "Показать все ({{count}})",
-    "Show less": "Свернуть"
+    "Series": "Серия"
   }
 }

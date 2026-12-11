@@ -47,7 +47,7 @@ import {
 import { PricingCategoryNav } from './components/pricing-category-nav'
 import { PricingCategorySectionView } from './components/pricing-category-section'
 import { PricingKindTabs } from './components/pricing-kind-tabs'
-import { FILTER_ALL, MODEL_TYPES, VIEW_MODES } from './constants'
+import { FILTER_ALL, VIEW_MODES } from './constants'
 import { useActiveSection } from './hooks/use-active-section'
 import { useFilters } from './hooks/use-filters'
 import { usePricingData } from './hooks/use-pricing-data'
@@ -269,9 +269,6 @@ export function Pricing() {
           <PricingCategorySectionView
             key={section.id}
             section={section}
-            showAll={
-              Boolean(searchInput) || modelTypeFilter === MODEL_TYPES.IMAGE
-            }
             renderModels={renderModels}
           />
         ))}

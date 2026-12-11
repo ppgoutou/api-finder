@@ -127,36 +127,10 @@ describe('pricing category section', () => {
     models: ['m1', 'm2', 'm3', 'm4', 'm5'].map(model),
   }
 
-  it('shows the first three models of a long series and opens and closes the rest', async () => {
-    const user = userEvent.setup()
+  it('lists every model of a long series without a toggle', () => {
     render(
       <PricingCategorySectionView
         section={longSection}
-        showAll={false}
-        renderModels={renderNames}
-      />
-    )
-
-    expect(screen.getAllByRole('listitem')).toHaveLength(3)
-    const toggle = screen.getByRole('button', { name: 'Show all 5' })
-    expect(toggle).toHaveAttribute('aria-expanded', 'false')
-
-    await user.click(toggle)
-    expect(screen.getAllByRole('listitem')).toHaveLength(5)
-    expect(screen.getByRole('button', { name: 'Show less' })).toHaveAttribute(
-      'aria-expanded',
-      'true'
-    )
-
-    await user.click(screen.getByRole('button', { name: 'Show less' }))
-    expect(screen.getAllByRole('listitem')).toHaveLength(3)
-  })
-
-  it('lists every model without a toggle while a search runs', () => {
-    render(
-      <PricingCategorySectionView
-        section={longSection}
-        showAll
         renderModels={renderNames}
       />
     )
@@ -169,7 +143,6 @@ describe('pricing category section', () => {
     render(
       <PricingCategorySectionView
         section={{ id: 'gpt', name: 'GPT Image', models: [model('g1')] }}
-        showAll={false}
         renderModels={renderNames}
       />
     )
