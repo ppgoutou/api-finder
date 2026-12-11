@@ -278,6 +278,53 @@ describe('category official price', () => {
     ).toBeVisible()
   })
 
+  it('saves a price entered for one model as that model official price, keeping the category price', async () => {
+    const user = userEvent.setup()
+    const put = mockPricing({
+      'sd-2.0-line-1': VIDEO_SCHEMA,
+      'seedance-2.0': VIDEO_SCHEMA,
+    })
+    const dialog = await openSeedanceCategory(user)
+    await user.click(within(dialog).getByRole('combobox'))
+    await user.click(
+      await screen.findByRole('option', { name: /seedance-2\.0/ })
+    )
+    await user.keyboard('{Escape}')
+    await user.type(
+      await within(dialog).findByLabelText(
+        '480p Price per second (USD /second)'
+      ),
+      '0.07'
+    )
+
+    await user.click(
+      within(dialog).getByRole('button', { name: 'seedance-2.0' })
+    )
+    await user.type(
+      await within(dialog).findByLabelText(
+        '480p Price per second (USD /second)'
+      ),
+      '0.035'
+    )
+    expect(
+      within(dialog).getByRole('button', { name: 'seedance-2.0 (own price)' })
+    ).toHaveAttribute('aria-pressed', 'true')
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(put).toHaveBeenCalledOnce())
+    const saved = savedCategories(put)[0] as Record<string, unknown>
+    expect(saved.official_price).toEqual({
+      kind: 'video',
+      rows: [{ option: '480p', second: 0.07 }],
+    })
+    expect(saved.model_official_prices).toEqual({
+      'seedance-2.0': {
+        kind: 'video',
+        rows: [{ option: '480p', second: 0.035 }],
+      },
+    })
+  })
+
   it('names the models shown another way instead of offering one official price', async () => {
     const user = userEvent.setup()
     mockPricing({ 'sd-2.0-line-1': VIDEO_SCHEMA, 'seedance-2.0': undefined })

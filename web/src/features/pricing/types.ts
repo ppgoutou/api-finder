@@ -52,6 +52,11 @@ export type PricingCategory = {
   official_price_expr?: string
   /** Official price table its models show when they have none of their own. */
   official_price?: OfficialPriceTable
+  /**
+   * Official price tables of single models of this category, keyed by model
+   * name; such a model shows its table instead of the category's.
+   */
+  model_official_prices?: Record<string, OfficialPriceTable>
 }
 
 /**

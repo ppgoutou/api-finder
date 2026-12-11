@@ -314,21 +314,18 @@ export function onboardingOfficialPricing(
   const own = typeof officialExpr === 'string' ? officialExpr.trim() : ''
   const category = own
     ? undefined
-    : categories.find(
-        (item) =>
-          item.models.includes(modelName) &&
-          (item.official_price || item.official_price_expr?.trim())
-      )
-  // A category table wins over the category expression.
-  const categoryExpr = category?.official_price
-    ? undefined
-    : category?.official_price_expr
+    : categories.find((item) => item.models.includes(modelName))
+  // The model's table in its category wins over the category table, which
+  // wins over the category expression.
+  const table =
+    category?.model_official_prices?.[modelName] ?? category?.official_price
+  const categoryExpr = table ? undefined : category?.official_price_expr
   const model = {
     model_name: modelName,
     billing_usage_schema: schema,
     billing_usage_examples: examples,
     official_price_expr: own || categoryExpr,
-    official_price: category?.official_price,
+    official_price: table,
   } as PricingModel
   return getOfficialVideoPricing(model)
 }

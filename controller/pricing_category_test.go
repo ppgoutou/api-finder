@@ -46,6 +46,9 @@ func TestValidatePricingCategories(t *testing.T) {
 		{name: "token price without output", value: `[{"id":"a","name":"A","models":["gpt-x"],"official_price":{"kind":"token","input":2}}]`},
 		{name: "token price of zero", value: `[{"id":"a","name":"A","models":["gpt-x"],"official_price":{"kind":"token","input":0,"output":0}}]`},
 		{name: "unknown official price kind", value: `[{"id":"a","name":"A","models":["gpt-x"],"official_price":{"kind":"request"}}]`},
+		{name: "model official price table", value: `[{"id":"a","name":"A","models":["sd","sd-mini"],"official_price":{"kind":"video","rows":[{"option":"480p","second":0.07}]},"model_official_prices":{"sd-mini":{"kind":"video","rows":[{"option":"480p","second":0.035}]}}}]`, valid: true},
+		{name: "model official price for a model outside the category", value: `[{"id":"a","name":"A","models":["sd"],"model_official_prices":{"other":{"kind":"video","rows":[{"option":"480p","second":0.035}]}}}]`},
+		{name: "invalid model official price table", value: `[{"id":"a","name":"A","models":["sd"],"model_official_prices":{"sd":{"kind":"video","rows":[]}}}]`},
 		{name: "padded official price", value: `[{"id":"a","name":"A","models":["gpt-x"],"official_price_expr":" tier(\"base\", p * 2)"}]`},
 	}
 	for _, tt := range tests {
@@ -108,6 +111,34 @@ func TestInheritCategoryOfficialPricesKeepsModelOwnPrice(t *testing.T) {
 	assert.Empty(t, pricing[2].OfficialPriceExpr)
 	assert.Empty(t, pricing[3].OfficialPriceExpr)
 	assert.Empty(t, public[0].OfficialPriceExpr, "the category list does not repeat the inherited price")
+}
+
+func TestInheritCategoryOfficialPricesPrefersModelTable(t *testing.T) {
+	categoryTable := &model.OfficialPriceTable{Kind: "video", Rows: []model.OfficialPriceVideoRow{{Option: "480p", Second: 0.07}}}
+	miniTable := &model.OfficialPriceTable{Kind: "video", Rows: []model.OfficialPriceVideoRow{{Option: "480p", Second: 0.035}}}
+	categories := []pricingCategory{{
+		ID: "a", Name: "Seedance 2.0", Models: []string{"std", "mini", "own"},
+		OfficialPrice:       categoryTable,
+		ModelOfficialPrices: map[string]*model.OfficialPriceTable{"mini": miniTable, "own": miniTable},
+	}, {
+		ID: "b", Name: "B", Models: []string{"only-model-table"},
+		ModelOfficialPrices: map[string]*model.OfficialPriceTable{"only-model-table": miniTable},
+	}}
+	pricing := []model.Pricing{
+		{ModelName: "std"},
+		{ModelName: "mini"},
+		{ModelName: "own", OfficialPriceExpr: `tier("base", p * 1)`},
+		{ModelName: "only-model-table"},
+	}
+
+	inheritCategoryOfficialPrices(pricing, categories)
+	public := publicPricingCategories(pricing, categories)
+
+	assert.Same(t, categoryTable, pricing[0].OfficialPrice)
+	assert.Same(t, miniTable, pricing[1].OfficialPrice)
+	assert.Nil(t, pricing[2].OfficialPrice, "a model's own official price still wins")
+	assert.Same(t, miniTable, pricing[3].OfficialPrice)
+	assert.Nil(t, public[0].ModelOfficialPrices, "the category list does not repeat model prices")
 }
 
 func TestValidatePricingCategoryOfficialPrices(t *testing.T) {

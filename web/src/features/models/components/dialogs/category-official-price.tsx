@@ -74,6 +74,8 @@ function legacyOfficialTable(
  */
 export function CategoryOfficialPrice(props: {
   models: string[]
+  /** Set when the table is the official price of this one model only. */
+  modelName?: string
   value: OfficialPriceTable | null
   /** Official price saved as an expression by an earlier version. */
   legacyExpression?: string
@@ -135,9 +137,14 @@ export function CategoryOfficialPrice(props: {
       <div className='space-y-1'>
         <h3 className='text-sm font-medium'>{t('Official Price')}</h3>
         <p className='text-muted-foreground text-xs'>
-          {t(
-            'Models of this category show it when they have no official price of their own. It is never charged.'
-          )}
+          {props.modelName
+            ? t(
+                '{{model}} shows this instead of the category official price. It is never charged.',
+                { model: props.modelName }
+              )
+            : t(
+                'Models of this category show it when they have no official price of their own. It is never charged.'
+              )}
         </p>
         {layout?.kind === 'video' && (
           <p className='text-muted-foreground text-xs'>
@@ -175,7 +182,11 @@ export function CategoryOfficialPrice(props: {
           layout={layout}
           draft={draft}
           disabled={props.disabled}
-          idPrefix='category-official-price'
+          idPrefix={
+            props.modelName
+              ? `model-official-price-${props.modelName}`
+              : 'category-official-price'
+          }
           allowBlankRows
           cny
           onChange={(next) => {

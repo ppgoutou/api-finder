@@ -34,6 +34,9 @@ var pricingModelBadges = []string{"recommended", "hot", "new", "stable", "beta"}
 // badges shown on the cards of its models. OfficialPrice is the display-only
 // official price table its models show when they have no official price of
 // their own; OfficialPriceExpr is the expression form saved before the table.
+// ModelOfficialPrices holds the official price table of single models of the
+// category, which they show instead of the category's, so models with
+// different vendor prices can share one category.
 // Comparison is the text that tells its models apart, shown in a popover.
 type pricingCategory struct {
 	ID                string                    `json:"id"`
@@ -44,6 +47,8 @@ type pricingCategory struct {
 	Badges            map[string][]string       `json:"badges,omitempty"`
 	OfficialPriceExpr string                    `json:"official_price_expr,omitempty"`
 	OfficialPrice     *model.OfficialPriceTable `json:"official_price,omitempty"`
+	// ModelOfficialPrices is keyed by model name, for models of this category.
+	ModelOfficialPrices map[string]*model.OfficialPriceTable `json:"model_official_prices,omitempty"`
 }
 
 var errInvalidPricingCategories = errors.New("invalid pricing categories")
@@ -120,6 +125,11 @@ func validatePricingCategories(value string) error {
 				return &pricingCategoryConflictError{Model: modelName}
 			}
 			owners[modelName] = struct{}{}
+		}
+		for modelName, table := range category.ModelOfficialPrices {
+			if !slices.Contains(category.Models, modelName) || table == nil || !validOfficialPriceTable(table) {
+				return errInvalidPricingCategories
+			}
 		}
 		for modelName, badges := range category.Badges {
 			if !slices.Contains(category.Models, modelName) || len(badges) > len(pricingModelBadges) {
@@ -233,14 +243,11 @@ func savedPricingCategories() []pricingCategory {
 }
 
 // inheritCategoryOfficialPrices gives each model without an official price of
-// its own the official price of its category. The slice must be the caller's
-// copy, never the shared pricing cache.
+// its own the official price its category sets for it, else the category's
+// own. The slice must be the caller's copy, never the shared pricing cache.
 func inheritCategoryOfficialPrices(pricing []model.Pricing, categories []pricingCategory) {
 	owners := make(map[string]*pricingCategory)
 	for i := range categories {
-		if categories[i].OfficialPrice == nil && categories[i].OfficialPriceExpr == "" {
-			continue
-		}
 		for _, modelName := range categories[i].Models {
 			owners[modelName] = &categories[i]
 		}
@@ -251,6 +258,10 @@ func inheritCategoryOfficialPrices(pricing []model.Pricing, categories []pricing
 		}
 		category, ok := owners[pricing[i].ModelName]
 		if !ok {
+			continue
+		}
+		if table := category.ModelOfficialPrices[pricing[i].ModelName]; table != nil {
+			pricing[i].OfficialPrice = table
 			continue
 		}
 		if category.OfficialPrice != nil {
@@ -282,6 +293,7 @@ func publicPricingCategories(pricing []model.Pricing, categories []pricingCatego
 		category.Models = models
 		category.OfficialPriceExpr = ""
 		category.OfficialPrice = nil
+		category.ModelOfficialPrices = nil
 		for modelName := range category.Badges {
 			if _, ok := visible[modelName]; !ok {
 				delete(category.Badges, modelName)
