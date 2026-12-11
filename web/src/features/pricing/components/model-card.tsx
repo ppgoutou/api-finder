@@ -744,7 +744,7 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
             <ModelBillingModeBadge model={props.model} appearance='caption' />
             {pricesVip && vipToggle}
           </div>
-          {dynamicSummary?.providerCount && (
+          {!videoPricing && !imagePricing && dynamicSummary?.providerCount && (
             <span className='text-muted-foreground text-xs break-words'>
               {t('{{count}} providers', {
                 count: dynamicSummary.providerCount,
