@@ -8782,6 +8782,7 @@
     "What the supplier charged, read from its logs.": "供應商實際扣費，從供應商日誌讀取。",
     "At the supply price it comes to {{amount}}.": "按供貨價約為 {{amount}}。",
     "{{minutes}} min {{seconds}} s": "{{minutes}}分鐘{{seconds}}秒",
+    "{{minutes}}m {{seconds}}s": "{{minutes}}分{{seconds}}秒",
     "Success rate, last 24 h": "近 24 小時生成成功率",
     "Avg. generation time": "平均生成時長",
     "{{count}} models online": "{{count}} 個模型在線",

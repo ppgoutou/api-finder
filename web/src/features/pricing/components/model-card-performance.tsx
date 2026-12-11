@@ -18,16 +18,17 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useTranslation } from 'react-i18next'
 
-import {
-  formatUptimePct,
-  getSuccessRateDotClass,
-  getSuccessRateTextClass,
-} from '@/features/performance-metrics/lib/format'
 import dayjs from '@/lib/dayjs'
 import { cn } from '@/lib/utils'
 
 import type { CardPerformance } from '../hooks/use-card-performance'
-import { formatCardLatency } from '../lib/card-performance'
+import {
+  CARD_RATE_FILL_CLASS,
+  CARD_RATE_TEXT_CLASS,
+  cardRateGrade,
+  formatCardLatency,
+  formatCardRate,
+} from '../lib/card-performance'
 import { UptimeSparkline } from './model-details-uptime-sparkline'
 import { RollingPrice } from './rolling-price'
 
@@ -75,16 +76,16 @@ export function ModelCardPerformance(props: ModelCardPerformanceProps) {
             className={cn(
               'size-1.5 shrink-0 rounded-full',
               hasRate
-                ? getSuccessRateDotClass(successRate)
+                ? CARD_RATE_FILL_CLASS[cardRateGrade(successRate)]
                 : 'bg-muted-foreground/40'
             )}
           />
           {t('Success rate')}
           <RollingPrice
-            value={hasRate ? formatUptimePct(successRate) : '—'}
+            value={formatCardRate(successRate)}
             className={cn(
               'font-mono font-semibold tabular-nums',
-              hasRate && getSuccessRateTextClass(successRate)
+              hasRate && CARD_RATE_TEXT_CLASS[cardRateGrade(successRate)]
             )}
           />
         </span>
@@ -104,7 +105,7 @@ export function ModelCardPerformance(props: ModelCardPerformanceProps) {
           size='card'
           showOverall={false}
           className='w-full'
-          label={`${t('Success rate')} ${hasRate ? formatUptimePct(successRate) : '—'}`}
+          label={`${t('Success rate')} ${formatCardRate(successRate)}`}
           formatDate={(date) => dayjs.unix(Number(date)).format('MM-DD HH:mm')}
         />
       ) : (

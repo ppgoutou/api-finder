@@ -8782,6 +8782,7 @@
     "What the supplier charged, read from its logs.": "Số nhà cung cấp đã trừ, đọc từ nhật ký của họ.",
     "At the supply price it comes to {{amount}}.": "Theo giá nhập là {{amount}}.",
     "{{minutes}} min {{seconds}} s": "{{minutes}} phút {{seconds}} giây",
+    "{{minutes}}m {{seconds}}s": "{{minutes}} phút {{seconds}} giây",
     "Success rate, last 24 h": "Tỷ lệ thành công 24 giờ qua",
     "Avg. generation time": "Thời gian tạo trung bình",
     "{{count}} models online": "{{count}} mô hình trực tuyến",

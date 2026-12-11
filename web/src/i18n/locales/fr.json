@@ -8782,6 +8782,7 @@
     "What the supplier charged, read from its logs.": "Ce que le fournisseur a facturé, lu dans ses journaux.",
     "At the supply price it comes to {{amount}}.": "Au prix fournisseur, cela fait {{amount}}.",
     "{{minutes}} min {{seconds}} s": "{{minutes}} min {{seconds}} s",
+    "{{minutes}}m {{seconds}}s": "{{minutes}} min {{seconds}} s",
     "Success rate, last 24 h": "Taux de réussite, dernières 24 h",
     "Avg. generation time": "Durée moyenne de génération",
     "{{count}} models online": "{{count}} modèles en ligne",

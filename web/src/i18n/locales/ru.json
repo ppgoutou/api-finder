@@ -8782,6 +8782,7 @@
     "What the supplier charged, read from its logs.": "Сколько списал поставщик, по его журналам.",
     "At the supply price it comes to {{amount}}.": "По цене поставки — {{amount}}.",
     "{{minutes}} min {{seconds}} s": "{{minutes}} мин {{seconds}} с",
+    "{{minutes}}m {{seconds}}s": "{{minutes}} мин {{seconds}} с",
     "Success rate, last 24 h": "Успешность за 24 ч",
     "Avg. generation time": "Среднее время генерации",
     "{{count}} models online": "Моделей онлайн: {{count}}",
