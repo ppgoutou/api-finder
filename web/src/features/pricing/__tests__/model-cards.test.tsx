@@ -314,7 +314,7 @@ describe('model cards', () => {
       />
     )
 
-    expect(screen.getByText('Temporarily unavailable')).toBeVisible()
+    expect(screen.getByText('Under maintenance')).toBeVisible()
     expect(screen.queryByRole('list', { name: 'Highlights' })).toBeNull()
     expect(screen.getByRole('status')).toHaveTextContent(
       'Out of stock upstream'
@@ -323,6 +323,19 @@ describe('model cards', () => {
     await user.click(screen.getByRole('button', { name: /Details/ }))
     expect(onClick).toHaveBeenCalledWith('D-sd2.5-G3-1')
     expect(onTry).not.toHaveBeenCalled()
+  })
+
+  it('shows the maintenance note when an unavailable model has no reason', () => {
+    render(
+      <ModelCard
+        model={pricingModel({ model_name: 'paused-model', unavailable: true })}
+        onClick={vi.fn()}
+      />
+    )
+
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'This model is temporarily unavailable and under maintenance. Please switch to another model.'
+    )
   })
 
   it('keeps the try and details buttons side by side with no space between them', () => {

@@ -240,7 +240,9 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
   const accentClass = stable ? STABLE_CARD_ACCENT_CLASS : CARD_ACCENT_CLASS
   const unavailableNote =
     props.model.unavailable_reason?.trim() ||
-    t('Temporarily unavailable. Try another model for now.')
+    t(
+      'This model is temporarily unavailable and under maintenance. Please switch to another model.'
+    )
   let priceSummary: ReactNode
   // Only the video, image and per-request summaries price VIP; the toggle and the
   // VIP panel colors appear on those alone.
@@ -664,7 +666,7 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
         {unavailable && (
           <span className='bg-warning/15 text-warning text-micro flex shrink-0 items-center gap-1 self-start rounded-md px-1.5 py-0.5'>
             <CirclePause aria-hidden className='size-3' />
-            {t('Temporarily unavailable')}
+            {t('Under maintenance')}
           </span>
         )}
         {!unavailable && headerBadges.length > 0 && (

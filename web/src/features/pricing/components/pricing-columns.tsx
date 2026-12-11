@@ -77,7 +77,7 @@ export function usePricingColumns(
                 title={model.unavailable_reason || undefined}
                 className='bg-warning/15 text-warning text-micro shrink-0 rounded-md px-1.5 py-0.5'
               >
-                {t('Temporarily unavailable')}
+                {t('Under maintenance')}
               </span>
             )}
           </div>

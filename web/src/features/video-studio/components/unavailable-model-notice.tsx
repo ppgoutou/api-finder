@@ -43,7 +43,9 @@ export function UnavailableModelNotice(props: UnavailableModelNoticeProps) {
           ? t('This model is temporarily unavailable: {{reason}}', {
               reason: props.reason,
             })
-          : t('This model is temporarily unavailable. Pick another model.')}
+          : t(
+              'This model is temporarily unavailable and under maintenance. Please switch to another model.'
+            )}
       </span>
       {replacement && (
         <Button
