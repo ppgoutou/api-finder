@@ -14,7 +14,12 @@ import (
 	"time"
 
 	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/i18n"
 )
+
+// feishuMessageZone is the clock the Feishu group reads: the operators work
+// on Beijing time whatever zone the server runs in.
+var feishuMessageZone = time.FixedZone("UTC+8", 8*60*60)
 
 // feishuWebhookHosts are the only hosts a Feishu / Lark custom bot webhook
 // lives on; anything else is refused so the setting cannot be used to make
@@ -46,7 +51,15 @@ func feishuSign(timestamp int64, secret string) string {
 	return base64.StdEncoding.EncodeToString(mac.Sum(nil))
 }
 
-// SendFeishuText posts a plain text message to a Feishu / Lark custom bot.
+// FeishuTextWithTime ends a bot message with the time it is sent, so every
+// message in the group says when it happened.
+func FeishuTextWithTime(text string, now time.Time) string {
+	sentAt := i18n.Translate("zh-CN", i18n.MsgFeishuSentAt, map[string]any{"Time": now.In(feishuMessageZone).Format("2006-01-02 15:04:05")})
+	return strings.TrimRight(text, "\n") + "\n" + sentAt
+}
+
+// SendFeishuText posts a plain text message to a Feishu / Lark custom bot,
+// ending it with the time it is sent.
 // secret is the bot's signature secret; leave it empty when the bot has no
 // signature check.
 func SendFeishuText(webhookURL string, secret string, text string) error {
@@ -55,7 +68,7 @@ func SendFeishuText(webhookURL string, secret string, text string) error {
 	}
 	payload := map[string]any{
 		"msg_type": "text",
-		"content":  map[string]string{"text": text},
+		"content":  map[string]string{"text": FeishuTextWithTime(text, time.Now())},
 	}
 	if secret != "" {
 		timestamp := time.Now().Unix()

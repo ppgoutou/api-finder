@@ -85,11 +85,15 @@ const (
 	MsgBalanceAlertCheckFailed = "balance_alert.check_failed"
 	MsgBalanceAlertTest        = "balance_alert.test"
 	MsgBalanceAlertReport      = "balance_alert.report"
+	MsgBalanceAlertReportLine  = "balance_alert.report_line"
 
 	MsgBalanceAlertRunwayHours   = "balance_alert.runway_hours"
 	MsgBalanceAlertRunwayIdle    = "balance_alert.runway_idle"
 	MsgBalanceAlertRunwayUnknown = "balance_alert.runway_unknown"
 )
+
+// Line every Feishu bot message ends with
+const MsgFeishuSentAt = "feishu.sent_at"
 
 // Payment notices sent to the balance alert's Feishu bot, always in zh-CN
 const (
