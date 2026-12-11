@@ -1777,6 +1777,67 @@ func TestServeTaskPluginImageProtocolWaitsForAsynchronousTask(t *testing.T) {
 	}
 }
 
+// A slow image order keeps the connection open with leading spaces, so a
+// proxy that drops a request with no response for too long does not cut the
+// client off; the reply that follows still parses as JSON, and an error then
+// arrives as its JSON body under status 200. A quick reply is untouched.
+func TestServeTaskPluginImageProtocolKeepsSlowRequestAlive(t *testing.T) {
+	require.NoError(t, i18n.Init())
+	gin.SetMode(gin.TestMode)
+	for _, tc := range []struct {
+		name       string
+		submitWait time.Duration
+		fail       bool
+		wantStatus int
+		wantSpaces bool
+	}{
+		{"slow success", 80 * time.Millisecond, false, http.StatusOK, true},
+		{"slow failure", 80 * time.Millisecond, true, http.StatusOK, true},
+		{"quick failure", 0, true, http.StatusBadRequest, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			pinned := imageProtocolTestEndpoint(t)
+			prepared, _ := newImageProtocolTestContext("")
+			deps := pluginProtocolTestDeps()
+			deps.keepAliveDelay = 10 * time.Millisecond
+			deps.keepAliveInterval = 10 * time.Millisecond
+			if !tc.wantSpaces {
+				deps.keepAliveDelay = time.Minute
+			}
+			deps.submit = func(_ *gin.Context, info *relaycommon.RelayInfo) (*taskSubmissionOutcome, *dto.TaskError) {
+				time.Sleep(tc.submitWait)
+				if tc.fail {
+					return nil, service.TaskErrorWrapperLocal(errors.New("upstream refused"), "upstream_error", http.StatusBadRequest)
+				}
+				return imageProtocolTestOutcome(info, model.TaskStatusSuccess, "https://cdn.example/slow.png"), nil
+			}
+			engine := gin.New()
+			engine.POST("/v1/images/generations", KeepImageResponseAlive, func(c *gin.Context) {
+				for key, value := range prepared.Keys {
+					c.Set(key, value)
+				}
+				serveTaskPluginImageProtocol(c, pinned, deps)
+			})
+			recorder := httptest.NewRecorder()
+			engine.ServeHTTP(recorder, httptest.NewRequest(http.MethodPost, "/v1/images/generations", strings.NewReader(`{}`)))
+
+			require.Equal(t, tc.wantStatus, recorder.Code, recorder.Body.String())
+			body := recorder.Body.String()
+			assert.Equal(t, tc.wantSpaces, strings.HasPrefix(body, " "), "leading keepalive spaces")
+			assert.Contains(t, recorder.Header().Get("Content-Type"), "application/json")
+			var response map[string]any
+			require.NoError(t, common.Unmarshal([]byte(strings.TrimSpace(body)), &response))
+			if tc.fail {
+				errorBody, ok := response["error"].(map[string]any)
+				require.True(t, ok, body)
+				assert.NotEmpty(t, errorBody["message"])
+				return
+			}
+			assert.Equal(t, []any{map[string]any{"url": "https://cdn.example/slow.png"}}, response["data"])
+		})
+	}
+}
+
 // Submission failures use the OpenAI error envelope and surface a DashScope
 // {code, message} failure body as a readable vendor message.
 func TestServeTaskPluginImageProtocolSubmissionErrorUsesOpenAIEnvelope(t *testing.T) {

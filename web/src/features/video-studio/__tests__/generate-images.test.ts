@@ -19,8 +19,10 @@ For commercial licensing, please contact support@quantumnous.com
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { api } from '@/lib/api'
+import { getServerErrorMessage } from '@/lib/server-error-message'
 
 import { generateImages } from '../api'
+import { isOutcomeUnknown } from '../lib/pending-images'
 
 vi.mock('@/lib/api', () => ({ api: { post: vi.fn() } }))
 
@@ -69,5 +71,28 @@ describe('generateImages', () => {
     await expect(generateImages(body)).rejects.toThrow(
       'Image generation failed'
     )
+  })
+
+  it('fails with the server reason when a kept-alive reply carries an error', async () => {
+    vi.mocked(api.post).mockResolvedValue({
+      status: 200,
+      data: { error: { message: 'prompt did not pass review', code: 'x' } },
+    })
+
+    const failure = await generateImages(body).catch((error: unknown) => error)
+
+    expect(getServerErrorMessage(failure)).toBe('prompt did not pass review')
+    expect(isOutcomeUnknown(failure)).toBe(false)
+  })
+
+  it('keeps waiting when a kept-alive reply says the image is still drawing', async () => {
+    vi.mocked(api.post).mockResolvedValue({
+      status: 200,
+      data: { error: { message: 'still running', code: 'task_timeout' } },
+    })
+
+    const failure = await generateImages(body).catch((error: unknown) => error)
+
+    expect(isOutcomeUnknown(failure)).toBe(true)
   })
 })

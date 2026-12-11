@@ -26,9 +26,12 @@ import (
 // first on a context that survives a client disconnect, an asynchronous
 // upstream task is then polled inside the request until it is terminal or the
 // protocol timeout elapses, and the plugin's render hook finally shapes the
-// OpenAI image response from the terminal task.
+// OpenAI image response from the terminal task. A slow order keeps the
+// connection open with leading spaces, so a proxy in front of the site does
+// not cut the client off while the order still runs and is charged.
 func serveTaskPluginImageProtocol(c *gin.Context, pinned pluginruntime.PinnedEndpoint, deps pluginProtocolBridgeDeps) {
 	deps = deps.withDefaults()
+	armImageKeepAlive(c, deps.keepAliveDelay, deps.keepAliveInterval)
 	requestValue, exists := c.Get(pluginruntime.ContextKeyProtocolRequest)
 	protocolRequest, ok := requestValue.(pluginruntime.ProtocolRequestContext)
 	if !exists || !ok || protocolRequest.Protocol != pinned.Protocol || pinned.Plugin == nil {

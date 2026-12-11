@@ -98,6 +98,11 @@ export interface GeneratedImageItem {
 
 export interface ImageGenerationResponse {
   data?: GeneratedImageItem[] | GeneratedImageItem
+  /**
+   * Set when the request failed after the server kept a slow request alive:
+   * the status is 200 by then, so the failure comes as this body.
+   */
+  error?: { message?: string; code?: string }
 }
 
 /** A generated image as the studio keeps it. */

@@ -83,7 +83,7 @@ func SetRelayRouter(router *gin.Engine) {
 	// the generated images are copied into media storage before the reply.
 	router.POST("/pg/images/generations",
 		middleware.RouteTag("relay"), middleware.UserAuth(), middleware.SystemPerformanceCheck(),
-		controller.StorePlaygroundImages, controller.PreparePlaygroundImage,
+		controller.KeepImageResponseAlive, controller.StorePlaygroundImages, controller.PreparePlaygroundImage,
 		middleware.ModelRequestRateLimit(), middleware.PinTaskPluginEndpoint(), middleware.PrepareTaskPluginEndpoint(), middleware.Distribute(),
 		func(c *gin.Context) {
 			controller.RelayTaskPluginEndpoint(c, func(c *gin.Context) { controller.Relay(c, types.RelayFormatOpenAIImage) })
