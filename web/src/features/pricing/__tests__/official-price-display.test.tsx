@@ -250,3 +250,10 @@ describe('image model details', () => {
     expect(within(partner).getByText('20% above official')).toBeVisible()
   })
 })
+
+it('offers only the overview and API tabs in the model details', () => {
+  renderDetails(tokenModel)
+  expect(
+    screen.getAllByRole('tab').map((tab) => tab.textContent?.trim())
+  ).toEqual(['Overview', 'API'])
+})

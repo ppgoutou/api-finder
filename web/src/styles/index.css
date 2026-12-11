@@ -1105,6 +1105,27 @@ For commercial licensing, please contact support@quantumnous.com
   }
 }
 
+/* ── Uptime bars on pricing cards (UptimeSparkline size="card") ── */
+/* Each bar grows up from the baseline once, a little after its left
+ * neighbour; the delay is set per bar inline. */
+@keyframes uptime-bar-grow {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+.uptime-bar-grow {
+  transform-origin: bottom;
+  animation: uptime-bar-grow 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .uptime-bar-grow {
+    animation: none !important;
+  }
+}
+
 /* ── Rolling price digits (RollingPrice) ── */
 /* Drawn as generated content so the element's text stays the price. A
  * digit's strip is 0–9 stacked one line each; RollingPrice translates it. */

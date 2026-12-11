@@ -24,6 +24,7 @@ import { Button } from '@/components/ui/button'
 import type { StudioKind } from '@/features/video-studio/types'
 
 import { DEFAULT_PRICING_PAGE_SIZE, DEFAULT_TOKEN_UNIT } from '../constants'
+import type { CardPerformance } from '../hooks/use-card-performance'
 import type { VipPriceContext } from '../lib/vip-price'
 import type { PricingModel, PricingModelBadge, TokenUnit } from '../types'
 import { ModelCard } from './model-card'
@@ -42,6 +43,8 @@ export interface ModelCardGridProps {
   vip?: VipPriceContext
   /** Administrator-chosen card badges keyed by model name. */
   badges?: Map<string, PricingModelBadge[]>
+  /** Recent performance keyed by model name; cards show it when set. */
+  performance?: Map<string, CardPerformance>
 }
 
 export const ModelCardGrid = memo(function ModelCardGrid(
@@ -77,6 +80,8 @@ export const ModelCardGrid = memo(function ModelCardGrid(
             selectedGroup={props.selectedGroup}
             vip={props.vip}
             badges={props.badges?.get(model.model_name || '')}
+            showPerformance={props.performance !== undefined}
+            performance={props.performance?.get(model.model_name || '')}
             onClick={props.onModelClick}
             onTry={props.onModelTry}
           />

@@ -40,6 +40,7 @@ import { useSystemConfigStore } from '@/stores/system-config-store'
 
 import { DEFAULT_TOKEN_UNIT, QUOTA_TYPE_VALUES } from '../constants'
 import { useBillingTime } from '../hooks/use-billing-time'
+import type { CardPerformance } from '../hooks/use-card-performance'
 import { useCardVipView } from '../hooks/use-card-vip-view'
 import { modelBadgeLabel } from '../lib/categories'
 import {
@@ -94,6 +95,7 @@ import {
   CardVipToggle,
 } from './card-vip-price'
 import { ModelBillingModeBadge } from './model-billing-mode-badge'
+import { ModelCardPerformance } from './model-card-performance'
 import { RollingPrice } from './rolling-price'
 
 // Brand color shared by the cheapest tier and the details action; a stable
@@ -115,6 +117,10 @@ export interface ModelCardProps {
   /** VIP pricing for the viewer; adds the VIP price to the card. */
   vip?: VipPriceContext
   badges?: PricingModelBadge[]
+  /** Shows the recent performance strip under the prices. */
+  showPerformance?: boolean
+  /** Recent metrics; absent while loading or without recent requests. */
+  performance?: CardPerformance
 }
 
 type HeaderBadge = Exclude<PricingModelBadge, 'stable'>
@@ -760,6 +766,13 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
             )}
           </div>
         </div>
+        {props.showPerformance && (
+          <ModelCardPerformance
+            performance={props.performance}
+            generates={tryKind !== null}
+            dimmed={unavailable}
+          />
+        )}
         {unavailable && (
           <p
             role='status'

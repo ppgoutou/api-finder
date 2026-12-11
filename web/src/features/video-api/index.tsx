@@ -27,7 +27,7 @@ import { buttonVariants } from '@/components/ui/button'
 import { CodeSample } from '@/features/docs/components/code-sample'
 import { NotFoundError } from '@/features/errors/not-found-error'
 import { ModelCardGrid } from '@/features/pricing/components'
-import { usePricingData } from '@/features/pricing/hooks'
+import { useCardPerformance, usePricingData } from '@/features/pricing/hooks'
 import { useVipPriceContext } from '@/features/pricing/hooks/use-vip-price-context'
 import type { StudioKind } from '@/features/video-studio/types'
 import { requireServerSuccess } from '@/lib/server-error-message'
@@ -49,6 +49,11 @@ function FamilyModels(props: { page: LandingPage }) {
     () => pricing.models.filter((m) => ids.has(m.model_name || '')),
     [pricing.models, ids]
   )
+  const modelNames = useMemo(
+    () => models.map((model) => model.model_name || ''),
+    [models]
+  )
+  const performance = useCardPerformance(modelNames)
   const openModel = useCallback(
     (modelName: string) =>
       navigate({ to: '/pricing/$modelId', params: { modelId: modelName } }),
@@ -86,6 +91,7 @@ function FamilyModels(props: { page: LandingPage }) {
       priceRate={pricing.priceRate}
       usdExchangeRate={pricing.usdExchangeRate}
       vip={vip}
+      performance={performance}
     />
   )
 }

@@ -49,6 +49,7 @@ import { PricingCategorySectionView } from './components/pricing-category-sectio
 import { PricingKindTabs } from './components/pricing-kind-tabs'
 import { FILTER_ALL, VIEW_MODES } from './constants'
 import { useActiveSection } from './hooks/use-active-section'
+import { useCardPerformance } from './hooks/use-card-performance'
 import { useFilters } from './hooks/use-filters'
 import { usePricingData } from './hooks/use-pricing-data'
 import { useVipPriceContext } from './hooks/use-vip-price-context'
@@ -147,6 +148,14 @@ export function Pricing() {
     () => groupModelsByCategory(filteredModels, categories),
     [filteredModels, categories]
   )
+  const cardModelNames = useMemo(
+    () =>
+      viewMode === VIEW_MODES.CARD
+        ? filteredModels.map((model) => model.model_name || '')
+        : [],
+    [viewMode, filteredModels]
+  )
+  const cardPerformance = useCardPerformance(cardModelNames)
   const navItems = useMemo(
     () => categoryNavItems(kindModels, categories, t),
     [kindModels, categories, t]
@@ -231,6 +240,7 @@ export function Pricing() {
           selectedGroup={groupFilter}
           vip={vipPrice}
           badges={modelBadges}
+          performance={cardPerformance}
         />
       )
     }
