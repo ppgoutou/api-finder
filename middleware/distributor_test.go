@@ -369,10 +369,10 @@ func TestDistributeRefusesUnavailableModelBeforeRelay(t *testing.T) {
 		model, message, code string
 		status               int
 	}{
-		{"model-out-of-stock", "模型 model-out-of-stock 已暂停服务，请换用其他模型。", "model_paused", http.StatusServiceUnavailable},
+		{"model-out-of-stock", "模型 model-out-of-stock 已下架。平台已上新更多模型，请获取最新模型列表后换用其他模型。", "model_paused", http.StatusServiceUnavailable},
 		{"model-out-of-stock-reason", "模型 model-out-of-stock-reason 已暂停服务：上游缺货。请换用其他模型。", "model_paused", http.StatusServiceUnavailable},
 		// No channel serves it in any group: the site does not offer it.
-		{"claude-opus-5-5", "本站不提供模型 claude-opus-5-5，请从模型广场选择可用模型。", "model_not_offered", http.StatusNotFound},
+		{"claude-opus-5-5", "模型 claude-opus-5-5 已下架或不存在。平台已上新更多模型，请获取最新模型列表后选择可用模型。", "model_not_offered", http.StatusNotFound},
 	} {
 		t.Run(tc.model, func(t *testing.T) {
 			router := gin.New()
