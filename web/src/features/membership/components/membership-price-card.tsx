@@ -22,6 +22,7 @@ import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
+import { WalletTiltCard } from '@/features/wallet/components/wallet-tilt-card'
 import { useCountUp } from '@/hooks/use-count-up'
 import { trackEvent } from '@/lib/analytics'
 import { cn } from '@/lib/utils'
@@ -136,105 +137,109 @@ export function MembershipPriceCard(props: MembershipPriceCardProps) {
         : t('Your VIP benefits apply to every request automatically.')
   }
 
+  // A slight tilt toward the pointer, a bevelled edge and a light that sweeps
+  // across every few seconds make the band read as a physical card.
   return (
-    <section
-      aria-label={t('VIP membership')}
-      className={cn(
-        'dark rounded-panel from-vip-deep via-vip-deep-mid to-vip-to-hover relative isolate flex flex-col gap-5 overflow-hidden bg-linear-150 p-5 text-left text-white shadow-[0_30px_60px_-30px_rgba(76,29,149,0.7)] sm:gap-4 sm:px-8 sm:pt-5 sm:pb-5',
-        props.className
-      )}
-    >
-      <div
-        aria-hidden
-        className='pointer-events-none absolute -top-28 right-40 -z-10 size-72 rounded-full bg-[radial-gradient(circle,rgba(167,139,250,0.5),transparent_70%)]'
-      />
-      <div
-        aria-hidden
-        className='pointer-events-none absolute -bottom-36 -left-16 -z-10 size-72 rounded-full bg-[radial-gradient(circle,rgba(37,99,235,0.45),transparent_70%)]'
-      />
-      <span
-        aria-hidden
-        className='auto-group-flow-border plaza-vip-flow-border pointer-events-none absolute inset-0 z-10'
-      />
-      <span
-        aria-hidden
-        className='plaza-vip-shine pointer-events-none absolute inset-y-0 -left-[12%] -z-10 w-[9%]'
-      />
+    <WalletTiltCard className={props.className}>
+      <section
+        aria-label={t('VIP membership')}
+        className='dark rounded-panel from-vip-deep via-vip-deep-mid to-vip-to-hover plaza-vip-depth relative isolate flex flex-col gap-5 overflow-hidden bg-linear-150 p-5 text-left text-white sm:gap-4 sm:px-8 sm:pt-5 sm:pb-5'
+      >
+        <div
+          aria-hidden
+          className='pointer-events-none absolute inset-x-0 top-0 -z-10 h-1/2 bg-linear-to-b from-white/12 to-transparent'
+        />
+        <div
+          aria-hidden
+          className='pointer-events-none absolute -top-28 right-40 -z-10 size-72 rounded-full bg-[radial-gradient(circle,rgba(167,139,250,0.5),transparent_70%)]'
+        />
+        <div
+          aria-hidden
+          className='pointer-events-none absolute -bottom-36 -left-16 -z-10 size-72 rounded-full bg-[radial-gradient(circle,rgba(37,99,235,0.45),transparent_70%)]'
+        />
+        <span
+          aria-hidden
+          className='plaza-vip-shine pointer-events-none absolute -inset-y-1/4 -left-[20%] -z-10 w-[14%]'
+        />
 
-      <div className='flex flex-col gap-4 border-b border-white/14 pb-5 sm:flex-row sm:items-center sm:justify-between sm:pb-4'>
-        <div className='flex flex-wrap items-center gap-x-3.5 gap-y-2'>
-          <span className='text-caption inline-flex h-6.5 items-center gap-1.5 rounded-full border border-white/20 bg-white/15 px-2.5 font-semibold'>
-            <HugeiconsIcon
-              icon={CrownIcon}
-              className='text-vip size-3.5'
-              aria-hidden
-            />
-            {isVip ? t('You are VIP') : t('VIP membership')}
-          </span>
-          {!isVip && (
-            <span className='text-caption text-white/75'>
-              {t('Unlocked by top-ups · no monthly fee')}
-            </span>
-          )}
-          {note && (
-            <p className='text-body sm:text-body-lg font-medium text-white/85'>
-              {note}
-            </p>
-          )}
-        </div>
-        <div className='flex shrink-0 items-center gap-5'>
-          <VipCompareButton source='pricing-banner' className='text-body' />
-          <Button
-            size='lg'
-            className='text-vip-deep bg-white font-semibold hover:bg-white/90'
-            render={
-              <Link
-                to='/vip'
-                onClick={() =>
-                  trackEvent('vip_cta_click', {
-                    placement: 'pricing-banner',
-                    target: 'vip-page',
-                  })
-                }
-              />
-            }
-          >
-            {isVip ? t('View my benefits') : t('Learn about VIP')}
-            <HugeiconsIcon
-              icon={ArrowRight01Icon}
-              className='size-3.5'
-              aria-hidden
-            />
-          </Button>
-        </div>
-      </div>
-
-      <ul className='grid gap-5 sm:auto-cols-fr sm:grid-flow-col sm:gap-0'>
-        {benefits.map((benefit) => (
-          <li
-            key={benefit.id}
-            className='grid grid-cols-[2.75rem_minmax(0,1fr)] content-start gap-x-4 gap-y-1.5 sm:not-first:border-l sm:not-first:border-white/14 sm:not-first:pl-8 sm:not-last:pr-8'
-          >
-            <span className='rounded-control row-span-3 flex size-11 items-center justify-center bg-white/14'>
+        <div className='flex flex-col gap-4 border-b border-white/14 pb-5 sm:flex-row sm:items-center sm:justify-between sm:pb-4'>
+          <div className='flex flex-wrap items-center gap-x-3.5 gap-y-2'>
+            <span className='text-caption inline-flex h-6.5 items-center gap-1.5 rounded-full border border-white/20 bg-white/15 px-2.5 font-semibold'>
               <HugeiconsIcon
-                icon={VIP_BENEFIT_ICONS[benefit.id]}
-                className={cn('text-vip size-5.5', BENEFIT_MOTION[benefit.id])}
+                icon={CrownIcon}
+                className='text-vip size-3.5'
                 aria-hidden
               />
+              {isVip ? t('You are VIP') : t('VIP membership')}
             </span>
-            <span
-              className={cn(
-                'plaza-vip-gold bg-clip-text text-4xl leading-none text-transparent tabular-nums sm:text-5xl',
-                VIP_DISPLAY_FONT
-              )}
+            {!isVip && (
+              <span className='text-caption text-white/75'>
+                {t('Unlocked by top-ups · no monthly fee')}
+              </span>
+            )}
+            {note && (
+              <p className='text-body sm:text-body-lg font-medium text-white/85'>
+                {note}
+              </p>
+            )}
+          </div>
+          <div className='flex shrink-0 items-center gap-5'>
+            <VipCompareButton source='pricing-banner' className='text-body' />
+            <Button
+              size='lg'
+              className='text-vip-deep bg-white font-semibold hover:bg-white/90'
+              render={
+                <Link
+                  to='/vip'
+                  onClick={() =>
+                    trackEvent('vip_cta_click', {
+                      placement: 'pricing-banner',
+                      target: 'vip-page',
+                    })
+                  }
+                />
+              }
             >
-              <BenefitFigureText figure={benefit.figure} />
-            </span>
-            <p className='text-body-lg font-semibold'>{benefit.title}</p>
-            <p className='text-body-sm text-white/80'>{benefit.text}</p>
-          </li>
-        ))}
-      </ul>
-    </section>
+              {isVip ? t('View my benefits') : t('Learn about VIP')}
+              <HugeiconsIcon
+                icon={ArrowRight01Icon}
+                className='size-3.5'
+                aria-hidden
+              />
+            </Button>
+          </div>
+        </div>
+
+        <ul className='grid gap-5 sm:auto-cols-fr sm:grid-flow-col sm:gap-0'>
+          {benefits.map((benefit) => (
+            <li
+              key={benefit.id}
+              className='grid grid-cols-[2.75rem_minmax(0,1fr)] content-start gap-x-4 gap-y-1.5 sm:not-first:border-l sm:not-first:border-white/14 sm:not-first:pl-8 sm:not-last:pr-8'
+            >
+              <span className='rounded-control row-span-3 flex size-11 items-center justify-center bg-white/14'>
+                <HugeiconsIcon
+                  icon={VIP_BENEFIT_ICONS[benefit.id]}
+                  className={cn(
+                    'text-vip size-5.5',
+                    BENEFIT_MOTION[benefit.id]
+                  )}
+                  aria-hidden
+                />
+              </span>
+              <span
+                className={cn(
+                  'plaza-vip-pop to-vip bg-linear-to-b from-white bg-clip-text text-4xl drop-shadow-[0_2px_0_rgba(30,27,75,0.65)] leading-none text-transparent tabular-nums sm:text-5xl',
+                  VIP_DISPLAY_FONT
+                )}
+              >
+                <BenefitFigureText figure={benefit.figure} />
+              </span>
+              <p className='text-body-lg font-semibold'>{benefit.title}</p>
+              <p className='text-body-sm text-white/80'>{benefit.text}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </WalletTiltCard>
   )
 }
