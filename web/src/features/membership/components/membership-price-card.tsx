@@ -140,7 +140,7 @@ export function MembershipPriceCard(props: MembershipPriceCardProps) {
     <section
       aria-label={t('VIP membership')}
       className={cn(
-        'dark rounded-panel from-vip-deep via-vip-deep-mid to-vip-to-hover relative isolate flex flex-col gap-5 overflow-hidden bg-linear-150 p-5 text-left text-white shadow-[0_30px_60px_-30px_rgba(76,29,149,0.7)] sm:gap-6 sm:px-8 sm:pt-6 sm:pb-7',
+        'dark rounded-panel from-vip-deep via-vip-deep-mid to-vip-to-hover relative isolate flex flex-col gap-5 overflow-hidden bg-linear-150 p-5 text-left text-white shadow-[0_30px_60px_-30px_rgba(76,29,149,0.7)] sm:gap-4 sm:px-8 sm:pt-5 sm:pb-5',
         props.className
       )}
     >
@@ -157,7 +157,7 @@ export function MembershipPriceCard(props: MembershipPriceCardProps) {
         className='plaza-vip-shine pointer-events-none absolute inset-y-0 -left-[12%] -z-10 w-[9%]'
       />
 
-      <div className='flex flex-col gap-4 border-b border-white/14 pb-5 sm:flex-row sm:items-center sm:justify-between'>
+      <div className='flex flex-col gap-4 border-b border-white/14 pb-5 sm:flex-row sm:items-center sm:justify-between sm:pb-4'>
         <div className='flex flex-wrap items-center gap-x-3.5 gap-y-2'>
           <span className='text-caption inline-flex h-6.5 items-center gap-1.5 rounded-full border border-white/20 bg-white/15 px-2.5 font-semibold'>
             <HugeiconsIcon
