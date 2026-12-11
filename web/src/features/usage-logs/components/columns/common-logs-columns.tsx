@@ -910,6 +910,7 @@ export function useCommonLogsColumns(
               completionTokens={log.completion_tokens}
               frtMs={other?.frt}
               isStream={log.is_stream}
+              isTask={other?.is_task === true}
             />
           )
         },

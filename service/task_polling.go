@@ -110,6 +110,7 @@ func sweepTimedOutTasks(ctx context.Context) {
 			continue
 		}
 		timedOutCount++
+		RecordTaskGenerationTime(ctx, task)
 		if !isLegacy && task.Quota != 0 {
 			RefundTaskQuota(ctx, task, reason)
 		}
@@ -610,9 +611,18 @@ func updateVideoSingleTask(ctx context.Context, adaptor TaskPollingAdaptor, ch *
 	return nil
 }
 
+// RecordTaskGenerationTime fills the submit log's time column once the task
+// ends. A failed write only leaves the column at 0, so it never blocks billing.
+func RecordTaskGenerationTime(ctx context.Context, task *model.Task) {
+	if err := model.RecordTaskGenerationTime(task); err != nil {
+		logger.LogWarn(ctx, common.LogText("failed to record generation time for task %s: %v", task.TaskID, err))
+	}
+}
+
 // finalizeTerminalTask 终态统一收尾（状态 CAS 赢家调用，恰好一次）：采样 + 结算 + 失败兜底退款。
 func finalizeTerminalTask(ctx context.Context, adaptor TaskPollingAdaptor, task *model.Task, taskResult *relaycommon.TaskInfo) {
 	perfmetrics.RecordTaskResult(task, taskResult)
+	RecordTaskGenerationTime(ctx, task)
 	billingSettled := settleTaskBillingOnComplete(ctx, adaptor, task, taskResult)
 	if task.Status == model.TaskStatusFailure && !billingSettled && task.Quota != 0 {
 		RefundTaskQuota(ctx, task, task.FailReason)
@@ -811,7 +821,11 @@ func failTasksAndRefund(ctx context.Context, tasks []*model.Task, reason string)
 			logger.LogError(ctx, common.LogText("failed to end task %s: %v", task.TaskID, err))
 			continue
 		}
-		if won && !isLegacy && task.Quota != 0 {
+		if !won {
+			continue
+		}
+		RecordTaskGenerationTime(ctx, task)
+		if !isLegacy && task.Quota != 0 {
 			RefundTaskQuota(ctx, task, reason)
 		}
 	}

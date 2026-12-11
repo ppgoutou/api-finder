@@ -366,6 +366,35 @@ type RecordConsumeLogParams struct {
 	Other            *LogOther         `json:"other"`
 }
 
+// RecordTaskGenerationTime writes an async task's generation time (submit to
+// finish) onto the consume log written when it was submitted, which recorded
+// no time because the task had not finished yet. The log is found by the
+// submit request id kept in the task's execution snapshot. ClickHouse log
+// rows are not updated in place, so they keep 0.
+func RecordTaskGenerationTime(task *Task) error {
+	if task == nil || task.PrivateData.Execution == nil || task.PrivateData.Execution.RequestID == "" {
+		return nil
+	}
+	if common.UsingLogDatabase(common.DatabaseTypeClickHouse) {
+		return nil
+	}
+	// Times reported by a plugin may be in milliseconds.
+	submit, finish := task.SubmitTime, task.FinishTime
+	if submit > 1e11 {
+		submit /= 1000
+	}
+	if finish > 1e11 {
+		finish /= 1000
+	}
+	seconds := finish - submit
+	if submit <= 0 || seconds < 0 || seconds > 7*24*3600 {
+		return nil
+	}
+	return LOG_DB.Model(&Log{}).
+		Where("request_id = ? AND user_id = ? AND type = ?", task.PrivateData.Execution.RequestID, task.UserId, LogTypeConsume).
+		UpdateColumn("use_time", seconds).Error
+}
+
 func RecordConsumeLog(c *gin.Context, userId int, params RecordConsumeLogParams) {
 	if !common.LogConsumeEnabled {
 		return

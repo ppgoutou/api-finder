@@ -411,3 +411,70 @@ func TestTaskMarkRefundedKeepsAmountOnEveryDatabase(t *testing.T) {
 		})
 	}
 }
+
+// A finished task writes submit-to-finish seconds onto its own submit consume
+// log only, matched by the submit request id, on every database.
+func TestRecordTaskGenerationTimeOnEveryDatabase(t *testing.T) {
+	for _, dialect := range []string{"sqlite", "mysql", "postgres"} {
+		t.Run(dialect, func(t *testing.T) {
+			var driver gorm.Dialector
+			switch dialect {
+			case "sqlite":
+				driver = sqlite.Open(filepath.Join(t.TempDir(), "generation.db"))
+			case "mysql":
+				dsn := os.Getenv("TEST_MYSQL_DSN")
+				if dsn == "" {
+					t.Skip("TEST_MYSQL_DSN is not configured")
+				}
+				driver = mysql.Open(dsn)
+			case "postgres":
+				dsn := os.Getenv("TEST_POSTGRES_DSN")
+				if dsn == "" {
+					t.Skip("TEST_POSTGRES_DSN is not configured")
+				}
+				driver = postgres.Open(dsn)
+			}
+			db, err := gorm.Open(driver, &gorm.Config{})
+			require.NoError(t, err)
+			sqlDB, err := db.DB()
+			require.NoError(t, err)
+			t.Cleanup(func() { require.NoError(t, sqlDB.Close()) })
+			require.NoError(t, db.Migrator().DropTable(&Log{}))
+			require.NoError(t, db.AutoMigrate(&Log{}))
+			t.Cleanup(func() { require.NoError(t, db.Migrator().DropTable(&Log{})) })
+			previous := LOG_DB
+			LOG_DB = db
+			t.Cleanup(func() { LOG_DB = previous })
+
+			submitLog := &Log{UserId: 5, Type: LogTypeConsume, RequestId: "req-gen"}
+			refundLog := &Log{UserId: 5, Type: LogTypeRefund, RequestId: "req-gen"}
+			otherUserLog := &Log{UserId: 6, Type: LogTypeConsume, RequestId: "req-gen"}
+			require.NoError(t, db.Create([]*Log{submitLog, refundLog, otherUserLog}).Error)
+
+			task := &Task{
+				UserId:      5,
+				SubmitTime:  1_700_000_000,
+				FinishTime:  1_700_000_185,
+				PrivateData: TaskPrivateData{Execution: &TaskExecutionSnapshot{RequestID: "req-gen"}},
+			}
+			require.NoError(t, RecordTaskGenerationTime(task))
+
+			useTimes := map[int]int{}
+			var stored []Log
+			require.NoError(t, db.Find(&stored).Error)
+			for _, log := range stored {
+				useTimes[log.Id] = log.UseTime
+			}
+			assert.Equal(t, 185, useTimes[submitLog.Id])
+			assert.Zero(t, useTimes[refundLog.Id])
+			assert.Zero(t, useTimes[otherUserLog.Id])
+
+			// Plugin-reported millisecond times give the same seconds.
+			task.SubmitTime, task.FinishTime = 1_700_000_000_000, 1_700_000_042_000
+			require.NoError(t, RecordTaskGenerationTime(task))
+			var updated Log
+			require.NoError(t, db.First(&updated, submitLog.Id).Error)
+			assert.Equal(t, 42, updated.UseTime)
+		})
+	}
+}
