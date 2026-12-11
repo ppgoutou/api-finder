@@ -46,7 +46,8 @@ import { aggregateUptime, type UptimeDayPoint } from '../lib/mock-stats'
 // Useful as a header strip ("at-a-glance" status) and as a per-row visual
 // inside the per-group performance table.
 
-type SparklineSize = 'sm' | 'md'
+// 'card' spreads the bars over the full width of a pricing card.
+type SparklineSize = 'sm' | 'md' | 'card'
 
 type UptimeSparklineProps = {
   series: UptimeDayPoint[]
@@ -54,7 +55,29 @@ type UptimeSparklineProps = {
   size?: SparklineSize
   showOverall?: boolean
   emptyLabel?: string
+  /** Accessible name of the bars; defaults to the 30-day uptime. */
+  label?: string
+  /** Text shown for a bar in its tooltip; defaults to its date. */
+  formatDate?: (date: string) => string
   className?: string
+}
+
+const SPARKLINE_HEIGHT: Record<SparklineSize, string> = {
+  sm: 'h-3.5',
+  md: 'h-5',
+  card: 'h-4',
+}
+const SPARKLINE_BAR_WIDTH: Record<SparklineSize, string> = {
+  sm: 'w-[3px]',
+  md: 'w-1',
+  // One slot of the 24 hourly buckets the card asks for, so a short
+  // history keeps the bar width and ends at the right edge.
+  card: 'w-[calc(100%/24)] shrink-0',
+}
+const SPARKLINE_GAP: Record<SparklineSize, string> = {
+  sm: 'gap-px',
+  md: 'gap-[2px]',
+  card: 'gap-0',
 }
 
 function heightFor(uptime: number): string {
@@ -81,18 +104,24 @@ export function UptimeSparkline(props: UptimeSparklineProps) {
     props.overallSuccessRate ??
     props.series.reduce((s, p) => s + p.uptime_pct, 0) / props.series.length
 
-  const containerHeight = size === 'sm' ? 'h-3.5' : 'h-5'
-  const barWidth = size === 'sm' ? 'w-[3px]' : 'w-1'
-  const gap = size === 'sm' ? 'gap-px' : 'gap-[2px]'
+  const isCard = size === 'card'
+  const containerHeight = SPARKLINE_HEIGHT[size]
+  const barWidth = SPARKLINE_BAR_WIDTH[size]
+  const gap = SPARKLINE_GAP[size]
 
   return (
     <div className={cn('flex items-center gap-2', props.className)}>
       <div
-        className={cn('flex items-end', containerHeight, gap)}
+        className={cn(
+          'flex items-end',
+          containerHeight,
+          gap,
+          isCard && 'min-w-0 flex-1 justify-end'
+        )}
         role='img'
-        aria-label={`30 day uptime ${overall.toFixed(2)}%`}
+        aria-label={props.label ?? `30 day uptime ${overall.toFixed(2)}%`}
       >
-        {props.series.map((day) => (
+        {props.series.map((day, index) => (
           <Tooltip key={day.date}>
             <TooltipTrigger
               render={
@@ -101,7 +130,8 @@ export function UptimeSparkline(props: UptimeSparklineProps) {
                     'rounded-sm transition-opacity hover:opacity-80',
                     barWidth,
                     containerHeight,
-                    'flex items-end'
+                    'flex items-end',
+                    isCard && 'justify-center rounded-[2px]'
                   )}
                 />
               }
@@ -110,13 +140,19 @@ export function UptimeSparkline(props: UptimeSparklineProps) {
                 className={cn(
                   'w-full rounded-sm',
                   getSuccessRateDotClass(day.uptime_pct),
-                  heightFor(day.uptime_pct)
+                  heightFor(day.uptime_pct),
+                  isCard && 'uptime-bar-grow w-4/5 rounded-[2px] opacity-90'
                 )}
+                style={
+                  isCard ? { animationDelay: `${index * 20}ms` } : undefined
+                }
                 aria-hidden
               />
             </TooltipTrigger>
             <TooltipContent side='top' className='font-mono text-xs'>
-              <div className='font-medium'>{day.date}</div>
+              <div className='font-medium'>
+                {props.formatDate ? props.formatDate(day.date) : day.date}
+              </div>
               <div>{formatUptimePct(day.uptime_pct)}</div>
               {day.outage_minutes > 0 && (
                 <div className='text-muted-foreground'>

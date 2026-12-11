@@ -19,3 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 export { useFilters } from './use-filters'
 export { usePricingData } from './use-pricing-data'
 export { useModelDisplayName } from './use-model-display-name'
+export {
+  useCardPerformance,
+  type CardPerformance,
+} from './use-card-performance'

@@ -17,8 +17,18 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { TFunction } from 'i18next'
+import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createJSONStorage } from 'zustand/middleware'
 
@@ -31,6 +41,8 @@ import {
 import { CachedPriceCell } from '../components/cached-price-cell'
 import { ModelCard } from '../components/model-card'
 import { ModelCardGrid } from '../components/model-card-grid'
+import { useCardPerformance } from '../hooks/use-card-performance'
+import { formatCardLatency } from '../lib/card-performance'
 import type { PricingModel } from '../types'
 
 function pricingModel(overrides: Partial<PricingModel> = {}): PricingModel {
@@ -849,5 +861,143 @@ describe('model cards', () => {
     expect(grid).toHaveClass('xl:grid-cols-3')
     expect(grid).not.toHaveClass('2xl:grid-cols-3')
     expect(grid).not.toHaveClass('min-[1440px]:grid-cols-3')
+  })
+})
+
+const videoModel = pricingModel({
+  model_name: 'seedance-2.0',
+  billing_mode: 'tiered_expr',
+  billing_expr:
+    'u("resolution") == "480p" ? tier("480p", u("seconds") * 0.04) : tier("720p", u("seconds") * 0.09)',
+  billing_usage_schema: {
+    resolution: { enum: ['480p', '720p'] },
+    seconds: { type: 'number', unit: 'second' },
+  },
+})
+
+describe('card performance strip', () => {
+  it('shows the success rate, generation time and one bar per hour for a video model', () => {
+    render(
+      <ModelCard
+        model={videoModel}
+        onClick={vi.fn()}
+        showPerformance
+        performance={{
+          successRate: 84.38,
+          avgLatencyMs: 356_130,
+          series: [
+            { ts: 1_765_000_800, success_rate: 100 },
+            { ts: 1_765_004_400, success_rate: 40 },
+            { ts: 1_765_008_000, success_rate: 100 },
+          ],
+        }}
+      />
+    )
+    const strip = screen.getByRole('group', { name: 'Performance' })
+    expect(within(strip).getByText('Success rate')).toBeVisible()
+    expect(within(strip).getByText('84.38%')).toBeInTheDocument()
+    expect(within(strip).getByText('Average generation time')).toBeVisible()
+    expect(within(strip).getByText('5 min 56 s')).toBeInTheDocument()
+    const bars = within(strip).getByRole('img', {
+      name: 'Success rate 84.38%',
+    })
+    expect(bars.children).toHaveLength(3)
+  })
+
+  it('labels the time as latency for a chat model', () => {
+    render(
+      <ModelCard
+        model={pricingModel()}
+        onClick={vi.fn()}
+        showPerformance
+        performance={{ successRate: 100, avgLatencyMs: 3_420, series: [] }}
+      />
+    )
+    const strip = screen.getByRole('group', { name: 'Performance' })
+    expect(within(strip).getByText('Average latency')).toBeVisible()
+    expect(within(strip).getByText('3.4s')).toBeInTheDocument()
+  })
+
+  it('shows dashes and empty bars when the model has no recent requests', () => {
+    render(
+      <ModelCard model={pricingModel()} onClick={vi.fn()} showPerformance />
+    )
+    const strip = screen.getByRole('group', { name: 'Performance' })
+    expect(within(strip).getAllByText('—')).toHaveLength(2)
+    expect(within(strip).queryByRole('img')).not.toBeInTheDocument()
+  })
+
+  it('leaves the strip out when the grid has no performance data source', () => {
+    render(<ModelCard model={pricingModel()} onClick={vi.fn()} />)
+    expect(
+      screen.queryByRole('group', { name: 'Performance' })
+    ).not.toBeInTheDocument()
+  })
+
+  it('requests the card models in batches of 50 and merges the results by model', async () => {
+    const names = Array.from({ length: 51 }, (_, index) => `m-${index}`)
+    const request = vi
+      .spyOn(api, 'get')
+      .mockImplementation(
+        async (
+          _url: string,
+          config?: { params?: { recent_model?: string[] } }
+        ) => {
+          const batch = config?.params?.recent_model ?? []
+          return {
+            data: {
+              success: true,
+              data: {
+                models: [
+                  {
+                    model_name: 'm-0',
+                    avg_latency_ms: 2000,
+                    success_rate: 99,
+                    avg_tps: 0,
+                  },
+                ],
+                recent_success_series: Object.fromEntries(
+                  batch.map((name) => [
+                    name,
+                    [
+                      { ts: 2, success_rate: 90 },
+                      { ts: 1, success_rate: 80 },
+                    ],
+                  ])
+                ),
+              },
+            },
+          }
+        }
+      )
+    const { result } = renderHook(() => useCardPerformance(names), {
+      wrapper: (props: { children: ReactNode }) => (
+        <QueryClientProvider client={queryClient}>
+          {props.children}
+        </QueryClientProvider>
+      ),
+    })
+
+    await waitFor(() => expect(result.current.size).toBe(51))
+    expect(request).toHaveBeenCalledTimes(2)
+    expect(result.current.get('m-0')).toEqual({
+      successRate: 99,
+      avgLatencyMs: 2000,
+      series: [
+        { ts: 1, success_rate: 80 },
+        { ts: 2, success_rate: 90 },
+      ],
+    })
+    expect(result.current.get('m-50')?.successRate).toBeNaN()
+  })
+
+  it('formats long generation times in minutes and seconds', () => {
+    const t = ((key: string, options: Record<string, unknown>) =>
+      key.replaceAll(/{{(\w+)}}/g, (_, name: string) =>
+        String(options[name])
+      )) as unknown as TFunction
+    expect(formatCardLatency(Number.NaN, t)).toBe('—')
+    expect(formatCardLatency(38_400, t)).toBe('38s')
+    expect(formatCardLatency(60_000, t)).toBe('1 min 0 s')
   })
 })
