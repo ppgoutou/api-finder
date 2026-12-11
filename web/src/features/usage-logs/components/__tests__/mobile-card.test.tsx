@@ -262,6 +262,23 @@ it.each([false, true])(
   }
 )
 
+it.each([
+  [185, '3m 5s'],
+  [0, '—'],
+])('labels a task log time as generation time (%s s)', (useTime, label) => {
+  renderLogs({
+    logs: [
+      { ...log, use_time: useTime, other: JSON.stringify({ is_task: true }) },
+    ],
+  })
+  const row = screen
+    .getByRole('button', { name: /^Time:/ })
+    .closest('[data-slot="log-time-and-timing"]') as HTMLElement
+  expect(within(row).getByText('Generation time')).toBeVisible()
+  expect(within(row).queryByText('Duration')).toBeNull()
+  expect(within(row).getByText(label)).toBeVisible()
+})
+
 it('retains the user avatar and model badge in the mobile summary', () => {
   renderLogs()
   expect(screen.getByText('P')).toBeVisible()

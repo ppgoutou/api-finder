@@ -55,6 +55,11 @@ interface TimingMetricsCellProps {
   completionTokens: number
   frtMs?: number
   isStream: boolean
+  /**
+   * Task logs show the generation time, filled in when the task ends. A task
+   * runs for minutes, so the request-speed colors do not apply to it.
+   */
+  isTask?: boolean
   className?: string
   /**
    * `bar` (default) draws a full-height color segment beside the labels,
@@ -76,13 +81,19 @@ export function TimingMetricsCell(props: TimingMetricsCellProps) {
     firstTokenSeconds == null
       ? 'neutral'
       : getFirstResponseTimeColor(firstTokenSeconds)
-  const totalTimeVariant = getResponseTimeColor(
+  let totalTimeVariant: StatusVariant = getResponseTimeColor(
     props.useTimeSec,
     props.completionTokens
   )
+  let totalTimeLabel = formatUseTime(props.useTimeSec)
+  let totalTimeTitle = t('Duration')
+  if (props.isTask) {
+    totalTimeVariant = 'neutral'
+    totalTimeLabel = props.useTimeSec > 0 ? totalTimeLabel : '—'
+    totalTimeTitle = t('Generation time')
+  }
   const firstTokenLabel =
     firstTokenSeconds == null ? t('N/A') : formatUseTime(firstTokenSeconds)
-  const totalTimeLabel = formatUseTime(props.useTimeSec)
 
   const labels = (
     <div
@@ -121,7 +132,7 @@ export function TimingMetricsCell(props: TimingMetricsCellProps) {
             )}
           />
         )}
-        <span className='text-muted-foreground shrink-0'>{t('Duration')}</span>
+        <span className='text-muted-foreground shrink-0'>{totalTimeTitle}</span>
         <span className={cn('tabular-nums', textColorMap[totalTimeVariant])}>
           {totalTimeLabel}
         </span>

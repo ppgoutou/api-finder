@@ -736,17 +736,22 @@ export function DetailsDialog(props: DetailsDialogProps) {
 
           {showTiming && props.log.use_time > 0 && (
             <DetailRow
-              label={t('Response Time')}
+              label={
+                other?.is_task === true
+                  ? t('Generation time')
+                  : t('Response Time')
+              }
               value={
                 <span
                   className={cn(
                     'font-medium',
-                    timingTextColorClass(
-                      getResponseTimeColor(
-                        props.log.use_time,
-                        props.log.completion_tokens
+                    other?.is_task !== true &&
+                      timingTextColorClass(
+                        getResponseTimeColor(
+                          props.log.use_time,
+                          props.log.completion_tokens
+                        )
                       )
-                    )
                   )}
                 >
                   {formatUseTime(props.log.use_time)}
