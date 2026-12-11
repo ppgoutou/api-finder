@@ -895,13 +895,40 @@ describe('card performance strip', () => {
     )
     const strip = screen.getByRole('group', { name: 'Performance' })
     expect(within(strip).getByText('Success rate')).toBeVisible()
-    expect(within(strip).getByText('84.38%')).toBeInTheDocument()
+    expect(within(strip).getByText('84.4%')).toBeInTheDocument()
     expect(within(strip).getByText('Average generation time')).toBeVisible()
-    expect(within(strip).getByText('5 min 56 s')).toBeInTheDocument()
+    expect(within(strip).getByText('5m 56s')).toBeInTheDocument()
     const bars = within(strip).getByRole('img', {
-      name: 'Success rate 84.38%',
+      name: 'Success rate 84.4%',
     })
     expect(bars.children).toHaveLength(3)
+  })
+
+  it('colours each hourly bar by the card grades and sizes it by its rate', () => {
+    render(
+      <ModelCard
+        model={videoModel}
+        onClick={vi.fn()}
+        showPerformance
+        performance={{
+          successRate: 84.38,
+          avgLatencyMs: 1000,
+          series: [
+            { ts: 1, success_rate: 100 },
+            { ts: 2, success_rate: 88 },
+            { ts: 3, success_rate: 40 },
+          ],
+        }}
+      />
+    )
+    const bars = [
+      ...screen.getByRole('img', { name: 'Success rate 84.4%' }).children,
+    ].map((slot) => slot.firstElementChild as HTMLElement)
+    expect(bars.map((bar) => bar.style.height)).toEqual(['100%', '88%', '40%'])
+    expect(bars[0]).toHaveClass('bg-uptime-up')
+    expect(bars[1]).toHaveClass('bg-uptime-degraded')
+    expect(bars[2]).toHaveClass('bg-uptime-down')
+    expect(screen.getByText('84.4%').parentElement).toHaveClass('text-warning')
   })
 
   it('labels the time as latency for a chat model', () => {
@@ -998,6 +1025,6 @@ describe('card performance strip', () => {
       )) as unknown as TFunction
     expect(formatCardLatency(Number.NaN, t)).toBe('—')
     expect(formatCardLatency(38_400, t)).toBe('38s')
-    expect(formatCardLatency(60_000, t)).toBe('1 min 0 s')
+    expect(formatCardLatency(60_000, t)).toBe('1m 0s')
   })
 })

@@ -8782,6 +8782,7 @@
     "What the supplier charged, read from its logs.": "仕入れ先の実請求額（仕入れ先のログから取得）。",
     "At the supply price it comes to {{amount}}.": "仕入れ価格では {{amount}}。",
     "{{minutes}} min {{seconds}} s": "{{minutes}}分{{seconds}}秒",
+    "{{minutes}}m {{seconds}}s": "{{minutes}}分{{seconds}}秒",
     "Success rate, last 24 h": "直近 24 時間の生成成功率",
     "Avg. generation time": "平均生成時間",
     "{{count}} models online": "{{count}} モデル稼働中",

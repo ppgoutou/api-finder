@@ -8782,6 +8782,7 @@
     "What the supplier charged, read from its logs.": "What the supplier charged, read from its logs.",
     "At the supply price it comes to {{amount}}.": "At the supply price it comes to {{amount}}.",
     "{{minutes}} min {{seconds}} s": "{{minutes}} min {{seconds}} s",
+    "{{minutes}}m {{seconds}}s": "{{minutes}}m {{seconds}}s",
     "Success rate, last 24 h": "Success rate, last 24 h",
     "Avg. generation time": "Avg. generation time",
     "{{count}} models online": "{{count}} models online",

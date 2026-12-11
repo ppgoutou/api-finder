@@ -32,6 +32,7 @@ import {
 } from '@/features/performance-metrics/lib/format'
 import { cn } from '@/lib/utils'
 
+import { CARD_RATE_FILL_CLASS, cardRateGrade } from '../lib/card-performance'
 import { aggregateUptime, type UptimeDayPoint } from '../lib/mock-stats'
 
 // ---------------------------------------------------------------------------
@@ -137,14 +138,26 @@ export function UptimeSparkline(props: UptimeSparklineProps) {
               }
             >
               <div
-                className={cn(
-                  'w-full rounded-sm',
-                  getSuccessRateDotClass(day.uptime_pct),
-                  heightFor(day.uptime_pct),
-                  isCard && 'uptime-bar-grow w-4/5 rounded-[2px] opacity-90'
-                )}
+                className={
+                  isCard
+                    ? cn(
+                        'uptime-bar-grow w-[70%] rounded-[2px] opacity-90',
+                        CARD_RATE_FILL_CLASS[cardRateGrade(day.uptime_pct)]
+                      )
+                    : cn(
+                        'w-full rounded-sm',
+                        getSuccessRateDotClass(day.uptime_pct),
+                        heightFor(day.uptime_pct)
+                      )
+                }
                 style={
-                  isCard ? { animationDelay: `${index * 20}ms` } : undefined
+                  isCard
+                    ? {
+                        // Height follows the rate, so a 40% hour is a stub.
+                        height: `${Math.max(20, day.uptime_pct)}%`,
+                        animationDelay: `${index * 20}ms`,
+                      }
+                    : undefined
                 }
                 aria-hidden
               />

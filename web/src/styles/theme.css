@@ -124,6 +124,11 @@ For commercial licensing, please contact support@quantumnous.com
   --color-night-raised: #141833;
   --color-telegram: #229ed9;
   --color-telegram-hover: #1a8bc2;
+  /* Hourly success bars on pricing cards, as in the approved card design:
+   * up (95% and more), degraded (80% and more) and down. */
+  --color-uptime-up: #16a34a;
+  --color-uptime-degraded: #f59e0b;
+  --color-uptime-down: #dc2626;
   --color-chart-6: var(--chart-6);
   --color-chart-7: var(--chart-7);
   --color-chart-8: var(--chart-8);
