@@ -33,7 +33,7 @@ export function CreationPanel() {
 
   return (
     <TitledCard
-      title={t('Video Creation')}
+      title={t('AI Studio')}
       icon={<Clapperboard className='h-4 w-4' />}
       iconClassName='bg-brand rounded-full text-white'
       disableHoverEffect
@@ -47,7 +47,7 @@ export function CreationPanel() {
             )}
           >
             <Clapperboard data-icon='inline-start' aria-hidden />
-            {t('Open Video Creation')}
+            {t('Open AI Studio')}
           </Link>
           <Link
             to='/wallet'

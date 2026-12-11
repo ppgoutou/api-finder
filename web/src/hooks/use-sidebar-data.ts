@@ -70,7 +70,7 @@ export function useSidebarData(): SidebarData {
         title: t('Creation'),
         items: [
           {
-            title: t('Video Creation'),
+            title: t('AI Studio'),
             url: '/video-studio',
             icon: Clapperboard,
             badge:

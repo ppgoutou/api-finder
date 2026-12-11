@@ -278,7 +278,7 @@ describe('overview setup guide', () => {
     await renderOverview()
 
     expect(
-      await screen.findByRole('link', { name: 'Open Video Creation' })
+      await screen.findByRole('link', { name: 'Open AI Studio' })
     ).toHaveAttribute('href', '/video-studio')
     expect(screen.getByRole('link', { name: 'Recharge' })).toHaveAttribute(
       'href',

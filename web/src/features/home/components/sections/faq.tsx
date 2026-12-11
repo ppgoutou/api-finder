@@ -50,7 +50,7 @@ export function Faq() {
       answer: (
         <p>
           {t(
-            'No. Create videos right in the browser with Video Creation. Developers can also call the same models through the API.'
+            'No. Create videos and images right in the browser with AI Studio. Developers can also call the same models through the API.'
           )}
         </p>
       ),

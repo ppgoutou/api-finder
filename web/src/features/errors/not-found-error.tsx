@@ -46,7 +46,7 @@ export function NotFoundError() {
             )}
           >
             <Clapperboard data-icon='inline-start' aria-hidden />
-            {t('Open Video Creation')}
+            {t('Open AI Studio')}
           </Link>
           <Link
             to='/'
