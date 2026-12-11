@@ -27,6 +27,7 @@ import { useStudioImageWorks } from '@/stores/studio-image-works-store'
 import { generateImages } from '../api'
 import { STUDIO_BALANCE_QUERY_KEY, STUDIO_WORKS_QUERY_KEY } from '../constants'
 import { imageShapeLabel } from '../lib/image-draft'
+import { isOutcomeUnknown } from '../lib/pending-images'
 import type { ImageGenerationRequest } from '../types'
 
 function newId() {
@@ -36,7 +37,9 @@ function newId() {
 /**
  * Sends image requests, with waiting cards while they run. Images that come
  * back are listed; each request that fails stays as a card to retry, since a
- * plugin model draws one image per request.
+ * plugin model draws one image per request. A request whose connection
+ * dropped before the reply keeps waiting for its task instead, because the
+ * server finishes and charges the order anyway.
  */
 export function useImageGeneration() {
   const { t } = useTranslation()
@@ -49,13 +52,14 @@ export function useImageGeneration() {
   return async (requests: ImageGenerationRequest[], count: number) => {
     const [body] = requests
     const pendingId = newId()
+    const startedAt = Math.floor(Date.now() / 1000)
     startGenerating({
       id: pendingId,
       prompt: body.prompt,
       model: body.model,
       size: imageShapeLabel(body),
       count,
-      startedAt: Math.floor(Date.now() / 1000),
+      startedAt,
     })
     try {
       const results = await Promise.allSettled(
@@ -79,12 +83,27 @@ export function useImageGeneration() {
           createdAt,
         }))
       )
-      const failures = requests.flatMap((request, index) => {
+      const rejected = requests.flatMap((request, index) => {
         const result = results[index]
         return result.status === 'rejected'
           ? [{ request, reason: result.reason as unknown }]
           : []
       })
+      const lost = rejected.filter(({ reason }) => isOutcomeUnknown(reason))
+      const failures = rejected.filter(
+        ({ reason }) => !isOutcomeUnknown(reason)
+      )
+      for (const { request } of lost) {
+        startGenerating({
+          id: newId(),
+          prompt: request.prompt,
+          model: request.model,
+          size: imageShapeLabel(request),
+          count: request.n,
+          startedAt,
+          lostRequest: request,
+        })
+      }
       addFailed(
         failures.map(({ request, reason }) => ({
           id: newId(),
@@ -99,6 +118,13 @@ export function useImageGeneration() {
           count: images.length,
         })
         toast.success(t('Images generated; they appear below.'))
+      }
+      if (lost.length > 0) {
+        toast.info(
+          t(
+            'The connection dropped, but the image is still being generated. It will appear here, so there is no need to send it again.'
+          )
+        )
       }
       if (failures.length > 0) {
         toast.error(
