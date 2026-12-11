@@ -48,6 +48,10 @@ type pluginProtocolBridgeDeps struct {
 	imagePollInterval time.Duration
 	pollTask          func(context.Context, *model.Task) error
 	downloadImage     func(url string) (mimeType string, base64Data string, err error)
+	// keepAliveDelay and keepAliveInterval pace the spaces that keep a slow
+	// image request open.
+	keepAliveDelay    time.Duration
+	keepAliveInterval time.Duration
 }
 
 // taskPluginImagePollInterval paces the in-request polling of asynchronous
@@ -92,6 +96,8 @@ func defaultPluginProtocolBridgeDeps() pluginProtocolBridgeDeps {
 		imagePollInterval:  taskPluginImagePollInterval,
 		pollTask:           pollTaskPluginImageTask,
 		downloadImage:      service.GetImageFromUrl,
+		keepAliveDelay:     imageKeepAliveDelay,
+		keepAliveInterval:  imageKeepAliveInterval,
 	}
 }
 
@@ -150,6 +156,12 @@ func (d pluginProtocolBridgeDeps) withDefaults() pluginProtocolBridgeDeps {
 	}
 	if d.downloadImage == nil {
 		d.downloadImage = defaults.downloadImage
+	}
+	if d.keepAliveDelay <= 0 {
+		d.keepAliveDelay = defaults.keepAliveDelay
+	}
+	if d.keepAliveInterval <= 0 {
+		d.keepAliveInterval = defaults.keepAliveInterval
 	}
 	return d
 }

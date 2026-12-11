@@ -532,4 +532,21 @@ func TestStorePlaygroundImagesReplacesLinksWithStoredCopies(t *testing.T) {
 	recorder = serve(http.StatusBadRequest, gin.H{"error": gin.H{"message": "bad prompt"}})
 	assert.Equal(t, http.StatusBadRequest, recorder.Code)
 	assert.JSONEq(t, `{"error":{"message":"bad prompt"}}`, recorder.Body.String())
+
+	// A slow console request is kept alive around the held-back reply: the
+	// spaces reach the client while the reply waits for the order, and the
+	// stored copies follow them.
+	engine := gin.New()
+	engine.POST("/pg/images/generations", KeepImageResponseAlive, StorePlaygroundImages, func(c *gin.Context) {
+		armImageKeepAlive(c, 5*time.Millisecond, 5*time.Millisecond)
+		time.Sleep(60 * time.Millisecond)
+		c.JSON(http.StatusOK, gin.H{"data": []gin.H{{"url": upstream.URL + "/c.png"}}})
+	})
+	recorder = httptest.NewRecorder()
+	engine.ServeHTTP(recorder, httptest.NewRequest(http.MethodPost, "/pg/images/generations", nil))
+	require.Equal(t, http.StatusOK, recorder.Code)
+	assert.True(t, strings.HasPrefix(recorder.Body.String(), " "), "leading keepalive spaces")
+	require.NoError(t, common.Unmarshal([]byte(strings.TrimSpace(recorder.Body.String())), &response))
+	require.Len(t, response.Data, 1)
+	assert.True(t, strings.HasPrefix(response.Data[0].URL, "https://cn-media.example.com/images/"), response.Data[0].URL)
 }

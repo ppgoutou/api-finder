@@ -75,6 +75,12 @@ export async function generateImages(
     body,
     { skipErrorHandler: true }
   )
+  if (res.data.error) {
+    // Shaped like a failed request, so its message and code read the same.
+    throw Object.assign(new Error('Image generation failed'), {
+      response: { status: res.status, data: res.data },
+    })
+  }
   const data = res.data.data ?? []
   const items = Array.isArray(data) ? data : [data]
   const images = items.flatMap((item): GeneratedImage[] => {

@@ -58,7 +58,10 @@ const (
 	// ContextKeyPlaygroundImageTask holds the finished *model.Task whose images
 	// a web console image request is answered with.
 	ContextKeyPlaygroundImageTask ContextKey = "playground_image_task"
-	ContextKeyUserName            ContextKey = "username"
+	// ContextKeyImageKeepAlive holds the image route's keepalive response
+	// writer, which the task plugin image handler arms.
+	ContextKeyImageKeepAlive ContextKey = "image_keep_alive"
+	ContextKeyUserName       ContextKey = "username"
 
 	ContextKeyLocalCountTokens ContextKey = "local_count_tokens"
 
