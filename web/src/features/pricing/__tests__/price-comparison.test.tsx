@@ -323,6 +323,63 @@ describe('price comparison overview', () => {
     expect(within(rows[0]).getAllByRole('cell')[0]).toHaveTextContent(/^480p$/)
   })
 
+  it('explains summed seconds billing when reference video seconds share the output price', () => {
+    renderDetails({
+      ...tokenVideoModel,
+      billing_expr:
+        'u("resolution") == "480p" ? tier("480p", (u("seconds") + u("input_video_seconds")) * 0.02) : ' +
+        'tier("720p", (u("seconds") + u("input_video_seconds")) * 0.04)',
+      billing_usage_schema: {
+        seconds: { type: 'number', unit: 'second' },
+        input_video_seconds: { type: 'number', unit: 'second' },
+        resolution: { enum: ['480p', '720p'] },
+      },
+      official_price: {
+        kind: 'video',
+        rows: [
+          { option: '480p', second: 0.05 },
+          { option: '720p', second: 0.09 },
+        ],
+      },
+    })
+
+    expect(
+      screen.getByText(
+        'Orders with a reference video are billed (reference video length + output seconds) × the per-second price.'
+      )
+    ).toBeVisible()
+  })
+
+  it('omits the summed seconds note when reference video seconds have their own price', () => {
+    renderDetails({
+      ...tokenVideoModel,
+      billing_expr:
+        'u("resolution") == "480p" ? tier("480p", u("seconds") * 0.02 + u("input_video_seconds") * 0.01) : ' +
+        'tier("720p", u("seconds") * 0.04 + u("input_video_seconds") * 0.01)',
+      billing_usage_schema: {
+        seconds: { type: 'number', unit: 'second' },
+        input_video_seconds: { type: 'number', unit: 'second' },
+        resolution: { enum: ['480p', '720p'] },
+      },
+      official_price: {
+        kind: 'video',
+        rows: [
+          { option: '480p', second: 0.05 },
+          { option: '720p', second: 0.09 },
+        ],
+      },
+    })
+
+    expect(
+      screen.getByRole('region', { name: 'Price comparison' })
+    ).toBeVisible()
+    expect(
+      screen.queryByText(
+        'Orders with a reference video are billed (reference video length + output seconds) × the per-second price.'
+      )
+    ).toBeNull()
+  })
+
   it('shows VIP prices as one vip group when the VIP view is on', () => {
     renderDetails(
       {

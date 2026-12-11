@@ -8448,6 +8448,7 @@
     "{{percent}}% above official": "公式より {{percent}}% 高い",
     "{{percent}}% off": "{{percent}}% オフ",
     "Available durations: {{min}}～{{max}} seconds": "選択可能な長さ：{{min}}～{{max}} 秒",
+    "Orders with a reference video are billed (reference video length + output seconds) × the per-second price.": "参照動画付きの注文は（参照動画の長さ + 出力秒数）× 1 秒あたりの単価で課金されます。",
     "Orders with a reference video bill the reference seconds too, at the with-video token price; the per-second price counts one output second.": "参照動画ありの注文では、参照動画の秒数も「動画あり」のトークン単価で課金されます。表の秒単価は出力 1 秒分です。",
     "Video tokens per second = width × height × 24 / 1024. Examples assume 16:9; the final charge follows the usage the upstream reports.": "1 秒あたりの動画トークン = 幅 × 高さ × 24 / 1024。例は 16:9 で試算しており、実際の請求は上流が返す使用量に基づきます。",
     "{{site}} price / second": "{{site}} 価格（毎秒）",

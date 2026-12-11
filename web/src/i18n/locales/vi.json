@@ -8448,6 +8448,7 @@
     "{{percent}}% above official": "Cao hơn chính thức {{percent}}%",
     "{{percent}}% off": "Giảm {{percent}}%",
     "Available durations: {{min}}～{{max}} seconds": "Thời lượng khả dụng: {{min}}～{{max}} giây",
+    "Orders with a reference video are billed (reference video length + output seconds) × the per-second price.": "Đơn có video tham chiếu được tính phí theo (thời lượng video tham chiếu + số giây đầu ra) × đơn giá mỗi giây.",
     "Orders with a reference video bill the reference seconds too, at the with-video token price; the per-second price counts one output second.": "Đơn có video tham chiếu cũng tính số giây của video tham chiếu theo giá token \"có video\"; giá mỗi giây tính cho 1 giây video đầu ra.",
     "Video tokens per second = width × height × 24 / 1024. Examples assume 16:9; the final charge follows the usage the upstream reports.": "Token video mỗi giây = rộng × cao × 24 / 1024. Ví dụ ước tính theo 16:9; phí thực tế theo lượng dùng do nhà cung cấp trả về.",
     "{{site}} price / second": "Giá {{site}} / giây",
