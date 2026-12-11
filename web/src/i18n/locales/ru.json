@@ -8448,6 +8448,7 @@
     "{{percent}}% above official": "На {{percent}}% выше официальной",
     "{{percent}}% off": "−{{percent}}%",
     "Available durations: {{min}}～{{max}} seconds": "Доступная длительность: {{min}}～{{max}} с",
+    "Orders with a reference video are billed (reference video length + output seconds) × the per-second price.": "Заказы с референсным видео оплачиваются как (длительность референсного видео + секунды результата) × цена за секунду.",
     "Orders with a reference video bill the reference seconds too, at the with-video token price; the per-second price counts one output second.": "В заказах с референсным видео его секунды тоже оплачиваются по цене токена «с видео»; цена за секунду указана за одну секунду результата.",
     "Video tokens per second = width × height × 24 / 1024. Examples assume 16:9; the final charge follows the usage the upstream reports.": "Видеотокенов в секунду = ширина × высота × 24 / 1024. Примеры рассчитаны для 16:9; итоговое списание — по фактическому расходу от поставщика.",
     "{{site}} price / second": "Цена {{site}} / сек",

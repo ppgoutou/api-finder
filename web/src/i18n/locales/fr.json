@@ -8448,6 +8448,7 @@
     "{{percent}}% above official": "{{percent}} % au-dessus du prix officiel",
     "{{percent}}% off": "-{{percent}} %",
     "Available durations: {{min}}～{{max}} seconds": "Durées disponibles : {{min}}～{{max}} secondes",
+    "Orders with a reference video are billed (reference video length + output seconds) × the per-second price.": "Les commandes avec une vidéo de référence sont facturées (durée de la vidéo de référence + secondes générées) × le prix par seconde.",
     "Orders with a reference video bill the reference seconds too, at the with-video token price; the per-second price counts one output second.": "Avec une vidéo de référence, ses secondes sont aussi facturées au prix par token « avec vidéo » ; le prix par seconde compte une seconde de sortie.",
     "Video tokens per second = width × height × 24 / 1024. Examples assume 16:9; the final charge follows the usage the upstream reports.": "Tokens vidéo par seconde = largeur × hauteur × 24 / 1024. Les exemples supposent du 16:9 ; la facturation finale suit l’usage renvoyé par le fournisseur.",
     "{{site}} price / second": "Prix {{site}} / seconde",

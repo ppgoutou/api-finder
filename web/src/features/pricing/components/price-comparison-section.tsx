@@ -45,6 +45,7 @@ import { evaluateTaskUsageExamples } from '../lib/task-expr'
 import { taskEnumLabel } from '../lib/task-price-display'
 import {
   getModelDurationRange,
+  getVideoPricing,
   VIDEO_PRICE_FRACTION_DIGITS,
 } from '../lib/video-pricing'
 import type { PricingModel } from '../types'
@@ -122,6 +123,9 @@ export function PriceComparisonSection(props: PriceComparisonSectionProps) {
   const outputSecondsOnly = referenceRows.some(
     (row) => row.ours && !row.ours.billsReferenceTokens
   )
+  const referenceSecondsAtOutputPrice = billsReferenceSecondsAtOutputPrice(
+    props.model
+  )
 
   return (
     <section
@@ -154,6 +158,13 @@ export function PriceComparisonSection(props: PriceComparisonSectionProps) {
           <p>
             {t(
               'Orders with a reference video bill the reference seconds too, at the with-video token price; the per-second price counts one output second.'
+            )}
+          </p>
+        )}
+        {referenceSecondsAtOutputPrice && (
+          <p>
+            {t(
+              'Orders with a reference video are billed (reference video length + output seconds) × the per-second price.'
             )}
           </p>
         )}
@@ -409,6 +420,23 @@ function GroupComparisonTables(
         </ComparisonTable>
       )}
     </>
+  )
+}
+
+/**
+ * Whether every resolution bills reference video seconds at its output
+ * per-second price, as in (u("seconds") + u("input_video_seconds")) * price.
+ */
+function billsReferenceSecondsAtOutputPrice(model: PricingModel): boolean {
+  const rows = getVideoPricing(model)?.rows ?? []
+  return (
+    rows.length > 0 &&
+    rows.every(
+      (row) =>
+        row.inputVideoSecondPrice !== undefined &&
+        Math.abs(row.inputVideoSecondPrice - row.secondPrice) <=
+          row.secondPrice * 1e-9
+    )
   )
 }
 
