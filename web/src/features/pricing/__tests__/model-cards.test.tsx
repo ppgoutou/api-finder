@@ -423,9 +423,7 @@ describe('model cards', () => {
     expect(screen.queryByText('Status')).not.toBeInTheDocument()
   })
 
-  it('keeps group and tag overflow counts with their own metadata, without endpoints', () => {
-    const groups = ['default-with-a-long-group-name', 'premium', 'internal']
-    const endpoints = ['openai-response', 'openai', 'claude', 'gemini', 'jina']
+  it('shows tag overflow counts and no groups or endpoints when the model has them', () => {
     const tags = [
       'video-generation',
       'high-resolution',
@@ -437,23 +435,18 @@ describe('model cards', () => {
     render(
       <ModelCard
         model={pricingModel({
-          enable_groups: groups,
-          supported_endpoint_types: endpoints,
+          enable_groups: ['default', 'vip'],
+          supported_endpoint_types: ['openai', 'claude'],
           tags: tags.join(','),
         })}
         onClick={vi.fn()}
       />
     )
 
-    const groupField = screen.getByText('Groups').parentElement
-    if (!groupField) throw new Error('Expected a labeled group field')
+    expect(screen.queryByText('Groups')).not.toBeInTheDocument()
+    expect(screen.queryByText('default')).not.toBeInTheDocument()
     expect(screen.queryByText('Endpoints')).not.toBeInTheDocument()
     const tagField = screen.getByRole('group', { name: 'Tags' })
-    expect(within(groupField).getByText(groups[0])).toBeVisible()
-    expect(within(groupField).getByText('+2')).toHaveAttribute(
-      'title',
-      groups.slice(1).join(', ')
-    )
     expect(
       within(tagField).getByText('video-generation, high-resolution')
     ).toHaveAttribute('title', tags.join(', '))
@@ -465,23 +458,20 @@ describe('model cards', () => {
     ).toBeVisible()
   })
 
-  it('keeps the price right under the description and pins the group row above the footer', () => {
+  it('keeps the price right under the description', () => {
     render(<ModelCard model={pricingModel()} onClick={vi.fn()} />)
     expect(screen.getByRole('group', { name: 'Pricing' })).not.toHaveClass(
       'mt-auto'
     )
-    expect(screen.getByText('Groups').closest('dl')).toHaveClass('mt-auto')
   })
 
-  it('omits metadata fields when the model has no groups, endpoints or tags', () => {
+  it('omits tags when the model has none', () => {
     render(
       <ModelCard
         model={pricingModel({ enable_groups: [] })}
         onClick={vi.fn()}
       />
     )
-    expect(screen.queryByText('Groups')).not.toBeInTheDocument()
-    expect(screen.queryByText('Endpoints')).not.toBeInTheDocument()
     expect(
       screen.queryByRole('group', { name: 'Tags' })
     ).not.toBeInTheDocument()

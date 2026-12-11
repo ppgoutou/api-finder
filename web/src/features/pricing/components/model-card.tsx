@@ -136,7 +136,6 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
   const isTokenBased = isTokenBasedModel(props.model)
   const tokenUnitLabel = tokenUnit === 'K' ? '1K' : '1M'
   const tags = parseTags(props.model.tags)
-  const groups = props.model.enable_groups || []
   const modelIconKey = props.model.icon || props.model.vendor_icon
   const modelIcon = modelIconKey ? getLobeIcon(modelIconKey, 28) : null
   const initial = props.model.model_name?.charAt(0).toUpperCase() || '?'
@@ -768,26 +767,6 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
           >
             {unavailableNote}
           </p>
-        )}
-        {groups.length > 0 && (
-          <dl className='mt-auto grid min-w-0 grid-cols-1 gap-3 text-xs'>
-            <div className='flex min-w-0 items-baseline gap-1.5'>
-              <dt className='text-muted-foreground shrink-0'>{t('Groups')}</dt>
-              <dd className='flex min-w-0 items-baseline gap-1'>
-                <span className='truncate' title={groups.join(', ')}>
-                  {groups[0]}
-                </span>
-                {groups.length > 1 && (
-                  <span
-                    className='text-muted-foreground shrink-0'
-                    title={groups.slice(1).join(', ')}
-                  >
-                    +{groups.length - 1}
-                  </span>
-                )}
-              </dd>
-            </div>
-          </dl>
         )}
       </CardContent>
       <CardFooter className='border-border mt-auto w-full rounded-none border-t-[1.5px] bg-transparent p-0'>
