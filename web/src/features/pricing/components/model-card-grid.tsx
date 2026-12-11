@@ -45,6 +45,8 @@ export interface ModelCardGridProps {
   badges?: Map<string, PricingModelBadge[]>
   /** Recent performance keyed by model name; cards show it when set. */
   performance?: Map<string, CardPerformance>
+  /** Series average time for models without requests, keyed by model name. */
+  seriesLatency?: Map<string, number>
 }
 
 export const ModelCardGrid = memo(function ModelCardGrid(
@@ -82,6 +84,7 @@ export const ModelCardGrid = memo(function ModelCardGrid(
             badges={props.badges?.get(model.model_name || '')}
             showPerformance={props.performance !== undefined}
             performance={props.performance?.get(model.model_name || '')}
+            seriesLatencyMs={props.seriesLatency?.get(model.model_name || '')}
             onClick={props.onModelClick}
             onTry={props.onModelTry}
           />

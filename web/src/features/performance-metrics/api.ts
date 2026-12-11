@@ -22,10 +22,16 @@ import type { PerformanceMetricsData, PerfSummaryAllData } from './types'
 
 export async function getPerfMetricsSummary(
   hours = 24,
-  recentModels?: string[]
+  recentModels?: string[],
+  /** A wider window for models with few requests in `hours`. */
+  fallbackHours?: number
 ): Promise<PerfSummaryAllData> {
   const res = await api.get<PerfSummaryAllData>('/api/perf-metrics/summary', {
-    params: { hours, recent_model: recentModels },
+    params: {
+      hours,
+      recent_model: recentModels,
+      fallback_hours: fallbackHours,
+    },
     paramsSerializer: { indexes: null },
     anonymousFallback: true,
   })

@@ -16,49 +16,176 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { Check } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import dayjs from '@/lib/dayjs'
 import { cn } from '@/lib/utils'
 
-import type { CardPerformance } from '../hooks/use-card-performance'
+import {
+  CARD_PERFORMANCE_HOURS,
+  type CardPerformance,
+} from '../hooks/use-card-performance'
 import {
   CARD_RATE_FILL_CLASS,
   CARD_RATE_TEXT_CLASS,
   cardRateGrade,
+  cardVerdict,
+  formatApproxLatency,
   formatCardLatency,
   formatCardRate,
+  MIN_CARD_BARS,
+  type CardVerdict,
 } from '../lib/card-performance'
 import { UptimeSparkline } from './model-details-uptime-sparkline'
 import { RollingPrice } from './rolling-price'
 
-/** Bars drawn while a model has no recent requests, matching a full strip. */
-const PLACEHOLDER_BARS = 24
+const VERDICT_LABEL: Record<CardVerdict, string> = {
+  'all-succeeded': 'Recent requests all succeeded',
+  normal: 'Running normally',
+  collecting: 'Collecting data',
+}
 
 interface ModelCardPerformanceProps {
-  /** Absent while loading and for models without recent requests. */
+  /** Absent while loading and for models without requests in 7 days. */
   performance?: CardPerformance
+  /** Average time of the model's series, for a model without requests. */
+  seriesLatencyMs?: number
   /** Video and image models label the latency as generation time. */
   generates: boolean
+  /** The model is unavailable: the strip fades, and says nothing without data. */
   dimmed?: boolean
 }
 
 /**
- * The success rate, average time and hourly success bars of a model on its
- * pricing card. Numbers roll in when the metrics arrive and the bars grow
- * from the baseline; hovering a bar shows that hour's success rate.
+ * A model's recent performance on its pricing card, in one of three forms:
+ * - enough requests: success rate, average time and hourly success bars,
+ *   from the last 24 hours or, when those were quiet, the last 7 days;
+ * - few requests: a verdict instead of a noisy rate, and a rounded time;
+ * - none in 7 days: that the model is available and monitored, with the
+ *   series' average time when its other models have one.
+ * Request counts are never shown.
  */
 export function ModelCardPerformance(props: ModelCardPerformanceProps) {
   const { t } = useTranslation()
-  const successRate = props.performance?.successRate ?? Number.NaN
+  const performance = props.performance
+  const timeLabel = props.generates
+    ? t('Average generation time')
+    : t('Average latency')
+
+  if (!performance) {
+    if (props.dimmed) return null
+    return (
+      <PerformanceRow>
+        <span className='text-success flex items-center gap-2 font-medium'>
+          <span
+            aria-hidden
+            className='bg-uptime-up uptime-live-dot size-1.5 shrink-0 rounded-full'
+          />
+          {t('Available · monitored live')}
+        </span>
+        {props.seriesLatencyMs !== undefined && (
+          <TimeValue
+            label={t('Series average time')}
+            value={formatApproxLatency(props.seriesLatencyMs, t)}
+          />
+        )}
+      </PerformanceRow>
+    )
+  }
+
+  if (performance.sample === 'few') {
+    const verdict = cardVerdict(performance.successRate)
+    return (
+      <PerformanceRow dimmed={props.dimmed}>
+        <span
+          className={cn(
+            'flex items-center gap-1.5 font-medium',
+            verdict === 'collecting' ? 'text-muted-foreground' : 'text-success'
+          )}
+        >
+          {verdict !== 'collecting' && (
+            <Check aria-hidden className='size-3.5 shrink-0' />
+          )}
+          {t(VERDICT_LABEL[verdict])}
+        </span>
+        {performance.avgLatencyMs > 0 && (
+          <TimeValue
+            label={timeLabel}
+            value={formatApproxLatency(performance.avgLatencyMs, t)}
+          />
+        )}
+      </PerformanceRow>
+    )
+  }
+
+  const successRate = performance.successRate
   const hasRate = Number.isFinite(successRate)
-  const series = (props.performance?.series ?? []).map((point) => ({
+  const series = performance.series.map((point) => ({
     date: String(point.ts),
     uptime_pct: Math.min(100, Math.max(0, point.success_rate)),
     incidents: point.success_rate < 100 ? 1 : 0,
     outage_minutes: 0,
   }))
 
+  return (
+    <PerformanceRow
+      dimmed={props.dimmed}
+      bars={
+        series.length >= MIN_CARD_BARS && (
+          <UptimeSparkline
+            series={series}
+            size='card'
+            showOverall={false}
+            className='w-full'
+            label={`${t('Success rate')} ${formatCardRate(successRate)}`}
+            formatDate={(date) =>
+              dayjs.unix(Number(date)).format('MM-DD HH:mm')
+            }
+          />
+        )
+      }
+    >
+      <span className='flex items-center gap-1.5'>
+        <span
+          aria-hidden
+          className={cn(
+            'size-1.5 shrink-0 rounded-full',
+            hasRate
+              ? CARD_RATE_FILL_CLASS[cardRateGrade(successRate)]
+              : 'bg-muted-foreground/40'
+          )}
+        />
+        {t('Success rate')}
+        <RollingPrice
+          value={formatCardRate(successRate)}
+          className={cn(
+            'font-mono font-semibold tabular-nums',
+            hasRate && CARD_RATE_TEXT_CLASS[cardRateGrade(successRate)]
+          )}
+        />
+        {performance.windowHours > CARD_PERFORMANCE_HOURS && (
+          <span className='bg-muted text-muted-foreground text-micro rounded-md px-1.5'>
+            {t('Last 7 days')}
+          </span>
+        )}
+      </span>
+      <TimeValue
+        label={timeLabel}
+        value={formatCardLatency(performance.avgLatencyMs, t)}
+        rolls
+      />
+    </PerformanceRow>
+  )
+}
+
+function PerformanceRow(props: {
+  children: ReactNode
+  bars?: ReactNode
+  dimmed?: boolean
+}) {
+  const { t } = useTranslation()
   return (
     <div
       role='group'
@@ -70,53 +197,23 @@ export function ModelCardPerformance(props: ModelCardPerformanceProps) {
       )}
     >
       <div className='text-muted-foreground flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs'>
-        <span className='flex items-center gap-1.5'>
-          <span
-            aria-hidden
-            className={cn(
-              'size-1.5 shrink-0 rounded-full',
-              hasRate
-                ? CARD_RATE_FILL_CLASS[cardRateGrade(successRate)]
-                : 'bg-muted-foreground/40'
-            )}
-          />
-          {t('Success rate')}
-          <RollingPrice
-            value={formatCardRate(successRate)}
-            className={cn(
-              'font-mono font-semibold tabular-nums',
-              hasRate && CARD_RATE_TEXT_CLASS[cardRateGrade(successRate)]
-            )}
-          />
-        </span>
-        <span className='flex items-center gap-1.5'>
-          {props.generates
-            ? t('Average generation time')
-            : t('Average latency')}
-          <RollingPrice
-            value={formatCardLatency(props.performance?.avgLatencyMs ?? 0, t)}
-            className='text-foreground/80 font-mono font-semibold tabular-nums'
-          />
-        </span>
+        {props.children}
       </div>
-      {series.length > 0 ? (
-        <UptimeSparkline
-          series={series}
-          size='card'
-          showOverall={false}
-          className='w-full'
-          label={`${t('Success rate')} ${formatCardRate(successRate)}`}
-          formatDate={(date) => dayjs.unix(Number(date)).format('MM-DD HH:mm')}
-        />
-      ) : (
-        <div aria-hidden className='flex h-4 items-end'>
-          {Array.from({ length: PLACEHOLDER_BARS }, (_, index) => (
-            <span key={index} className='flex flex-1 justify-center'>
-              <span className='bg-muted h-1 w-4/5 rounded-[2px]' />
-            </span>
-          ))}
-        </div>
-      )}
+      {props.bars}
     </div>
+  )
+}
+
+function TimeValue(props: { label: string; value: string; rolls?: boolean }) {
+  const valueClass = 'text-foreground/80 font-mono font-semibold tabular-nums'
+  return (
+    <span className='flex items-center gap-1.5'>
+      {props.label}
+      {props.rolls ? (
+        <RollingPrice value={props.value} className={valueClass} />
+      ) : (
+        <span className={valueClass}>{props.value}</span>
+      )}
+    </span>
   )
 }

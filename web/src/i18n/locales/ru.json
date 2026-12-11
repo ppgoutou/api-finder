@@ -1,5 +1,11 @@
 {
   "translation": {
+    "Available · monitored live": "Доступна · мониторинг в реальном времени",
+    "Recent requests all succeeded": "Все недавние запросы успешны",
+    "Running normally": "Работает нормально",
+    "Collecting data": "Сбор данных",
+    "About {{duration}}": "Около {{duration}}",
+    "Series average time": "Среднее время серии",
     "The chances add up to more than 100%": "Сумма шансов превышает 100%",
     "Enter each prize's chance in %. Whatever is left up to 100% wins nothing. For users who are already VIP, the VIP prizes also count as no prize.": "Укажите шанс каждого приза в %. Остаток до 100% — без выигрыша. Для пользователей, уже имеющих VIP, призы VIP тоже считаются без выигрыша.",
     "Chance (%)": "Шанс (%)",

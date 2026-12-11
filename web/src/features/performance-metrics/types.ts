@@ -62,7 +62,13 @@ export type PerfModelSummary = {
   avg_tps: number
   recent_success_series?: SuccessRatePoint[]
   request_count?: number
+  /** With fallback_hours: the window the figures come from. */
+  window_hours?: number
+  /** With fallback_hours: whether the window held enough requests for a rate. */
+  sample?: PerfSampleLevel
 }
+
+export type PerfSampleLevel = 'enough' | 'few'
 
 export type PerfSummaryAllData = {
   success: boolean

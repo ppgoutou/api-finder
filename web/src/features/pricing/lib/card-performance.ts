@@ -58,3 +58,50 @@ export function formatCardRate(rate: number): string {
   if (!Number.isFinite(rate)) return '—'
   return `${rate.toFixed(1)}%`
 }
+
+/** Bars need this many hours with requests; fewer read as a few odd blocks. */
+export const MIN_CARD_BARS = 12
+
+/** What a card says about a model whose window held too few requests for a rate. */
+export type CardVerdict = 'all-succeeded' | 'normal' | 'collecting'
+
+export function cardVerdict(rate: number): CardVerdict {
+  if (rate >= 100) return 'all-succeeded'
+  if (rate >= 90) return 'normal'
+  return 'collecting'
+}
+
+/** A rounded time for small samples: whole seconds, or whole minutes. */
+export function formatApproxLatency(ms: number, t: TFunction): string {
+  const seconds = Math.max(1, Math.round(ms / 1000))
+  const duration =
+    seconds < 60
+      ? t('{{seconds}}s', { seconds })
+      : t('{{minutes}} min', { minutes: Math.round(seconds / 60) })
+  return t('About {{duration}}', { duration })
+}
+
+/**
+ * The average time of each series for its models without any requests: the
+ * mean of its other models that have one. Models whose series has no data
+ * are left out.
+ */
+export function seriesLatencyByModel(
+  series: readonly (readonly string[])[],
+  latencyByModel: ReadonlyMap<string, number>
+): Map<string, number> {
+  const result = new Map<string, number>()
+  for (const names of series) {
+    const known = names
+      .map((name) => latencyByModel.get(name))
+      .filter(
+        (ms): ms is number => ms !== undefined && Number.isFinite(ms) && ms > 0
+      )
+    if (known.length === 0) continue
+    const average = known.reduce((sum, ms) => sum + ms, 0) / known.length
+    for (const name of names) {
+      if (!latencyByModel.has(name)) result.set(name, average)
+    }
+  }
+  return result
+}

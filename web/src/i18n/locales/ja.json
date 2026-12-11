@@ -1,5 +1,11 @@
 {
   "translation": {
+    "Available · monitored live": "利用可能 · リアルタイム監視中",
+    "Recent requests all succeeded": "最近のリクエストはすべて成功",
+    "Running normally": "正常に稼働中",
+    "Collecting data": "データ収集中",
+    "About {{duration}}": "約 {{duration}}",
+    "Series average time": "同シリーズの平均時間",
     "The chances add up to more than 100%": "確率の合計が 100% を超えています",
     "Enter each prize's chance in %. Whatever is left up to 100% wins nothing. For users who are already VIP, the VIP prizes also count as no prize.": "各賞品の当選確率を % で入力します。100% に満たない分はハズレです。すでに VIP のユーザーは VIP 賞品の分もハズレになります。",
     "Chance (%)": "当選確率（%）",

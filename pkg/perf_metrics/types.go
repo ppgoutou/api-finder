@@ -73,6 +73,10 @@ type ModelSummary struct {
 	AvgTps              float64            `json:"avg_tps"`
 	RecentSuccessSeries []SuccessRatePoint `json:"recent_success_series,omitempty"`
 	RequestCount        int64              `json:"-"`
+	// WindowHours and Sample are set by WithFallbackWindow: the window the
+	// figures come from and whether it held enough requests for a rate.
+	WindowHours int    `json:"window_hours,omitempty"`
+	Sample      string `json:"sample,omitempty"`
 }
 
 type SummaryAllResult struct {

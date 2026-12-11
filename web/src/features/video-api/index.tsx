@@ -29,6 +29,7 @@ import { NotFoundError } from '@/features/errors/not-found-error'
 import { ModelCardGrid } from '@/features/pricing/components'
 import { useCardPerformance, usePricingData } from '@/features/pricing/hooks'
 import { useVipPriceContext } from '@/features/pricing/hooks/use-vip-price-context'
+import { seriesLatencyByModel } from '@/features/pricing/lib/card-performance'
 import type { StudioKind } from '@/features/video-studio/types'
 import { requireServerSuccess } from '@/lib/server-error-message'
 import { cn } from '@/lib/utils'
@@ -54,6 +55,17 @@ function FamilyModels(props: { page: LandingPage }) {
     [models]
   )
   const performance = useCardPerformance(modelNames)
+  // The page lists one family, so its models are one series.
+  const seriesLatency = useMemo(
+    () =>
+      seriesLatencyByModel(
+        [modelNames],
+        new Map(
+          [...performance].map(([name, item]) => [name, item.avgLatencyMs])
+        )
+      ),
+    [modelNames, performance]
+  )
   const openModel = useCallback(
     (modelName: string) =>
       navigate({ to: '/pricing/$modelId', params: { modelId: modelName } }),
@@ -92,6 +104,7 @@ function FamilyModels(props: { page: LandingPage }) {
       usdExchangeRate={pricing.usdExchangeRate}
       vip={vip}
       performance={performance}
+      seriesLatency={seriesLatency}
     />
   )
 }
