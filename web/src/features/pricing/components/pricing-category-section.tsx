@@ -16,12 +16,9 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { Button } from '@/components/ui/button'
-
-import { SECTION_PREVIEW_COUNT } from '../constants'
 import {
   categorySectionId,
   UNCATEGORIZED_CATEGORY,
@@ -32,29 +29,17 @@ import { CategoryComparison } from './category-comparison'
 
 type PricingCategorySectionViewProps = {
   section: PricingCategorySection
-  /** Lists every model at once, as on the image tab or while a search runs. */
-  showAll: boolean
   renderModels: (models: PricingModel[]) => ReactNode
 }
 
-/**
- * One category of the model list: heading, description and models. A long
- * category shows its first models until the visitor opens it.
- */
+/** One category of the model list: heading, description and every model. */
 export function PricingCategorySectionView(
   props: PricingCategorySectionViewProps
 ) {
   const { t } = useTranslation()
-  const [expanded, setExpanded] = useState(false)
   const section = props.section
   const name =
     section.id === UNCATEGORIZED_CATEGORY ? t('Other models') : section.name
-  const collapsible =
-    !props.showAll && section.models.length > SECTION_PREVIEW_COUNT
-  const shownModels =
-    collapsible && !expanded
-      ? section.models.slice(0, SECTION_PREVIEW_COUNT)
-      : section.models
 
   return (
     <section
@@ -84,22 +69,7 @@ export function PricingCategorySectionView(
           </div>
         )}
       </div>
-      {props.renderModels(shownModels)}
-      {collapsible && (
-        <div className='flex justify-center'>
-          <Button
-            type='button'
-            variant='outline'
-            size='lg'
-            aria-expanded={expanded}
-            onClick={() => setExpanded((open) => !open)}
-          >
-            {expanded
-              ? t('Show less')
-              : t('Show all {{count}}', { count: section.models.length })}
-          </Button>
-        </div>
-      )}
+      {props.renderModels(section.models)}
     </section>
   )
 }

@@ -9265,8 +9265,6 @@
     "Japanese interfaces show amounts in yen at this rate. Display only: payments stay in USD. 0 shows dollars.": "Les interfaces en japonais affichent les montants en yens à ce taux. Affichage seulement : les paiements restent en USD. 0 affiche des dollars.",
     "Per second billing": "Facturation à la seconde",
     "Find models by series.": "Trouvez les modèles par série.",
-    "Series": "Série",
-    "Show all {{count}}": "Tout afficher ({{count}})",
-    "Show less": "Afficher moins"
+    "Series": "Série"
   }
 }
