@@ -158,7 +158,7 @@ export function VideoHero(props: VideoHeroProps) {
             render={<Link to={startTarget} search={startSearch} />}
           >
             {props.isAuthenticated
-              ? t('Open Video Creation')
+              ? t('Open AI Studio')
               : t('Sign up free and start creating')}
             <ArrowRight
               className='ml-[0.375em] size-[1em] transition-transform duration-200 group-hover:translate-x-0.5'

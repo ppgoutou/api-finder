@@ -47,6 +47,6 @@ test('offers video creation first, then home and back, on a missing page', async
     '/video-studio',
     '/',
   ])
-  expect(links[0]).toHaveAccessibleName('Open Video Creation')
+  expect(links[0]).toHaveAccessibleName('Open AI Studio')
   expect(screen.getByRole('button', { name: 'Go Back' })).toBeInTheDocument()
 })

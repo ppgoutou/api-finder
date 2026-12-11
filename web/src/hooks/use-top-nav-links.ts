@@ -76,7 +76,7 @@ export function useTopNavLinks(options?: TopNavLinkOptions): TopNavLink[] {
   if (modules?.console !== false) {
     links.push({ title: t('Console'), href: '/dashboard' })
     links.push({
-      title: t('Video Creation'),
+      title: t('AI Studio'),
       href: '/video-studio',
       requiresAuth: !isAuthed,
     })
