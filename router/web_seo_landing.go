@@ -8,33 +8,53 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// Model family landing pages live under /video-api: one page per model family
-// (every line and variant of Seedance 2.0 on one page, and so on), written for
-// the searches people make ("seedance 2.0 api", "is seedance 2.0 open
-// source"). The server renders their copy for crawlers and serves the same
-// copy to the React page, so this file is the only place it is written.
+// Model family landing pages live under /video-api and /image-api: one page
+// per model family (every line and variant of Seedance 2.0 on one page, and so
+// on), written for the searches people make ("seedance 2.0 api", "is seedance
+// 2.0 open source"). The server renders their copy for crawlers and serves the
+// same copy to the React page, so this file is the only place it is written.
 // Prices are not part of the copy: the React page shows them from /api/pricing.
 
-const seoLandingRoot = "/video-api"
+// seoLandingRoots are the index paths of the landing page kinds.
+var seoLandingRoots = map[string]string{"video": "/video-api", "image": "/image-api"}
+
+// seoLandingKinds are the landing page kinds in the order sites list them.
+var seoLandingKinds = []string{"video", "image"}
 
 // seoLandingJAPrefix puts a landing page in Japanese: /ja/video-api/happywan
 // is the Japanese version of /video-api/happywan.
 const seoLandingJAPrefix = "/ja"
 
-// splitLandingLang returns the language of a landing page path ("en" or "ja")
-// and the path without its language prefix.
-func splitLandingLang(path string) (lang string, rest string) {
-	rest, ok := strings.CutPrefix(path, seoLandingJAPrefix)
-	if ok && (rest == seoLandingRoot || strings.HasPrefix(rest, seoLandingRoot+"/")) {
-		return "ja", rest
-	}
-	return "en", path
+// landingPath is a landing page address taken apart: its language ("en" or
+// "ja"), its kind ("video" or "image") and its family slug, empty for the
+// kind's index.
+type landingPath struct {
+	lang string
+	kind string
+	slug string
 }
 
-// landingHref is the address of a landing page in lang; an empty slug is the
-// /video-api index.
-func landingHref(lang string, slug string) string {
-	href := seoLandingRoot
+// parseLandingPath reads a landing page address; ok is false for any other path.
+func parseLandingPath(path string) (landingPath, bool) {
+	path = strings.TrimSuffix(path, "/")
+	lang := "en"
+	if rest, found := strings.CutPrefix(path, seoLandingJAPrefix); found && strings.HasPrefix(rest, "/") {
+		lang, path = "ja", rest
+	}
+	for _, kind := range seoLandingKinds {
+		rest, found := strings.CutPrefix(path, seoLandingRoots[kind])
+		if !found || (rest != "" && !strings.HasPrefix(rest, "/")) {
+			continue
+		}
+		return landingPath{lang: lang, kind: kind, slug: strings.TrimPrefix(rest, "/")}, true
+	}
+	return landingPath{lang: "en"}, false
+}
+
+// landingHref is the address of a landing page of kind in lang; an empty slug
+// is the kind's index.
+func landingHref(lang string, kind string, slug string) string {
+	href := seoLandingRoots[kind]
 	if slug != "" {
 		href += "/" + slug
 	}
@@ -44,12 +64,13 @@ func landingHref(lang string, slug string) string {
 	return href
 }
 
-// landingHub returns the title and description of the /video-api index in lang.
-func landingHub(lang string) (title string, description string) {
+// landingHub returns the title and description of the index of kind in lang.
+func landingHub(lang string, kind string) (title string, description string) {
+	hub := seoLandingHubs[kind]
 	if lang == "ja" {
-		return seoLandingHubTitleJA, seoLandingHubDescriptionJA
+		hub = seoLandingHubsJA[kind]
 	}
-	return seoLandingHubTitle, seoLandingHubDescription
+	return hub.title, hub.description
 }
 
 // otherLandingLang is the language a landing page in lang links to.
@@ -61,11 +82,11 @@ func otherLandingLang(lang string) string {
 }
 
 // landingCommonFAQ returns the questions that follow every page's own, in lang.
-func landingCommonFAQ(lang string) []seoLandingFAQ {
+func landingCommonFAQ(lang string, kind string) []seoLandingFAQ {
 	if lang == "ja" {
-		return seoLandingCommonFAQJA
+		return seoLandingCommonFAQJA[kind]
 	}
-	return seoLandingCommonFAQ
+	return seoLandingCommonFAQ[kind]
 }
 
 type seoLandingSection struct {
@@ -88,23 +109,45 @@ type seoLanding struct {
 	Highlights  []string            `json:"highlights"`
 	Sections    []seoLandingSection `json:"sections"`
 	FAQ         []seoLandingFAQ     `json:"faq"`
+	// Kind is "video" or "image": the index the page belongs to.
+	Kind string `json:"kind"`
 	// prefixes pick the family's models out of the visitor pricing list.
 	prefixes []string
 }
 
-// seoLandingCommonFAQ follows each family's own questions.
-var seoLandingCommonFAQ = []seoLandingFAQ{
-	{
+// seoLandingHub is the title and description of one kind's index.
+type seoLandingHub struct {
+	title       string
+	description string
+}
+
+// seoLandingCommonFAQ follows each family's own questions, by kind.
+var seoLandingCommonFAQ = map[string][]seoLandingFAQ{
+	"video": {{
 		Question: "Do I need a BytePlus, Volcano Engine or Alibaba Cloud account?",
 		Answer:   "No. Sign up with an email or Google account, top up your balance by card and call the API with one API key. There is no enterprise contract, monthly fee or minimum spend.",
 	},
-	{
-		Question: "Can I use it without writing code?",
-		Answer:   "Yes. The browser video studio runs the same models: write a prompt, add reference images or clips and download the result. The API is there when you want to automate it.",
-	},
-	{
-		Question: "What happens if a generation fails?",
-		Answer:   "Failed tasks are refunded to your balance automatically, and the error message tells you whether to change the request or simply try again.",
+		{
+			Question: "Can I use it without writing code?",
+			Answer:   "Yes. The browser video studio runs the same models: write a prompt, add reference images or clips and download the result. The API is there when you want to automate it.",
+		},
+		{
+			Question: "What happens if a generation fails?",
+			Answer:   "Failed tasks are refunded to your balance automatically, and the error message tells you whether to change the request or simply try again.",
+		}},
+	"image": {
+		{
+			Question: "Do I need an OpenAI, Google Cloud or Midjourney account?",
+			Answer:   "No. Sign up with an email or Google account, top up your balance by card and call every model with one API key. There is no subscription, monthly fee or minimum spend.",
+		},
+		{
+			Question: "Can I use it without writing code?",
+			Answer:   "Yes. The browser studio runs the same image models: write a prompt, add reference images and download the result. The API is there when you want to automate it.",
+		},
+		{
+			Question: "What happens if a generation fails?",
+			Answer:   "Failed requests are not charged, and the error message tells you whether to change the request or simply try again.",
+		},
 	},
 }
 
@@ -150,6 +193,7 @@ var seoLandings = []seoLanding{
 				Answer:   "No. A request uses either a first frame (optionally with a last frame) or reference media, not both. Reference media must be public HTTPS links that download directly.",
 			},
 		},
+		Kind:     "video",
 		prefixes: []string{"seedance-2.0-"},
 	},
 	{
@@ -189,6 +233,7 @@ var seoLandings = []seoLanding{
 				Answer:   "No. Seedance 2.5 is a proprietary ByteDance model; it is available through APIs only.",
 			},
 		},
+		Kind:     "video",
 		prefixes: []string{"seedance-2.5-", "doubao-seedance-2-5"},
 	},
 	{
@@ -223,6 +268,7 @@ var seoLandings = []seoLanding{
 				Answer:   "No. HappyWan takes a text prompt and reference media. To pin the opening shot, use a Seedance line with a first frame instead.",
 			},
 		},
+		Kind:     "video",
 		prefixes: []string{"happywan-"},
 	},
 	{
@@ -254,6 +300,7 @@ var seoLandings = []seoLanding{
 				Answer:   "No. MAGI-2 takes a text prompt and reference media, but not start or end frames.",
 			},
 		},
+		Kind:     "video",
 		prefixes: []string{"magi-2-"},
 	},
 	{
@@ -284,31 +331,251 @@ var seoLandings = []seoLanding{
 				Answer:   "HappyWan (Wan 4.0) goes up to 1080p and 45 seconds and takes far more reference media. Wan 3.0 stops at 720p and 30 seconds and costs less.",
 			},
 		},
+		Kind:     "video",
 		prefixes: []string{"wan3-"},
+	},
+	{
+		Slug:        "nano-banana",
+		Name:        "Nano Banana",
+		Kind:        "image",
+		Title:       "Nano Banana API: Pricing, Docs and Examples for Every Version",
+		Description: "Use Google's Nano Banana image models with one API key: Nano Banana 3, 2.1, 2, Pro and Lite, text-to-image and image editing with up to 14 reference images, 1K to 4K, billed per image.",
+		Intro:       "Nano Banana is the name of Google's Gemini image generation models, known for following instructions closely and editing photos while keeping faces and products intact. Every version runs behind one OpenAI-compatible Images API.",
+		Highlights: []string{
+			"Nano Banana 3, 2.1, 2, Pro and Lite in one place",
+			"1K, 2K and 4K output (512 and 1K on Lite)",
+			"Text to image and image to image with up to 14 reference images",
+			"Aspect ratios from 1:1 to 21:9, or let the model decide",
+			"OpenAI Images API: /v1/images/generations and /v1/images/edits",
+		},
+		Sections: []seoLandingSection{
+			{
+				Heading: "What you can do with the Nano Banana API",
+				Body:    "Edit a photo by describing the change, put a product into a new scene, keep one character consistent across a whole set of images, or combine several reference images into one picture. It handles text inside images well, which suits posters, banners and thumbnails.",
+			},
+			{
+				Heading: "Which Nano Banana version to choose",
+				Body:    "Nano Banana 3 and 2.1 take the most reference images, up to 14. Pro and 2 are well-tested all-rounders with up to 9. Lite is the lowest-cost option for drafts and high volume at 512 or 1K. All versions take the same request format, so switching is a change to the model field.",
+			},
+			{
+				Heading: "How billing works",
+				Body:    "Nano Banana is billed per generated image; most versions are priced by resolution. There is no subscription, and failed requests are not charged.",
+			},
+		},
+		FAQ: []seoLandingFAQ{
+			{
+				Question: "What is Nano Banana?",
+				Answer:   "Nano Banana is the popular name of Google's Gemini image generation and editing models. Each version here is one of those models.",
+			},
+			{
+				Question: "Can I send my own images to edit?",
+				Answer:   "Yes. Pass public HTTPS links or Base64 images in the image field, or upload files to /v1/images/edits. Describe the change in the prompt.",
+			},
+		},
+		prefixes: []string{"nanobanana-"},
+	},
+	{
+		Slug:        "gpt-image",
+		Name:        "GPT Image",
+		Kind:        "image",
+		Title:       "GPT Image API: GPT Image 2, 2.5 and 2.6 Pricing and Docs",
+		Description: "Use OpenAI's GPT Image models with one API key: GPT Image 2.6, 2.5 Flare and Sunburst, and GPT Image 2. Up to 16 reference images, up to 4K, quality levels, billed per image.",
+		Intro:       "GPT Image is OpenAI's image generation model family, strong at following long prompts, rendering text and editing images. Call it through the same OpenAI Images API you may already use.",
+		Highlights: []string{
+			"GPT Image 2.6, 2.5 Flare, 2.5 Sunburst and GPT Image 2",
+			"Up to 4K, with quality from low to max",
+			"Text to image and image to image with up to 16 reference images",
+			"Transparent backgrounds on GPT Image 2 and 2.6",
+			"Drop-in for the OpenAI Images API: change the base URL and key",
+		},
+		Sections: []seoLandingSection{
+			{
+				Heading: "What GPT Image is good at",
+				Body:    "Layouts with readable text, such as posters, menus, slides and UI mockups; detailed scenes from long prompts; and edits that change one part of an image and leave the rest alone. Transparent output makes stickers, icons and product cut-outs easy.",
+			},
+			{
+				Heading: "Which GPT Image version to choose",
+				Body:    "GPT Image 2.6 is the newest and lets you pick the Flare or Sunburst series per request. GPT Image 2.5 Flare and Sunburst take up to 16 reference images and charge one price at every resolution and quality. GPT Image 2 adds output format control.",
+			},
+			{
+				Heading: "How billing works",
+				Body:    "GPT Image is billed per generated image. There is no subscription or token accounting to track, and failed requests are not charged.",
+			},
+		},
+		FAQ: []seoLandingFAQ{
+			{
+				Question: "Is this compatible with the OpenAI SDK?",
+				Answer:   "Yes. Point the OpenAI SDK's base URL at this site, use your API key here, and call images.generate or images.edit with a GPT Image model ID.",
+			},
+			{
+				Question: "How long does one image take?",
+				Answer:   "The API answers synchronously and high-quality 4K images can take minutes, so set your client timeout to 300 seconds or more.",
+			},
+		},
+		prefixes: []string{"gpt-image-"},
+	},
+	{
+		Slug:        "seedream",
+		Name:        "Seedream",
+		Kind:        "image",
+		Title:       "Seedream 5.5 API: ByteDance Image Generation Pricing and Docs",
+		Description: "Use the ByteDance Seedream 5.5 image API with one API key: 2K images from text or up to 10 reference images, wide and vertical formats, billed per image.",
+		Intro:       "Seedream is ByteDance's image generation model, the image counterpart of Seedance. It makes 2K images from a prompt or from reference images, and pairs well with Seedance when you turn stills into video.",
+		Highlights: []string{
+			"2K output in 16:9, 9:16 and 21:9",
+			"Text to image and image to image with up to 10 reference images",
+			"A text-to-image line from 1K to 2K",
+			"Prompts up to 1,900 characters",
+		},
+		Sections: []seoLandingSection{
+			{
+				Heading: "Seedream and Seedance together",
+				Body:    "Design a key visual with Seedream, then use it as the first frame of a Seedance video. Both are ByteDance models, so the look carries over from still to motion.",
+			},
+			{
+				Heading: "How billing works",
+				Body:    "Seedream is billed per generated image. There is no subscription, and failed requests are not charged.",
+			},
+		},
+		FAQ: []seoLandingFAQ{
+			{
+				Question: "Is Seedream open source?",
+				Answer:   "No. Seedream is a proprietary ByteDance model; it is available through APIs only.",
+			},
+		},
+		prefixes: []string{"seedream-", "dola-seedream-"},
+	},
+	{
+		Slug:        "midjourney",
+		Name:        "Midjourney",
+		Kind:        "image",
+		Title:       "Midjourney API: Generate Midjourney Images over HTTP",
+		Description: "Generate Midjourney images through an OpenAI-compatible API: text to image or up to 4 reference images, ten aspect ratios, billed per image with no Midjourney subscription.",
+		Intro:       "Midjourney is known for its artistic, polished look. Here you call it like any other image model, with one HTTP request and an API key, instead of working through Discord or the Midjourney website.",
+		Highlights: []string{
+			"Text to image and image to image with up to 4 reference images",
+			"Aspect ratios from 1:1 to 21:9, including 9:16 for phones",
+			"No Discord bot and no Midjourney subscription",
+			"OpenAI Images API format",
+		},
+		Sections: []seoLandingSection{
+			{
+				Heading: "When to choose Midjourney",
+				Body:    "Concept art, illustration, mood boards and editorial images where style matters more than exact layout or text. For precise edits or text in the image, try Nano Banana or GPT Image.",
+			},
+			{
+				Heading: "How billing works",
+				Body:    "Midjourney is billed per generated image. Your balance is charged only for images you receive, and failed requests are not charged.",
+			},
+		},
+		FAQ: []seoLandingFAQ{
+			{
+				Question: "Do I need a Midjourney subscription?",
+				Answer:   "No. You pay per image from your balance here; there is no Midjourney plan to buy.",
+			},
+			{
+				Question: "How long does one image take?",
+				Answer:   "Around a minute and a half in our tests. The API answers synchronously, so set your client timeout to 150 seconds or more.",
+			},
+		},
+		prefixes: []string{"midjourney-"},
+	},
+	{
+		Slug:        "qwen-image",
+		Name:        "Qwen Image",
+		Kind:        "image",
+		Title:       "Qwen Image API: Fast, Low-Cost Image Generation",
+		Description: "Use the Alibaba Qwen Image 2.1 Turbo API: text to image or up to 4 reference images, 720P to 2K, ten aspect ratios, billed per image.",
+		Intro:       "Qwen Image is Alibaba Tongyi's image generation model. The Turbo line returns an image in about 20 seconds at a low price, which suits drafts and high-volume work.",
+		Highlights: []string{
+			"720P, 1K and 2K output",
+			"Text to image and image to image with up to 4 reference images",
+			"Aspect ratios from 1:1 to 21:9",
+			"About 20 seconds per image in our tests",
+		},
+		Sections: []seoLandingSection{
+			{
+				Heading: "When to choose Qwen Image",
+				Body:    "When speed and cost matter most: batches of product variations, social posts and drafts you will refine later with a larger model.",
+			},
+			{
+				Heading: "How billing works",
+				Body:    "Qwen Image is billed per generated image, priced by resolution. Failed requests are not charged.",
+			},
+		},
+		FAQ: []seoLandingFAQ{
+			{
+				Question: "Does Qwen Image handle Japanese and Chinese text?",
+				Answer:   "Qwen models are trained on Chinese and other Asian languages as well as English, so prompts in those languages work. Check text rendered inside images before you publish.",
+			},
+		},
+		prefixes: []string{"qwen-image-"},
+	},
+	{
+		Slug:        "kling-image",
+		Name:        "Kling Image",
+		Kind:        "image",
+		Title:       "Kling 4.0 Image API: 2K and 4K Image Generation",
+		Description: "Use the Kuaishou Kling 4.0 Image API: 2K and 4K images from text, ten aspect ratios, billed per image.",
+		Intro:       "Kling Image is the image model from Kuaishou's Kling team. Version 4.0 renders text-to-image at 2K or 4K for sharp, print-ready results.",
+		Highlights: []string{
+			"2K and 4K output",
+			"Aspect ratios from 1:1 to 21:9",
+			"Text to image (reference images are not supported)",
+		},
+		Sections: []seoLandingSection{
+			{
+				Heading: "When to choose Kling Image",
+				Body:    "When you need large, detailed images from a prompt alone, such as wallpapers, key visuals and print. For edits from reference images, use Nano Banana or GPT Image.",
+			},
+			{
+				Heading: "How billing works",
+				Body:    "Kling Image is billed per generated image, priced by resolution. Failed requests are not charged.",
+			},
+		},
+		FAQ: []seoLandingFAQ{
+			{
+				Question: "Is this the same Kling as the video model?",
+				Answer:   "It comes from the same Kuaishou team. This page covers the image model; it makes still images, not video.",
+			},
+		},
+		prefixes: []string{"kling-v4-image"},
 	},
 }
 
-const seoLandingHubTitle = "AI Video Generation APIs: Seedance, HappyWan, MAGI-2 and Wan"
-const seoLandingHubDescription = "Compare the AI video APIs available with one key: ByteDance Seedance 2.0 and 2.5, HappyWan (Wan 4.0), MAGI-2 and Wan 3.0. Resolutions, clip lengths, reference media and billing."
+var seoLandingHubs = map[string]seoLandingHub{
+	"video": {
+		title:       "AI Video Generation APIs: Seedance, HappyWan, MAGI-2 and Wan",
+		description: "Compare the AI video APIs available with one key: ByteDance Seedance 2.0 and 2.5, HappyWan (Wan 4.0), MAGI-2 and Wan 3.0. Resolutions, clip lengths, reference media and billing.",
+	},
+	"image": {
+		title:       "AI Image Generation APIs: Nano Banana, GPT Image, Seedream and Midjourney",
+		description: "Compare the AI image APIs available with one key: Google Nano Banana, OpenAI GPT Image, ByteDance Seedream, Midjourney, Qwen Image and Kling Image. Resolutions, reference images and billing.",
+	},
+}
 
 // seoLandingView is a landing page with the visitor models it covers.
 type seoLandingView struct {
 	seoLanding
 	Href   string     `json:"href"`
 	Models []seoModel `json:"models"`
-	// Related are the other families, for links between pages.
+	// Related are the other families of the same kind, for links between pages.
 	Related []seoLink `json:"related"`
-	// Sample creates a video with the family's first model.
+	// Sample creates a video or an image with the family's first model.
 	Sample string `json:"sample"`
 	// Alternate is the same page in the other language, if it has one.
 	Alternate string `json:"alternate,omitempty"`
 }
 
-// visibleLandings lists the landing pages in lang that cover at least one
-// model a visitor can see, so a family taken off sale drops out of the site.
-func visibleLandings(models []seoModel, lang string) []seoLandingView {
+// visibleLandings lists the landing pages of kind in lang that cover at least
+// one model a visitor can see, so a family taken off sale drops out of the
+// site. An empty kind lists every kind.
+func visibleLandings(models []seoModel, lang string, kind string) []seoLandingView {
 	var views []seoLandingView
 	for _, landing := range seoLandings {
+		if kind != "" && landing.Kind != kind {
+			continue
+		}
 		translation, translated := seoLandingJA[landing.Slug]
 		if lang == "ja" && !translated {
 			continue
@@ -322,20 +589,20 @@ func visibleLandings(models []seoModel, lang string) []seoLandingView {
 		if len(covered) == 0 {
 			continue
 		}
-		view := seoLandingView{seoLanding: landing, Href: landingHref(lang, landing.Slug), Models: covered}
+		view := seoLandingView{seoLanding: landing, Href: landingHref(lang, landing.Kind, landing.Slug), Models: covered}
 		switch {
 		case lang == "ja":
 			view.Title, view.Description, view.Intro = translation.Title, translation.Description, translation.Intro
 			view.Highlights, view.Sections, view.FAQ = translation.Highlights, translation.Sections, translation.FAQ
-			view.Alternate = landingHref("en", landing.Slug)
+			view.Alternate = landingHref("en", landing.Kind, landing.Slug)
 		case translated:
-			view.Alternate = landingHref("ja", landing.Slug)
+			view.Alternate = landingHref("ja", landing.Kind, landing.Slug)
 		}
 		views = append(views, view)
 	}
 	for i := range views {
 		for j, other := range views {
-			if i != j {
+			if i != j && other.Kind == views[i].Kind {
 				views[i].Related = append(views[i].Related, seoLink{Href: other.Href, Label: other.Name + " API"})
 			}
 		}
@@ -343,27 +610,34 @@ func visibleLandings(models []seoModel, lang string) []seoLandingView {
 	return views
 }
 
-// landingForPath returns the landing page at path, in the language of its
-// prefix; hub is true for the /video-api index itself.
-func landingForPath(path string, models []seoModel) (views []seoLandingView, current *seoLandingView, hub bool, found bool) {
-	lang, path := splitLandingLang(strings.TrimSuffix(path, "/"))
-	rest, ok := strings.CutPrefix(path, seoLandingRoot)
-	if !ok || (rest != "" && !strings.HasPrefix(rest, "/")) {
-		return nil, nil, false, false
+// landingForPath returns the landing pages of the kind and language at path
+// and the one path names; current is nil for the kind's index.
+func landingForPath(at landingPath, models []seoModel) (views []seoLandingView, current *seoLandingView, found bool) {
+	views = visibleLandings(models, at.lang, at.kind)
+	if at.slug == "" {
+		return views, nil, len(views) > 0
 	}
-	views = visibleLandings(models, lang)
-	if rest == "" {
-		return views, nil, true, len(views) > 0
-	}
-	slug := strings.TrimPrefix(rest, "/")
-	index := slices.IndexFunc(views, func(v seoLandingView) bool { return v.Slug == slug })
+	index := slices.IndexFunc(views, func(v seoLandingView) bool { return v.Slug == at.slug })
 	if index < 0 {
-		return views, nil, false, false
+		return views, nil, false
 	}
-	return views, &views[index], false, true
+	return views, &views[index], true
 }
 
-func landingSample(baseURL string, modelID string) string {
+// landingSample is a curl request that creates a video or an image with modelID.
+func landingSample(baseURL string, kind string, modelID string) string {
+	if kind == "image" {
+		return strings.Join([]string{
+			"curl " + baseURL + "/v1/images/generations \\",
+			`  -H "Authorization: Bearer $API_KEY" \`,
+			`  -H "Content-Type: application/json" \`,
+			"  -d '{",
+			`    "model": "` + modelID + `",`,
+			`    "prompt": "A glass perfume bottle on wet black stone, soft studio light, product photo",`,
+			`    "aspect_ratio": "16:9"`,
+			"  }'",
+		}, "\n")
+	}
 	return strings.Join([]string{
 		"curl " + baseURL + "/v1/videos \\",
 		`  -H "Authorization: Bearer $API_KEY" \`,
@@ -379,31 +653,34 @@ func landingSample(baseURL string, modelID string) string {
 }
 
 // getSEOLanding serves a landing page's copy to the React page, or the list of
-// pages for the hub when no slug is given; ?lang=ja serves the Japanese copy.
+// pages for the index when no slug is given; ?lang=ja serves the Japanese
+// copy. The route says the kind: /api/seo/video-api or /api/seo/image-api.
 func getSEOLanding(c *gin.Context) {
 	models := visitorModels()
-	lang := "en"
+	at := landingPath{lang: "en", kind: "video", slug: c.Param("slug")}
 	if c.Query("lang") == "ja" {
-		lang = "ja"
+		at.lang = "ja"
 	}
-	path := landingHref(lang, c.Param("slug"))
-	views, current, hub, found := landingForPath(path, models)
+	if strings.HasPrefix(c.FullPath(), "/api/seo"+seoLandingRoots["image"]) {
+		at.kind = "image"
+	}
+	views, current, found := landingForPath(at, models)
 	if !found {
 		c.JSON(http.StatusNotFound, gin.H{"success": false, "message": "Page not found"})
 		return
 	}
-	if hub {
-		title, description := landingHub(lang)
+	if current == nil {
+		title, description := landingHub(at.lang, at.kind)
 		c.JSON(http.StatusOK, gin.H{"success": true, "data": gin.H{
 			"title":       title,
 			"description": description,
 			"pages":       views,
-			"alternate":   landingHref(otherLandingLang(lang), ""),
+			"alternate":   landingHref(otherLandingLang(at.lang), at.kind, ""),
 		}})
 		return
 	}
 	snap := readSEOSnapshot(c)
-	current.Sample = landingSample(snap.baseURL, current.Models[0].ID)
-	current.FAQ = append(slices.Clip(current.FAQ), landingCommonFAQ(lang)...)
+	current.Sample = landingSample(snap.baseURL, current.Kind, current.Models[0].ID)
+	current.FAQ = append(slices.Clip(current.FAQ), landingCommonFAQ(at.lang, current.Kind)...)
 	c.JSON(http.StatusOK, gin.H{"success": true, "data": current})
 }

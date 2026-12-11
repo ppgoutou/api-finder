@@ -34,7 +34,7 @@ import { requireServerSuccess } from '@/lib/server-error-message'
 import { cn } from '@/lib/utils'
 
 import { getLandingHub, getLandingPage } from './api'
-import type { LandingLang, LandingPage } from './types'
+import type { LandingKind, LandingLang, LandingPage } from './types'
 
 /** The model cards of one family, with live prices from /api/pricing. */
 function FamilyModels(props: { page: LandingPage }) {
@@ -103,6 +103,14 @@ function useLandingT(lang: LandingLang) {
   )
 }
 
+/** The index of a landing page kind in lang, for links to it. */
+function hubPath(kind: LandingKind, lang: LandingLang) {
+  if (kind === 'image') {
+    return lang === 'ja' ? '/ja/image-api' : '/image-api'
+  }
+  return lang === 'ja' ? '/ja/video-api' : '/video-api'
+}
+
 /** A link to the same page in the other language. */
 function LanguageLink(props: { href?: string; lang: LandingLang }) {
   if (!props.href) return null
@@ -131,16 +139,21 @@ function Section(props: { title: string; children: React.ReactNode }) {
 }
 
 /**
- * A model family landing page, such as /video-api/seedance-2-0, or its
- * Japanese version under /ja.
+ * A model family landing page, such as /video-api/seedance-2-0 or
+ * /image-api/nano-banana, or its Japanese version under /ja.
  */
-export function VideoApiLanding(props: { slug: string; lang?: LandingLang }) {
+export function VideoApiLanding(props: {
+  slug: string
+  lang?: LandingLang
+  kind?: LandingKind
+}) {
   const lang = props.lang ?? 'en'
+  const kind = props.kind ?? 'video'
   const t = useLandingT(lang)
   const query = useQuery({
-    queryKey: ['seo-landing', props.slug, lang],
+    queryKey: ['seo-landing', kind, props.slug, lang],
     queryFn: async () =>
-      requireServerSuccess(await getLandingPage(props.slug, lang)).data,
+      requireServerSuccess(await getLandingPage(kind, props.slug, lang)).data,
     meta: { errorToast: false },
     retry: false,
   })
@@ -151,20 +164,17 @@ export function VideoApiLanding(props: { slug: string; lang?: LandingLang }) {
   const page = query.data
   return (
     <PublicLayout>
-      <article
-        lang={lang}
-        className='mx-auto max-w-5xl px-4 py-12 md:px-6'
-      >
+      <article lang={lang} className='mx-auto max-w-5xl px-4 py-12 md:px-6'>
         {page ? (
           <>
             <header className='mb-8'>
               <div className='mb-2 flex items-center justify-between gap-4'>
                 <p className='text-muted-foreground text-eyebrow uppercase'>
                   <Link
-                    to={lang === 'ja' ? '/ja/video-api' : '/video-api'}
+                    to={hubPath(kind, lang)}
                     className='hover:text-foreground'
                   >
-                    {t('Video APIs')}
+                    {kind === 'image' ? t('Image APIs') : t('Video APIs')}
                   </Link>
                 </p>
                 <LanguageLink href={page.alternate} lang={lang} />
@@ -223,7 +233,13 @@ export function VideoApiLanding(props: { slug: string; lang?: LandingLang }) {
             </Section>
 
             {page.related.length > 0 && (
-              <Section title={t('Other video APIs')}>
+              <Section
+                title={
+                  kind === 'image'
+                    ? t('Other image APIs')
+                    : t('Other video APIs')
+                }
+              >
                 <ul className='flex flex-wrap gap-2'>
                   {page.related.map((r) => (
                     <li key={r.href}>
@@ -247,13 +263,18 @@ export function VideoApiLanding(props: { slug: string; lang?: LandingLang }) {
   )
 }
 
-/** The /video-api index: one card per model family, in English or Japanese. */
-export function VideoApiHub(props: { lang?: LandingLang }) {
+/**
+ * The /video-api or /image-api index: one card per model family, in English
+ * or Japanese.
+ */
+export function VideoApiHub(props: { lang?: LandingLang; kind?: LandingKind }) {
   const lang = props.lang ?? 'en'
+  const kind = props.kind ?? 'video'
   const t = useLandingT(lang)
   const query = useQuery({
-    queryKey: ['seo-landing-hub', lang],
-    queryFn: async () => requireServerSuccess(await getLandingHub(lang)).data,
+    queryKey: ['seo-landing-hub', kind, lang],
+    queryFn: async () =>
+      requireServerSuccess(await getLandingHub(kind, lang)).data,
     meta: { errorToast: false },
     retry: false,
   })
@@ -266,7 +287,9 @@ export function VideoApiHub(props: { lang?: LandingLang }) {
       <div lang={lang} className='mx-auto max-w-5xl px-4 py-12 md:px-6'>
         <div className='flex items-start justify-between gap-4'>
           <h1 className='font-display text-heading-1'>
-            {t('AI video generation APIs')}
+            {kind === 'image'
+              ? t('AI image generation APIs')
+              : t('AI video generation APIs')}
           </h1>
           <LanguageLink href={query.data?.alternate} lang={lang} />
         </div>
@@ -279,7 +302,7 @@ export function VideoApiHub(props: { lang?: LandingLang }) {
               {query.data.pages.map((p) => (
                 <li key={p.slug}>
                   <Link
-                    to={lang === 'ja' ? '/ja/video-api/$slug' : '/video-api/$slug'}
+                    to={`${hubPath(kind, lang)}/$slug`}
                     params={{ slug: p.slug }}
                     className='border-border/60 bg-card hover:border-brand block h-full rounded-2xl border p-5 transition-colors'
                   >

@@ -51,6 +51,8 @@ func SetApiRouter(router *gin.Engine) {
 		apiRouter.GET("/pricing", middleware.HeaderNavModuleAuth("pricing"), controller.GetPricing)
 		apiRouter.GET("/seo/video-api", getSEOLanding)
 		apiRouter.GET("/seo/video-api/:slug", getSEOLanding)
+		apiRouter.GET("/seo/image-api", getSEOLanding)
+		apiRouter.GET("/seo/image-api/:slug", getSEOLanding)
 		apiRouter.GET("/membership", middleware.DisableCache(), middleware.TryUserAuth(), controller.GetMembership)
 		perfMetricsRoute := apiRouter.Group("/perf-metrics")
 		perfMetricsRoute.Use(middleware.HeaderNavModulePublicOrUserAuth("pricing"))

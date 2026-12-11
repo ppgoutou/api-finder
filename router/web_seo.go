@@ -253,7 +253,7 @@ var seoCatalogTemplate = template.Must(template.New("seo-catalog").Parse(`<style
         {{- end}}
       </ul>
       {{- if .Landings}}
-      <h2>Video API guides</h2>
+      <h2>Video and image API guides</h2>
       <ul>
         {{- range .Landings}}
         <li><a href="{{.Href}}">{{.Name}} API</a></li>
@@ -266,11 +266,12 @@ var seoCatalogTemplate = template.Must(template.New("seo-catalog").Parse(`<style
     `))
 
 // seoLandingTemplate is a static rendering of a model family landing page, or
-// of the /video-api index, for crawlers and clients without JavaScript.
+// of the /video-api or /image-api index, for crawlers and clients without
+// JavaScript.
 var seoLandingTemplate = template.Must(template.New("seo-landing").Parse(`<style>html.js #prerender{display:none}</style>
     <script>document.documentElement.classList.add('js')</script>
     <div id="prerender" style="max-width:960px;margin:0 auto;padding:96px 24px 48px;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;line-height:1.6">
-      <nav><a href="/">{{.SiteName}}</a> · <a href="{{.Text.HubHref}}">{{.Text.VideoAPIs}}</a> · <a href="/pricing">{{.Text.Pricing}}</a> · <a href="/docs">{{.Text.APIDocs}}</a>{{if .LanguageLink}} · <a href="{{.LanguageLink.Href}}" hreflang="{{.LanguageLink.Lang}}">{{.LanguageLink.Label}}</a>{{end}}</nav>
+      <nav><a href="/">{{.SiteName}}</a> · <a href="{{.Text.HubHref}}">{{.Text.HubLabel}}</a> · <a href="/pricing">{{.Text.Pricing}}</a> · <a href="/docs">{{.Text.APIDocs}}</a>{{if .LanguageLink}} · <a href="{{.LanguageLink.Href}}" hreflang="{{.LanguageLink.Lang}}">{{.LanguageLink.Label}}</a>{{end}}</nav>
       {{- with .Landing}}
       <h1 style="font-size:2rem;line-height:1.2;margin:16px 0">{{.Name}} API</h1>
       <p>{{.Intro}}</p>
@@ -329,10 +330,10 @@ var seoLandingTemplate = template.Must(template.New("seo-landing").Parse(`<style
     `))
 
 // seoLandingText is the fixed wording of the landing page template in one
-// language. Formats take the model family name.
+// language, for one kind of page. Formats take the model family name.
 type seoLandingText struct {
 	HubHref         string
-	VideoAPIs       string
+	HubLabel        string
 	Pricing         string
 	APIDocs         string
 	SignUpTry       string
@@ -349,19 +350,39 @@ type seoLandingText struct {
 
 var seoLandingTexts = map[string]seoLandingText{
 	"en": {
-		HubHref: seoLandingRoot, VideoAPIs: "Video APIs", Pricing: "Pricing", APIDocs: "API docs",
+		Pricing: "Pricing", APIDocs: "API docs",
 		SignUpTry: "Sign up free and try %s", ReadDocs: "Read the API docs",
 		ModelsAndPrices: "%s models and prices", QuickStart: "Quick start", FAQ: "FAQ",
-		OtherAPIs: "Other video APIs", HubHeading: "AI video generation APIs",
 		SignUp: "Sign up free", SeePrices: "See all prices", Home: "Home",
 	},
 	"ja": {
-		HubHref: seoLandingJAPrefix + seoLandingRoot, VideoAPIs: "動画 API", Pricing: "料金", APIDocs: "API ドキュメント",
+		Pricing: "料金", APIDocs: "API ドキュメント",
 		SignUpTry: "無料登録して %s を試す", ReadDocs: "API ドキュメントを読む",
 		ModelsAndPrices: "%s のモデルと料金", QuickStart: "クイックスタート", FAQ: "よくある質問",
-		OtherAPIs: "その他の動画 API", HubHeading: "AI 動画生成 API",
 		SignUp: "無料で登録", SeePrices: "すべての料金を見る", Home: "ホーム",
 	},
+}
+
+// seoLandingKindTexts are the words of seoLandingText that name the kind of
+// page, by language and kind: HubLabel, OtherAPIs and HubHeading.
+var seoLandingKindTexts = map[string]map[string][3]string{
+	"en": {
+		"video": {"Video APIs", "Other video APIs", "AI video generation APIs"},
+		"image": {"Image APIs", "Other image APIs", "AI image generation APIs"},
+	},
+	"ja": {
+		"video": {"動画 API", "その他の動画 API", "AI 動画生成 API"},
+		"image": {"画像 API", "その他の画像 API", "AI 画像生成 API"},
+	},
+}
+
+// landingText is the wording of a landing page of kind in lang.
+func landingText(lang string, kind string) seoLandingText {
+	text := seoLandingTexts[lang]
+	words := seoLandingKindTexts[lang][kind]
+	text.HubHref = landingHref(lang, kind, "")
+	text.HubLabel, text.OtherAPIs, text.HubHeading = words[0], words[1], words[2]
+	return text
 }
 
 // seoAlternate is a language version of the page, for hreflang links.
@@ -462,6 +483,8 @@ type seoView struct {
 	// Lang is the page language; Text is the landing wording in it.
 	Lang string
 	Text seoLandingText
+	// LandingIndex is set on the /video-api and /image-api indexes.
+	LandingIndex bool
 	// Alternates are the language versions of the page, x-default included;
 	// LanguageLink is the visible link to the other one.
 	Alternates   []seoAlternate
@@ -587,13 +610,13 @@ func renderIndexPage(c *gin.Context, indexPage []byte, path string) (int, []byte
 	status := indexPageStatus(path)
 	page, ok := seoPages[path]
 	isPricing := path == "/pricing" || strings.HasPrefix(path, "/pricing/")
-	lang, unprefixed := splitLandingLang(path)
-	isLanding := unprefixed == seoLandingRoot || strings.HasPrefix(unprefixed, seoLandingRoot+"/")
+	at, isLanding := parseLandingPath(path)
+	lang := at.lang
 	var models []seoModel
 	if isPricing || isLanding || path == "/" {
 		models = visitorModels()
 	}
-	landings := visibleLandings(models, "en")
+	landings := visibleLandings(models, "en", "")
 	var current *seoModel
 	var modelLanding *seoLink
 	var landing *seoLandingView
@@ -601,16 +624,16 @@ func renderIndexPage(c *gin.Context, indexPage []byte, path string) (int, []byte
 	alternate := ""
 	switch {
 	case isLanding:
-		views, found, hub, exists := landingForPath(path, models)
+		views, found, exists := landingForPath(at, models)
 		if !exists {
 			return http.StatusNotFound, indexPage
 		}
 		landings = views
-		if hub {
-			title, description := landingHub(lang)
+		if found == nil {
+			title, description := landingHub(lang, at.kind)
 			page = seoPage{Title: title, Description: description}
-			path = landingHref(lang, "")
-			alternate = landingHref(otherLandingLang(lang), "")
+			path = landingHref(lang, at.kind, "")
+			alternate = landingHref(otherLandingLang(lang), at.kind, "")
 		} else {
 			landing = found
 			page = seoPage{Title: found.Title, Description: found.Description}
@@ -662,11 +685,12 @@ func renderIndexPage(c *gin.Context, indexPage []byte, path string) (int, []byte
 		Landings:     landings,
 		Landing:      landing,
 		Lang:         lang,
-		Text:         seoLandingTexts[lang],
+		Text:         landingText(lang, at.kind),
+		LandingIndex: isLanding && landing == nil,
 	}
 	if landing != nil {
-		landing.Sample = landingSample(snap.baseURL, landing.Models[0].ID)
-		landing.FAQ = append(slices.Clip(landing.FAQ), landingCommonFAQ(lang)...)
+		landing.Sample = landingSample(snap.baseURL, landing.Kind, landing.Models[0].ID)
+		landing.FAQ = append(slices.Clip(landing.FAQ), landingCommonFAQ(lang, landing.Kind)...)
 	}
 	if alternate != "" {
 		en, ja := path, alternate
@@ -746,10 +770,10 @@ func seoStructuredData(snap seoSnapshot, view seoView, path string) template.JS 
 				map[string]any{"@type": "WebApplication", "name": snap.siteName, "url": home, "applicationCategory": "MultimediaApplication", "operatingSystem": "Web", "publisher": map[string]any{"@id": orgID}},
 			},
 		}
-	case view.Landing != nil || strings.HasSuffix(path, seoLandingRoot):
+	case view.Landing != nil || view.LandingIndex:
 		crumbs := []any{
 			map[string]any{"@type": "ListItem", "position": 1, "name": view.Text.Home, "item": home},
-			map[string]any{"@type": "ListItem", "position": 2, "name": view.Text.VideoAPIs, "item": snap.baseURL + view.Text.HubHref},
+			map[string]any{"@type": "ListItem", "position": 2, "name": view.Text.HubLabel, "item": snap.baseURL + view.Text.HubHref},
 		}
 		graph := []any{}
 		if view.Landing != nil {
@@ -817,7 +841,7 @@ var spaRouteRoots = map[string]bool{
 	"401": true, "403": true, "404": true, "500": true, "503": true,
 	"about": true, "affiliate": true, "commercial-disclosure": true, "channels": true, "chat": true, "chat2link": true,
 	"console": true, "dashboard": true, "design": true, "docs": true, "errors": true, "faq": true,
-	"forgot-password": true, "keys": true, "landing": true, "login": true,
+	"forgot-password": true, "image-api": true, "keys": true, "landing": true, "login": true,
 	"models": true, "my-works": true, "oauth": true, "otp": true, "playground": true,
 	"pricing": true, "privacy-policy": true, "profile": true,
 	"rankings": true, "redemption-codes": true, "refund-policy": true,
@@ -856,7 +880,7 @@ func redirectMovedPage(c *gin.Context) bool {
 
 // localizedRouteRoots are the app's first path segments that also exist
 // under a language prefix, such as /ja/video-api.
-var localizedRouteRoots = map[string]bool{"video-api": true}
+var localizedRouteRoots = map[string]bool{"video-api": true, "image-api": true}
 
 // indexPageStatus is the HTTP status for the app shell served at path.
 func indexPageStatus(path string) int {
@@ -908,13 +932,15 @@ func serveSitemapXML(c *gin.Context) {
 			paths = append(paths, m.Href)
 		}
 		for _, lang := range []string{"en", "ja"} {
-			landings := visibleLandings(models, lang)
-			if len(landings) == 0 {
-				continue
-			}
-			paths = append(paths, landingHref(lang, ""))
-			for _, l := range landings {
-				paths = append(paths, l.Href)
+			for _, kind := range seoLandingKinds {
+				landings := visibleLandings(models, lang, kind)
+				if len(landings) == 0 {
+					continue
+				}
+				paths = append(paths, landingHref(lang, kind, ""))
+				for _, l := range landings {
+					paths = append(paths, l.Href)
+				}
 			}
 		}
 	}

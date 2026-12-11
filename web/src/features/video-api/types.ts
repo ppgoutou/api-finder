@@ -29,10 +29,14 @@ export interface LandingLink {
   label: string
 }
 
+/** The index a landing page belongs to: /video-api or /image-api. */
+export type LandingKind = 'video' | 'image'
+
 /** One model family landing page; the server writes its copy. */
 export interface LandingPage {
   slug: string
   name: string
+  kind: LandingKind
   title: string
   description: string
   intro: string
@@ -49,7 +53,6 @@ export interface LandingPage {
 
 /** The language of a landing page: English, or Japanese under /ja. */
 export type LandingLang = 'en' | 'ja'
-
 
 export interface LandingHub {
   title: string

@@ -18,7 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { api } from '@/lib/api'
 
-import type { LandingHub, LandingLang, LandingPage } from './types'
+import type { LandingHub, LandingKind, LandingLang, LandingPage } from './types'
 
 interface Envelope<T> {
   success: boolean
@@ -27,9 +27,10 @@ interface Envelope<T> {
 }
 
 export async function getLandingHub(
+  kind: LandingKind,
   lang: LandingLang
 ): Promise<Envelope<LandingHub>> {
-  const res = await api.get('/api/seo/video-api', {
+  const res = await api.get(`/api/seo/${kind}-api`, {
     params: lang === 'ja' ? { lang } : undefined,
     anonymousFallback: true,
   })
@@ -37,12 +38,16 @@ export async function getLandingHub(
 }
 
 export async function getLandingPage(
+  kind: LandingKind,
   slug: string,
   lang: LandingLang
 ): Promise<Envelope<LandingPage>> {
-  const res = await api.get(`/api/seo/video-api/${encodeURIComponent(slug)}`, {
-    params: lang === 'ja' ? { lang } : undefined,
-    anonymousFallback: true,
-  })
+  const res = await api.get(
+    `/api/seo/${kind}-api/${encodeURIComponent(slug)}`,
+    {
+      params: lang === 'ja' ? { lang } : undefined,
+      anonymousFallback: true,
+    }
+  )
   return res.data
 }
