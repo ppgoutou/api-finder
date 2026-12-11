@@ -598,14 +598,17 @@ export function renderUserErrorContent(
 /**
  * The token name to show for a log. A log written without a token, such as a
  * channel test, carries a name the gateway stored as an English source key.
+ * Requests from the web creation pages run on a temporary token the gateway
+ * names `playground-<group>`; they show as platform creation, since the group
+ * is shown beside the name.
  */
 export function logTokenName(
   log: Pick<UsageLog, 'token_id' | 'token_name'>,
   t: (key: string, opts?: Record<string, unknown>) => string
 ): string {
-  return log.token_id === 0
-    ? translateServerText(t, log.token_name)
-    : log.token_name
+  if (log.token_id !== 0) return log.token_name
+  if (log.token_name.startsWith('playground-')) return t('Platform creation')
+  return translateServerText(t, log.token_name)
 }
 
 /**

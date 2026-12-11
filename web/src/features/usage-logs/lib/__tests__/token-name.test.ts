@@ -34,6 +34,30 @@ describe('usage log token name', () => {
     ).toBe('模型测试')
   })
 
+  test('shows platform creation for a log from the web creation pages', async () => {
+    const i18n = createInstance()
+    await i18n.init({
+      lng: 'zh',
+      resources: { zh: { translation: { 'Platform creation': '平台创作' } } },
+    })
+
+    expect(
+      logTokenName({ token_id: 0, token_name: 'playground-vip' }, i18n.t)
+    ).toBe('平台创作')
+  })
+
+  test('keeps an API key named like the creation token as written', async () => {
+    const i18n = createInstance()
+    await i18n.init({
+      lng: 'zh',
+      resources: { zh: { translation: { 'Platform creation': '平台创作' } } },
+    })
+
+    expect(
+      logTokenName({ token_id: 9, token_name: 'playground-vip' }, i18n.t)
+    ).toBe('playground-vip')
+  })
+
   test('keeps the name of a real token as written when it equals a translation key', async () => {
     const i18n = createInstance()
     await i18n.init({
