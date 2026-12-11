@@ -121,6 +121,8 @@ export interface ModelCardProps {
   showPerformance?: boolean
   /** Recent metrics; absent while loading or without recent requests. */
   performance?: CardPerformance
+  /** Average time of the model's series, shown when it has no requests. */
+  seriesLatencyMs?: number
 }
 
 type HeaderBadge = Exclude<PricingModelBadge, 'stable'>
@@ -771,6 +773,7 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
         {props.showPerformance && (
           <ModelCardPerformance
             performance={props.performance}
+            seriesLatencyMs={props.seriesLatencyMs}
             generates={tryKind !== null}
             dimmed={unavailable}
           />

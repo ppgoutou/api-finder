@@ -1,5 +1,11 @@
 {
   "translation": {
+    "Available · monitored live": "Available · monitored live",
+    "Recent requests all succeeded": "Recent requests all succeeded",
+    "Running normally": "Running normally",
+    "Collecting data": "Collecting data",
+    "About {{duration}}": "About {{duration}}",
+    "Series average time": "Series average time",
     "The chances add up to more than 100%": "The chances add up to more than 100%",
     "Enter each prize's chance in %. Whatever is left up to 100% wins nothing. For users who are already VIP, the VIP prizes also count as no prize.": "Enter each prize's chance in %. Whatever is left up to 100% wins nothing. For users who are already VIP, the VIP prizes also count as no prize.",
     "Chance (%)": "Chance (%)",

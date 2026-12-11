@@ -1,5 +1,11 @@
 {
   "translation": {
+    "Available · monitored live": "Khả dụng · đang giám sát trực tiếp",
+    "Recent requests all succeeded": "Các yêu cầu gần đây đều thành công",
+    "Running normally": "Hoạt động bình thường",
+    "Collecting data": "Đang thu thập dữ liệu",
+    "About {{duration}}": "Khoảng {{duration}}",
+    "Series average time": "Thời gian trung bình cùng dòng",
     "The chances add up to more than 100%": "Tổng tỉ lệ vượt quá 100%",
     "Enter each prize's chance in %. Whatever is left up to 100% wins nothing. For users who are already VIP, the VIP prizes also count as no prize.": "Nhập tỉ lệ trúng của từng giải theo %. Phần còn lại đến 100% là không trúng. Với người dùng đã là VIP, các giải VIP cũng tính là không trúng.",
     "Chance (%)": "Tỉ lệ (%)",

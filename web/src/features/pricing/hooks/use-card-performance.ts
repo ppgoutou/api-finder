@@ -21,6 +21,7 @@ import { useMemo } from 'react'
 
 import { getPerfMetricsSummary } from '@/features/performance-metrics/api'
 import type {
+  PerfSampleLevel,
   PerfSummaryAllData,
   SuccessRatePoint,
 } from '@/features/performance-metrics/types'
@@ -28,6 +29,9 @@ import { requireServerSuccess } from '@/lib/server-error-message'
 
 /** The window, in hours, of the success rate and latency on the cards. */
 export const CARD_PERFORMANCE_HOURS = 24
+
+/** The wider window for models with few requests in the last 24 hours. */
+export const CARD_PERFORMANCE_FALLBACK_HOURS = 7 * 24
 
 /** The server answers at most this many recent success series per request. */
 const RECENT_MODELS_PER_REQUEST = 50
@@ -40,6 +44,10 @@ export type CardPerformance = {
   avgLatencyMs: number
   /** The latest hourly success buckets, oldest first. */
   series: SuccessRatePoint[]
+  /** The window of the rate and time: 24 hours, or 7 days when that was quiet. */
+  windowHours: number
+  /** Whether the window held enough requests to show the rate as a number. */
+  sample: PerfSampleLevel
 }
 
 /**
@@ -62,10 +70,19 @@ export function useCardPerformance(
 
   return useQueries({
     queries: batches.map((batch) => ({
-      queryKey: ['perf-metrics-summary', CARD_PERFORMANCE_HOURS, batch],
+      queryKey: [
+        'perf-metrics-summary',
+        CARD_PERFORMANCE_HOURS,
+        CARD_PERFORMANCE_FALLBACK_HOURS,
+        batch,
+      ],
       queryFn: async () =>
         requireServerSuccess(
-          await getPerfMetricsSummary(CARD_PERFORMANCE_HOURS, batch)
+          await getPerfMetricsSummary(
+            CARD_PERFORMANCE_HOURS,
+            batch,
+            CARD_PERFORMANCE_FALLBACK_HOURS
+          )
         ),
       staleTime: 60 * 1000,
       retry: false,
@@ -88,6 +105,8 @@ function cardPerformanceByModel(
         successRate: model.success_rate,
         avgLatencyMs: model.avg_latency_ms,
         series: map.get(model.model_name)?.series ?? [],
+        windowHours: model.window_hours ?? CARD_PERFORMANCE_HOURS,
+        sample: model.sample ?? 'enough',
       })
     }
     for (const [name, series] of Object.entries(
@@ -96,6 +115,8 @@ function cardPerformanceByModel(
       map.set(name, {
         successRate: Number.NaN,
         avgLatencyMs: Number.NaN,
+        windowHours: CARD_PERFORMANCE_FALLBACK_HOURS,
+        sample: 'few',
         ...map.get(name),
         series: [...series].sort((a, b) => a.ts - b.ts),
       })

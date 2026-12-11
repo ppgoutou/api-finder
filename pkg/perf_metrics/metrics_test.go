@@ -345,3 +345,42 @@ func TestPerformanceAggregationAndFlush(t *testing.T) {
 		})
 	}
 }
+
+func TestWithFallbackWindowPicksTheWindowPerModel(t *testing.T) {
+	primary := SummaryAllResult{
+		WindowStart: 100,
+		Models: []ModelSummary{
+			{ModelName: "busy", SuccessRate: 98, AvgLatencyMs: 1000, RequestCount: 30},
+			{ModelName: "quiet-day", SuccessRate: 50, AvgLatencyMs: 9000, RequestCount: 2},
+			{ModelName: "quiet-week", SuccessRate: 100, AvgLatencyMs: 4000, RequestCount: 3},
+		},
+	}
+	fallback := SummaryAllResult{
+		WindowStart: 1,
+		Models: []ModelSummary{
+			{ModelName: "busy", SuccessRate: 90, AvgLatencyMs: 2000, RequestCount: 300},
+			{ModelName: "quiet-day", SuccessRate: 96, AvgLatencyMs: 5000, RequestCount: 40},
+			{ModelName: "quiet-week", SuccessRate: 90, AvgLatencyMs: 3000, RequestCount: 10},
+			{ModelName: "week-only", SuccessRate: 100, AvgLatencyMs: 27000, RequestCount: 4},
+		},
+	}
+
+	merged := WithFallbackWindow(primary, fallback, 24, 168)
+
+	assert.Equal(t, int64(100), merged.WindowStart)
+	byName := map[string]ModelSummary{}
+	for _, item := range merged.Models {
+		byName[item.ModelName] = item
+	}
+	require.Len(t, byName, 4)
+	assert.Equal(t, ModelSummary{ModelName: "busy", SuccessRate: 98, AvgLatencyMs: 1000, RequestCount: 30, WindowHours: 24, Sample: SampleEnough}, byName["busy"])
+	assert.Equal(t, ModelSummary{ModelName: "quiet-day", SuccessRate: 96, AvgLatencyMs: 5000, RequestCount: 40, WindowHours: 168, Sample: SampleEnough}, byName["quiet-day"])
+	assert.Equal(t, ModelSummary{ModelName: "quiet-week", SuccessRate: 90, AvgLatencyMs: 3000, RequestCount: 10, WindowHours: 168, Sample: SampleFew}, byName["quiet-week"])
+	assert.Equal(t, ModelSummary{ModelName: "week-only", SuccessRate: 100, AvgLatencyMs: 27000, RequestCount: 4, WindowHours: 168, Sample: SampleFew}, byName["week-only"])
+
+	encoded, err := common.Marshal(merged)
+	require.NoError(t, err)
+	assert.Contains(t, string(encoded), `"window_hours":168`)
+	assert.Contains(t, string(encoded), `"sample":"few"`)
+	assert.NotContains(t, string(encoded), "request_count")
+}

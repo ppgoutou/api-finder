@@ -1126,6 +1126,27 @@ For commercial licensing, please contact support@quantumnous.com
   }
 }
 
+/* ── Live dot of a model card without recent requests ── */
+/* A soft ring pulses out of the dot: the model is available and watched. */
+@keyframes uptime-live-dot {
+  0% {
+    box-shadow: 0 0 0 0
+      color-mix(in oklab, var(--color-uptime-up) 55%, transparent);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 6px transparent;
+  }
+}
+.uptime-live-dot {
+  animation: uptime-live-dot 1.8s ease-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .uptime-live-dot {
+    animation: none !important;
+  }
+}
+
 /* ── Rolling price digits (RollingPrice) ── */
 /* Drawn as generated content so the element's text stays the price. A
  * digit's strip is 0–9 stacked one line each; RollingPrice translates it. */

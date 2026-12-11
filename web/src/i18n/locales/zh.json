@@ -1,5 +1,11 @@
 {
   "translation": {
+    "Available · monitored live": "可用 · 实时监控中",
+    "Recent requests all succeeded": "近期调用均成功",
+    "Running normally": "运行正常",
+    "Collecting data": "数据积累中",
+    "About {{duration}}": "约 {{duration}}",
+    "Series average time": "同系列平均用时",
     "The chances add up to more than 100%": "奖品概率合计超过了 100%",
     "Enter each prize's chance in %. Whatever is left up to 100% wins nothing. For users who are already VIP, the VIP prizes also count as no prize.": "按百分比填写每个奖品的中奖概率，不足 100% 的部分为未中奖。已是 VIP 的用户抽到 VIP 奖品的部分也算未中奖。",
     "Chance (%)": "中奖概率（%）",

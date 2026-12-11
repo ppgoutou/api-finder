@@ -42,7 +42,11 @@ import { CachedPriceCell } from '../components/cached-price-cell'
 import { ModelCard } from '../components/model-card'
 import { ModelCardGrid } from '../components/model-card-grid'
 import { useCardPerformance } from '../hooks/use-card-performance'
-import { formatCardLatency } from '../lib/card-performance'
+import {
+  formatApproxLatency,
+  formatCardLatency,
+  seriesLatencyByModel,
+} from '../lib/card-performance'
 import type { PricingModel } from '../types'
 
 function pricingModel(overrides: Partial<PricingModel> = {}): PricingModel {
@@ -493,7 +497,7 @@ describe('model cards', () => {
   it('omits tags when the model has none', () => {
     render(
       <ModelCard
-        model={pricingModel({ enable_groups: [] })}
+        model={pricingModel({ unavailable: true })}
         onClick={vi.fn()}
       />
     )
@@ -888,6 +892,21 @@ const videoModel = pricingModel({
   },
 })
 
+// Hourly points from the given rates, padded with full hours to the 12 the
+// card needs before it draws bars.
+function hourly(...rates: number[]) {
+  const padded = [
+    ...rates,
+    ...Array<number>(Math.max(0, 12 - rates.length)).fill(100),
+  ]
+  return padded.map((rate, index) => ({
+    ts: 1_765_000_800 + index * 3600,
+    success_rate: rate,
+  }))
+}
+
+const enough = { windowHours: 24, sample: 'enough' as const }
+
 describe('card performance strip', () => {
   it('shows the success rate, generation time and one bar per hour for a video model', () => {
     render(
@@ -896,13 +915,10 @@ describe('card performance strip', () => {
         onClick={vi.fn()}
         showPerformance
         performance={{
+          ...enough,
           successRate: 84.38,
           avgLatencyMs: 356_130,
-          series: [
-            { ts: 1_765_000_800, success_rate: 100 },
-            { ts: 1_765_004_400, success_rate: 40 },
-            { ts: 1_765_008_000, success_rate: 100 },
-          ],
+          series: hourly(100, 40, 100),
         }}
       />
     )
@@ -914,7 +930,8 @@ describe('card performance strip', () => {
     const bars = within(strip).getByRole('img', {
       name: 'Success rate 84.4%',
     })
-    expect(bars.children).toHaveLength(3)
+    expect(bars.children).toHaveLength(12)
+    expect(within(strip).queryByText('Last 7 days')).not.toBeInTheDocument()
   })
 
   it('colours each hourly bar by the card grades and sizes it by its rate', () => {
@@ -924,19 +941,18 @@ describe('card performance strip', () => {
         onClick={vi.fn()}
         showPerformance
         performance={{
+          ...enough,
           successRate: 84.38,
           avgLatencyMs: 1000,
-          series: [
-            { ts: 1, success_rate: 100 },
-            { ts: 2, success_rate: 88 },
-            { ts: 3, success_rate: 40 },
-          ],
+          series: hourly(100, 88, 40),
         }}
       />
     )
     const bars = [
       ...screen.getByRole('img', { name: 'Success rate 84.4%' }).children,
-    ].map((slot) => slot.firstElementChild as HTMLElement)
+    ]
+      .slice(0, 3)
+      .map((slot) => slot.firstElementChild as HTMLElement)
     expect(bars.map((bar) => bar.style.height)).toEqual(['100%', '88%', '40%'])
     expect(bars[0]).toHaveClass('bg-uptime-up')
     expect(bars[1]).toHaveClass('bg-uptime-degraded')
@@ -950,7 +966,12 @@ describe('card performance strip', () => {
         model={pricingModel()}
         onClick={vi.fn()}
         showPerformance
-        performance={{ successRate: 100, avgLatencyMs: 3_420, series: [] }}
+        performance={{
+          ...enough,
+          successRate: 100,
+          avgLatencyMs: 3_420,
+          series: [],
+        }}
       />
     )
     const strip = screen.getByRole('group', { name: 'Performance' })
@@ -958,13 +979,85 @@ describe('card performance strip', () => {
     expect(within(strip).getByText('3.4s')).toBeInTheDocument()
   })
 
-  it('shows dashes and empty bars when the model has no recent requests', () => {
+  it('marks a 7-day rate and leaves the bars out below 12 hours with requests', () => {
     render(
-      <ModelCard model={pricingModel()} onClick={vi.fn()} showPerformance />
+      <ModelCard
+        model={videoModel}
+        onClick={vi.fn()}
+        showPerformance
+        performance={{
+          windowHours: 168,
+          sample: 'enough',
+          successRate: 100,
+          avgLatencyMs: 27_000,
+          series: hourly(100).slice(0, 6),
+        }}
+      />
     )
     const strip = screen.getByRole('group', { name: 'Performance' })
-    expect(within(strip).getAllByText('—')).toHaveLength(2)
+    expect(within(strip).getByText('Last 7 days')).toBeVisible()
+    expect(within(strip).getByText('100.0%')).toBeInTheDocument()
     expect(within(strip).queryByRole('img')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    [100, 'Recent requests all succeeded'],
+    [92, 'Running normally'],
+    [50, 'Collecting data'],
+  ])(
+    'gives a %s%% rate from few requests as a verdict without the number',
+    (rate, verdict) => {
+      render(
+        <ModelCard
+          model={videoModel}
+          onClick={vi.fn()}
+          showPerformance
+          performance={{
+            windowHours: 168,
+            sample: 'few',
+            successRate: rate,
+            avgLatencyMs: 108_000,
+            series: hourly(rate),
+          }}
+        />
+      )
+      const strip = screen.getByRole('group', { name: 'Performance' })
+      expect(within(strip).getByText(verdict)).toBeVisible()
+      expect(within(strip).getByText('About 2 min')).toBeVisible()
+      expect(
+        within(strip).queryByText(`${rate.toFixed(1)}%`)
+      ).not.toBeInTheDocument()
+      expect(within(strip).queryByRole('img')).not.toBeInTheDocument()
+    }
+  )
+
+  it('shows an available model without requests as monitored, with its series time', () => {
+    render(
+      <ModelCard
+        model={pricingModel()}
+        onClick={vi.fn()}
+        showPerformance
+        seriesLatencyMs={3_200}
+      />
+    )
+    const strip = screen.getByRole('group', { name: 'Performance' })
+    expect(within(strip).getByText('Available · monitored live')).toBeVisible()
+    expect(within(strip).getByText('Series average time')).toBeVisible()
+    expect(within(strip).getByText('About 3s')).toBeVisible()
+    expect(within(strip).queryByText('—')).not.toBeInTheDocument()
+  })
+
+  it('shows nothing for an unavailable model without requests', () => {
+    render(
+      <ModelCard
+        model={pricingModel({ unavailable: true })}
+        onClick={vi.fn()}
+        showPerformance
+      />
+    )
+    expect(
+      screen.queryByRole('group', { name: 'Performance' })
+    ).not.toBeInTheDocument()
   })
 
   it('leaves the strip out when the grid has no performance data source', () => {
@@ -976,40 +1069,43 @@ describe('card performance strip', () => {
 
   it('requests the card models in batches of 50 and merges the results by model', async () => {
     const names = Array.from({ length: 51 }, (_, index) => `m-${index}`)
-    const request = vi
-      .spyOn(api, 'get')
-      .mockImplementation(
-        async (
-          _url: string,
-          config?: { params?: { recent_model?: string[] } }
-        ) => {
-          const batch = config?.params?.recent_model ?? []
-          return {
-            data: {
-              success: true,
-              data: {
-                models: [
-                  {
-                    model_name: 'm-0',
-                    avg_latency_ms: 2000,
-                    success_rate: 99,
-                    avg_tps: 0,
-                  },
-                ],
-                recent_success_series: Object.fromEntries(
-                  batch.map((name) => [
-                    name,
-                    [
-                      { ts: 2, success_rate: 90 },
-                      { ts: 1, success_rate: 80 },
-                    ],
-                  ])
-                ),
-              },
-            },
-          }
+    const request = vi.spyOn(api, 'get').mockImplementation(
+      async (
+        _url: string,
+        config?: {
+          params?: { recent_model?: string[]; fallback_hours?: number }
         }
-      )
+      ) => {
+        expect(config?.params?.fallback_hours).toBe(168)
+        const batch = config?.params?.recent_model ?? []
+        return {
+          data: {
+            success: true,
+            data: {
+              models: [
+                {
+                  model_name: 'm-0',
+                  avg_latency_ms: 2000,
+                  success_rate: 99,
+                  avg_tps: 0,
+                  window_hours: 168,
+                  sample: 'few',
+                },
+              ],
+              recent_success_series: Object.fromEntries(
+                batch.map((name) => [
+                  name,
+                  [
+                    { ts: 2, success_rate: 90 },
+                    { ts: 1, success_rate: 80 },
+                  ],
+                ])
+              ),
+            },
+          },
+        }
+      }
+    )
     const { result } = renderHook(() => useCardPerformance(names), {
       wrapper: (props: { children: ReactNode }) => (
         <QueryClientProvider client={queryClient}>
@@ -1023,6 +1119,8 @@ describe('card performance strip', () => {
     expect(result.current.get('m-0')).toEqual({
       successRate: 99,
       avgLatencyMs: 2000,
+      windowHours: 168,
+      sample: 'few',
       series: [
         { ts: 1, success_rate: 80 },
         { ts: 2, success_rate: 90 },
@@ -1039,5 +1137,27 @@ describe('card performance strip', () => {
     expect(formatCardLatency(Number.NaN, t)).toBe('—')
     expect(formatCardLatency(38_400, t)).toBe('38s')
     expect(formatCardLatency(60_000, t)).toBe('1m 0s')
+    expect(formatApproxLatency(400, t)).toBe('About 1s')
+    expect(formatApproxLatency(150_000, t)).toBe('About 3 min')
+  })
+
+  it('gives models without requests the average time of their series', () => {
+    const latency = new Map([
+      ['nano-3', 3000],
+      ['nano-lite', 5000],
+      ['solo', 9000],
+    ])
+    const result = seriesLatencyByModel(
+      [
+        ['nano-3', 'nano-lite', 'nano-pro'],
+        ['solo', 'solo-new'],
+        ['quiet-a', 'quiet-b'],
+      ],
+      latency
+    )
+    expect(Object.fromEntries(result)).toEqual({
+      'nano-pro': 4000,
+      'solo-new': 9000,
+    })
   })
 })

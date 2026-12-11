@@ -1,5 +1,11 @@
 {
   "translation": {
+    "Available · monitored live": "Disponible · surveillé en direct",
+    "Recent requests all succeeded": "Requêtes récentes toutes réussies",
+    "Running normally": "Fonctionnement normal",
+    "Collecting data": "Collecte des données",
+    "About {{duration}}": "Environ {{duration}}",
+    "Series average time": "Durée moyenne de la série",
     "The chances add up to more than 100%": "La somme des chances dépasse 100 %",
     "Enter each prize's chance in %. Whatever is left up to 100% wins nothing. For users who are already VIP, the VIP prizes also count as no prize.": "Saisissez la chance de chaque prix en %. Ce qui reste jusqu’à 100 % ne gagne rien. Pour les utilisateurs déjà VIP, les prix VIP comptent aussi comme aucun prix.",
     "Chance (%)": "Chance (%)",

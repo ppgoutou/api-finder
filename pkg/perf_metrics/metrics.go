@@ -582,3 +582,56 @@ func mergeRedisActiveBuckets(merged map[bucketKey]counters, params QueryParams, 
 func redisBucketKey(key bucketKey) string {
 	return fmt.Sprintf("perf:%s:%s:%d", key.model, key.group, key.bucketTs)
 }
+
+// Sample levels of a model summary. A model with fewer than MinRateSamples
+// requests in its window is "few": its rate is too noisy to show as a
+// percentage. The request count itself is never returned.
+const (
+	SampleEnough   = "enough"
+	SampleFew      = "few"
+	MinRateSamples = 30
+)
+
+// WithFallbackWindow keeps the primary summary and replaces each model's
+// figures with the fallback window's when the primary window held fewer than
+// MinRateSamples requests. Models seen only in the fallback window are added.
+// Every model is marked with the window it came from and its sample level.
+func WithFallbackWindow(primary, fallback SummaryAllResult, primaryHours, fallbackHours int) SummaryAllResult {
+	fallbackByName := make(map[string]ModelSummary, len(fallback.Models))
+	for _, item := range fallback.Models {
+		fallbackByName[item.ModelName] = item
+	}
+	models := make([]ModelSummary, 0, max(len(primary.Models), len(fallback.Models)))
+	seen := make(map[string]struct{}, len(primary.Models))
+	for _, item := range primary.Models {
+		seen[item.ModelName] = struct{}{}
+		if item.RequestCount >= MinRateSamples {
+			models = append(models, markWindow(item, primaryHours))
+			continue
+		}
+		if wider, ok := fallbackByName[item.ModelName]; ok && wider.RequestCount > item.RequestCount {
+			models = append(models, markWindow(wider, fallbackHours))
+			continue
+		}
+		models = append(models, markWindow(item, primaryHours))
+	}
+	for _, item := range fallback.Models {
+		if _, ok := seen[item.ModelName]; !ok {
+			models = append(models, markWindow(item, fallbackHours))
+		}
+	}
+	sort.SliceStable(models, func(i, j int) bool {
+		return models[i].RequestCount > models[j].RequestCount
+	})
+	primary.Models = models
+	return primary
+}
+
+func markWindow(item ModelSummary, hours int) ModelSummary {
+	item.WindowHours = hours
+	item.Sample = SampleFew
+	if item.RequestCount >= MinRateSamples {
+		item.Sample = SampleEnough
+	}
+	return item
+}

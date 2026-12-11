@@ -53,6 +53,7 @@ import { useCardPerformance } from './hooks/use-card-performance'
 import { useFilters } from './hooks/use-filters'
 import { usePricingData } from './hooks/use-pricing-data'
 import { useVipPriceContext } from './hooks/use-vip-price-context'
+import { seriesLatencyByModel } from './lib/card-performance'
 import {
   categoryNavItems,
   categorySectionId,
@@ -156,6 +157,18 @@ export function Pricing() {
     [viewMode, filteredModels]
   )
   const cardPerformance = useCardPerformance(cardModelNames)
+  const seriesLatency = useMemo(
+    () =>
+      seriesLatencyByModel(
+        categorySections.map((section) =>
+          section.models.map((model) => model.model_name || '')
+        ),
+        new Map(
+          [...cardPerformance].map(([name, item]) => [name, item.avgLatencyMs])
+        )
+      ),
+    [categorySections, cardPerformance]
+  )
   const navItems = useMemo(
     () => categoryNavItems(kindModels, categories, t),
     [kindModels, categories, t]
@@ -241,6 +254,7 @@ export function Pricing() {
           vip={vipPrice}
           badges={modelBadges}
           performance={cardPerformance}
+          seriesLatency={seriesLatency}
         />
       )
     }

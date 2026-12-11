@@ -14,6 +14,10 @@ import (
 	"github.com/samber/lo"
 )
 
+// maxFallbackHours bounds the wider window of the summary: the recent
+// success history covers the same 7 days.
+const maxFallbackHours = 7 * 24
+
 func GetPerfMetricsSummary(c *gin.Context) {
 	hours := 24
 	if rawHours := c.Query("hours"); rawHours != "" {
@@ -42,6 +46,19 @@ func GetPerfMetricsSummary(c *gin.Context) {
 			"message": err.Error(),
 		})
 		return
+	}
+	// Pricing cards ask for a wider window for models with few requests.
+	if fallbackHours, err := strconv.Atoi(c.Query("fallback_hours")); err == nil &&
+		fallbackHours > hours && fallbackHours <= maxFallbackHours {
+		fallback, err := perfmetrics.QuerySummaryAll(fallbackHours, activeGroups)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{
+				"success": false,
+				"message": err.Error(),
+			})
+			return
+		}
+		result = perfmetrics.WithFallbackWindow(result, fallback, hours, fallbackHours)
 	}
 
 	if !all {
