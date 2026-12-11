@@ -154,6 +154,10 @@ export function MembershipPriceCard(props: MembershipPriceCardProps) {
       />
       <span
         aria-hidden
+        className='auto-group-flow-border plaza-vip-flow-border pointer-events-none absolute inset-0 z-10'
+      />
+      <span
+        aria-hidden
         className='plaza-vip-shine pointer-events-none absolute inset-y-0 -left-[12%] -z-10 w-[9%]'
       />
 
@@ -220,7 +224,7 @@ export function MembershipPriceCard(props: MembershipPriceCardProps) {
             </span>
             <span
               className={cn(
-                'plaza-vip-pop to-vip bg-linear-to-b from-white bg-clip-text text-4xl leading-none text-transparent tabular-nums sm:text-5xl',
+                'plaza-vip-gold bg-clip-text text-4xl leading-none text-transparent tabular-nums sm:text-5xl',
                 VIP_DISPLAY_FONT
               )}
             >
