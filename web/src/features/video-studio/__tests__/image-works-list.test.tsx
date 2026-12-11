@@ -469,3 +469,104 @@ describe('ImageWorksList failed requests', () => {
     expect(useStudioImageWorks.getState().failed).toEqual([])
   })
 })
+
+describe('ImageWorksList requests whose connection dropped', () => {
+  const request = {
+    model: 'plugin-image',
+    prompt: 'a red fox',
+    n: 1,
+    response_format: 'url' as const,
+  }
+  const lost = {
+    id: 'p1',
+    prompt: 'a red fox',
+    model: 'plugin-image',
+    size: '',
+    count: 1,
+    startedAt: NOW - 200,
+    lostRequest: request,
+  }
+
+  it('keeps waiting instead of failing when a proxy gives up on the reply', async () => {
+    useStudioImageWorks.setState({
+      failed: [{ id: 'f1', request, reason: 'Busy', failedAt: 1 }],
+    })
+    vi.mocked(generateImages).mockRejectedValue(
+      Object.assign(new Error('Request failed with status code 524'), {
+        isAxiosError: true,
+        response: { status: 524, data: '<html>timeout</html>' },
+      })
+    )
+    const user = userEvent.setup()
+    renderList()
+
+    await user.click(await screen.findByRole('button', { name: 'Retry' }))
+
+    expect(
+      await screen.findByText('Connection dropped; still generating.')
+    ).toBeInTheDocument()
+    expect(useStudioImageWorks.getState().failed).toEqual([])
+  })
+
+  it('shows a refusal the site answered as a failed card', async () => {
+    useStudioImageWorks.setState({
+      failed: [{ id: 'f1', request, reason: 'Busy', failedAt: 1 }],
+    })
+    vi.mocked(generateImages).mockRejectedValue(
+      Object.assign(new Error('Request failed with status code 503'), {
+        isAxiosError: true,
+        response: {
+          status: 503,
+          data: { error: { code: 'system_cpu_overloaded', message: 'Busy' } },
+        },
+      })
+    )
+    const user = userEvent.setup()
+    renderList()
+
+    await user.click(await screen.findByRole('button', { name: 'Retry' }))
+
+    await waitFor(() =>
+      expect(useStudioImageWorks.getState().failed).toHaveLength(1)
+    )
+    expect(useStudioImageWorks.getState().pending).toEqual([])
+  })
+
+  it('lists the finished task in place of the waiting card', async () => {
+    useStudioImageWorks.setState({ pending: [lost] })
+    serveTasks(imageTask({ submit_time: NOW - 100 }))
+    renderList()
+
+    expect(
+      await screen.findByRole('img', { name: 'Image task' })
+    ).toBeInTheDocument()
+    await waitFor(() =>
+      expect(useStudioImageWorks.getState().pending).toEqual([])
+    )
+    expect(
+      screen.queryByText('Connection dropped; still generating.')
+    ).not.toBeInTheDocument()
+  })
+
+  it('does not take a task finished before the request started', async () => {
+    useStudioImageWorks.setState({ pending: [lost] })
+    serveTasks(imageTask({ submit_time: NOW - 600 }))
+    renderList()
+
+    expect(
+      await screen.findByText('Connection dropped; still generating.')
+    ).toBeInTheDocument()
+    expect(useStudioImageWorks.getState().pending).toHaveLength(1)
+  })
+
+  it('offers to retry when no task came within the wait', async () => {
+    useStudioImageWorks.setState({
+      pending: [{ ...lost, startedAt: NOW - 13 * 60 }],
+    })
+    renderList()
+
+    expect(await screen.findByText(/^No result came back/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument()
+    expect(useStudioImageWorks.getState().pending).toEqual([])
+  })
+})

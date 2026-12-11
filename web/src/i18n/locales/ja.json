@@ -9272,6 +9272,9 @@
     "Japanese interfaces show amounts in yen at this rate. Display only: payments stay in USD. 0 shows dollars.": "日本語画面ではこのレートで金額を円表示します。表示のみで、決済は米ドルのままです。0 にするとドル表示になります。",
     "Per second billing": "秒単位課金",
     "Find models by series.": "シリーズからモデルを探す。",
-    "Series": "シリーズ"
+    "Series": "シリーズ",
+    "The connection dropped, but the image is still being generated. It will appear here, so there is no need to send it again.": "接続が切れましたが、画像は引き続き生成中です。完了するとここに表示されるので、再送信は不要です。",
+    "No result came back. Check your works and usage logs before trying again, as this request may already be charged.": "結果を受け取れませんでした。再試行の前に作品と利用履歴を確認してください。このリクエストはすでに課金されている可能性があります。",
+    "Connection dropped; still generating.": "接続が切れました。生成を続けています。"
   }
 }

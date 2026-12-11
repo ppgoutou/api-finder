@@ -54,6 +54,11 @@ export interface PendingImages {
   count: number
   /** Unix seconds. */
   startedAt: number
+  /**
+   * Set when the connection dropped before the reply: the request, kept to
+   * send again if no task shows up for it.
+   */
+  lostRequest?: ImageGenerationRequest
 }
 
 /** An image request that failed, kept as a card to retry. */

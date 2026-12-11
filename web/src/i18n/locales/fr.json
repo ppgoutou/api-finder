@@ -9272,6 +9272,9 @@
     "Japanese interfaces show amounts in yen at this rate. Display only: payments stay in USD. 0 shows dollars.": "Les interfaces en japonais affichent les montants en yens à ce taux. Affichage seulement : les paiements restent en USD. 0 affiche des dollars.",
     "Per second billing": "Facturation à la seconde",
     "Find models by series.": "Trouvez les modèles par série.",
-    "Series": "Série"
+    "Series": "Série",
+    "The connection dropped, but the image is still being generated. It will appear here, so there is no need to send it again.": "La connexion a été interrompue, mais l'image est toujours en cours de génération. Elle apparaîtra ici : inutile de la relancer.",
+    "No result came back. Check your works and usage logs before trying again, as this request may already be charged.": "Aucun résultat reçu. Vérifiez vos créations et votre historique de consommation avant de réessayer : cette requête a peut-être déjà été facturée.",
+    "Connection dropped; still generating.": "Connexion interrompue ; génération en cours."
   }
 }

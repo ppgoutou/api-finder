@@ -18,7 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Image as ImageIcon } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ConfirmDialog } from '@/components/confirm-dialog'
@@ -43,6 +43,7 @@ import { useUnixNow } from '../hooks/use-expiring-works'
 import { useImageGeneration } from '../hooks/use-image-generation'
 import { restoredAssets } from '../lib/draft'
 import { localizeMentions } from '../lib/mention-names'
+import { matchPendingImages } from '../lib/pending-images'
 import {
   imageRetention,
   imageTaskOf,
@@ -57,8 +58,6 @@ import { WorkProgress } from './work-progress'
 const IMAGE_TASKS_PAGE_SIZE = 24
 const POLL_INTERVAL_MS = 5000
 const SKELETON_COUNT = 8
-/** How far the browser's clock may be ahead of the server's. */
-const CLOCK_SKEW_SECONDS = 60
 const GRID_CLASS_NAME =
   'grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 min-[112.5rem]:grid-cols-8'
 
@@ -83,6 +82,8 @@ export function ImageWorksList(props: {
   const pending = useStudioImageWorks((state) => state.pending)
   const failedRequests = useStudioImageWorks((state) => state.failed)
   const removeFailed = useStudioImageWorks((state) => state.removeFailed)
+  const addFailed = useStudioImageWorks((state) => state.addFailed)
+  const stopGenerating = useStudioImageWorks((state) => state.stopGenerating)
   const generate = useImageGeneration()
   const removeImage = useStudioImageWorks((state) => state.remove)
   const { hidden, deleteWork } = useDeleteWork()
@@ -119,26 +120,46 @@ export function ImageWorksList(props: {
     })),
   ].sort((a, b) => b.createdAt - a.createdAt)
 
-  // A plugin model's request also shows up as running tasks; each of those
-  // takes the place of one waiting card, oldest request first.
-  const unmatched = loaded.filter((task) => !isFinishedTask(task))
-  const waiting = [...pending].reverse().flatMap((request) => {
-    let count = request.count
-    while (count > 0) {
-      const index = unmatched.findIndex(
-        (task) =>
-          task.properties?.origin_model_name === request.model &&
-          task.submit_time >= request.startedAt - CLOCK_SKEW_SECONDS
-      )
-      if (index < 0) break
-      unmatched.splice(index, 1)
-      count -= 1
+  // A plugin model's request also shows up as tasks; each of those takes the
+  // place of one waiting card, oldest request first.
+  const { waiting, settled, expired } = matchPendingImages(
+    pending,
+    loaded,
+    images,
+    now
+  )
+  const settledKey = settled.join(',')
+  const expiredKey = expired.map((request) => request.id).join(',')
+  useEffect(() => {
+    // A dropped request whose tasks all finished is listed through them.
+    for (const id of settledKey ? settledKey.split(',') : []) {
+      stopGenerating(id)
     }
-    return Array.from({ length: count }, (_, index) => ({
-      key: `${request.id}-${index}`,
-      request,
-    }))
-  })
+  }, [settledKey, stopGenerating])
+  useEffect(() => {
+    if (!expiredKey) return
+    const ids = expiredKey.split(',')
+    const lost = useStudioImageWorks
+      .getState()
+      .pending.filter((request) => ids.includes(request.id))
+    for (const request of lost) stopGenerating(request.id)
+    addFailed(
+      lost.flatMap((request) =>
+        request.lostRequest
+          ? [
+              {
+                id: request.id,
+                request: request.lostRequest,
+                reason: t(
+                  'No result came back. Check your works and usage logs before trying again, as this request may already be charged.'
+                ),
+                failedAt: Math.floor(Date.now() / 1000),
+              },
+            ]
+          : []
+      )
+    )
+  }, [expiredKey, addFailed, stopGenerating, t])
 
   const confirmDelete = () => {
     if (deleting && 'image' in deleting) {
@@ -254,6 +275,11 @@ export function ImageWorksList(props: {
                     .filter(Boolean)
                     .join(' · ')}
                 </p>
+                {request.lostRequest ? (
+                  <p className='text-muted-foreground text-caption'>
+                    {t('Connection dropped; still generating.')}
+                  </p>
+                ) : null}
               </div>
             </article>
           ))}

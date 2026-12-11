@@ -9272,6 +9272,9 @@
     "Japanese interfaces show amounts in yen at this rate. Display only: payments stay in USD. 0 shows dollars.": "Japanese interfaces show amounts in yen at this rate. Display only: payments stay in USD. 0 shows dollars.",
     "Per second billing": "Per second billing",
     "Find models by series.": "Find models by series.",
-    "Series": "Series"
+    "Series": "Series",
+    "The connection dropped, but the image is still being generated. It will appear here, so there is no need to send it again.": "The connection dropped, but the image is still being generated. It will appear here, so there is no need to send it again.",
+    "No result came back. Check your works and usage logs before trying again, as this request may already be charged.": "No result came back. Check your works and usage logs before trying again, as this request may already be charged.",
+    "Connection dropped; still generating.": "Connection dropped; still generating."
   }
 }

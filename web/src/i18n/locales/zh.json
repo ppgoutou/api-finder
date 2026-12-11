@@ -9272,6 +9272,9 @@
     "Japanese interfaces show amounts in yen at this rate. Display only: payments stay in USD. 0 shows dollars.": "日语界面按此汇率把金额显示为日元。仅影响显示，付款仍按美元。填 0 则显示美元。",
     "Per second billing": "按秒计费",
     "Find models by series.": "按系列查找模型。",
-    "Series": "系列"
+    "Series": "系列",
+    "The connection dropped, but the image is still being generated. It will appear here, so there is no need to send it again.": "连接中断了，但图片仍在生成，完成后会出现在这里，无需重新提交。",
+    "No result came back. Check your works and usage logs before trying again, as this request may already be charged.": "没有等到结果。重试前请先查看作品和消费记录，这次请求可能已经扣费。",
+    "Connection dropped; still generating.": "连接中断，仍在生成"
   }
 }

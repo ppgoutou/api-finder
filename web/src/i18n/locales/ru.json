@@ -9272,6 +9272,9 @@
     "Japanese interfaces show amounts in yen at this rate. Display only: payments stay in USD. 0 shows dollars.": "Японский интерфейс показывает суммы в иенах по этому курсу. Только отображение: оплата остаётся в USD. 0 — показывать доллары.",
     "Per second billing": "Посекундная оплата",
     "Find models by series.": "Ищите модели по сериям.",
-    "Series": "Серия"
+    "Series": "Серия",
+    "The connection dropped, but the image is still being generated. It will appear here, so there is no need to send it again.": "Соединение прервалось, но изображение всё ещё создаётся. Оно появится здесь, отправлять запрос повторно не нужно.",
+    "No result came back. Check your works and usage logs before trying again, as this request may already be charged.": "Результат не получен. Перед повтором проверьте свои работы и журнал расходов: запрос мог уже быть оплачен.",
+    "Connection dropped; still generating.": "Соединение прервано; генерация продолжается."
   }
 }
