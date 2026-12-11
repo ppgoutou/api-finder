@@ -35,6 +35,8 @@ import { Route as AuthenticatedSystemSettingsRouteRouteImport } from './routes/_
 import { Route as AboutIndexRouteImport } from './routes/about/index'
 import { Route as AffiliateIndexRouteImport } from './routes/affiliate/index'
 import { Route as FaqIndexRouteImport } from './routes/faq/index'
+import { Route as ImageApiIndexRouteImport } from './routes/image-api/index'
+import { Route as ImageApiSlugRouteImport } from './routes/image-api/$slug'
 import { Route as OauthProviderRouteImport } from './routes/oauth/$provider'
 import { Route as PricingIndexRouteImport } from './routes/pricing/index'
 import { Route as RankingsIndexRouteImport } from './routes/rankings/index'
@@ -68,6 +70,8 @@ import { Route as AuthenticatedUsageLogsAuditRouteImport } from './routes/_authe
 import { Route as AuthenticatedUsersIndexRouteImport } from './routes/_authenticated/users/index'
 import { Route as AuthenticatedVideoStudioIndexRouteImport } from './routes/_authenticated/video-studio/index'
 import { Route as AuthenticatedWalletIndexRouteImport } from './routes/_authenticated/wallet/index'
+import { Route as JaImageApiIndexRouteImport } from './routes/ja/image-api/index'
+import { Route as JaImageApiSlugRouteImport } from './routes/ja/image-api/$slug'
 import { Route as JaVideoApiIndexRouteImport } from './routes/ja/video-api/index'
 import { Route as JaVideoApiSlugRouteImport } from './routes/ja/video-api/$slug'
 import { Route as PricingModelIdIndexRouteImport } from './routes/pricing/$modelId/index'
@@ -215,6 +219,16 @@ const AffiliateIndexRoute = AffiliateIndexRouteImport.update({
 const FaqIndexRoute = FaqIndexRouteImport.update({
   id: '/faq/',
   path: '/faq/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ImageApiIndexRoute = ImageApiIndexRouteImport.update({
+  id: '/image-api/',
+  path: '/image-api/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ImageApiSlugRoute = ImageApiSlugRouteImport.update({
+  id: '/image-api/$slug',
+  path: '/image-api/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OauthProviderRoute = OauthProviderRouteImport.update({
@@ -403,6 +417,16 @@ const AuthenticatedWalletIndexRoute =
     path: '/wallet/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const JaImageApiIndexRoute = JaImageApiIndexRouteImport.update({
+  id: '/ja/image-api/',
+  path: '/ja/image-api/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JaImageApiSlugRoute = JaImageApiSlugRouteImport.update({
+  id: '/ja/image-api/$slug',
+  path: '/ja/image-api/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const JaVideoApiIndexRoute = JaVideoApiIndexRouteImport.update({
   id: '/ja/video-api/',
   path: '/ja/video-api/',
@@ -537,11 +561,13 @@ export interface FileRoutesByFullPath {
   '/500': typeof errors500Route
   '/503': typeof errors503Route
   '/chat2link': typeof AuthenticatedChat2linkRoute
+  '/image-api/$slug': typeof ImageApiSlugRoute
   '/oauth/$provider': typeof OauthProviderRoute
   '/video-api/$slug': typeof VideoApiSlugRoute
   '/about/': typeof AboutIndexRoute
   '/affiliate/': typeof AffiliateIndexRoute
   '/faq/': typeof FaqIndexRoute
+  '/image-api/': typeof ImageApiIndexRoute
   '/pricing/': typeof PricingIndexRoute
   '/rankings/': typeof RankingsIndexRoute
   '/setup/': typeof SetupIndexRoute
@@ -555,6 +581,7 @@ export interface FileRoutesByFullPath {
   '/models/$section': typeof AuthenticatedModelsSectionRoute
   '/usage-logs/$section': typeof AuthenticatedUsageLogsSectionRoute
   '/usage-logs/audit': typeof AuthenticatedUsageLogsAuditRoute
+  '/ja/image-api/$slug': typeof JaImageApiSlugRoute
   '/ja/video-api/$slug': typeof JaVideoApiSlugRoute
   '/channels/': typeof AuthenticatedChannelsIndexRoute
   '/dashboard/': typeof AuthenticatedDashboardIndexRoute
@@ -574,6 +601,7 @@ export interface FileRoutesByFullPath {
   '/users/': typeof AuthenticatedUsersIndexRoute
   '/video-studio/': typeof AuthenticatedVideoStudioIndexRoute
   '/wallet/': typeof AuthenticatedWalletIndexRoute
+  '/ja/image-api/': typeof JaImageApiIndexRoute
   '/ja/video-api/': typeof JaVideoApiIndexRoute
   '/pricing/$modelId/': typeof PricingModelIdIndexRoute
   '/system-settings/auth/$section': typeof AuthenticatedSystemSettingsAuthSectionRoute
@@ -614,11 +642,13 @@ export interface FileRoutesByTo {
   '/500': typeof errors500Route
   '/503': typeof errors503Route
   '/chat2link': typeof AuthenticatedChat2linkRoute
+  '/image-api/$slug': typeof ImageApiSlugRoute
   '/oauth/$provider': typeof OauthProviderRoute
   '/video-api/$slug': typeof VideoApiSlugRoute
   '/about': typeof AboutIndexRoute
   '/affiliate': typeof AffiliateIndexRoute
   '/faq': typeof FaqIndexRoute
+  '/image-api': typeof ImageApiIndexRoute
   '/pricing': typeof PricingIndexRoute
   '/rankings': typeof RankingsIndexRoute
   '/setup': typeof SetupIndexRoute
@@ -632,6 +662,7 @@ export interface FileRoutesByTo {
   '/models/$section': typeof AuthenticatedModelsSectionRoute
   '/usage-logs/$section': typeof AuthenticatedUsageLogsSectionRoute
   '/usage-logs/audit': typeof AuthenticatedUsageLogsAuditRoute
+  '/ja/image-api/$slug': typeof JaImageApiSlugRoute
   '/ja/video-api/$slug': typeof JaVideoApiSlugRoute
   '/channels': typeof AuthenticatedChannelsIndexRoute
   '/dashboard': typeof AuthenticatedDashboardIndexRoute
@@ -651,6 +682,7 @@ export interface FileRoutesByTo {
   '/users': typeof AuthenticatedUsersIndexRoute
   '/video-studio': typeof AuthenticatedVideoStudioIndexRoute
   '/wallet': typeof AuthenticatedWalletIndexRoute
+  '/ja/image-api': typeof JaImageApiIndexRoute
   '/ja/video-api': typeof JaVideoApiIndexRoute
   '/pricing/$modelId': typeof PricingModelIdIndexRoute
   '/system-settings/auth/$section': typeof AuthenticatedSystemSettingsAuthSectionRoute
@@ -695,11 +727,13 @@ export interface FileRoutesById {
   '/(errors)/500': typeof errors500Route
   '/(errors)/503': typeof errors503Route
   '/_authenticated/chat2link': typeof AuthenticatedChat2linkRoute
+  '/image-api/$slug': typeof ImageApiSlugRoute
   '/oauth/$provider': typeof OauthProviderRoute
   '/video-api/$slug': typeof VideoApiSlugRoute
   '/about/': typeof AboutIndexRoute
   '/affiliate/': typeof AffiliateIndexRoute
   '/faq/': typeof FaqIndexRoute
+  '/image-api/': typeof ImageApiIndexRoute
   '/pricing/': typeof PricingIndexRoute
   '/rankings/': typeof RankingsIndexRoute
   '/setup/': typeof SetupIndexRoute
@@ -713,6 +747,7 @@ export interface FileRoutesById {
   '/_authenticated/models/$section': typeof AuthenticatedModelsSectionRoute
   '/_authenticated/usage-logs/$section': typeof AuthenticatedUsageLogsSectionRoute
   '/_authenticated/usage-logs/audit': typeof AuthenticatedUsageLogsAuditRoute
+  '/ja/image-api/$slug': typeof JaImageApiSlugRoute
   '/ja/video-api/$slug': typeof JaVideoApiSlugRoute
   '/_authenticated/channels/': typeof AuthenticatedChannelsIndexRoute
   '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
@@ -732,6 +767,7 @@ export interface FileRoutesById {
   '/_authenticated/users/': typeof AuthenticatedUsersIndexRoute
   '/_authenticated/video-studio/': typeof AuthenticatedVideoStudioIndexRoute
   '/_authenticated/wallet/': typeof AuthenticatedWalletIndexRoute
+  '/ja/image-api/': typeof JaImageApiIndexRoute
   '/ja/video-api/': typeof JaVideoApiIndexRoute
   '/pricing/$modelId/': typeof PricingModelIdIndexRoute
   '/_authenticated/system-settings/auth/$section': typeof AuthenticatedSystemSettingsAuthSectionRoute
@@ -775,11 +811,13 @@ export interface FileRouteTypes {
     | '/500'
     | '/503'
     | '/chat2link'
+    | '/image-api/$slug'
     | '/oauth/$provider'
     | '/video-api/$slug'
     | '/about/'
     | '/affiliate/'
     | '/faq/'
+    | '/image-api/'
     | '/pricing/'
     | '/rankings/'
     | '/setup/'
@@ -793,6 +831,7 @@ export interface FileRouteTypes {
     | '/models/$section'
     | '/usage-logs/$section'
     | '/usage-logs/audit'
+    | '/ja/image-api/$slug'
     | '/ja/video-api/$slug'
     | '/channels/'
     | '/dashboard/'
@@ -812,6 +851,7 @@ export interface FileRouteTypes {
     | '/users/'
     | '/video-studio/'
     | '/wallet/'
+    | '/ja/image-api/'
     | '/ja/video-api/'
     | '/pricing/$modelId/'
     | '/system-settings/auth/$section'
@@ -852,11 +892,13 @@ export interface FileRouteTypes {
     | '/500'
     | '/503'
     | '/chat2link'
+    | '/image-api/$slug'
     | '/oauth/$provider'
     | '/video-api/$slug'
     | '/about'
     | '/affiliate'
     | '/faq'
+    | '/image-api'
     | '/pricing'
     | '/rankings'
     | '/setup'
@@ -870,6 +912,7 @@ export interface FileRouteTypes {
     | '/models/$section'
     | '/usage-logs/$section'
     | '/usage-logs/audit'
+    | '/ja/image-api/$slug'
     | '/ja/video-api/$slug'
     | '/channels'
     | '/dashboard'
@@ -889,6 +932,7 @@ export interface FileRouteTypes {
     | '/users'
     | '/video-studio'
     | '/wallet'
+    | '/ja/image-api'
     | '/ja/video-api'
     | '/pricing/$modelId'
     | '/system-settings/auth/$section'
@@ -932,11 +976,13 @@ export interface FileRouteTypes {
     | '/(errors)/500'
     | '/(errors)/503'
     | '/_authenticated/chat2link'
+    | '/image-api/$slug'
     | '/oauth/$provider'
     | '/video-api/$slug'
     | '/about/'
     | '/affiliate/'
     | '/faq/'
+    | '/image-api/'
     | '/pricing/'
     | '/rankings/'
     | '/setup/'
@@ -950,6 +996,7 @@ export interface FileRouteTypes {
     | '/_authenticated/models/$section'
     | '/_authenticated/usage-logs/$section'
     | '/_authenticated/usage-logs/audit'
+    | '/ja/image-api/$slug'
     | '/ja/video-api/$slug'
     | '/_authenticated/channels/'
     | '/_authenticated/dashboard/'
@@ -969,6 +1016,7 @@ export interface FileRouteTypes {
     | '/_authenticated/users/'
     | '/_authenticated/video-studio/'
     | '/_authenticated/wallet/'
+    | '/ja/image-api/'
     | '/ja/video-api/'
     | '/pricing/$modelId/'
     | '/_authenticated/system-settings/auth/$section'
@@ -1004,18 +1052,22 @@ export interface RootRouteChildren {
   errors404Route: typeof errors404Route
   errors500Route: typeof errors500Route
   errors503Route: typeof errors503Route
+  ImageApiSlugRoute: typeof ImageApiSlugRoute
   OauthProviderRoute: typeof OauthProviderRoute
   VideoApiSlugRoute: typeof VideoApiSlugRoute
   AboutIndexRoute: typeof AboutIndexRoute
   AffiliateIndexRoute: typeof AffiliateIndexRoute
   FaqIndexRoute: typeof FaqIndexRoute
+  ImageApiIndexRoute: typeof ImageApiIndexRoute
   PricingIndexRoute: typeof PricingIndexRoute
   RankingsIndexRoute: typeof RankingsIndexRoute
   SetupIndexRoute: typeof SetupIndexRoute
   UgcKitIndexRoute: typeof UgcKitIndexRoute
   VideoApiIndexRoute: typeof VideoApiIndexRoute
   VipIndexRoute: typeof VipIndexRoute
+  JaImageApiSlugRoute: typeof JaImageApiSlugRoute
   JaVideoApiSlugRoute: typeof JaVideoApiSlugRoute
+  JaImageApiIndexRoute: typeof JaImageApiIndexRoute
   JaVideoApiIndexRoute: typeof JaVideoApiIndexRoute
   PricingModelIdIndexRoute: typeof PricingModelIdIndexRoute
 }
@@ -1202,6 +1254,20 @@ declare module '@tanstack/react-router' {
       path: '/faq'
       fullPath: '/faq/'
       preLoaderRoute: typeof FaqIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/image-api/': {
+      id: '/image-api/'
+      path: '/image-api'
+      fullPath: '/image-api/'
+      preLoaderRoute: typeof ImageApiIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/image-api/$slug': {
+      id: '/image-api/$slug'
+      path: '/image-api/$slug'
+      fullPath: '/image-api/$slug'
+      preLoaderRoute: typeof ImageApiSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/oauth/$provider': {
@@ -1434,6 +1500,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/wallet/'
       preLoaderRoute: typeof AuthenticatedWalletIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/ja/image-api/': {
+      id: '/ja/image-api/'
+      path: '/ja/image-api'
+      fullPath: '/ja/image-api/'
+      preLoaderRoute: typeof JaImageApiIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ja/image-api/$slug': {
+      id: '/ja/image-api/$slug'
+      path: '/ja/image-api/$slug'
+      fullPath: '/ja/image-api/$slug'
+      preLoaderRoute: typeof JaImageApiSlugRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/ja/video-api/': {
       id: '/ja/video-api/'
@@ -1736,18 +1816,22 @@ const rootRouteChildren: RootRouteChildren = {
   errors404Route: errors404Route,
   errors500Route: errors500Route,
   errors503Route: errors503Route,
+  ImageApiSlugRoute: ImageApiSlugRoute,
   OauthProviderRoute: OauthProviderRoute,
   VideoApiSlugRoute: VideoApiSlugRoute,
   AboutIndexRoute: AboutIndexRoute,
   AffiliateIndexRoute: AffiliateIndexRoute,
   FaqIndexRoute: FaqIndexRoute,
+  ImageApiIndexRoute: ImageApiIndexRoute,
   PricingIndexRoute: PricingIndexRoute,
   RankingsIndexRoute: RankingsIndexRoute,
   SetupIndexRoute: SetupIndexRoute,
   UgcKitIndexRoute: UgcKitIndexRoute,
   VideoApiIndexRoute: VideoApiIndexRoute,
   VipIndexRoute: VipIndexRoute,
+  JaImageApiSlugRoute: JaImageApiSlugRoute,
   JaVideoApiSlugRoute: JaVideoApiSlugRoute,
+  JaImageApiIndexRoute: JaImageApiIndexRoute,
   JaVideoApiIndexRoute: JaVideoApiIndexRoute,
   PricingModelIdIndexRoute: PricingModelIdIndexRoute,
 }

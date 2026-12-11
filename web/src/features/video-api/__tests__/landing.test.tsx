@@ -69,6 +69,7 @@ vi.mock('../api', () => ({
 const page: LandingPage = {
   slug: 'seedance-2-0',
   name: 'Seedance 2.0',
+  kind: 'video',
   title: 'Seedance 2.0 API',
   description: 'd',
   intro: 'Seedance 2.0 is ByteDance video model.',
@@ -88,11 +89,11 @@ const page: LandingPage = {
   sample: 'curl https://api.example.com/v1/videos',
 }
 
-function renderLanding() {
+function renderLanding(kind: 'video' | 'image' = 'video') {
   const client = new QueryClient()
   return render(
     <QueryClientProvider client={client}>
-      <VideoApiLanding slug='seedance-2-0' />
+      <VideoApiLanding slug='seedance-2-0' kind={kind} />
     </QueryClientProvider>
   )
 }
@@ -104,7 +105,10 @@ describe('VideoApiLanding', () => {
     renderLanding()
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Seedance 2.0 API' })
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Seedance 2.0 API',
+      })
     ).toBeInTheDocument()
     expect(screen.getByText('Is Seedance 2.0 open source?')).toBeInTheDocument()
     expect(
@@ -116,6 +120,24 @@ describe('VideoApiLanding', () => {
     expect(screen.getByRole('link', { name: 'Wan 3.0 API' })).toHaveAttribute(
       'href',
       '/video-api/wan-3'
+    )
+  })
+
+  it('asks for an image family and links the image index on image pages', async () => {
+    vi.mocked(getLandingPage).mockResolvedValue({
+      success: true,
+      data: { ...page, kind: 'image', related: [] },
+    })
+
+    renderLanding('image')
+
+    expect(
+      await screen.findByRole('link', { name: 'Image APIs' })
+    ).toHaveAttribute('href', '/image-api')
+    expect(getLandingPage).toHaveBeenLastCalledWith(
+      'image',
+      'seedance-2-0',
+      'en'
     )
   })
 

@@ -48,6 +48,8 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"GET /api/pricing":                    accessTokenAnyRule,
 	"GET /api/seo/video-api":              accessTokenAnyRule,
 	"GET /api/seo/video-api/:slug":        accessTokenAnyRule,
+	"GET /api/seo/image-api":              accessTokenAnyRule,
+	"GET /api/seo/image-api/:slug":        accessTokenAnyRule,
 	"GET /api/membership":                 accessTokenScopeRule("wallet:read"),
 	"GET /api/perf-metrics/summary":       accessTokenAnyRule,
 	"GET /api/perf-metrics":               accessTokenAnyRule,

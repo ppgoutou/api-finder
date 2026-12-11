@@ -203,6 +203,7 @@ func TestIndexPageStatusIsNotFoundOutsideAppRoutes(t *testing.T) {
 		"/video-api/seedance-2-0":    http.StatusOK,
 		"/ja/video-api":              http.StatusOK,
 		"/ja/video-api/happywan":     http.StatusOK,
+		"/ja/image-api/gpt-image":    http.StatusOK,
 		"/ja/pricing":                http.StatusGone,
 		"/best-for/no-api-key":       http.StatusGone,
 		"/zh/privacy":                http.StatusGone,
@@ -375,6 +376,15 @@ func TestJapaneseLandingPages(t *testing.T) {
 		assert.NotEqual(t, http.StatusOK, rec.Code, path)
 	}
 
+	image := getBody(t, engine, "/ja/image-api/gpt-image")
+	assert.Contains(t, image, "<title>GPT Image API：GPT Image 2・2.5・2.6 の料金とドキュメント | Acme &lt;Video&gt;</title>")
+	assert.Contains(t, image, `<link rel="alternate" hreflang="en" href="https://video.example.com/image-api/gpt-image" />`)
+	assert.Contains(t, image, `<a href="/ja/image-api">画像 API</a>`)
+	assert.Contains(t, image, `"name":"OpenAI、Google Cloud、Midjourney のアカウントは必要ですか？"`)
+	assert.Contains(t, image, `"item":"https://video.example.com/ja/image-api"`)
+	assert.Contains(t, getBody(t, engine, "/ja/image-api"), `<li><a href="/ja/image-api/gpt-image">GPT Image API</a>`)
+	assert.Contains(t, sitemap, "<loc>https://video.example.com/ja/image-api/gpt-image</loc>")
+
 	// Every landing page has a Japanese version.
 	for _, landing := range seoLandings {
 		assert.Contains(t, seoLandingJA, landing.Slug)
@@ -409,7 +419,20 @@ func TestModelFamilyLandingPages(t *testing.T) {
 	assert.Contains(t, sitemap, "<loc>https://video.example.com/video-api/seedance-2-0</loc>")
 	assert.NotContains(t, sitemap, "/video-api/wan-3")
 
-	for _, path := range []string{"/video-api/happywan", "/video-api/nope", "/video-apix"} {
+	// Image families have their own index; pages link only families of their kind.
+	image := getBody(t, engine, "/image-api/gpt-image")
+	assert.Contains(t, image, "<title>GPT Image API: GPT Image 2, 2.5 and 2.6 Pricing and Docs | Acme &lt;Video&gt;</title>")
+	assert.Contains(t, image, `<a href="/image-api">Image APIs</a>`)
+	assert.Contains(t, image, `/v1/images/generations`)
+	assert.Contains(t, image, `"name":"Do I need an OpenAI, Google Cloud or Midjourney account?"`)
+	assert.NotContains(t, image, "/video-api/seedance-2-0")
+	assert.NotContains(t, page, "/image-api/gpt-image")
+	assert.Contains(t, getBody(t, engine, "/image-api"), `<li><a href="/image-api/gpt-image">GPT Image API</a>`)
+	assert.Contains(t, getBody(t, engine, "/pricing/gpt-image-2"), `<a href="/image-api/gpt-image">GPT Image API guide</a>`)
+	assert.Contains(t, sitemap, "<loc>https://video.example.com/image-api/gpt-image</loc>")
+	assert.NotContains(t, sitemap, "/image-api/midjourney")
+
+	for _, path := range []string{"/video-api/happywan", "/video-api/nope", "/video-apix", "/image-api/midjourney", "/video-api/gpt-image"} {
 		rec := httptest.NewRecorder()
 		engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
 		assert.Equal(t, http.StatusNotFound, rec.Code, path)
