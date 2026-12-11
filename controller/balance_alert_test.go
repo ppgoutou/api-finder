@@ -181,15 +181,27 @@ func TestBalanceAlertMessages(t *testing.T) {
 		runway balanceRunway
 		want   string
 	}{
-		{runway: balanceRunway{Known: true, Hours: 38.46}, want: "预计使用时长：约 38.5 小时"},
-		{runway: balanceRunway{Known: true, Idle: true}, want: "预计使用时长：近 24 小时无消耗"},
-		{runway: balanceRunway{}, want: "预计使用时长：数据积累中"},
+		{runway: balanceRunway{Known: true, Hours: 38.46}, want: "YH（#11）：375.73 元，可用约 38.5 小时"},
+		{runway: balanceRunway{Known: true, Idle: true}, want: "YH（#11）：375.73 元，近 24 小时无消耗"},
+		{runway: balanceRunway{}, want: "YH（#11）：375.73 元，数据积累中"},
 	} {
-		report := balanceAlertMessage(balanceAlertReport, result, tt.runway, nil)
-		assert.Contains(t, report, "当前余额：375.73 元")
-		assert.Contains(t, report, tt.want)
-		assert.NotContains(t, report, "提醒阈值")
+		assert.Equal(t, tt.want, balanceAlertMessage(balanceAlertReport, result, tt.runway, nil))
 	}
+
+	// Every channel's routine report goes out as one message.
+	report := balanceReportMessage([]string{
+		"YH（#11）：375.73 元，可用约 38.5 小时",
+		"AM（#13）：123.70 元，可用约 110.0 小时",
+	})
+	assert.Equal(t, "【"+common.SystemName+"】上游余额播报\nYH（#11）：375.73 元，可用约 38.5 小时\nAM（#13）：123.70 元，可用约 110.0 小时", report)
+}
+
+// TestFeishuTextWithTime checks that every bot message ends with the Beijing
+// time it was sent, whatever zone the server clock is in.
+func TestFeishuTextWithTime(t *testing.T) {
+	require.NoError(t, i18n.Init())
+	sentAt := time.Date(2026, 12, 11, 6, 30, 5, 0, time.UTC)
+	assert.Equal(t, "收款通知\n时间：2026-12-11 14:30:05（北京时间）", service.FeishuTextWithTime("收款通知\n", sentAt))
 }
 
 func TestEstimateBalanceRunway(t *testing.T) {

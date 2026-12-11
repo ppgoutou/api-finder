@@ -309,6 +309,17 @@ func formatBalanceAmount(value float64) string {
 	return fmt.Sprintf("%.2f", value)
 }
 
+// balanceReportMessage puts the routine report lines of one check round into
+// a single Feishu message.
+func balanceReportMessage(lines []string) string {
+	return i18n.Translate(balanceAlertLanguage, i18n.MsgBalanceAlertReport, map[string]any{
+		"System": common.SystemName,
+		"Lines":  strings.Join(lines, "\n"),
+	})
+}
+
+// balanceAlertMessage is the alert text for one channel; for a routine
+// report it is that channel's line of the combined report.
 func balanceAlertMessage(event balanceAlertEvent, result balanceCheckResult, runway balanceRunway, checkErr error) string {
 	args := map[string]any{
 		"System":    common.SystemName,
@@ -335,7 +346,7 @@ func balanceAlertMessage(event balanceAlertEvent, result balanceCheckResult, run
 		default:
 			args["Runway"] = i18n.Translate(balanceAlertLanguage, i18n.MsgBalanceAlertRunwayHours, map[string]any{"Hours": fmt.Sprintf("%.1f", runway.Hours)})
 		}
-		return i18n.Translate(balanceAlertLanguage, i18n.MsgBalanceAlertReport, args)
+		return i18n.Translate(balanceAlertLanguage, i18n.MsgBalanceAlertReportLine, args)
 	default:
 		if checkErr != nil {
 			args["Error"] = checkErr.Error()
@@ -351,6 +362,7 @@ func runBalanceAlertCheck(ctx context.Context) balanceAlertSummary {
 	repeat := settings.RepeatInterval()
 
 	summary := balanceAlertSummary{Readings: []balanceReading{}}
+	var reportLines []string
 	history, err := loadBalanceReadings(time.Now().Add(-balanceRunwayWindow))
 	if err != nil {
 		common.SysLog(common.LogText("failed to load upstream balance history: %s", err.Error()))
@@ -403,8 +415,17 @@ func runBalanceAlertCheck(ctx context.Context) balanceAlertSummary {
 			}
 		}
 		text := balanceAlertMessage(event, result, runway, checkErr)
+		if event == balanceAlertReport {
+			reportLines = append(reportLines, text)
+			continue
+		}
 		if err := service.SendFeishuText(settings.FeishuWebhookURL, settings.FeishuSignSecret, text); err != nil {
 			common.SysLog(common.LogText("failed to send balance alert for channel %d: %s", monitor.ChannelId, err.Error()))
+		}
+	}
+	if len(reportLines) > 0 {
+		if err := service.SendFeishuText(settings.FeishuWebhookURL, settings.FeishuSignSecret, balanceReportMessage(reportLines)); err != nil {
+			common.SysLog(common.LogText("failed to send balance report: %s", err.Error()))
 		}
 	}
 	return summary
