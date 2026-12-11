@@ -74,6 +74,18 @@ export function withPluginPricing(
   }
 }
 
+/**
+ * Whether the model's plugins price it differently, so no single price
+ * applies. Plugins that all share the model's own expression price it alike.
+ */
+export function hasDistinctPluginPricing(model: PricingModel): boolean {
+  return (model.billing_plugin_variants ?? []).some(
+    (variant) =>
+      variant.billing_expr.trim() !== model.billing_expr?.trim() ||
+      (variant.billing_mode ?? 'tiered_expr') !== model.billing_mode
+  )
+}
+
 export function pluginExpressionsEqual(
   left: Record<string, string> = {},
   right: Record<string, string> = {}

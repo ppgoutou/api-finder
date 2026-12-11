@@ -21,6 +21,7 @@ import { getCurrencyDisplay } from '@/lib/currency'
 import type { BillingUsageSchema, PricingModel } from '../types'
 import { splitBillingExprAndRequestRules } from './billing-expr'
 import { isTokenBasedModel } from './model-helpers'
+import { hasDistinctPluginPricing } from './plugin-pricing'
 import { getTaskEnumFields, getTaskNumberFields } from './task-expr'
 import { getTaskPricingDisplayTiers } from './task-matrix-display'
 import { hasSimpleTaskPricing } from './task-price-display'
@@ -576,7 +577,7 @@ export type ImagePricing = {
 export function getImagePricing(model: PricingModel): ImagePricing | null {
   if (model.billing_mode !== 'tiered_expr' || !model.billing_expr) return null
   // Several plugins can price one model differently; no single price applies.
-  if (model.billing_plugin_variants?.length) return null
+  if (hasDistinctPluginPricing(model)) return null
   const schema = model.billing_usage_schema
   const numberFields = getTaskNumberFields(schema)
   const enumFields = getTaskEnumFields(schema)
@@ -646,7 +647,7 @@ export function getImageStartingPricing(
   const exact = getImagePricing(model)
   if (exact) return exact
   if (model.billing_mode !== 'tiered_expr' || !model.billing_expr) return null
-  if (model.billing_plugin_variants?.length) return null
+  if (hasDistinctPluginPricing(model)) return null
   const schema = model.billing_usage_schema
   const numberFields = getTaskNumberFields(schema)
   const enumFields = getTaskEnumFields(schema)

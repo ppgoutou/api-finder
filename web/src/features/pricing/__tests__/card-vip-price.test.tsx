@@ -428,6 +428,26 @@ describe('image model card', () => {
     expect(screen.getByText('$0.04').tagName).toBe('S')
   })
 
+  it('prices a model like any other when all its providers share its price', () => {
+    const variant = (plugin_key: string) => ({
+      plugin_key,
+      plugin_name: plugin_key,
+      billing_mode: 'tiered_expr' as const,
+      billing_expr: singlePrice.billing_expr ?? '',
+      billing_usage_schema: singlePrice.billing_usage_schema ?? {},
+    })
+    renderCard(
+      imageModel({
+        ...singlePrice,
+        billing_plugin_variants: [variant('alpha'), variant('beta')],
+      })
+    )
+
+    expect(screen.getByText('$0.04')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'VIP' })).toBeInTheDocument()
+    expect(screen.queryByText(/providers/)).not.toBeInTheDocument()
+  })
+
   it('offers no VIP switch when the model has no VIP group', () => {
     renderCard(imageModel({ enable_groups: ['default'] }))
 
