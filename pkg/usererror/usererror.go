@@ -30,6 +30,7 @@ const (
 	CodeFramesWithReferences      = "frames_with_references"
 	CodeSingleImageOnly           = "single_image_only"
 	CodeTaskTypeMismatch          = "task_type_mismatch"
+	CodePromptRefMissing          = "prompt_ref_missing"
 	CodeInvalidDuration           = "invalid_duration"
 	CodeInvalidResolution         = "invalid_resolution"
 	CodeInvalidFormat             = "invalid_format"
@@ -95,6 +96,7 @@ var messages = map[string]string{
 	CodeFramesWithReferences:      "First or last frame images cannot be used together with reference assets. Please use one or the other, then submit again.",
 	CodeSingleImageOnly:           "This model makes one image per request. To get several images, send several requests.",
 	CodeTaskTypeMismatch:          "The assets do not match the selected generation mode, for example reference images were treated as a first frame. Any charge has been refunded. Please check the mode and assets, then submit again.",
+	CodePromptRefMissing:          "The prompt refers to a reference image (such as @Image1) that was not uploaded. Any charge has been refunded. Please upload the image or remove the reference from the prompt, then submit again.",
 	CodeInvalidDuration:           "This model does not support this duration. Please choose another one as shown on the page.",
 	CodeInvalidResolution:         "This model does not support this resolution or size. Please choose another one.",
 	CodeInvalidFormat:             "The request format is invalid. Please check it and submit again.",
@@ -258,17 +260,17 @@ var codeRules = map[string]string{
 // asset names the asset; moderation of the result names the output, and a
 // generated video blocked for copyright is a result, not an asset.
 var (
-	promptTooLongPatterns    = []string{"字符，最多允许", "prompt is too long", "prompt too long", "characters, at most"}
+	promptTooLongPatterns    = []string{"字符，最多允许", "prompt is too long", "prompt too long", "characters, at most", "prompt must be at most"}
 	taskTypeMismatchPatterns = []string{"inner_generation__classification", "classified your task as", "identified your task as", "识别为视频编辑", "task type does not match"}
 	inputModerationPatterns  = []string{"未通过内容安全检查", "参考视频：审核", "参考图片：审核", "参考音频：审核", "素材不符合社区规范", "参考素材审核不通过"}
-	outputModerationPatterns = []string{"生成的视频可能涉及版权", "生成的视频：审核", "生成的音频：审核", "生成的音频可能", "output video may", "output audio may"}
+	outputModerationPatterns = []string{"生成的视频可能涉及版权", "生成的视频：审核", "生成的音频：审核", "生成的音频可能", "output video may", "output audio may", "生成的视频未通过版权"}
 	// Generated audio blocked for copyright is music the model made, not an
 	// asset, so the customer is told to turn audio off or drop music cues.
-	musicCopyrightPatterns = []string{"音乐版权", "生成的音频：审核判定可能涉及版权", "生成的音频可能涉及版权"}
+	musicCopyrightPatterns = []string{"音乐版权", "生成的音频：审核判定可能涉及版权", "生成的音频可能涉及版权", "generated audio copyright"}
 	// The supplier's own download of a reference URL timed out.
 	materialDownloadTimeoutPatterns = []string{"外部素材下载超时", "文件下载超时", "timeout while downloading url", "file download timed out"}
 	// A reference the supplier could not fetch or open, in its own words.
-	materialUnreachablePatterns = []string{"material_unreachable", "上传素材无法访问", "参考素材下载失败",
+	materialUnreachablePatterns = []string{"material_unreachable", "上传素材无法访问", "参考素材下载失败", "下载不到参考素材",
 		"source video could not be resolved", "video file cannot be read"}
 	// An asset the supplier could not take in, including one it calls not ready,
 	// expired or of the wrong type.
@@ -286,6 +288,11 @@ var (
 	// and a supplier uses them for the result.
 	generalModerationPatterns = []string{"审核判定", "敏感画面", "content moderation", "内容审核未通过",
 		"不符合平台规范", "后审不通过", "safety checks"}
+	// A refusal that names both the prompt and the assets, or the request as a
+	// whole, without saying which one was at fault.
+	contentRefusalPatterns = []string{"未通过安全审核", "did not pass content safety review"}
+	// The prompt refers to @ImageN, but fewer reference images were sent.
+	promptRefMissingPatterns = []string{"提示词引用了"}
 )
 
 // Patterns are lower case and checked in order; the first match wins. Specific
@@ -305,11 +312,16 @@ var textRules = []rule{
 	{CodeModerationInput, inputModerationPatterns},
 	{CodeModerationOutput, outputModerationPatterns},
 	{CodeModerationCopyright, []string{"copyright", "版权"}},
+	// "input text failed" is a supplier's review naming the prompt.
+	{CodeModerationPrompt, []string{"input text failed"}},
 	{CodeModerationOutput, generalModerationPatterns},
+	// Before prompt_blocked, which a supplier also sends with this wider text.
+	{CodeGenerationMaybeContent, contentRefusalPatterns},
 	// "sensitive_content" is a supplier refusing the submission before it starts.
 	{CodeModerationPrompt, []string{"prompt_blocked", "sensitive_words_detected", "datainspectionfailed", "sensitive_content", "涉及敏感内容"}},
 	{CodePromptTooLong, promptTooLongPatterns},
 	{CodeTaskTypeMismatch, taskTypeMismatchPatterns},
+	{CodePromptRefMissing, promptRefMissingPatterns},
 	{CodeMaterialDownloadTimeout, materialDownloadTimeoutPatterns},
 	{CodeMaterialUnreachable, materialUnreachablePatterns},
 	{CodeMaterialPublicURL, []string{"public http(s) url", "media_url_required", "公网 http", "仅接受 http(s)"}},
@@ -332,8 +344,9 @@ var textRules = []rule{
 	{CodeRequestTooLarge, []string{"request body too large"}},
 	{CodeModelNotPriced, []string{"price not configured", "pricing is not configured", "has not been priced", "价格尚未", "价格未配置"}},
 	// "model_intake_paused" is the supplier pausing a model after too many
-	// failures; the customer can only wait.
-	{CodeServiceBusy, []string{"overloaded", "saturated", "负载已饱和", "model_intake_paused", "失败率太高"}},
+	// failures; the customer can only wait. "idempotency_conflict" is a supplier
+	// refusing a replayed submission, which a new request does not repeat.
+	{CodeServiceBusy, []string{"overloaded", "saturated", "负载已饱和", "model_intake_paused", "失败率太高", "idempotency_conflict"}},
 	{CodeUpstreamAuth, []string{"invalid auth"}},
 	{CodeRequestCancelled, []string{"context canceled"}},
 	{CodeConnectionFailed, []string{"dial tcp", "connection refused", "context deadline exceeded", "connection reset", "no such host"}},
@@ -363,12 +376,17 @@ var failReasonRules = []rule{
 	{CodeGenerationMaybeContent, []string{checkPromptAndAssets, "shark block", "did not meet safety requirements"}},
 	{CodePromptTooLong, promptTooLongPatterns},
 	{CodeTaskTypeMismatch, taskTypeMismatchPatterns},
+	{CodePromptRefMissing, promptRefMissingPatterns},
 	{CodeModerationRealPerson, []string{"privacyinformation", "real person", "真人人脸", "隐私信息"}},
 	{CodeModerationMusicCopyright, musicCopyrightPatterns},
 	{CodeModerationInput, inputModerationPatterns},
 	{CodeModerationOutput, outputModerationPatterns},
 	{CodeModerationCopyright, []string{"copyright", "版权"}},
+	// A supplier's review naming the prompt, or its refusal of a submission
+	// that ended up as a failed task.
+	{CodeModerationPrompt, []string{"input text failed", "sensitive_content", "涉及敏感内容"}},
 	{CodeModerationOutput, generalModerationPatterns},
+	{CodeGenerationMaybeContent, contentRefusalPatterns},
 	// A task that already ran was stopped by review, so these name the result.
 	// They stay out of the submission rules, where they would be the prompt.
 	{CodeModerationOutput, []string{"未通过审核", "未通过上游审核", "可能不合规", "内容违规"}},
@@ -387,9 +405,9 @@ var failReasonRules = []rule{
 	// Last: a busy line can wrap a specific reason, which wins. "fetch failed"
 	// is the supplier failing to reach its own model; "查询生图任务失败" is
 	// Fenglang's image query being refused (HTTP 429) and "生成过程中重启" its
-	// service restarting mid-task; "任务未完成，请重新提交" is Fenglang ending a
+	// service restarting while it submits or generates; "任务未完成，请重新提交" is Fenglang ending a
 	// task early with no cause given, and "服务临时波动" is AiMasker's.
-	{CodeTaskServiceUnavailable, []string{"all_platforms_paused", "暂不可用", "生成服务暂时不可用", "线路繁忙", "fetch failed", "查询生图任务失败", "生成过程中重启",
+	{CodeTaskServiceUnavailable, []string{"all_platforms_paused", "暂不可用", "生成服务暂时不可用", "线路繁忙", "fetch failed", "查询生图任务失败", "过程中重启",
 		"任务未完成，请重新提交", "服务临时波动"}},
 }
 

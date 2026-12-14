@@ -25,6 +25,10 @@ export function policyLabel(t: TFunction, value: string): string {
       return t('Fixed channel constraint')
     case 'local_rejection':
       return t('Request rejected locally')
+    case 'customer_error':
+      return t(
+        'The request itself was refused; another attempt would fail the same way'
+      )
     case 'non_retryable_error':
     case 'system_retry_exclusion':
       return t('System retry exclusion')

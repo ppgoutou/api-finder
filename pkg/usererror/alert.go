@@ -91,6 +91,7 @@ var alertClasses = map[string]alertClass{
 	CodeFramesWithReferences:      {SeverityUser, AlertCategoryParameter},
 	CodeSingleImageOnly:           {SeverityUser, AlertCategoryParameter},
 	CodeTaskTypeMismatch:          {SeverityUser, AlertCategoryParameter},
+	CodePromptRefMissing:          {SeverityUser, AlertCategoryParameter},
 	CodeInvalidDuration:           {SeverityUser, AlertCategoryParameter},
 	CodeInvalidResolution:         {SeverityUser, AlertCategoryParameter},
 	CodeInvalidFormat:             {SeverityUser, AlertCategoryParameter},
