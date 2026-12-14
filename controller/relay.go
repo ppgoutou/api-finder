@@ -18,6 +18,7 @@ import (
 	"github.com/QuantumNous/new-api/model"
 	pluginruntime "github.com/QuantumNous/new-api/pkg/jsplugin"
 	perfmetrics "github.com/QuantumNous/new-api/pkg/perf_metrics"
+	"github.com/QuantumNous/new-api/pkg/usererror"
 	"github.com/QuantumNous/new-api/relay"
 	"github.com/QuantumNous/new-api/relay/channel/task/taskcommon"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
@@ -863,6 +864,16 @@ func taskSubmissionAPIError(taskErr *taskdto.TaskError) *types.NewAPIError {
 	return types.NewOpenAIError(err, types.ErrorCodeBadResponseStatusCode, taskErr.StatusCode)
 }
 
+// customerCausedTaskError reports a submission the supplier refused because of
+// the request itself: content review, assets or parameters.
+func customerCausedTaskError(taskErr *taskdto.TaskError) bool {
+	if taskErr.LocalError {
+		return false
+	}
+	result := usererror.Classify(usererror.Input{Raw: taskErr.Message, StatusCode: taskErr.StatusCode, ErrorCode: taskErr.Code})
+	return !result.Unrecognized() && result.AlertSeverity() == usererror.SeverityUser
+}
+
 // decideTaskRetry is the single retry decision for task submissions. The
 // reason is recorded in the request policy decision events of the log details.
 func decideTaskRetry(c *gin.Context, taskErr *taskdto.TaskError, retryTimes int) service.PolicyDecision {
@@ -882,6 +893,14 @@ func decideTaskRetry(c *gin.Context, taskErr *taskdto.TaskError, retryTimes int)
 		stop.Reason, stop.Source = "attempt_budget_exhausted", "global"
 	case service.GetChannelConstraints(c).SuppressesRetry():
 		stop.Reason, stop.Source = "pinned_channel", "channel_constraint"
+	case taskErr.Code == string(types.ErrorCodeInsufficientUserQuota):
+		// The customer's balance: another attempt would be refused the same way.
+		stop.Reason = "insufficient_user_quota"
+	case customerCausedTaskError(taskErr):
+		// The supplier refused the customer's prompt, assets or parameters, so
+		// every attempt gets the same answer. Replaying it would also show the
+		// customer the supplier's refusal of the replay instead of the cause.
+		stop.Reason = "customer_error"
 	case taskErr.StatusCode == http.StatusTooManyRequests, taskErr.StatusCode == 307:
 		return retry
 	case taskErr.StatusCode/100 == 5:
@@ -891,9 +910,6 @@ func decideTaskRetry(c *gin.Context, taskErr *taskdto.TaskError, retryTimes int)
 			break
 		}
 		return retry
-	case taskErr.Code == string(types.ErrorCodeInsufficientUserQuota):
-		// The customer's balance: another attempt would be refused the same way.
-		stop.Reason = "insufficient_user_quota"
 	case taskErr.StatusCode == http.StatusPaymentRequired:
 		stop.Reason = "upstream_wallet_empty"
 	case taskErr.StatusCode == http.StatusBadRequest, taskErr.StatusCode == 408:

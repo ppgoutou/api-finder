@@ -1031,6 +1031,17 @@ func TestAcceptedSubmitStreamNeverRetries(t *testing.T) {
 	// A balance refusal, ours at the supplier or the customer's, repeats on every attempt.
 	assert.Equal(t, service.PolicyDecision{Action: "stop", Reason: "upstream_wallet_empty", Source: "system"}, decideTaskRetry(c, &dto.TaskError{Code: "fail_to_fetch_task", StatusCode: http.StatusPaymentRequired}, 3))
 	assert.Equal(t, service.PolicyDecision{Action: "stop", Reason: "insufficient_user_quota", Source: "system"}, decideTaskRetry(c, &dto.TaskError{Code: "insufficient_user_quota", StatusCode: http.StatusForbidden}, 3))
+	// A refusal of the customer's own content repeats too, and a replay would
+	// answer with the supplier's idempotency conflict instead of the cause.
+	customerError := service.PolicyDecision{Action: "stop", Reason: "customer_error", Source: "system"}
+	assert.Equal(t, customerError, decideTaskRetry(c, &dto.TaskError{Code: "bad_response_status_code", StatusCode: http.StatusUnprocessableEntity,
+		Message: `{"error":{"message":"输入内容或生成结果未通过安全审核，请修改提示词或更换参考素材后重试。","code":"prompt_blocked"}}`}, 3))
+	assert.Equal(t, customerError, decideTaskRetry(c, &dto.TaskError{Code: "bad_response_status_code", StatusCode: http.StatusBadGateway,
+		Message: "plugin maxforai@1.9.1 hook parseSubmitResponse failed: Error: 输入内容或生成结果未通过安全审核，请修改提示词或更换参考素材后重试。"}, 3))
+	assert.Equal(t, customerError, decideTaskRetry(c, &dto.TaskError{Code: "bad_response_status_code", StatusCode: http.StatusBadGateway,
+		Message: "[user_error:material_unreachable] 读不到参考视频的时长"}, 3))
+	assert.Equal(t, "retry", decideTaskRetry(c, &dto.TaskError{Code: "bad_response_status_code", StatusCode: http.StatusBadGateway, Message: "error code: 502"}, 3).Action, "a supplier fault is still retried")
+	assert.Equal(t, "retry", decideTaskRetry(c, &dto.TaskError{Code: "bad_response_status_code", StatusCode: http.StatusUnprocessableEntity, Message: "unknown refusal"}, 3).Action, "an unrecognized refusal is still retried")
 }
 
 // Local task rejections carry a message but no cause; the response and the
