@@ -33,6 +33,7 @@ import { usePricingData } from '@/features/pricing/hooks/use-pricing-data'
 import { getModelType } from '@/features/pricing/lib/filters'
 import { toIntlLocale } from '@/i18n/languages'
 import { formatQuotaWithCurrency } from '@/lib/currency'
+import { useAuthStore } from '@/stores/auth-store'
 
 import { useChatReplyUsage } from '../hooks/use-chat-reply-usage'
 import { ChatReplyFooter } from './chat-reply-footer'
@@ -95,8 +96,19 @@ export function StudioChat(props: StudioChatProps) {
     updateConfig: state.updateConfig,
   })
 
-  // A model that is not a chat model gives way to the linked or first one.
   const updateConfig = state.updateConfig
+  // Replies are charged at the member's own group, like videos and images,
+  // unless another group is picked afterwards.
+  const ownGroup = useAuthStore((store) => store.auth.user?.group)
+  const ownGroupApplied = useRef(false)
+  useEffect(() => {
+    if (ownGroupApplied.current || !ownGroup) return
+    if (!state.groups.some((group) => group.value === ownGroup)) return
+    ownGroupApplied.current = true
+    updateConfig('group', ownGroup)
+  }, [state.groups, ownGroup, updateConfig])
+
+  // A model that is not a chat model gives way to the linked or first one.
   const linkedModel = useRef(props.initialModel)
   useEffect(() => {
     if (state.models.length === 0) return
