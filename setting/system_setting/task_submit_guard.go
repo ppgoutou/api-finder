@@ -32,6 +32,10 @@ type TaskSubmitGuardSettings struct {
 	// ReconcileEnabled compares, every hour, the orders fenglang lists for
 	// our keys with our tasks and alerts orders that have no task.
 	ReconcileEnabled bool `json:"reconcile_enabled"`
+	// RefundWatchEnabled alerts when the gateway itself ends a paid task and
+	// refunds it (timeout, lost polling, no channel), and reads the upstream
+	// status of that order again 30 minutes and 2 hours later.
+	RefundWatchEnabled bool `json:"refund_watch_enabled"`
 }
 
 const (

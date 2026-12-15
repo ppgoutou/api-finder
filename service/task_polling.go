@@ -113,6 +113,7 @@ func sweepTimedOutTasks(ctx context.Context) {
 		RecordTaskGenerationTime(ctx, task)
 		if !isLegacy && task.Quota != 0 {
 			RefundTaskQuota(ctx, task, reason)
+			watchGatewayRefund(ctx, task, RefundCauseTimeout)
 		}
 	}
 
@@ -144,7 +145,9 @@ func RunTaskPollingOnce(ctx context.Context, report func(processed, total int)) 
 	}
 
 	common.SysLog(common.LogText("task progress polling started"))
+	defer refundWatchAlerts.flush()
 	sweepTimedOutTasks(ctx)
+	recheckGatewayRefunds(ctx)
 	allTasks := model.GetAllUnFinishSyncTasks(constant.TaskQueryLimit)
 	summary.UnfinishedTasks = len(allTasks)
 	submitBound := max(constant.TaskSubmitTimeoutSeconds, 600)
@@ -193,10 +196,10 @@ func RunTaskPollingOnce(ctx context.Context, report func(processed, total int)) 
 		}
 		if len(nullTasks) > 0 {
 			summary.NullTasksFailed += len(nullTasks)
-			failTasksAndRefund(ctx, nullTasks, "The task has no upstream task ID")
+			failTasksAndRefund(ctx, nullTasks, "The task has no upstream task ID", RefundCauseNoUpstreamID)
 		}
 		if len(strandedTasks) > 0 {
-			failTasksAndRefund(ctx, strandedTasks, "Task submission did not finish")
+			failTasksAndRefund(ctx, strandedTasks, "Task submission did not finish", RefundCauseSubmitUnfinished)
 		}
 		if len(taskChannelM) == 0 {
 			continue
@@ -256,7 +259,7 @@ func updateBatchTasks(ctx context.Context, adaptor BatchTaskPollingAdaptor, chan
 	ch, err := model.CacheGetChannel(channelId)
 	if err != nil {
 		common.SysLog(common.LogText("CacheGetChannel: %v", err))
-		failTasksAndRefund(ctx, tasksForUpstreamIDs(taskIds, taskM), channelInfoFailReason)
+		failTasksAndRefund(ctx, tasksForUpstreamIDs(taskIds, taskM), channelInfoFailReason, RefundCauseNoChannel)
 		return nil
 	}
 	proxy := ch.GetSetting().Proxy
@@ -294,7 +297,7 @@ func updateBatchTasks(ctx context.Context, adaptor BatchTaskPollingAdaptor, chan
 				logger.LogWarn(ctx, common.LogText("task %s poll %s (failures=%d, http=%d): %s", task.TaskID, pollClassNotFound, task.PrivateData.PollFailures, resp.StatusCode, unrecognizedPollDetail("", responseBody)))
 			}
 		}
-		return failTasksFromPoll(ctx, adaptor, tasks, "Upstream task not found")
+		return failTasksFromPoll(ctx, adaptor, tasks, "Upstream task not found", RefundCauseNotFound)
 	case pollClassAuth:
 		logger.LogWarn(ctx, common.LogText("task poll auth failure channel_id=%d http=%d", channelId, resp.StatusCode))
 		return recordPollFailureForTasks(ctx, adaptor, tasks, pollClassAuth, resp.StatusCode, "")
@@ -422,7 +425,7 @@ func updateVideoTasks(ctx context.Context, platform constant.TaskPlatform, chann
 	}
 	cacheGetChannel, err := model.CacheGetChannel(channelId)
 	if err != nil {
-		failTasksAndRefund(ctx, tasksForUpstreamIDs(taskIds, taskM), channelInfoFailReason)
+		failTasksAndRefund(ctx, tasksForUpstreamIDs(taskIds, taskM), channelInfoFailReason, RefundCauseNoChannel)
 		return fmt.Errorf("CacheGetChannel failed: %w", err)
 	}
 	adaptor := GetTaskAdaptorFunc(platform)
@@ -497,7 +500,7 @@ func updateVideoSingleTask(ctx context.Context, adaptor TaskPollingAdaptor, ch *
 	switch classifyPollHTTP(resp.StatusCode) {
 	case pollClassNotFound:
 		logger.LogWarn(ctx, common.LogText("task %s poll %s (failures=%d, http=%d): %s", task.TaskID, pollClassNotFound, task.PrivateData.PollFailures, resp.StatusCode, unrecognizedPollDetail("", responseBody)))
-		return failTaskFromPoll(ctx, adaptor, task, snap.Status, "Upstream task not found")
+		return failTaskFromPoll(ctx, adaptor, task, snap.Status, "Upstream task not found", RefundCauseNotFound)
 	case pollClassAuth:
 		logger.LogWarn(ctx, common.LogText("task poll auth failure channel_id=%d task=%s http=%d", ch.Id, task.TaskID, resp.StatusCode))
 		return recordPollFailure(ctx, adaptor, task, snap.Status, pollClassAuth, resp.StatusCode, "")
@@ -770,7 +773,7 @@ func recordPollFailure(ctx context.Context, adaptor TaskPollingAdaptor, task *mo
 		logger.LogWarn(ctx, common.LogText("task %s poll %s (failures=%d, http=%d): %s", task.TaskID, class, task.PrivateData.PollFailures, statusCode, detail))
 	}
 	if giveUp {
-		return failTaskFromPoll(ctx, adaptor, task, fromStatus, "Failed to query the upstream task status")
+		return failTaskFromPoll(ctx, adaptor, task, fromStatus, "Failed to query the upstream task status", RefundCausePollFailed)
 	}
 	if _, err := task.UpdateWithStatus(fromStatus); err != nil {
 		return err
@@ -803,7 +806,7 @@ func tasksForUpstreamIDs(upstreamIDs []string, taskM map[string]*model.Task) []*
 
 // failTasksAndRefund ends tasks that cannot be polled because no adaptor can be
 // resolved for them. The status CAS decides the single winner that refunds.
-func failTasksAndRefund(ctx context.Context, tasks []*model.Task, reason string) {
+func failTasksAndRefund(ctx context.Context, tasks []*model.Task, reason string, cause string) {
 	now := time.Now().Unix()
 	for _, task := range tasks {
 		oldStatus := task.Status
@@ -827,11 +830,12 @@ func failTasksAndRefund(ctx context.Context, tasks []*model.Task, reason string)
 		RecordTaskGenerationTime(ctx, task)
 		if !isLegacy && task.Quota != 0 {
 			RefundTaskQuota(ctx, task, reason)
+			watchGatewayRefund(ctx, task, cause)
 		}
 	}
 }
 
-func failTaskFromPoll(ctx context.Context, adaptor TaskPollingAdaptor, task *model.Task, fromStatus model.TaskStatus, reason string) error {
+func failTaskFromPoll(ctx context.Context, adaptor TaskPollingAdaptor, task *model.Task, fromStatus model.TaskStatus, reason string, cause string) error {
 	now := time.Now().Unix()
 	task.Status = model.TaskStatusFailure
 	task.Progress = taskcommon.ProgressComplete
@@ -847,16 +851,17 @@ func failTaskFromPoll(ctx context.Context, adaptor TaskPollingAdaptor, task *mod
 		return nil
 	}
 	finalizeTerminalTask(ctx, adaptor, task, relaycommon.FailTaskInfo(reason))
+	watchGatewayRefund(ctx, task, cause)
 	return nil
 }
 
-func failTasksFromPoll(ctx context.Context, adaptor TaskPollingAdaptor, tasks []*model.Task, reason string) error {
+func failTasksFromPoll(ctx context.Context, adaptor TaskPollingAdaptor, tasks []*model.Task, reason string, cause string) error {
 	var firstErr error
 	for _, task := range tasks {
 		if task == nil {
 			continue
 		}
-		if err := failTaskFromPoll(ctx, adaptor, task, task.Status, reason); err != nil && firstErr == nil {
+		if err := failTaskFromPoll(ctx, adaptor, task, task.Status, reason, cause); err != nil && firstErr == nil {
 			firstErr = err
 		}
 	}

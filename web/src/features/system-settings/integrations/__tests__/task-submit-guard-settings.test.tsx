@@ -38,6 +38,7 @@ const SAVED: TaskSubmitGuardFormValues = {
   alert_enabled: true,
   alert_minutes: 10,
   reconcile_enabled: true,
+  refund_watch_enabled: false,
 }
 
 function Fixture(props: { values: TaskSubmitGuardFormValues }) {
@@ -105,6 +106,20 @@ test('turning the hourly reconciliation off saves only that option', async () =>
   expect(api.put).toHaveBeenCalledWith('/api/option/', {
     key: 'task_submit_guard_setting.reconcile_enabled',
     value: false,
+  })
+})
+
+test('turning the refund watch on saves only that option', async () => {
+  const user = userEvent.setup()
+  renderSettings()
+
+  await user.click(screen.getByRole('switch', { name: 'Refund watch' }))
+  await user.click(screen.getByRole('button', { name: 'Save Changes' }))
+
+  await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1))
+  expect(api.put).toHaveBeenCalledWith('/api/option/', {
+    key: 'task_submit_guard_setting.refund_watch_enabled',
+    value: true,
   })
 })
 
