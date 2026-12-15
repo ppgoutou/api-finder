@@ -814,7 +814,7 @@ it('shows provider count, price range and missing-price status in both list and 
   expect(screen.getByText('$0.4 – $0.8')).toBeVisible()
 })
 
-it('shows a per-video model only by group, with its resolutions in their own column', () => {
+it('shows a per-video model as one table with a row per resolution and a price column per group', () => {
   vi.spyOn(api, 'get').mockResolvedValue({ data: { data: { groups: [] } } })
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -826,9 +826,11 @@ it('shows a per-video model only by group, with its resolutions in their own col
         model={{
           ...model,
           model_name: 'seedance-2.5-g4-m1-官转',
-          billing_expr: 'tier("480p", u("videos") * 1.25)',
+          enable_groups: ['default', 'vip'],
+          billing_expr:
+            'u("resolution") == "480p" ? tier("480p", u("videos") * 1.25) : tier("4k", u("videos") * 2)',
           billing_usage_schema: {
-            resolution: { enum: ['480p'] },
+            resolution: { enum: ['480p', '4k'] },
             videos: {
               type: 'number',
               unit: 'count',
@@ -836,8 +838,11 @@ it('shows a per-video model only by group, with its resolutions in their own col
             },
           },
         }}
-        groupRatio={{ default: 1.05 }}
-        usableGroup={{ default: { desc: '', ratio: 1.05 } }}
+        groupRatio={{ default: 1.05, vip: 1 }}
+        usableGroup={{
+          default: { desc: '', ratio: 1.05 },
+          vip: { desc: '', ratio: 1 },
+        }}
         endpointMap={{}}
         autoGroups={[]}
         priceRate={1}
@@ -847,17 +852,24 @@ it('shows a per-video model only by group, with its resolutions in their own col
     </QueryClientProvider>
   )
   expect(screen.queryByText('Base Price')).not.toBeInTheDocument()
-  expect(screen.getByText('Pricing by Group')).toBeVisible()
+  expect(screen.getAllByRole('table')).toHaveLength(1)
   const headers = screen
     .getAllByRole('columnheader')
     .map((header) => header.textContent)
-  expect(headers).toEqual([
-    expect.stringContaining('Video generation unit price'),
-    'Supported resolutions',
+  expect(headers).toEqual(['Resolution', 'default', 'vip'])
+  const rows = screen
+    .getAllByRole('row')
+    .slice(1)
+    .map((row) =>
+      within(row)
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent)
+    )
+  expect(rows).toEqual([
+    ['480P', '$1.3125', '$1.25'],
+    ['4K', '$2.1', '$2'],
   ])
-  expect(screen.getByRole('cell', { name: '480P' })).toBeVisible()
-  expect(screen.queryByText('$1.25')).not.toBeInTheDocument()
-  expect(screen.getByText('$1.3125')).toBeVisible()
+  expect(screen.queryByText('Supported resolutions')).not.toBeInTheDocument()
 })
 
 it('lists the conditions of a token-billed video model only in the group table', () => {
