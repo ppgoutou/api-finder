@@ -28,7 +28,7 @@ import {
   MODEL_TYPES,
   DEFAULT_TOKEN_UNIT,
   VIEW_MODES,
-  type ModelTypeOption,
+  type ModelKind,
   type ViewMode,
 } from '../constants'
 import {
@@ -52,9 +52,11 @@ type FilterState = {
   rechargePrice?: boolean
 }
 
-/** The page shows one kind at a time, video unless the link asks for images. */
-function normalizeModelType(value: unknown): ModelTypeOption {
-  return value === MODEL_TYPES.IMAGE ? MODEL_TYPES.IMAGE : MODEL_TYPES.VIDEO
+/** The page shows one kind at a time, video unless the link asks otherwise. */
+function normalizeModelType(value: unknown): ModelKind {
+  if (value === MODEL_TYPES.IMAGE) return MODEL_TYPES.IMAGE
+  if (value === MODEL_TYPES.CHAT) return MODEL_TYPES.CHAT
+  return MODEL_TYPES.VIDEO
 }
 
 function normalizeViewMode(value: unknown): ViewMode {
@@ -128,10 +130,8 @@ export function useFilters(
   // not apply. The kind goes in the link so it can be shared.
   const setModelTypeFilter = useCallback(
     (v: string) => {
-      const modelType =
-        normalizeModelType(v) === MODEL_TYPES.IMAGE
-          ? MODEL_TYPES.IMAGE
-          : undefined
+      const kind = normalizeModelType(v)
+      const modelType = kind === MODEL_TYPES.VIDEO ? undefined : kind
       updateFilters({ modelType, quotaType: undefined })
       void navigate({
         search: (prev) => ({ ...prev, modelType, quotaType: undefined }),
@@ -216,13 +216,13 @@ export function useFilters(
   // How many models of each kind the search finds, shown on the kind tabs so
   // a search that only matches the other kind still leads somewhere.
   const kindCounts = useMemo(() => {
-    const counts = { video: 0, image: 0 }
+    const counts = { video: 0, image: 0, chat: 0 }
     for (const model of filterBySearch(
       models || [],
       debouncedSearchInput,
       categories
     )) {
-      counts[getModelType(model) === MODEL_TYPES.IMAGE ? 'image' : 'video']++
+      counts[getModelType(model)]++
     }
     return counts
   }, [models, debouncedSearchInput, categories])

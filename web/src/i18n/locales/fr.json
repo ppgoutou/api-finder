@@ -1459,6 +1459,7 @@
     "Chat Client Name": "Nom du client de chat",
     "Chat client name is required": "Le nom du client de chat est requis",
     "Chat configuration JSON": "Configuration du chat JSON",
+    "Chat Models": "Modèles de chat",
     "Chat preset not found": "Préréglage de chat introuvable",
     "Chat Presets": "Préréglages de chat",
     "Chat session management": "Gestion des sessions de chat",

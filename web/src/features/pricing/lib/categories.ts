@@ -18,7 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import type { TFunction } from 'i18next'
 
-import { FILTER_ALL, MODEL_TYPES } from '../constants'
+import { FILTER_ALL, type ModelKind } from '../constants'
 import type { PricingCategory, PricingModel, PricingModelBadge } from '../types'
 import { getModelType } from './filters'
 
@@ -240,13 +240,13 @@ export function comparisonForModels(
 }
 
 /**
- * The logos of each kind's models for the video/image switch: one per icon,
+ * The logos of each kind's models for the kind switch: one per icon,
  * in category order, then the icons of uncategorized models.
  */
 export function kindLogoIcons(
   models: PricingModel[],
   categories: PricingCategory[]
-): { video: string[]; image: string[] } {
+): Record<ModelKind, string[]> {
   const byName = new Map(models.map((model) => [model.model_name, model]))
   const ordered = [
     ...categories.flatMap((category) =>
@@ -254,12 +254,19 @@ export function kindLogoIcons(
     ),
     ...models,
   ]
-  const logos = { video: new Set<string>(), image: new Set<string>() }
+  const logos = {
+    video: new Set<string>(),
+    image: new Set<string>(),
+    chat: new Set<string>(),
+  }
   for (const model of ordered) {
     const icon = model.icon || model.vendor_icon
     if (!icon) continue
-    const kind = getModelType(model) === MODEL_TYPES.IMAGE ? 'image' : 'video'
-    logos[kind].add(icon)
+    logos[getModelType(model)].add(icon)
   }
-  return { video: [...logos.video], image: [...logos.image] }
+  return {
+    video: [...logos.video],
+    image: [...logos.image],
+    chat: [...logos.chat],
+  }
 }

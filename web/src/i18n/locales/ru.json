@@ -1459,6 +1459,7 @@
     "Chat Client Name": "Имя чат-клиента",
     "Chat client name is required": "Название чат-клиента обязательно",
     "Chat configuration JSON": "JSON конфигурации чата",
+    "Chat Models": "Чат-модели",
     "Chat preset not found": "Предустановка чата не найдена",
     "Chat Presets": "Предустановки чата",
     "Chat session management": "Управление сессиями чата",

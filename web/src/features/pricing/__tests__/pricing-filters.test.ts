@@ -66,7 +66,15 @@ const image = pricingModel({
   model_name: 'image',
   supported_endpoint_types: ['openai', 'image-generation', 'image-edit'],
 })
-const models = [perVideo, perSecond, perSecondWithReference, perRequest, image]
+const chat = pricingModel({ model_name: 'chat' })
+const models = [
+  perVideo,
+  perSecond,
+  perSecondWithReference,
+  perRequest,
+  image,
+  chat,
+]
 
 function names(items: PricingModel[]): string[] {
   return items.map((item) => item.model_name)
@@ -104,6 +112,18 @@ describe('model type filter', () => {
     expect(names(filterByModelType(models, 'image'))).toEqual(['image'])
   })
 
+  it('keeps only token-billed chat models when filtering by chat', () => {
+    expect(names(filterByModelType(models, 'chat'))).toEqual(['chat'])
+  })
+
+  it('keeps a token-billed model without a chat endpoint out of chat', () => {
+    const embedding = pricingModel({
+      model_name: 'embedding',
+      supported_endpoint_types: ['embeddings'],
+    })
+    expect(filterByModelType([embedding], 'chat')).toEqual([])
+  })
+
   it('treats every other model as video when filtering by video', () => {
     expect(names(filterByModelType(models, 'video'))).toEqual([
       'per-video',
@@ -121,7 +141,7 @@ describe('model type filter', () => {
       vendor: 'Acme',
       group: 'all',
       quotaType: 'all',
-      modelType: 'video',
+      modelType: 'chat',
       tag: 'all',
       sortBy: 'name',
     })

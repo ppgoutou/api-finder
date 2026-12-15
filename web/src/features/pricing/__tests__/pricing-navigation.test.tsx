@@ -51,7 +51,7 @@ describe('pricing kind tabs', () => {
     render(
       <PricingKindTabs
         value='video'
-        counts={{ video: 13, image: 18 }}
+        counts={{ video: 13, image: 18, chat: 0 }}
         onChange={onChange}
       />
     )
@@ -61,6 +61,35 @@ describe('pricing kind tabs', () => {
     ).toHaveAttribute('aria-selected', 'true')
     await user.click(screen.getByRole('tab', { name: /Image Models\s*18/ }))
     expect(onChange).toHaveBeenCalledWith('image')
+    expect(screen.queryByRole('tab', { name: /Chat Models/ })).toBeNull()
+  })
+
+  it('adds the chat tab when the site offers chat models', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(
+      <PricingKindTabs
+        value='video'
+        counts={{ video: 13, image: 18, chat: 2 }}
+        onChange={onChange}
+      />
+    )
+
+    await user.click(screen.getByRole('tab', { name: /Chat Models\s*2/ }))
+    expect(onChange).toHaveBeenCalledWith('chat')
+  })
+
+  it('keeps the chat tab when a search finds no chat model', () => {
+    render(
+      <PricingKindTabs
+        value='video'
+        counts={{ video: 1, image: 0, chat: 0 }}
+        logos={{ video: [], image: [], chat: ['DeepSeek.Color'] }}
+        onChange={vi.fn()}
+      />
+    )
+
+    expect(screen.getByRole('tab', { name: /Chat Models\s*0/ })).toBeVisible()
   })
 })
 
@@ -69,10 +98,11 @@ describe('pricing kind tabs logos', () => {
     render(
       <PricingKindTabs
         value='video'
-        counts={{ video: 3, image: 10 }}
+        counts={{ video: 3, image: 10, chat: 0 }}
         logos={{
           video: ['SandAI'],
           image: Array.from({ length: 10 }, (_, i) => `Icon${i}`),
+          chat: [],
         }}
         onChange={vi.fn()}
       />

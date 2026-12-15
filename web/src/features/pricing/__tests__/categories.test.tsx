@@ -289,6 +289,11 @@ describe('kind logos', () => {
       { ...model('seedance-2.5'), vendor_icon: 'Doubao.Color' },
       image('gpt-image-2', 'OpenAI'),
       image('nanobanana-3', 'Gemini.Color'),
+      {
+        ...model('deepseek-flash'),
+        icon: 'DeepSeek.Color',
+        supported_endpoint_types: ['openai'],
+      },
       model('no-icon'),
     ]
     const categories: PricingCategory[] = [
@@ -300,6 +305,7 @@ describe('kind logos', () => {
     expect(kindLogoIcons(models, categories)).toEqual({
       video: ['SandAI', 'Doubao.Color', 'Bailian.Color'],
       image: ['Gemini.Color', 'OpenAI'],
+      chat: ['DeepSeek.Color'],
     })
   })
 })

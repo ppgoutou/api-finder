@@ -23,7 +23,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { getLobeIcon } from '@/lib/lobe-icon'
 import { cn } from '@/lib/utils'
 
-import { MODEL_TYPES, getModelTypeLabels } from '../constants'
+import { MODEL_TYPES, getModelTypeLabels, type ModelKind } from '../constants'
 
 /** Logos shown on one tab before the rest fold into "+N". */
 const MAX_TAB_LOGOS = 8
@@ -31,33 +31,34 @@ const MAX_TAB_LOGOS = 8
 type PricingKindTabsProps = {
   value: string
   /** Models of each kind the current search finds. */
-  counts: { video: number; image: number }
+  counts: Record<ModelKind, number>
   /** Icon names of each kind's models, in display order. */
-  logos?: { video: string[]; image: string[] }
+  logos?: Record<ModelKind, string[]>
   onChange: (value: string) => void
   className?: string
 }
 
 /**
- * Video or image models: the page lists one kind at a time. Each tab is a
- * full-width half of a tall segmented control, with its models' logos on the
- * right from tablet width up.
+ * Video, image or chat models: the page lists one kind at a time. Each tab is
+ * an equal share of a tall segmented control, with its models' logos on the
+ * right from tablet width up. The chat tab appears only on a site that offers
+ * chat models.
  */
 export function PricingKindTabs(props: PricingKindTabsProps) {
   const { t } = useTranslation()
   const labels = getModelTypeLabels(t)
-  const kinds = [
-    {
-      value: MODEL_TYPES.VIDEO,
-      count: props.counts.video,
-      logos: props.logos?.video ?? [],
-    },
-    {
-      value: MODEL_TYPES.IMAGE,
-      count: props.counts.image,
-      logos: props.logos?.image ?? [],
-    },
-  ]
+  const hasChat =
+    props.counts.chat > 0 ||
+    (props.logos?.chat.length ?? 0) > 0 ||
+    props.value === MODEL_TYPES.CHAT
+  const shownKinds: ModelKind[] = hasChat
+    ? [MODEL_TYPES.VIDEO, MODEL_TYPES.IMAGE, MODEL_TYPES.CHAT]
+    : [MODEL_TYPES.VIDEO, MODEL_TYPES.IMAGE]
+  const kinds = shownKinds.map((kind) => ({
+    value: kind,
+    count: props.counts[kind],
+    logos: props.logos?.[kind] ?? [],
+  }))
 
   return (
     <Tabs
@@ -76,10 +77,10 @@ export function PricingKindTabs(props: PricingKindTabsProps) {
             <TabsTrigger
               key={kind.value}
               value={kind.value}
-              className='min-w-0 justify-between gap-4 rounded-xl px-4 sm:px-5'
+              className='min-w-0 justify-center gap-4 rounded-xl px-2 sm:justify-between sm:px-5'
             >
-              <span className='flex items-center gap-2'>
-                <span className='text-body-lg font-semibold'>
+              <span className='flex min-w-0 items-center gap-1.5 sm:gap-2'>
+                <span className='text-body sm:text-body-lg truncate font-semibold'>
                   {labels[kind.value]}
                 </span>
                 <span className='bg-muted text-muted-foreground text-caption rounded-md px-1.5 py-0.5 tabular-nums'>
