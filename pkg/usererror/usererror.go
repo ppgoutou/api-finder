@@ -263,7 +263,10 @@ var (
 	promptTooLongPatterns    = []string{"字符，最多允许", "prompt is too long", "prompt too long", "characters, at most", "prompt must be at most"}
 	taskTypeMismatchPatterns = []string{"inner_generation__classification", "classified your task as", "identified your task as", "识别为视频编辑", "task type does not match"}
 	inputModerationPatterns  = []string{"未通过内容安全检查", "参考视频：审核", "参考图片：审核", "参考音频：审核", "素材不符合社区规范", "参考素材审核不通过"}
-	outputModerationPatterns = []string{"生成的视频可能涉及版权", "生成的视频：审核", "生成的音频：审核", "生成的音频可能", "output video may", "output audio may", "生成的视频未通过版权"}
+	// "generated video copyright" is a platform's check on the finished video;
+	// "blocked by safety filters" is a supplier's filter stopping what was generated.
+	outputModerationPatterns = []string{"生成的视频可能涉及版权", "生成的视频：审核", "生成的音频：审核", "生成的音频可能", "output video may", "output audio may", "生成的视频未通过版权",
+		"generated video copyright", "blocked by safety filters"}
 	// Generated audio blocked for copyright is music the model made, not an
 	// asset, so the customer is told to turn audio off or drop music cues.
 	musicCopyrightPatterns = []string{"音乐版权", "生成的音频：审核判定可能涉及版权", "生成的音频可能涉及版权", "generated audio copyright"}
@@ -406,9 +409,10 @@ var failReasonRules = []rule{
 	// is the supplier failing to reach its own model; "查询生图任务失败" is
 	// Fenglang's image query being refused (HTTP 429) and "生成过程中重启" its
 	// service restarting while it submits or generates; "任务未完成，请重新提交" is Fenglang ending a
-	// task early with no cause given, and "服务临时波动" is AiMasker's.
+	// task early with no cause given, and "服务临时波动" is AiMasker's;
+	// "upstream channel is temporarily unavailable" is MaxForAI's own line being down.
 	{CodeTaskServiceUnavailable, []string{"all_platforms_paused", "暂不可用", "生成服务暂时不可用", "线路繁忙", "fetch failed", "查询生图任务失败", "过程中重启",
-		"任务未完成，请重新提交", "服务临时波动"}},
+		"任务未完成，请重新提交", "服务临时波动", "upstream channel is temporarily unavailable"}},
 }
 
 // A supplier that stops tasks after 30 minutes reported the stop with the text
