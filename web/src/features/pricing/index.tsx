@@ -31,7 +31,7 @@ import { useTranslation } from 'react-i18next'
 import { PublicLayout } from '@/components/layout'
 import { PageTransition } from '@/components/page-transition'
 import { MembershipPriceCard, useMembership } from '@/features/membership'
-import type { StudioKind } from '@/features/video-studio/types'
+import type { StudioTab } from '@/features/video-studio/types'
 
 import {
   LoadingSkeleton,
@@ -125,7 +125,7 @@ export function Pricing() {
 
   const navigate = useNavigate()
   const handleModelTry = useCallback(
-    (modelName: string, kind: StudioKind) =>
+    (modelName: string, kind: StudioTab) =>
       navigate({ to: '/video-studio', search: { model: modelName, kind } }),
     [navigate]
   )

@@ -30,7 +30,7 @@ import { ModelCardGrid } from '@/features/pricing/components'
 import { useCardPerformance, usePricingData } from '@/features/pricing/hooks'
 import { useVipPriceContext } from '@/features/pricing/hooks/use-vip-price-context'
 import { seriesLatencyByModel } from '@/features/pricing/lib/card-performance'
-import type { StudioKind } from '@/features/video-studio/types'
+import type { StudioTab } from '@/features/video-studio/types'
 import { requireServerSuccess } from '@/lib/server-error-message'
 import { cn } from '@/lib/utils'
 
@@ -72,7 +72,7 @@ function FamilyModels(props: { page: LandingPage }) {
     [navigate]
   )
   const tryModel = useCallback(
-    (modelName: string, kind: StudioKind) =>
+    (modelName: string, kind: StudioTab) =>
       navigate({ to: '/video-studio', search: { model: modelName, kind } }),
     [navigate]
   )

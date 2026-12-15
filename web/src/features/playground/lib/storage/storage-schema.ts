@@ -86,6 +86,14 @@ const messageSchema = z.object({
   isContentComplete: z.boolean().optional(),
   status: messageStatusSchema.optional(),
   errorCode: z.string().nullable().optional(),
+  requestId: z.string().optional(),
+  usage: z
+    .object({
+      promptTokens: z.number(),
+      completionTokens: z.number(),
+      quota: z.number(),
+    })
+    .optional(),
 })
 
 export const messagesSchema = z.array(messageSchema)

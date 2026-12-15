@@ -72,6 +72,9 @@ export interface StudioDraft {
 /** What the studio creates: a video task or a batch of images. */
 export type StudioKind = 'video' | 'image'
 
+/** A tab of the creation page: a kind of work, or a conversation. */
+export type StudioTab = StudioKind | 'chat'
+
 /** Request body of POST /pg/images/generations. */
 export interface ImageGenerationRequest {
   model: string

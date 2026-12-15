@@ -49,6 +49,17 @@ export interface Message {
   isContentComplete?: boolean
   status?: MessageStatus
   errorCode?: string | null
+  /** The gateway's id of the request that produced this reply. */
+  requestId?: string
+  /** What the reply was charged, once its usage log has been read. */
+  usage?: MessageUsage
+}
+
+export interface MessageUsage {
+  promptTokens: number
+  completionTokens: number
+  /** The charge in quota units. */
+  quota: number
 }
 
 // API payload types

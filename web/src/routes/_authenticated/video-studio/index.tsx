@@ -24,8 +24,8 @@ import { VideoStudio } from '@/features/video-studio'
 const videoStudioSearchSchema = z.object({
   /** Model preselected in the composer, such as from a pricing card. */
   model: z.string().optional().catch(undefined),
-  /** Whether the page opens on video or image generation. */
-  kind: z.enum(['video', 'image']).optional().catch(undefined),
+  /** Whether the page opens on video generation, image generation or chat. */
+  kind: z.enum(['video', 'image', 'chat']).optional().catch(undefined),
   /** Set by the payment page on the way back. */
   topup: z.enum(['success', 'cancelled']).optional().catch(undefined),
 })

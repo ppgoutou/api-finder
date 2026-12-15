@@ -420,6 +420,25 @@ describe('model cards', () => {
     expect(screen.getByRole('button', { name: 'Try' })).toBeVisible()
   })
 
+  it('opens the chat tab when trying a chat model', async () => {
+    const user = userEvent.setup()
+    const onTry = vi.fn()
+    render(
+      <ModelCard
+        model={pricingModel({
+          model_name: 'deepseek-flash',
+          supported_endpoint_types: ['openai'],
+        })}
+        onClick={vi.fn()}
+        onTry={onTry}
+      />
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Try' }))
+
+    expect(onTry).toHaveBeenCalledWith('deepseek-flash', 'chat')
+  })
+
   it('offers no try button for a model the video studio cannot run', () => {
     render(
       <ModelCard model={pricingModel()} onClick={vi.fn()} onTry={vi.fn()} />
