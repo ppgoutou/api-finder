@@ -20,7 +20,9 @@ import {
   BadgeCheck,
   ChevronRight,
   CirclePause,
+  Flame,
   FlaskConical,
+  Info,
   Play,
   ShieldCheck,
   ThumbsUp,
@@ -251,6 +253,8 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
       'This model is temporarily unavailable and under maintenance. Please switch to another model.'
     )
   let priceSummary: ReactNode
+  // What the listed prices leave out, shown under them beside the VIP note.
+  const priceNotes: string[] = []
   // Only the video, image and per-request summaries price VIP; the toggle and the
   // VIP panel colors appear on those alone.
   let pricesVip = false
@@ -300,43 +304,37 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
     const formatShownSecondPrice = showVip
       ? formatVipSecondPrice
       : formatSecondPrice
+    if (videoPricing.hasReferencePricing) {
+      priceNotes.push(t('Orders with reference videos are priced separately'))
+    }
+    if (
+      videoPricing.rows.some((row) => row.inputVideoSecondPrice !== undefined)
+    ) {
+      priceNotes.push(t('Reference videos and extra input images cost more'))
+    }
     priceSummary = (
-      <>
-        <CardOptionPrices
-          label={perVideo ? t('Per video') : t('Video billing (per second)')}
-          unit={perVideoUnit ?? t('/s from')}
-          rows={videoPricing.rows.map((row) => ({
-            key: row.option,
-            label: taskEnumLabel(optionDefinition, row.option, i18n.language),
-            price: formatShownSecondPrice(rowPrice(row)),
-          }))}
-          lowestIndex={videoPricing.rows.indexOf(lowestRow)}
-          showVip={showVip}
-          saving={
-            showVip &&
-            vipRatios && (
-              <CardVipSaving
-                standardPrice={formatStandardSecondPriceBesideVip(
-                  rowPrice(lowestRow)
-                )}
-                savingPercent={vipRatios.savingPercent}
-              />
-            )
-          }
-        />
-        {videoPricing.hasReferencePricing && (
-          <span className='text-muted-foreground col-span-full text-xs'>
-            {t('Orders with reference videos are priced separately')}
-          </span>
-        )}
-        {videoPricing.rows.some(
-          (row) => row.inputVideoSecondPrice !== undefined
-        ) && (
-          <span className='text-muted-foreground col-span-full text-xs'>
-            {t('Reference videos and extra input images cost more')}
-          </span>
-        )}
-      </>
+      <CardOptionPrices
+        label={perVideo ? t('Per video') : t('Video billing (per second)')}
+        unit={perVideoUnit ?? t('/s from')}
+        rows={videoPricing.rows.map((row) => ({
+          key: row.option,
+          label: taskEnumLabel(optionDefinition, row.option, i18n.language),
+          price: formatShownSecondPrice(rowPrice(row)),
+        }))}
+        lowestIndex={videoPricing.rows.indexOf(lowestRow)}
+        showVip={showVip}
+        saving={
+          showVip &&
+          vipRatios && (
+            <CardVipSaving
+              standardPrice={formatStandardSecondPriceBesideVip(
+                rowPrice(lowestRow)
+              )}
+              savingPercent={vipRatios.savingPercent}
+            />
+          )
+        }
+      />
     )
   } else if (imagePricing) {
     const optionDefinition = imagePricing.optionField
@@ -682,7 +680,7 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
             className='flex shrink-0 flex-wrap justify-end gap-1 self-start'
           >
             {headerBadges.map((badge) =>
-              badge === 'recommended' ? (
+              badge === 'recommended' || badge === 'hot' ? (
                 // An icon reads the same in every language; the label stays
                 // available to screen readers and as a tooltip.
                 <li
@@ -694,10 +692,14 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
                     MODEL_BADGE_CLASSES[badge]
                   )}
                 >
-                  <ThumbsUp
-                    aria-hidden='true'
-                    className='recommended-badge-pop size-3.5 fill-current'
-                  />
+                  {badge === 'hot' ? (
+                    <Flame aria-hidden='true' className='size-3.5' />
+                  ) : (
+                    <ThumbsUp
+                      aria-hidden='true'
+                      className='recommended-badge-pop size-3.5 fill-current'
+                    />
+                  )}
                 </li>
               ) : (
                 <li
@@ -770,8 +772,21 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
           )}
           <div className='grid grid-cols-[repeat(auto-fit,minmax(88px,1fr))] gap-x-3 gap-y-2'>
             {priceSummary}
-            {pricesVip && showVip && vipRatios && (
-              <CardVipFootnote isVip={vipRatios.isVip} />
+            {(priceNotes.length > 0 || (pricesVip && showVip && vipRatios)) && (
+              <div className='col-span-full flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1'>
+                {priceNotes.map((note) => (
+                  <span
+                    key={note}
+                    className='text-muted-foreground flex min-w-0 items-center gap-1 text-xs'
+                  >
+                    <Info aria-hidden className='size-3.5 shrink-0' />
+                    {note}
+                  </span>
+                ))}
+                {pricesVip && showVip && vipRatios && (
+                  <CardVipFootnote isVip={vipRatios.isVip} />
+                )}
+              </div>
             )}
           </div>
         </div>

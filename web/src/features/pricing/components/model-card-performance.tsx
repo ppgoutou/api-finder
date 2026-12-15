@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { Check } from 'lucide-react'
+import { Check, Clock } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -114,6 +114,7 @@ export function ModelCardPerformance(props: ModelCardPerformanceProps) {
           <TimeValue
             label={timeLabel}
             value={formatApproxLatency(performance.avgLatencyMs, t)}
+            asIcon
           />
         )}
       </PerformanceRow>
@@ -157,7 +158,7 @@ export function ModelCardPerformance(props: ModelCardPerformanceProps) {
               : 'bg-muted-foreground/40'
           )}
         />
-        {t('Success rate')}
+        {t('Success rate (short)')}
         <RollingPrice
           value={formatCardRate(successRate)}
           className={cn(
@@ -166,14 +167,18 @@ export function ModelCardPerformance(props: ModelCardPerformanceProps) {
           )}
         />
         {performance.windowHours > CARD_PERFORMANCE_HOURS && (
-          <span className='bg-muted text-muted-foreground text-micro rounded-md px-1.5'>
-            {t('Last 7 days')}
+          <span
+            title={t('Last 7 days')}
+            className='bg-muted text-muted-foreground text-micro rounded-md px-1.5'
+          >
+            {t('7d')}
           </span>
         )}
       </span>
       <TimeValue
         label={timeLabel}
         value={formatCardLatency(performance.avgLatencyMs, t)}
+        asIcon
         rolls
       />
     </PerformanceRow>
@@ -204,11 +209,27 @@ function PerformanceRow(props: {
   )
 }
 
-function TimeValue(props: { label: string; value: string; rolls?: boolean }) {
+function TimeValue(props: {
+  label: string
+  value: string
+  /** A clock stands for the label, which stays as its name and tooltip. */
+  asIcon?: boolean
+  rolls?: boolean
+}) {
   const valueClass = 'text-foreground/80 font-mono font-semibold tabular-nums'
   return (
     <span className='flex items-center gap-1.5'>
-      {props.label}
+      {props.asIcon ? (
+        <Clock
+          role='img'
+          aria-label={props.label}
+          className='size-3.5 shrink-0'
+        >
+          <title>{props.label}</title>
+        </Clock>
+      ) : (
+        props.label
+      )}
       {props.rolls ? (
         <RollingPrice value={props.value} className={valueClass} />
       ) : (

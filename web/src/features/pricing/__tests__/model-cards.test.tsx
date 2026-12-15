@@ -112,6 +112,17 @@ describe('model cards', () => {
     ).toEqual(['Recommended', 'HOT', 'BETA'])
   })
 
+  it('shows the hot badge as an icon named for screen readers and as a tooltip', () => {
+    render(
+      <ModelCard model={pricingModel({})} badges={['hot']} onClick={vi.fn()} />
+    )
+    const badge = within(
+      screen.getByRole('list', { name: 'Highlights' })
+    ).getByRole('listitem', { name: 'HOT' })
+    expect(badge).toHaveAttribute('title', 'HOT')
+    expect(badge).toHaveTextContent('')
+  })
+
   it('shows the recommended badge as an icon with its label for screen readers', () => {
     render(
       <ModelCard
@@ -164,7 +175,9 @@ describe('model cards', () => {
     const items = within(
       screen.getByRole('list', { name: 'Highlights' })
     ).getAllByRole('listitem')
-    expect(items.map((item) => item.textContent)).toEqual(['HOT'])
+    expect(items.map((item) => item.getAttribute('aria-label'))).toEqual([
+      'HOT',
+    ])
   })
 
   it('gives a card without the stable badge no flowing border', () => {
@@ -942,15 +955,17 @@ describe('card performance strip', () => {
       />
     )
     const strip = screen.getByRole('group', { name: 'Performance' })
-    expect(within(strip).getByText('Success rate')).toBeVisible()
+    expect(within(strip).getByText('Success rate (short)')).toBeVisible()
     expect(within(strip).getByText('84.4%')).toBeInTheDocument()
-    expect(within(strip).getByText('Average generation time')).toBeVisible()
+    expect(
+      within(strip).getByRole('img', { name: 'Average generation time' })
+    ).toBeVisible()
     expect(within(strip).getByText('5m 56s')).toBeInTheDocument()
     const bars = within(strip).getByRole('img', {
       name: 'Success rate 84.4%',
     })
     expect(bars.children).toHaveLength(12)
-    expect(within(strip).queryByText('Last 7 days')).not.toBeInTheDocument()
+    expect(within(strip).queryByText('7d')).not.toBeInTheDocument()
   })
 
   it('colours each hourly bar by the card grades and sizes it by its rate', () => {
@@ -994,7 +1009,9 @@ describe('card performance strip', () => {
       />
     )
     const strip = screen.getByRole('group', { name: 'Performance' })
-    expect(within(strip).getByText('Average latency')).toBeVisible()
+    expect(
+      within(strip).getByRole('img', { name: 'Average latency' })
+    ).toBeVisible()
     expect(within(strip).getByText('3.4s')).toBeInTheDocument()
   })
 
@@ -1014,9 +1031,14 @@ describe('card performance strip', () => {
       />
     )
     const strip = screen.getByRole('group', { name: 'Performance' })
-    expect(within(strip).getByText('Last 7 days')).toBeVisible()
+    expect(within(strip).getByText('7d')).toHaveAttribute(
+      'title',
+      'Last 7 days'
+    )
     expect(within(strip).getByText('100.0%')).toBeInTheDocument()
-    expect(within(strip).queryByRole('img')).not.toBeInTheDocument()
+    expect(
+      within(strip).queryByRole('img', { name: /^Success rate/ })
+    ).not.toBeInTheDocument()
   })
 
   it.each([
@@ -1046,7 +1068,12 @@ describe('card performance strip', () => {
       expect(
         within(strip).queryByText(`${rate.toFixed(1)}%`)
       ).not.toBeInTheDocument()
-      expect(within(strip).queryByRole('img')).not.toBeInTheDocument()
+      expect(
+        within(strip).getByRole('img', { name: 'Average generation time' })
+      ).toBeVisible()
+      expect(
+        within(strip).queryByRole('img', { name: /^Success rate/ })
+      ).not.toBeInTheDocument()
     }
   )
 
