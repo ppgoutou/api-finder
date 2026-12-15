@@ -51,10 +51,31 @@ function mockApi() {
       return {
         data: {
           success: true,
-          data: ['sd-2.0-line-1', 'seedance-2.0', 'G2-V'],
+          data: ['sd-2.0-line-1', 'seedance-2.0', 'G2-V', 'deepseek-flash'],
         },
       }
     }
+    if (url === '/api/pricing') {
+      return {
+        data: {
+          success: true,
+          vendors: [],
+          data: [
+            ...['sd-2.0-line-1', 'seedance-2.0', 'G2-V'].map((name) => ({
+              model_name: name,
+              quota_type: 1,
+              supported_endpoint_types: ['openai-video'],
+            })),
+            {
+              model_name: 'deepseek-flash',
+              quota_type: 0,
+              supported_endpoint_types: ['openai'],
+            },
+          ],
+        },
+      }
+    }
+    if (url === '/api/status') return { data: { success: true, data: {} } }
     throw new Error(`unexpected GET ${url}`)
   })
   return vi.spyOn(api, 'put').mockResolvedValue({ data: { success: true } })
@@ -109,6 +130,50 @@ describe('pricing categories management', () => {
       { ...stored[0], models: ['sd-2.0-line-1', 'seedance-2.0'] },
       stored[1],
     ])
+  })
+
+  it('leaves chat models out of a category that holds video models', async () => {
+    const user = userEvent.setup()
+    mockApi()
+    renderSection()
+
+    const item = (
+      await screen.findByRole('heading', { name: 'Seedance 2.0' })
+    ).closest('li') as HTMLElement
+    await user.click(within(item).getByRole('button', { name: 'Edit' }))
+    const dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByRole('combobox'))
+
+    expect(
+      await screen.findByRole('option', { name: /seedance-2\.0/ })
+    ).toBeVisible()
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('option', { name: /deepseek-flash/ })
+      ).toBeNull()
+    )
+  })
+
+  it('offers every type in a new category until a model is picked, then only that type', async () => {
+    const user = userEvent.setup()
+    mockApi()
+    renderSection()
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Add category' })
+    )
+    const dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByRole('combobox'))
+
+    expect(
+      await screen.findByRole('option', { name: /seedance-2\.0/ })
+    ).toBeVisible()
+    await user.click(screen.getByRole('option', { name: /deepseek-flash/ }))
+
+    await waitFor(() =>
+      expect(screen.queryByRole('option', { name: /seedance-2\.0/ })).toBeNull()
+    )
+    expect(screen.getByRole('option', { name: /deepseek-flash/ })).toBeVisible()
   })
 
   it('saves the new order when a category moves down', async () => {

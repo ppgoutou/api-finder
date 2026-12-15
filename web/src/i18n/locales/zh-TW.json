@@ -2510,6 +2510,7 @@
     "Each item must have exactly one key-value pair.": "每個條目必須恰好包含一個鍵值對。",
     "Each line represents one keyword. Leave blank to disable the list but keep the switch states.": "每行代表一個關鍵詞。留空以停用清單，但保留開關狀態。",
     "Each matrix cell is one rule: users of this row group pay this ratio when billed as this column group. In JSON the row is the outer key and the column is the inner key.": "矩陣的每個單元格是一條規則：該行用戶分組的用戶按該列分組收費時使用此倍率。在 JSON 中行是外層鍵，列是內層鍵。",
+    "After the first model is picked, only models of the same type (video, image or chat) are listed.": "選了第一個模型後，只列出同類型（影片、圖片或對話）的模型。",
     "Each model can belong to one category. Models already used by another category are not listed.": "每個模型只能屬於一個類目，已放入其他類目的模型不會出現在可選清單中。",
     "Each price is the lowest live price per generated second in the series; ≈ marks prices estimated from video tokens.": "每格為該系列即時最低的每秒價格；帶 ≈ 的價格依影片 token 估算。",
     "Each row prices one combination of {{fields}}.": "每列分別為一種 {{fields}} 組合定價。",

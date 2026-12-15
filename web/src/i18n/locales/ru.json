@@ -2510,6 +2510,7 @@
     "Each item must have exactly one key-value pair.": "Каждый элемент должен иметь ровно одну пару ключ-значение.",
     "Each line represents one keyword. Leave blank to disable the list but keep the switch states.": "Каждая строка представляет одно ключевое слово. Оставьте пустым, чтобы отключить список, но сохранить состояния переключателей.",
     "Each matrix cell is one rule: users of this row group pay this ratio when billed as this column group. In JSON the row is the outer key and the column is the inner key.": "Каждая ячейка матрицы — одно правило: пользователи группы строки платят этот коэффициент при тарификации по группе столбца. В JSON строка — внешний ключ, столбец — внутренний.",
+    "After the first model is picked, only models of the same type (video, image or chat) are listed.": "После выбора первой модели в списке остаются только модели того же типа (видео, изображения или чат).",
     "Each model can belong to one category. Models already used by another category are not listed.": "Каждая модель может входить только в одну категорию. Модели из других категорий в списке не показаны.",
     "Each price is the lowest live price per generated second in the series; ≈ marks prices estimated from video tokens.": "Каждая цена — самая низкая актуальная цена за сгенерированную секунду в серии; ≈ означает оценку по видеотокенам.",
     "Each row prices one combination of {{fields}}.": "В каждой строке задаётся цена для одной комбинации {{fields}}.",

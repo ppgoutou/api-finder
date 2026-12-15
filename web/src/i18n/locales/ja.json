@@ -2510,6 +2510,7 @@
     "Each item must have exactly one key-value pair.": "各項目には正確に 1 つのキーと値のペアが必要です。",
     "Each line represents one keyword. Leave blank to disable the list but keep the switch states.": "各行は1つのキーワードを表します。リストを無効にするが、スイッチの状態を維持するには、空白のままにしてください。",
     "Each matrix cell is one rule: users of this row group pay this ratio when billed as this column group. In JSON the row is the outer key and the column is the inner key.": "マトリクスの各セルが1つのルールです。行グループのユーザーが列グループとして課金されるとき、この倍率を支払います。JSONでは行が外側のキー、列が内側のキーです。",
+    "After the first model is picked, only models of the same type (video, image or chat) are listed.": "最初のモデルを選ぶと、同じ種類（動画・画像・チャット）のモデルだけが表示されます。",
     "Each model can belong to one category. Models already used by another category are not listed.": "各モデルは 1 つのカテゴリにのみ所属できます。ほかのカテゴリで使用中のモデルは一覧に表示されません。",
     "Each price is the lowest live price per generated second in the series; ≈ marks prices estimated from video tokens.": "各価格はシリーズ内で最も安い生成1秒あたりのリアルタイム価格です。≈ は動画トークンから見積もった価格です。",
     "Each row prices one combination of {{fields}}.": "各行で {{fields}} の組み合わせを1つずつ料金設定します。",
