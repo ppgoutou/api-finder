@@ -839,8 +839,6 @@ function ProviderGroupPricingSection(
       )
     }
 
-    // Per-video models show the price first and the resolutions it covers in
-    // a column of their own.
     const perVideoPricing = getPerVideoPricing(props.model)
     const usageExampleRows = evaluateTaskUsageExamples(
       props.model.billing_expr,
@@ -872,6 +870,49 @@ function ProviderGroupPricingSection(
         ] as const
       })
     )
+
+    // A per-video model has one price per resolution, so its groups fit in
+    // one table: a row per resolution and a price column per group.
+    if (perVideoPricing) {
+      return (
+        <section>
+          <AutoGroupChain model={props.model} autoGroups={props.autoGroups} />
+          <StaticDataTable
+            tableClassName='text-sm'
+            headerRowClassName='hover:bg-transparent'
+            data={perVideoPricing.rows}
+            getRowKey={(row) => row.option}
+            columns={[
+              {
+                id: 'resolution',
+                header: t('Resolution'),
+                className: thClass,
+                cellClassName: 'text-muted-foreground py-2.5',
+                cell: (row) => row.option.toUpperCase(),
+              },
+              ...availableGroups.map((group) => ({
+                id: group,
+                header: <GroupBadge group={group} size='sm' />,
+                className: `${thClass} text-right`,
+                cellClassName: 'py-2.5 text-right font-mono',
+                cell: (row: (typeof perVideoPricing.rows)[number]) =>
+                  formatTaskUsageUnitPrice(row.videoPrice ?? 0, {
+                    tokenUnit: props.tokenUnit,
+                    showRechargePrice,
+                    priceRate: props.priceRate,
+                    usdExchangeRate: props.usdExchangeRate,
+                    groupRatioMultiplier: props.groupRatio[group] || 1,
+                    fractionDigits: imagePriceFractionDigits(props.model),
+                  }),
+              })),
+            ]}
+          />
+          <p className='text-muted-foreground/40 text-micro mt-1.5'>
+            {t('Price per video')}
+          </p>
+        </section>
+      )
+    }
 
     return (
       <section>
@@ -963,32 +1004,14 @@ function ProviderGroupPricingSection(
                         ) : (
                           fieldLabel
                         ),
-                        className: perVideoPricing
-                          ? thClass
-                          : `${thClass} text-right`,
-                        cellClassName: perVideoPricing
-                          ? 'py-2.5 font-mono'
-                          : 'py-2.5 text-right font-mono',
+                        className: `${thClass} text-right`,
+                        cellClassName: 'py-2.5 text-right font-mono',
                         cell: (tier: (typeof dynamicTiers)[number]) =>
                           formattedPricesByTier
                             .get(tier)
                             ?.get(fieldEntry.field) ?? '-',
                       }
                     }),
-                    ...(perVideoPricing
-                      ? [
-                          {
-                            id: 'resolutions',
-                            header: t('Supported resolutions'),
-                            className: `${thClass} text-right`,
-                            cellClassName: 'py-2.5 text-right font-mono',
-                            cell: () =>
-                              perVideoPricing.rows
-                                .map((row) => row.option.toUpperCase())
-                                .join(' / '),
-                          },
-                        ]
-                      : []),
                   ]}
                 />
                 {usageExampleRows.length > 0 ? (
