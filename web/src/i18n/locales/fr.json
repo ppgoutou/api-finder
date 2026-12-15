@@ -9294,6 +9294,8 @@
     "Series": "Série",
     "The connection dropped, but the image is still being generated. It will appear here, so there is no need to send it again.": "La connexion a été interrompue, mais l'image est toujours en cours de génération. Elle apparaîtra ici : inutile de la relancer.",
     "No result came back. Check your works and usage logs before trying again, as this request may already be charged.": "Aucun résultat reçu. Vérifiez vos créations et votre historique de consommation avant de réessayer : cette requête a peut-être déjà été facturée.",
-    "Connection dropped; still generating.": "Connexion interrompue ; génération en cours."
+    "Connection dropped; still generating.": "Connexion interrompue ; génération en cours.",
+    "Success rate (short)": "Réussite",
+    "7d": "7 j"
   }
 }

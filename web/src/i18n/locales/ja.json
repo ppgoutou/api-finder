@@ -9294,6 +9294,8 @@
     "Series": "シリーズ",
     "The connection dropped, but the image is still being generated. It will appear here, so there is no need to send it again.": "接続が切れましたが、画像は引き続き生成中です。完了するとここに表示されるので、再送信は不要です。",
     "No result came back. Check your works and usage logs before trying again, as this request may already be charged.": "結果を受け取れませんでした。再試行の前に作品と利用履歴を確認してください。このリクエストはすでに課金されている可能性があります。",
-    "Connection dropped; still generating.": "接続が切れました。生成を続けています。"
+    "Connection dropped; still generating.": "接続が切れました。生成を続けています。",
+    "Success rate (short)": "成功率",
+    "7d": "7日間"
   }
 }

@@ -9294,6 +9294,8 @@
     "Series": "系列",
     "The connection dropped, but the image is still being generated. It will appear here, so there is no need to send it again.": "連線中斷了，但圖片仍在生成，完成後會出現在這裡，無需重新提交。",
     "No result came back. Check your works and usage logs before trying again, as this request may already be charged.": "沒有等到結果。重試前請先查看作品和消費紀錄，這次請求可能已經扣費。",
-    "Connection dropped; still generating.": "連線中斷，仍在生成"
+    "Connection dropped; still generating.": "連線中斷，仍在生成",
+    "Success rate (short)": "成功率",
+    "7d": "近 7 天"
   }
 }

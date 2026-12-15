@@ -16,6 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { Video } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { StatusBadge, type StatusVariant } from '@/components/status-badge'
@@ -45,6 +46,8 @@ export function ModelBillingModeBadge(props: ModelBillingModeBadgeProps) {
   const labelKey = getBillingModeLabelKey(props.model)
   const label = t(labelKey)
   const isCaption = props.appearance === 'caption'
+  const billsVideo =
+    labelKey === 'Video billing (per second)' || labelKey === 'Per video'
   let variant: StatusVariant = 'purple'
 
   // Models sharing the label share its color, however their price is stored.
@@ -58,6 +61,7 @@ export function ModelBillingModeBadge(props: ModelBillingModeBadgeProps) {
     <StatusBadge
       label={label}
       variant={variant}
+      icon={isCaption && billsVideo ? Video : undefined}
       type={isCaption ? 'text' : undefined}
       copyable={false}
       size='sm'
