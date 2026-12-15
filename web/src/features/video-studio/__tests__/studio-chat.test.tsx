@@ -17,7 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -54,6 +54,7 @@ vi.mock('@/features/playground/api', () => ({
   ),
   getUserGroups: vi.fn(async () => [
     { label: 'default', value: 'default', ratio: 1 },
+    { label: 'vip', value: 'vip', ratio: 0.9 },
   ]),
 }))
 
@@ -276,6 +277,18 @@ describe('studio chat', () => {
       screen.getByRole('button', { name: /MiniMax M4/, pressed: false })
     ).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Video Model/ })).toBeNull()
+  })
+
+  it("charges at the member's own group instead of the default one", async () => {
+    useAuthStore.setState((state) => ({
+      auth: { ...state.auth, user: { id: 7, group: 'vip' } as never },
+    }))
+
+    renderChat()
+
+    await waitFor(() =>
+      expect(screen.getAllByRole('combobox')[0]).toHaveTextContent('vip')
+    )
   })
 
   it('starts on the chat model a link names', async () => {

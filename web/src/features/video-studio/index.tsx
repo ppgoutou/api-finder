@@ -182,7 +182,7 @@ export function VideoStudio() {
               <TabsList>
                 <TabsTrigger value='video'>{t('Video')}</TabsTrigger>
                 <TabsTrigger value='image'>{t('Image')}</TabsTrigger>
-                <TabsTrigger value='chat'>{t('Chat')}</TabsTrigger>
+                <TabsTrigger value='chat'>{t('Text chat')}</TabsTrigger>
               </TabsList>
             </Tabs>
             <div className={cn('w-full', isChat ? 'max-w-4xl' : 'max-w-5xl')}>
