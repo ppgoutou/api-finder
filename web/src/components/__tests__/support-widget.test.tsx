@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -43,6 +43,62 @@ describe('support widget', () => {
   beforeEach(() => {
     routerState.pathname = '/'
     membershipState.data = undefined
+    window.localStorage.clear()
+  })
+
+  it('docks to the left side without opening the card when dragged across the screen', async () => {
+    const user = userEvent.setup()
+    render(<SupportWidget />)
+    const button = screen.getByRole('button', { name: 'Contact support' })
+
+    fireEvent.pointerDown(button, { pointerId: 1, clientX: 900, clientY: 700 })
+    fireEvent.pointerMove(button, { pointerId: 1, clientX: 60, clientY: 300 })
+    fireEvent.pointerUp(button, { pointerId: 1, clientX: 60, clientY: 300 })
+    fireEvent.click(button)
+
+    expect(button).toHaveAttribute('aria-expanded', 'false')
+    expect(button.style.left).toBe('16px')
+    expect(
+      JSON.parse(window.localStorage.getItem('support-widget-position') ?? '{}')
+    ).toMatchObject({ side: 'left' })
+
+    await user.click(button)
+    expect(button).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('opens the card when the pointer barely moves during a tap', () => {
+    render(<SupportWidget />)
+    const button = screen.getByRole('button', { name: 'Contact support' })
+
+    fireEvent.pointerDown(button, { pointerId: 1, clientX: 900, clientY: 700 })
+    fireEvent.pointerMove(button, { pointerId: 1, clientX: 902, clientY: 701 })
+    fireEvent.pointerUp(button, { pointerId: 1, clientX: 902, clientY: 701 })
+    fireEvent.click(button)
+
+    expect(button).toHaveAttribute('aria-expanded', 'true')
+    expect(window.localStorage.getItem('support-widget-position')).toBeNull()
+  })
+
+  it('returns to the side and height saved on an earlier visit', () => {
+    window.localStorage.setItem(
+      'support-widget-position',
+      JSON.stringify({ side: 'left', top: 200 })
+    )
+    render(<SupportWidget />)
+
+    const button = screen.getByRole('button', { name: 'Contact support' })
+    expect(button.style.left).toBe('16px')
+    // jsdom drops the clamped `top` value; leaving the bottom corner shows it.
+    expect(button.style.bottom).toBe('auto')
+  })
+
+  it('stays in the default corner when the saved position is unreadable', () => {
+    window.localStorage.setItem('support-widget-position', '{"side":"up"')
+    render(<SupportWidget />)
+
+    const button = screen.getByRole('button', { name: 'Contact support' })
+    expect(button.style.left).toBe('')
+    expect(button.style.top).toBe('')
   })
 
   it('sends a VIP user to the VIP support account', async () => {
