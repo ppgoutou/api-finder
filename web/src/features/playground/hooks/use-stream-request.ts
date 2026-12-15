@@ -31,11 +31,20 @@ import {
 } from '../lib'
 import type { ChatCompletionRequest } from '../types'
 
+/** Response header naming the request, as sse.js lists it. */
+const REQUEST_ID_HEADER = 'x-oneapi-request-id'
+
 interface StreamEventSource {
   readyState?: number
   addEventListener: (
     type: string,
-    listener: (event: Event & { data?: string; readyState?: number }) => void
+    listener: (
+      event: Event & {
+        data?: string
+        readyState?: number
+        headers?: Record<string, string[]>
+      }
+    ) => void
   ) => void
   close: () => void
   stream: () => void
@@ -45,6 +54,8 @@ interface StreamRequestCallbacks {
   onUpdate: (type: 'reasoning' | 'content', chunk: string) => void
   onComplete: () => void
   onError: (error: string, errorCode?: string) => void
+  /** Called with the gateway's request id once the response opens. */
+  onRequestId?: (requestId: string) => void
 }
 
 interface StreamRequestControllerRuntime {
@@ -109,6 +120,12 @@ export function createStreamRequestController(
       callbacks.onError(errorMessage, errorCode)
       closeActiveSource(nextSource)
     }
+
+    nextSource.addEventListener('open', (event) => {
+      if (!isCurrent() || completed) return
+      const requestId = event.headers?.[REQUEST_ID_HEADER]?.[0]
+      if (requestId) callbacks.onRequestId?.(requestId)
+    })
 
     nextSource.addEventListener('message', (event) => {
       if (!isCurrent() || completed) return
@@ -206,12 +223,14 @@ export function useStreamRequest() {
       payload: ChatCompletionRequest,
       onUpdate: (type: 'reasoning' | 'content', chunk: string) => void,
       onComplete: () => void,
-      onError: (error: string, errorCode?: string) => void
+      onError: (error: string, errorCode?: string) => void,
+      onRequestId?: (requestId: string) => void
     ) =>
       controllerRef.current?.send(payload, {
         onUpdate,
         onComplete,
         onError,
+        onRequestId,
       }),
     []
   )

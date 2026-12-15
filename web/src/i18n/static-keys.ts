@@ -19,6 +19,11 @@ For commercial licensing, please contact support@quantumnous.com
 // Static translation keys that don't get picked up by the t('...') regex.
 // These cover dynamic labels (e.g. constants, configs) that are passed into t at runtime.
 export const STATIC_I18N_KEYS = [
+  // STARTER_PROMPTS in video-studio/components/chat-start
+  'Write a prompt for a 5-second video of a cat walking toward the camera in morning light',
+  'Write three short scripts for a product video',
+  'Explain what makes a good video prompt',
+  'Suggest five ideas for a short video',
   // AFFILIATE_WITHDRAWAL_METHOD_LABELS and _ACCOUNT_HINTS in wallet/lib/affiliate
   'Alipay',
   'WeChat Pay',

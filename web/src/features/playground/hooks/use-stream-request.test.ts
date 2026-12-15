@@ -55,12 +55,10 @@ class FakeStreamSource {
     this.streamed = true
   }
 
-  emit(type: string, data?: string) {
+  emit(type: string, data?: string, headers?: Record<string, string[]>) {
+    const event = { data, headers, readyState: this.readyState }
     for (const listener of this.listeners.get(type) ?? []) {
-      listener({ data, readyState: this.readyState } as Event & {
-        data?: string
-        readyState?: number
-      })
+      listener(event as unknown as Event & { data?: string })
     }
   }
 }
@@ -195,5 +193,53 @@ describe('latest-wins stream request coordination', () => {
     )
 
     expect(updates).toEqual(['current'])
+  })
+})
+
+describe('request id of a stream', () => {
+  test('reports the id from the response headers once the stream opens', async () => {
+    const sources: FakeStreamSource[] = []
+    const requestIds: string[] = []
+    const controller = createStreamRequestController({
+      getHeaders: async () => ({}),
+      createSource: () => {
+        const source = new FakeStreamSource()
+        sources.push(source)
+        return source
+      },
+      setStreaming: () => undefined,
+    })
+
+    await controller.send(payload, {
+      ...noopCallbacks,
+      onRequestId: (requestId) => requestIds.push(requestId),
+    })
+    sources[0]?.emit('open', undefined, {
+      'x-oneapi-request-id': ['req-123'],
+    })
+
+    expect(requestIds).toEqual(['req-123'])
+  })
+
+  test('reports nothing when the response names no request', async () => {
+    const sources: FakeStreamSource[] = []
+    const requestIds: string[] = []
+    const controller = createStreamRequestController({
+      getHeaders: async () => ({}),
+      createSource: () => {
+        const source = new FakeStreamSource()
+        sources.push(source)
+        return source
+      },
+      setStreaming: () => undefined,
+    })
+
+    await controller.send(payload, {
+      ...noopCallbacks,
+      onRequestId: (requestId) => requestIds.push(requestId),
+    })
+    sources[0]?.emit('open', undefined, {})
+
+    expect(requestIds).toEqual([])
   })
 })

@@ -32,13 +32,17 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card'
 import { studioModelsFromPricing } from '@/features/video-studio/lib/draft'
 import { studioImageModelsFromPricing } from '@/features/video-studio/lib/image-draft'
-import type { StudioKind } from '@/features/video-studio/types'
+import type { StudioTab } from '@/features/video-studio/types'
 import { getLobeIcon } from '@/lib/lobe-icon'
 import { cn } from '@/lib/utils'
 import { usePricingPreferencesStore } from '@/stores/pricing-preferences-store'
 import { useSystemConfigStore } from '@/stores/system-config-store'
 
-import { DEFAULT_TOKEN_UNIT, QUOTA_TYPE_VALUES } from '../constants'
+import {
+  DEFAULT_TOKEN_UNIT,
+  MODEL_TYPES,
+  QUOTA_TYPE_VALUES,
+} from '../constants'
 import { useBillingTime } from '../hooks/use-billing-time'
 import type { CardPerformance } from '../hooks/use-card-performance'
 import { useCardVipView } from '../hooks/use-card-vip-view'
@@ -52,7 +56,7 @@ import {
   getDynamicPricingSummary,
   isUnconfiguredTaskUsageModel,
 } from '../lib/dynamic-price'
-import { parseTags } from '../lib/filters'
+import { getModelType, parseTags } from '../lib/filters'
 import { isTokenBasedModel, modelDisplayName } from '../lib/model-helpers'
 import {
   formatPrice,
@@ -107,8 +111,8 @@ const STABLE_CARD_ACCENT_CLASS =
 export interface ModelCardProps {
   model: PricingModel
   onClick: (modelName: string) => void
-  /** Opens the studio with this model; video and image models offer it. */
-  onTry?: (modelName: string, kind: StudioKind) => void
+  /** Opens the studio with this model; video, image and chat models offer it. */
+  onTry?: (modelName: string, kind: StudioTab) => void
   priceRate?: number
   usdExchangeRate?: number
   tokenUnit?: TokenUnit
@@ -227,9 +231,10 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
     () => getImageStartingPricing(props.model),
     [props.model]
   )
-  const tryKind = useMemo((): StudioKind | null => {
+  const tryKind = useMemo((): StudioTab | null => {
     if (studioModelsFromPricing([props.model]).length > 0) return 'video'
     if (studioImageModelsFromPricing([props.model]).length > 0) return 'image'
+    if (getModelType(props.model) === MODEL_TYPES.CHAT) return 'chat'
     return null
   }, [props.model])
   const showTry = tryKind !== null && props.onTry !== undefined

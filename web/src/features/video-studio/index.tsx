@@ -27,6 +27,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { QuickTopupDialog } from '@/features/wallet/components/quick-topup-dialog'
 import { TopupReturnNotice } from '@/features/wallet/components/topup-return-notice'
 import { PX_SHOW_LINKS_ENABLED, pxShowUrl } from '@/lib/partner-links'
+import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
 import { useStudioHandoff } from '@/stores/studio-handoff-store'
 
@@ -35,9 +36,10 @@ import { GalleryList } from './components/gallery-list'
 import { ImageComposer } from './components/image-composer'
 import { ImageWorksList } from './components/image-works-list'
 import { NotifyOffer } from './components/notify-offer'
+import { StudioChat } from './components/studio-chat'
 import { WorksList } from './components/works-list'
 import { keepDraftAside, wouldLoseDraft } from './lib/draft-storage'
-import type { StudioDraft, StudioKind } from './types'
+import type { StudioDraft, StudioKind, StudioTab } from './types'
 
 type WorksTab = 'mine' | 'gallery'
 
@@ -56,7 +58,10 @@ export function VideoStudio() {
   const { t } = useTranslation()
   const search = useSearch({ from: '/_authenticated/video-studio/' })
   const navigate = useNavigate({ from: '/video-studio/' })
-  const kind: StudioKind = search.kind ?? 'video'
+  const tab: StudioTab = search.kind ?? 'video'
+  const isChat = tab === 'chat'
+  // The works under a conversation are not shown; drafts stay video ones.
+  const kind: StudioKind = tab === 'chat' ? 'video' : tab
   const userId = useAuthStore((state) => state.auth.user?.id)
   const handoff = useStudioHandoff((state) => state.handoff)
   const setHandoff = useStudioHandoff((state) => state.set)
@@ -103,7 +108,17 @@ export function VideoStudio() {
       })
     )
   }
+  // A reply becomes the video composer's prompt, like a past work would.
+  const filmReply = (prompt: string) => {
+    const work = { kind: 'video' as const, draft: { prompt } }
+    navigate({ search: { kind: 'video' }, replace: true })
+    if (wouldLoseDraft('video', userId, prompt)) setReplacing(work)
+    else loadWork(work)
+  }
   const editedDraft = edited?.kind === kind ? edited : null
+  let heading = t('Create a video, bring your ideas to life')
+  if (tab === 'image') heading = t('Create an image, bring your ideas to life')
+  if (isChat) heading = t('Chat with a model before you build with it')
 
   return (
     <Main>
@@ -114,11 +129,14 @@ export function VideoStudio() {
             className='flex scroll-mt-4 flex-col items-center gap-5'
           >
             <h1 className='text-page-title text-center md:text-2xl'>
-              {kind === 'image'
-                ? t('Create an image, bring your ideas to life')
-                : t('Create a video, bring your ideas to life')}
+              {heading}
             </h1>
-            {PX_SHOW_LINKS_ENABLED && (
+            {isChat && (
+              <p className='text-muted-foreground -mt-2 text-center text-sm'>
+                {t('The same models and prices as the API.')}
+              </p>
+            )}
+            {PX_SHOW_LINKS_ENABLED && !isChat && (
               <a
                 href={pxShowUrl('studio')}
                 target='_blank'
@@ -152,11 +170,11 @@ export function VideoStudio() {
               />
             )}
             <Tabs
-              value={kind}
+              value={tab}
               onValueChange={(value) => {
                 setEdited(null)
                 navigate({
-                  search: { kind: value as StudioKind },
+                  search: { kind: value as StudioTab },
                   replace: true,
                 })
               }}
@@ -164,10 +182,17 @@ export function VideoStudio() {
               <TabsList>
                 <TabsTrigger value='video'>{t('Video')}</TabsTrigger>
                 <TabsTrigger value='image'>{t('Image')}</TabsTrigger>
+                <TabsTrigger value='chat'>{t('Chat')}</TabsTrigger>
               </TabsList>
             </Tabs>
-            <div className='w-full max-w-5xl'>
-              {kind === 'image' ? (
+            <div className={cn('w-full', isChat ? 'max-w-4xl' : 'max-w-5xl')}>
+              {isChat && (
+                <StudioChat
+                  initialModel={search.model}
+                  onUseAsVideoPrompt={filmReply}
+                />
+              )}
+              {tab === 'image' && (
                 <ImageComposer
                   key={editedDraft?.key}
                   initialModel={search.model}
@@ -175,7 +200,8 @@ export function VideoStudio() {
                   initialSize={editedDraft?.size}
                   onSubmitted={showSubmitted}
                 />
-              ) : (
+              )}
+              {tab === 'video' && (
                 <Composer
                   key={editedDraft?.key}
                   initialModel={search.model}
@@ -186,36 +212,38 @@ export function VideoStudio() {
               )}
             </div>
           </section>
-          <section ref={worksRef} className='flex scroll-mt-4 flex-col gap-4'>
-            <NotifyOffer />
-            {kind === 'image' ? (
-              <>
-                <h2 className='text-section-title'>{t('My images')}</h2>
-                <ImageWorksList onEdit={editWork} />
-              </>
-            ) : (
-              <Tabs
-                value={worksTab}
-                onValueChange={(value) => setWorksTab(value as WorksTab)}
-                className='gap-4'
-              >
-                <TabsList aria-label={t('Works sections')}>
-                  <TabsTrigger value='mine'>{t('My videos')}</TabsTrigger>
-                  <TabsTrigger value='gallery'>{t('Gallery')}</TabsTrigger>
-                </TabsList>
-                <TabsContent value='mine' className='flex flex-col gap-4'>
-                  <WorksList
-                    onEdit={(draft, pickModel) =>
-                      editWork(draft, undefined, pickModel)
-                    }
-                  />
-                </TabsContent>
-                <TabsContent value='gallery' className='flex flex-col gap-4'>
-                  <GalleryList onReuse={(draft) => editWork(draft)} />
-                </TabsContent>
-              </Tabs>
-            )}
-          </section>
+          {!isChat && (
+            <section ref={worksRef} className='flex scroll-mt-4 flex-col gap-4'>
+              <NotifyOffer />
+              {kind === 'image' ? (
+                <>
+                  <h2 className='text-section-title'>{t('My images')}</h2>
+                  <ImageWorksList onEdit={editWork} />
+                </>
+              ) : (
+                <Tabs
+                  value={worksTab}
+                  onValueChange={(value) => setWorksTab(value as WorksTab)}
+                  className='gap-4'
+                >
+                  <TabsList aria-label={t('Works sections')}>
+                    <TabsTrigger value='mine'>{t('My videos')}</TabsTrigger>
+                    <TabsTrigger value='gallery'>{t('Gallery')}</TabsTrigger>
+                  </TabsList>
+                  <TabsContent value='mine' className='flex flex-col gap-4'>
+                    <WorksList
+                      onEdit={(draft, pickModel) =>
+                        editWork(draft, undefined, pickModel)
+                      }
+                    />
+                  </TabsContent>
+                  <TabsContent value='gallery' className='flex flex-col gap-4'>
+                    <GalleryList onReuse={(draft) => editWork(draft)} />
+                  </TabsContent>
+                </Tabs>
+              )}
+            </section>
+          )}
         </div>
       </div>
       <ConfirmDialog
