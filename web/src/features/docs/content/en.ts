@@ -22,7 +22,7 @@ import { DOC_SAMPLES } from './samples'
 export const EN_DOCS: DocContent = {
   title: 'API documentation',
   intro:
-    'Call Seedance and Wan video models and GPT image models through OpenAI-compatible APIs: a video takes three endpoints (create a task, check its progress, download it), and an image comes back from a single request.',
+    'Call Seedance, HappyWan and Gemini Omni video models, GPT Image, Nano Banana, Seedream and other image models, and chat models through OpenAI-compatible APIs: a video takes three endpoints (create a task, check its progress, download it), while an image or a chat reply comes back from a single request.',
   sections: [
     {
       id: 'overview',
@@ -37,11 +37,13 @@ export const EN_DOCS: DocContent = {
 | \`POST /v1/videos\` | Create a video generation task |
 | \`GET /v1/videos/{id}\` | Check a video task |
 | \`GET /v1/videos/{id}/content\` | Download the video |
-| \`POST /v1/images/generations\` | Generate images (synchronous) |
+| \`POST /v1/images/generations\` | Generate an image (synchronous) |
+| \`POST /v1/images/edits\` | Generate an image from uploaded reference files (some models) |
+| \`POST /v1/chat/completions\` | Chat |
 
-Video generation is asynchronous: create a task to get a task ID, poll its status, then download the video once it completes. Image generation is synchronous: one request returns the images.
+Video generation is asynchronous: create a task to get a task ID, poll its status, then download the video once it completes. Image generation and chat are synchronous: one request returns the result.
 
-Models differ in resolution, duration and billing, see Choosing a model and Image generation below. The model descriptions in the [Model square](/pricing) always show the latest specs and live prices.`,
+Models differ in resolution, duration and billing, see Choosing a model, Image generation and Chat below. The model descriptions in the [Model square](/pricing) always show the latest specs and live prices.`,
         },
       ],
     },
@@ -103,26 +105,55 @@ Models differ in resolution, duration and billing, see Choosing a model and Imag
 | \`seedance-2.0-YH\` | 480p–1080p | 4–15 s | Per second |
 | \`seedance-2.0-fast-YH\` | 480p–720p | 4–15 s | Per second |
 | \`seedance-2.0-mini-YH\` | 480p–720p | 4–15 s | Per second |
+| \`seedance-2.0-fast-deal-YH\` | 720p | Fixed 15 s | Per video |
 | \`seedance-2.5-YH\` | 480p–1080p | 4–30 s | Per second |
 | \`seedance-2.5-stable-YH\` | 480p–1080p | 4–30 s | Per second |
 | \`seedance-2.5-flash-YH\` | 480p–720p | 4–30 s | Per second |
-| \`wan3-YH\` | 480p–720p | 2–30 s | Per second |
-| \`happywan-AM\` | 480p–1080p | 4–45 s | Per video |
+| \`seedance-2.5-deal2-YH\` | 480p–4K | 4–30 s | Per video, priced by resolution |
+| \`seedance-2.5-tehui-SJ\` | 480p–4K | 4–30 s | Per video, priced by resolution |
 | \`happywan-YH\` | 480p–1080p | 4–45 s | Per second, input video included |
+| \`gemini-omni-1.2-flash-MF\` | 360p–4K | 3–15 s | Per video, same price at every resolution |
+| \`gemini-omni-1.2-flash-AM\` | 720p–1080p | 3–15 s | Per video, priced by resolution |
 | \`doubao-seedance-2-5-261111\` | 480p–1080p | 4–30 s | Per token |
 
-**Reference limits**: the Seedance 2.0 models take up to 9 images, 3 videos and 3 audios; \`seedance-2.5-YH\`, \`seedance-2.5-stable-YH\` and \`doubao-seedance-2-5-261111\` up to 30 images, 10 videos and 10 audios; \`seedance-2.5-flash-YH\` and \`wan3-YH\` up to 10 images, 5 videos and 5 audios; \`happywan-AM\` and \`happywan-YH\` up to 50 images, 10 videos and 10 audios. \`wan3-YH\`, \`happywan-YH\` and \`magi-2-12s-AM\` take reference media only, no first or last frame.
+**Reference limits and first/last frames**
+
+| Model | Images | Videos | Audios | First/last frames |
+| --- | --- | --- | --- | --- |
+| \`seedance-2.0-YH\` | 9 | 3 | 3 | Yes |
+| \`seedance-2.0-fast-YH\` | 9 | 3 | 3 | Yes |
+| \`seedance-2.0-mini-YH\` | 9 | 3 | 3 | Yes |
+| \`seedance-2.0-fast-deal-YH\` | 9 | No | No | No |
+| \`seedance-2.5-YH\` | 30 | 10 | 10 | Yes |
+| \`seedance-2.5-stable-YH\` | 30 | 10 | 10 | Yes |
+| \`seedance-2.5-flash-YH\` | 10 | 5 | 5 | Yes |
+| \`seedance-2.5-deal2-YH\` | 30 | No | 10 | Yes |
+| \`seedance-2.5-tehui-SJ\` | 30 | No | 10 | No |
+| \`happywan-YH\` | 50 | 10 | 10 | No |
+| \`gemini-omni-1.2-flash-MF\` | 10 | 3 | No | No |
+| \`gemini-omni-1.2-flash-AM\` | 1–3 (required) | No | No | No |
+| \`doubao-seedance-2-5-261111\` | 30 | 10 | 10 | Yes |
+
+On \`seedance-2.5-tehui-SJ\` a reference audio needs at least one reference image; \`gemini-omni-1.2-flash-AM\` requires 1–3 reference images and has no text-only generation.
 
 **Which one to pick**
 
-- **Long videos**: \`happywan-AM\` and \`happywan-YH\` go up to 45 seconds per clip, the Seedance 2.5 models and \`wan3-YH\` up to 30 seconds;
-- **Per-video price**: \`happywan-AM\` charges one price per video whatever the duration or resolution;
+- **Long videos**: \`happywan-YH\` goes up to 45 seconds per clip, the Seedance 2.5 models up to 30 seconds;
+- **Per-video price**: \`seedance-2.0-fast-deal-YH\`, \`seedance-2.5-deal2-YH\`, \`seedance-2.5-tehui-SJ\` and the two Gemini Omni models charge one price per video whatever the duration;
+- **4K**: \`seedance-2.5-deal2-YH\`, \`seedance-2.5-tehui-SJ\` and \`gemini-omni-1.2-flash-MF\`; send \`4k\` as \`resolution\`;
 - **Reference videos on \`happywan-YH\`**: billed seconds = total length of the reference videos + output seconds, at the same per-second price;
 - **Faster and cheaper**: models with \`fast\`, \`mini\` or \`flash\` in the name;
 - **Many references**: \`seedance-2.5-YH\`, \`seedance-2.5-stable-YH\` and \`doubao-seedance-2-5-261111\` take up to 30 reference images, 10 reference videos and 10 reference audios;
 - **Official model**: \`doubao-seedance-2-5-261111\` runs on ByteDance Volcano Engine and can generate sound.
 
-**Aspect ratios**: \`seedance-2.5-stable-YH\` and \`seedance-2.5-flash-YH\` take \`16:9\`, \`9:16\`, \`1:1\`, \`4:3\`, \`3:4\` and \`21:9\`; the other \`-YH\` models also take \`9:21\`, except \`happywan-YH\`, which takes \`16:9\`, \`9:16\`, \`1:1\`, \`4:3\`, \`3:4\` and \`21:9\`; \`happywan-AM\` takes \`16:9\`, \`9:16\`, \`1:1\`, \`4:3\`, \`3:4\` and \`21:9\`; the official model takes \`21:9\`, \`16:9\`, \`4:3\`, \`1:1\`, \`3:4\`, \`9:16\` and \`adaptive\`.`,
+**Aspect ratios**
+
+| Models | Ratios |
+| --- | --- |
+| \`seedance-2.0-YH\`, \`seedance-2.0-fast-YH\`, \`seedance-2.0-mini-YH\`, \`seedance-2.5-YH\` | \`16:9\`, \`9:16\`, \`1:1\`, \`4:3\`, \`3:4\`, \`21:9\`, \`9:21\` |
+| \`seedance-2.0-fast-deal-YH\`, \`seedance-2.5-stable-YH\`, \`seedance-2.5-flash-YH\`, \`seedance-2.5-deal2-YH\`, \`happywan-YH\` | \`16:9\`, \`9:16\`, \`1:1\`, \`4:3\`, \`3:4\`, \`21:9\` |
+| \`seedance-2.5-tehui-SJ\`, \`gemini-omni-1.2-flash-MF\`, \`gemini-omni-1.2-flash-AM\` | \`16:9\`, \`9:16\` |
+| \`doubao-seedance-2-5-261111\` | \`21:9\`, \`16:9\`, \`4:3\`, \`1:1\`, \`3:4\`, \`9:16\`, \`adaptive\` |`,
         },
       ],
     },
@@ -138,9 +169,9 @@ Models differ in resolution, duration and billing, see Choosing a model and Imag
 | --- | --- | --- | --- |
 | \`model\` | \`string\` | Yes | Model name, see Choosing a model |
 | \`prompt\` | \`string\` | Yes | Video description, not empty, at most 5000 characters |
-| \`seconds\` | \`integer\` | Recommended | Duration in whole seconds, within the model's range; the \`-YH\` models default to 5 s |
-| \`resolution\` | \`string\` | Recommended | \`480p\`, \`720p\` or \`1080p\`, one the model supports; the \`-YH\` models default to 720p |
-| \`ratio\` | \`string\` | No | Aspect ratio such as \`16:9\`, \`9:16\` or \`1:1\`, see Choosing a model |
+| \`seconds\` | \`integer\` | Recommended | Duration in whole seconds, within the model's range; models other than the official one default to 5 s (\`seedance-2.0-fast-deal-YH\` is always 15 s) |
+| \`resolution\` | \`string\` | Recommended | \`360p\`, \`480p\`, \`720p\`, \`1080p\` or \`4k\`, one the model supports; models other than the official one default to 720p |
+| \`ratio\` | \`string\` | No | Aspect ratio such as \`16:9\`, \`9:16\` or \`1:1\`, see Choosing a model; models other than the official one default to \`16:9\` |
 | \`images\` | \`string[]\` | No | Public URLs of reference images |
 | \`videos\` | \`string[]\` | No | Public URLs of reference videos |
 | \`audios\` | \`string[]\` | No | Public URLs of reference audios |
@@ -178,7 +209,7 @@ A duration or resolution outside the model's range, or a prompt that is too long
 - **Reference media**: pass reference images, videos and audios in \`images\`, \`videos\` and \`audios\`, and describe in the prompt how they appear in the video;
 - **First/last frames**: set the first frame with \`first_image_url\`, optionally the last with \`last_image_url\`, and the model generates the motion in between.
 
-\`wan3-YH\`, \`happywan-YH\` and \`magi-2-12s-AM\` take reference media only, not first/last frames; a request with frames is refused.
+\`seedance-2.0-fast-deal-YH\`, \`seedance-2.5-tehui-SJ\`, \`happywan-YH\` and the two Gemini Omni models do not take first/last frames; a request with frames is refused (\`no_frames\`). Sending \`videos\` to a model that takes no reference video is refused as well (\`no_reference_video\`). Choosing a model lists what each model supports.
 
 **Media requirements**: every file must be a public HTTP(S) link that can be fetched directly, not an address behind a login or a local path. See Choosing a model for the count limits.`,
         },
@@ -304,26 +335,51 @@ If the download is slow, download it over several connections: the endpoint supp
       blocks: [
         {
           type: 'markdown',
-          text: `\`POST /v1/images/generations\`, compatible with the OpenAI Images API, turns a text prompt into PNG images.
+          text: `\`POST /v1/images/generations\`, compatible with the OpenAI Images API, generates an image from a text prompt, with or without reference images.
 
-| Model | Time per image (1024x1024, measured) | Returns |
-| --- | --- | --- |
-| \`gpt-image-2.5-flare\` | About 35–65 s | Base64 and a temporary \`url\` by default |
-| \`gpt-image-2.5-sunburst\` | About 1 min | Base64 and a temporary \`url\` by default |
-| \`gpt-image-2.5-flare-02\` | Over 1 min | Send \`b64_json\`, otherwise you may get only a temporary \`url\` |
-| \`gpt-image-2.6-01\` | About 50–85 s | Send \`b64_json\`, otherwise you may get only a temporary \`url\` |
+| Model | Resolution tiers | Reference images | Notes |
+| --- | --- | --- | --- |
+| \`gpt-image-2-MF\` | 1K / 2K / 4K | 9 | Takes \`quality\` and \`background\` |
+| \`gpt-image-2-eco-MF\` | About 1K (fixed) | 9 | Budget version, one flat price |
+| \`gpt-image-2.5-flare-MF\` | 1080P / 2K / 4K (default 2K) | 16 | Same price at every resolution |
+| \`gpt-image-2.5-sunburst-MF\` | 1080P / 2K / 4K (default 2K) | 16 | Same price at every resolution |
+| \`gpt-image-2.6-MF\` | web / 1K / 2K / 4K | 9 | Takes \`series\` (\`flare\` / \`sunburst\`), \`quality\` and \`background\` |
+| \`gpt-image-2.6-eco-MF\` | About 1K (fixed) | 9 | Budget version, one flat price |
+| \`gpt-image-2.6-max-MF\` | 2K / 4K (default 2K) | 16 | Always the highest quality, \`16:9\` and \`9:16\` only, about 2 minutes |
+| \`nanobanana-3-MF\` | 1K / 2K / 4K | 14 | |
+| \`nanobanana-pro-MF\` | 1K / 2K / 4K | 9 | |
+| \`nanobanana-2.1-MF\` | 1K / 2K / 4K | 14 | |
+| \`nanobanana-2-MF\` | 1K / 2K / 4K | 9 | |
+| \`nanobanana-2-official-MF\` | 1K / 2K / 4K | 9 | Same price at every resolution |
+| \`seedream-5.5-MF\` | 2K (fixed) | 10 | \`16:9\`, \`9:16\` and \`21:9\` only |
+| \`image-2.6-YH\` | 1K / 2K / 4K | 16 | |
+| \`banana-pro-YH\` | 1K / 2K / 4K | 14 | |
+| \`kling-v4-image-YH\` | 2K / 4K (default 2K) | None | Text to image only |
+| \`qwen-image-2.1-turbo-YH\` | 720P / 1K / 2K (default 720P) | 4 | |
+| \`midjourney-imagine-YH\` | No tiers | 4 | |
+| \`muse-image-YH\` | No tiers | 9 | |
+| \`moss-image-YH\` | No tiers | None | Text to image only, the model picks the shape |
+| \`dola-seedream-5.5-t2i-YH\` | 1K / 1.5K / 2K | None | Text to image only, the model picks the shape |
+
+Where no default is given, a request without a resolution gets the first tier. The model descriptions in the [Model square](/pricing) list the aspect ratios of each model.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
 | \`model\` | \`string\` | Yes | Model name, see the table above |
 | \`prompt\` | \`string\` | Yes | Image description |
-| \`n\` | \`integer\` | No | Number of images, default 1 |
-| \`size\` | \`string\` | No | Image size such as \`1024x1024\` |
-| \`response_format\` | \`string\` | No | \`b64_json\` returns base64 images |
+| \`image\` | \`string[]\` | No | Public HTTPS links of reference images; the \`-MF\` models also take Base64 images |
+| \`size\` | \`string\` | No | Resolution tier such as \`2K\`, or width x height (such as \`1024x1024\`), which maps to the nearest tier and aspect ratio |
+| \`aspect_ratio\` | \`string\` | No | Aspect ratio such as \`1:1\`, \`16:9\` or \`9:16\` |
+| \`quality\` | \`string\` | No | \`low\`, \`medium\`, \`high\`, \`xhigh\` or \`max\`; only \`gpt-image-2-MF\`, \`gpt-image-2.5-*-MF\` and \`gpt-image-2.6-MF\` |
+| \`series\` | \`string\` | No | Only \`gpt-image-2.6-MF\`: \`flare\` or \`sunburst\` (default) |
+| \`background\` | \`string\` | No | \`auto\`, \`opaque\` or \`transparent\`; only \`gpt-image-2-MF\`, \`gpt-image-2.6-MF\` and the two Eco models |
+| \`response_format\` | \`string\` | No | A temporary \`url\` by default; \`b64_json\` also returns the image as base64 |
 
-- The API **responds synchronously**; set the client timeout to 150 seconds or more;
+- **Each request generates one image**; send several requests for more. Leave \`n\` out or send 1;
+- The API **responds synchronously**, in 15–90 seconds per image for most models; set the client timeout to 300 seconds or more;
+- The \`-MF\` models also take \`POST /v1/images/edits\` (\`multipart/form-data\`) to upload reference image files directly;
 - The temporary \`url\` expires, so save the image promptly;
-- Billing follows the number of images returned, regardless of size or quality; failed requests are not charged;
+- Billed per image; some models are priced by resolution, and \`gpt-image-2.6-MF\` also by series and quality (\`xhigh\` and \`max\` cost more). Failed requests are not charged;
 - The OpenAI SDK's \`images.generate\` works too: set \`base_url\` to \`{{BASE_URL}}/v1\`.`,
         },
         { type: 'code', label: 'cURL', code: DOC_SAMPLES.imageCreate },
@@ -336,6 +392,24 @@ If the download is slow, download it over several connections: the endpoint supp
       ],
     },
     {
+      id: 'chat',
+      title: 'Chat',
+      blocks: [
+        {
+          type: 'markdown',
+          text: `\`POST /v1/chat/completions\`, compatible with the OpenAI Chat Completions API, including streaming (\`stream: true\`). With the OpenAI SDK, set \`base_url\` to \`{{BASE_URL}}/v1\`.
+
+| Model | Description |
+| --- | --- |
+| \`DeepSeek-Flash\` | DeepSeek V4.1 Flash: fast and low-priced, optional reasoning, image input and tool calls, 1M context |
+| \`MiniMax-M4-Highspeed\` | The high-speed version of MiniMax M4, with faster responses |
+
+Billed per token, with separate input and output prices. \`DeepSeek-Flash\` charges the peak price on weekdays 9:00–12:00 and 14:00–18:00 (Beijing time) and half of it at other times.`,
+        },
+        { type: 'code', label: 'cURL', code: DOC_SAMPLES.chatCreate },
+      ],
+    },
+    {
       id: 'billing',
       title: 'Billing',
       blocks: [
@@ -345,9 +419,11 @@ If the download is slow, download it over several connections: the endpoint supp
 
 | Billing | Calculation | Models |
 | --- | --- | --- |
-| Per second | Video length in seconds × the per-second price of the resolution | \`-YH\` models (same price with or without reference media) |
-| Per token | Tokens × token price; tokens = (output seconds + reference video seconds) × width × height × 24 ÷ 1024, at a lower price with a reference video | Official model \`doubao-seedance-2-5-261111\` |
-| Per image | Images returned × price per image, regardless of size or quality | Image models |
+| Per second | Video length in seconds × the per-second price of the resolution | Per-second \`-YH\` video models; same price with or without reference media, except \`happywan-YH\`, which adds the reference video seconds |
+| Per video | One price per video whatever the duration, on some models by resolution | \`seedance-2.0-fast-deal-YH\`, \`seedance-2.5-deal2-YH\`, \`seedance-2.5-tehui-SJ\`, Gemini Omni models |
+| Per token (video) | Tokens × token price; tokens = (output seconds + reference video seconds) × width × height × 24 ÷ 1024, at a lower price with a reference video | Official model \`doubao-seedance-2-5-261111\` |
+| Per token (chat) | Input tokens × input price + output tokens × output price | Chat models |
+| Per image | Images returned × price per image, on some models by resolution or quality | Image models |
 
 - A video is charged when the task is created; per-token models settle the actual usage on completion;
 - VIP users pay VIP prices; switch to them on the Model square to compare;
@@ -383,9 +459,19 @@ If the download is slow, download it over several connections: the endpoint supp
 | \`request_too_large\` | Request too large | Send fewer or smaller files |
 | \`material_unreachable\` | A media file could not be fetched | Check that the link works publicly |
 | \`material_public_url\` | A media link is not a public http(s) URL | Use a publicly accessible link |
+| \`material_download_timeout\` | A media file took too long to download | Use a link that downloads faster and retry |
+| \`ref_image_required\` | The model needs a reference image | Send at least one in \`images\` |
+| \`frames_with_references\` | First/last frames and reference media were both sent | Keep only one of the two |
+| \`no_frames\` | The model does not take first/last frames | Remove the frames or use another model |
+| \`no_reference_video\` | The model does not take reference videos | Remove \`videos\` or use another model |
+| \`moderation_input\` | A reference file failed moderation | Replace the file and retry |
+| \`moderation_real_person\` | A file may show a real person's face | Replace the file and retry |
+| \`moderation_output\` | The generated content failed moderation | Change the prompt or media and retry |
 | \`moderation_prompt\` | The prompt failed moderation | Change the prompt and retry |
 | \`moderation_prompt_terms\` | The prompt failed moderation; the message names the flagged words | Change those words and retry |
 | \`model_unavailable\` | Model temporarily unavailable, not charged | Retry later or use another model |
+| \`model_paused\` | The model is paused, not charged | Use another model, or submit again once it is back |
+| \`model_not_offered\` | No such model | Check that \`model\` matches a name in this document |
 | \`service_busy\` | The service is busy | Retry later |
 | \`submit_timeout\` | Submission timed out before generation, refunded | Submit again |
 

@@ -22,7 +22,7 @@ import { DOC_SAMPLES } from './samples'
 export const ZH_DOCS: DocContent = {
   title: 'API 开发文档',
   intro:
-    '通过兼容 OpenAI 的接口调用 Seedance、Wan 视频生成模型和 GPT 图片生成模型：视频用提交任务、查询进度、下载视频三个接口完成，图片一次请求直接返回。',
+    '通过兼容 OpenAI 的接口调用 Seedance、HappyWan、Gemini Omni 视频生成模型，GPT Image、Nano Banana、Seedream 等图片生成模型，以及文本对话模型：视频用提交任务、查询进度、下载视频三个接口完成，图片和对话一次请求直接返回。',
   sections: [
     {
       id: 'overview',
@@ -38,10 +38,12 @@ export const ZH_DOCS: DocContent = {
 | \`GET /v1/videos/{id}\` | 查询视频任务状态 |
 | \`GET /v1/videos/{id}/content\` | 下载视频 |
 | \`POST /v1/images/generations\` | 生成图片（同步返回） |
+| \`POST /v1/images/edits\` | 上传参考图文件生成图片（部分模型） |
+| \`POST /v1/chat/completions\` | 文本对话 |
 
-视频生成是异步任务：先提交任务拿到任务 ID，再轮询任务状态，完成后下载视频。图片生成是同步接口，一次请求直接返回图片。
+视频生成是异步任务：先提交任务拿到任务 ID，再轮询任务状态，完成后下载视频。图片生成和文本对话是同步接口，一次请求直接返回结果。
 
-各模型支持的分辨率、时长和计费方式不同，见下方「选择模型」和「图片生成」；最新规格和实时价格以 [模型广场](/pricing) 中的模型说明为准。`,
+各模型支持的分辨率、时长和计费方式不同，见下方「选择模型」「图片生成」和「文本对话」；最新规格和实时价格以 [模型广场](/pricing) 中的模型说明为准。`,
         },
       ],
     },
@@ -91,26 +93,55 @@ export const ZH_DOCS: DocContent = {
 | \`seedance-2.0-YH\` | 480p–1080p | 4–15 秒 | 按秒 |
 | \`seedance-2.0-fast-YH\` | 480p–720p | 4–15 秒 | 按秒 |
 | \`seedance-2.0-mini-YH\` | 480p–720p | 4–15 秒 | 按秒 |
+| \`seedance-2.0-fast-deal-YH\` | 720p | 固定 15 秒 | 按条 |
 | \`seedance-2.5-YH\` | 480p–1080p | 4–30 秒 | 按秒 |
 | \`seedance-2.5-stable-YH\` | 480p–1080p | 4–30 秒 | 按秒 |
 | \`seedance-2.5-flash-YH\` | 480p–720p | 4–30 秒 | 按秒 |
-| \`wan3-YH\` | 480p–720p | 2–30 秒 | 按秒 |
-| \`happywan-AM\` | 480p–1080p | 4–45 秒 | 按条 |
+| \`seedance-2.5-deal2-YH\` | 480p–4K | 4–30 秒 | 按条（按分辨率定价） |
+| \`seedance-2.5-tehui-SJ\` | 480p–4K | 4–30 秒 | 按条（按分辨率定价） |
 | \`happywan-YH\` | 480p–1080p | 4–45 秒 | 按秒（含输入视频） |
+| \`gemini-omni-1.2-flash-MF\` | 360p–4K | 3–15 秒 | 按条（各分辨率同价） |
+| \`gemini-omni-1.2-flash-AM\` | 720p–1080p | 3–15 秒 | 按条（按分辨率定价） |
 | \`doubao-seedance-2-5-261111\` | 480p–1080p | 4–30 秒 | 按 token |
 
-**参考素材上限**：Seedance 2.0 系列最多 9 张图、3 段视频、3 段音频；\`seedance-2.5-YH\`、\`seedance-2.5-stable-YH\`、\`doubao-seedance-2-5-261111\` 最多 30 张图、10 段视频、10 段音频；\`seedance-2.5-flash-YH\`、\`wan3-YH\` 最多 10 张图、5 段视频、5 段音频；\`happywan-AM\`、\`happywan-YH\` 最多 50 张图、10 段视频、10 段音频。\`wan3-YH\`、\`happywan-YH\`、\`magi-2-12s-AM\` 只收参考素材，不支持首帧 / 尾帧。
+**参考素材上限与首尾帧**
+
+| 模型 | 参考图 | 参考视频 | 参考音频 | 首尾帧 |
+| --- | --- | --- | --- | --- |
+| \`seedance-2.0-YH\` | 9 | 3 | 3 | 支持 |
+| \`seedance-2.0-fast-YH\` | 9 | 3 | 3 | 支持 |
+| \`seedance-2.0-mini-YH\` | 9 | 3 | 3 | 支持 |
+| \`seedance-2.0-fast-deal-YH\` | 9 | 不支持 | 不支持 | 不支持 |
+| \`seedance-2.5-YH\` | 30 | 10 | 10 | 支持 |
+| \`seedance-2.5-stable-YH\` | 30 | 10 | 10 | 支持 |
+| \`seedance-2.5-flash-YH\` | 10 | 5 | 5 | 支持 |
+| \`seedance-2.5-deal2-YH\` | 30 | 不支持 | 10 | 支持 |
+| \`seedance-2.5-tehui-SJ\` | 30 | 不支持 | 10 | 不支持 |
+| \`happywan-YH\` | 50 | 10 | 10 | 不支持 |
+| \`gemini-omni-1.2-flash-MF\` | 10 | 3 | 不支持 | 不支持 |
+| \`gemini-omni-1.2-flash-AM\` | 1–3 张（必传） | 不支持 | 不支持 | 不支持 |
+| \`doubao-seedance-2-5-261111\` | 30 | 10 | 10 | 支持 |
+
+\`seedance-2.5-tehui-SJ\` 的参考音频需搭配至少 1 张参考图；\`gemini-omni-1.2-flash-AM\` 必须带 1–3 张参考图，不支持纯文字生成。
 
 **怎么选**
 
-- **要长视频**：\`happywan-AM\`、\`happywan-YH\` 单段最长 45 秒，Seedance 2.5 系列和 \`wan3-YH\` 最长 30 秒；
-- **按条计费**：\`happywan-AM\` 每条一个价，时长和分辨率不影响价格；
+- **要长视频**：\`happywan-YH\` 单段最长 45 秒，Seedance 2.5 系列最长 30 秒；
+- **按条计费**：\`seedance-2.0-fast-deal-YH\`、\`seedance-2.5-deal2-YH\`、\`seedance-2.5-tehui-SJ\` 和两个 Gemini Omni 模型每条一个价，时长不影响价格；
+- **要 4K**：\`seedance-2.5-deal2-YH\`、\`seedance-2.5-tehui-SJ\`、\`gemini-omni-1.2-flash-MF\`，\`resolution\` 传 \`4k\`；
 - **\`happywan-YH\` 带参考视频**：计费秒数 = 参考视频总时长 + 输出时长，按同一个每秒单价计费；
 - **要更快、更便宜**：选名字带 \`fast\`、\`mini\`、\`flash\` 的模型；
 - **大量参考素材**：\`seedance-2.5-YH\`、\`seedance-2.5-stable-YH\`、\`doubao-seedance-2-5-261111\` 最多 30 张参考图、10 段参考视频、10 段参考音频；
 - **官方模型**：\`doubao-seedance-2-5-261111\` 是字节跳动火山引擎线路，可生成有声视频。
 
-**画面比例**：\`seedance-2.5-stable-YH\`、\`seedance-2.5-flash-YH\` 支持 \`16:9\`、\`9:16\`、\`1:1\`、\`4:3\`、\`3:4\`、\`21:9\`；其他 \`-YH\` 模型还支持 \`9:21\`，但 \`happywan-YH\` 只支持 \`16:9\`、\`9:16\`、\`1:1\`、\`4:3\`、\`3:4\`、\`21:9\`；\`happywan-AM\` 支持 \`16:9\`、\`9:16\`、\`1:1\`、\`4:3\`、\`3:4\`、\`21:9\`；官方模型支持 \`21:9\`、\`16:9\`、\`4:3\`、\`1:1\`、\`3:4\`、\`9:16\` 和 \`adaptive\`（自适应）。`,
+**画面比例**
+
+| 模型 | 可选比例 |
+| --- | --- |
+| \`seedance-2.0-YH\`、\`seedance-2.0-fast-YH\`、\`seedance-2.0-mini-YH\`、\`seedance-2.5-YH\` | \`16:9\`、\`9:16\`、\`1:1\`、\`4:3\`、\`3:4\`、\`21:9\`、\`9:21\` |
+| \`seedance-2.0-fast-deal-YH\`、\`seedance-2.5-stable-YH\`、\`seedance-2.5-flash-YH\`、\`seedance-2.5-deal2-YH\`、\`happywan-YH\` | \`16:9\`、\`9:16\`、\`1:1\`、\`4:3\`、\`3:4\`、\`21:9\` |
+| \`seedance-2.5-tehui-SJ\`、\`gemini-omni-1.2-flash-MF\`、\`gemini-omni-1.2-flash-AM\` | \`16:9\`、\`9:16\` |
+| \`doubao-seedance-2-5-261111\` | \`21:9\`、\`16:9\`、\`4:3\`、\`1:1\`、\`3:4\`、\`9:16\`、\`adaptive\`（自适应） |`,
         },
       ],
     },
@@ -126,9 +157,9 @@ export const ZH_DOCS: DocContent = {
 | --- | --- | --- | --- |
 | \`model\` | \`string\` | 是 | 模型名，见「选择模型」 |
 | \`prompt\` | \`string\` | 是 | 视频描述，不能为空，最多 5000 个字符 |
-| \`seconds\` | \`integer\` | 建议 | 时长（秒），整数，需在模型支持的范围内；\`-YH\` 系列不传时为 5 秒 |
-| \`resolution\` | \`string\` | 建议 | \`480p\`、\`720p\`、\`1080p\`，需为模型支持的分辨率；\`-YH\` 系列不传时为 720p |
-| \`ratio\` | \`string\` | 否 | 画面比例，如 \`16:9\`、\`9:16\`、\`1:1\`，可选值见「选择模型」 |
+| \`seconds\` | \`integer\` | 建议 | 时长（秒），整数，需在模型支持的范围内；官方模型以外不传时为 5 秒（\`seedance-2.0-fast-deal-YH\` 固定 15 秒） |
+| \`resolution\` | \`string\` | 建议 | \`360p\`、\`480p\`、\`720p\`、\`1080p\`、\`4k\`，需为模型支持的分辨率；官方模型以外不传时为 720p |
+| \`ratio\` | \`string\` | 否 | 画面比例，如 \`16:9\`、\`9:16\`、\`1:1\`，可选值见「选择模型」；官方模型以外不传时为 \`16:9\` |
 | \`images\` | \`string[]\` | 否 | 参考图片的公网 URL |
 | \`videos\` | \`string[]\` | 否 | 参考视频的公网 URL |
 | \`audios\` | \`string[]\` | 否 | 参考音频的公网 URL |
@@ -162,7 +193,7 @@ export const ZH_DOCS: DocContent = {
 - **参考素材**：用 \`images\`、\`videos\`、\`audios\` 传入参考图、视频、音频，在提示词里描述它们如何出现在视频中；
 - **首尾帧**：用 \`first_image_url\` 指定第一帧，可再用 \`last_image_url\` 指定最后一帧，模型生成中间的过渡。
 
-\`wan3-YH\`、\`happywan-YH\`、\`magi-2-12s-AM\` 只支持参考素材，不支持首尾帧，传了首尾帧会直接报错。
+\`seedance-2.0-fast-deal-YH\`、\`seedance-2.5-tehui-SJ\`、\`happywan-YH\` 和两个 Gemini Omni 模型不支持首尾帧，传了会直接报错（\`no_frames\`）；向不接受参考视频的模型传 \`videos\` 同样会被拒绝（\`no_reference_video\`）。各模型的支持情况见「选择模型」。
 
 **素材要求**：所有素材都必须是公网可直接访问的 HTTP(S) 链接，不能是需要登录的地址或本地文件路径。素材数量上限见「选择模型」。`,
         },
@@ -287,26 +318,51 @@ export const ZH_DOCS: DocContent = {
       blocks: [
         {
           type: 'markdown',
-          text: `\`POST /v1/images/generations\`，兼容 OpenAI Images 接口，根据文字描述生成 PNG 图片。
+          text: `\`POST /v1/images/generations\`，兼容 OpenAI Images 接口，支持文生图和带参考图的图生图。
 
-| 模型 | 单张耗时（1024x1024，实测） | 返回内容 |
-| --- | --- | --- |
-| \`gpt-image-2.5-flare\` | 约 35–65 秒 | 默认同时返回 base64 和临时 \`url\` |
-| \`gpt-image-2.5-sunburst\` | 约 1 分钟 | 默认同时返回 base64 和临时 \`url\` |
-| \`gpt-image-2.5-flare-02\` | 1 分钟以上 | 请传 \`b64_json\`，否则可能只返回临时 \`url\` |
-| \`gpt-image-2.6-01\` | 约 50–85 秒 | 请传 \`b64_json\`，否则可能只返回临时 \`url\` |
+| 模型 | 分辨率档位 | 参考图上限 | 说明 |
+| --- | --- | --- | --- |
+| \`gpt-image-2-MF\` | 1K / 2K / 4K | 9 | 可选 \`quality\`、\`background\` |
+| \`gpt-image-2-eco-MF\` | 约 1K（固定） | 9 | 特价版，一口价 |
+| \`gpt-image-2.5-flare-MF\` | 1080P / 2K / 4K（默认 2K） | 16 | 各分辨率同价 |
+| \`gpt-image-2.5-sunburst-MF\` | 1080P / 2K / 4K（默认 2K） | 16 | 各分辨率同价 |
+| \`gpt-image-2.6-MF\` | web / 1K / 2K / 4K | 9 | 可选 \`series\`（\`flare\` / \`sunburst\`）、\`quality\`、\`background\` |
+| \`gpt-image-2.6-eco-MF\` | 约 1K（固定） | 9 | 特价版，一口价 |
+| \`gpt-image-2.6-max-MF\` | 2K / 4K（默认 2K） | 16 | 固定最高画质，仅 \`16:9\`、\`9:16\`，约 2 分钟 |
+| \`nanobanana-3-MF\` | 1K / 2K / 4K | 14 | |
+| \`nanobanana-pro-MF\` | 1K / 2K / 4K | 9 | |
+| \`nanobanana-2.1-MF\` | 1K / 2K / 4K | 14 | |
+| \`nanobanana-2-MF\` | 1K / 2K / 4K | 9 | |
+| \`nanobanana-2-official-MF\` | 1K / 2K / 4K | 9 | 各分辨率同价 |
+| \`seedream-5.5-MF\` | 2K（固定） | 10 | 仅 \`16:9\`、\`9:16\`、\`21:9\` |
+| \`image-2.6-YH\` | 1K / 2K / 4K | 16 | |
+| \`banana-pro-YH\` | 1K / 2K / 4K | 14 | |
+| \`kling-v4-image-YH\` | 2K / 4K（默认 2K） | 不支持 | 仅文生图 |
+| \`qwen-image-2.1-turbo-YH\` | 720P / 1K / 2K（默认 720P） | 4 | |
+| \`midjourney-imagine-YH\` | 不分档 | 4 | |
+| \`muse-image-YH\` | 不分档 | 9 | |
+| \`moss-image-YH\` | 不分档 | 不支持 | 仅文生图，画幅由模型决定 |
+| \`dola-seedream-5.5-t2i-YH\` | 1K / 1.5K / 2K | 不支持 | 仅文生图，画幅由模型决定 |
+
+未注明默认值的模型，不传分辨率时取第一档。每个模型可选的画幅见 [模型广场](/pricing) 的模型说明。
 
 | 参数 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | \`model\` | \`string\` | 是 | 模型名，见上表 |
 | \`prompt\` | \`string\` | 是 | 图片描述 |
-| \`n\` | \`integer\` | 否 | 生成张数，默认 1 |
-| \`size\` | \`string\` | 否 | 图片尺寸，如 \`1024x1024\` |
-| \`response_format\` | \`string\` | 否 | 传 \`b64_json\` 返回 base64 图片 |
+| \`image\` | \`string[]\` | 否 | 参考图的公网 HTTPS 链接；\`-MF\` 模型也可传 Base64 图片 |
+| \`size\` | \`string\` | 否 | 分辨率档位，如 \`2K\`；也可写成宽x高（如 \`1024x1024\`），按最接近的档位和画幅出图 |
+| \`aspect_ratio\` | \`string\` | 否 | 画幅，如 \`1:1\`、\`16:9\`、\`9:16\` |
+| \`quality\` | \`string\` | 否 | 画质：\`low\`、\`medium\`、\`high\`、\`xhigh\`、\`max\`，仅 \`gpt-image-2-MF\`、\`gpt-image-2.5-*-MF\`、\`gpt-image-2.6-MF\` |
+| \`series\` | \`string\` | 否 | 仅 \`gpt-image-2.6-MF\`：\`flare\` 或 \`sunburst\`（默认） |
+| \`background\` | \`string\` | 否 | \`auto\`、\`opaque\`、\`transparent\`，仅 \`gpt-image-2-MF\`、\`gpt-image-2.6-MF\` 和两个 Eco 模型 |
+| \`response_format\` | \`string\` | 否 | 默认返回临时 \`url\`；传 \`b64_json\` 同时返回 base64 图片 |
 
-- 接口**同步返回**，请把客户端超时设为 150 秒以上；
+- **每次请求生成 1 张图片**，需要多张请分多次请求；\`n\` 只能不传或传 1；
+- 接口**同步返回**，多数模型单张 15–90 秒；请把客户端超时设为 300 秒以上；
+- \`-MF\` 模型还可以用 \`POST /v1/images/edits\`（\`multipart/form-data\`）直接上传参考图文件；
 - 临时 \`url\` 会过期，请及时下载保存；
-- 按实际返回的图片张数计费，与尺寸、质量无关；请求失败不扣费。
+- 按张计费，部分模型按分辨率定价，\`gpt-image-2.6-MF\` 还按系列和画质区分（\`xhigh\`、\`max\` 更贵）；请求失败不扣费；
 - 也可以直接用 OpenAI SDK 的 \`images.generate\` 调用，把 \`base_url\` 设为 \`{{BASE_URL}}/v1\` 即可。`,
         },
         { type: 'code', label: 'cURL', code: DOC_SAMPLES.imageCreate },
@@ -319,6 +375,24 @@ export const ZH_DOCS: DocContent = {
       ],
     },
     {
+      id: 'chat',
+      title: '文本对话',
+      blocks: [
+        {
+          type: 'markdown',
+          text: `\`POST /v1/chat/completions\`，兼容 OpenAI 对话接口，支持流式输出（\`stream: true\`）。用 OpenAI SDK 时把 \`base_url\` 设为 \`{{BASE_URL}}/v1\` 即可。
+
+| 模型 | 说明 |
+| --- | --- |
+| \`DeepSeek-Flash\` | DeepSeek V4.1 Flash：速度快、价格低，可选推理，支持图片输入和工具调用，上下文 1M |
+| \`MiniMax-M4-Highspeed\` | MiniMax M4 的高速版本，响应更快 |
+
+按 token 计费，输入和输出分别计价。\`DeepSeek-Flash\` 在工作日 9–12 点、14–18 点（北京时间）为高峰价，其余时段半价。`,
+        },
+        { type: 'code', label: 'cURL', code: DOC_SAMPLES.chatCreate },
+      ],
+    },
+    {
       id: 'billing',
       title: '计费说明',
       blocks: [
@@ -328,9 +402,11 @@ export const ZH_DOCS: DocContent = {
 
 | 计费方式 | 计算 | 模型 |
 | --- | --- | --- |
-| 按秒 | 视频时长（秒）× 该分辨率的每秒单价 | \`-YH\` 系列（带不带参考素材同价） |
-| 按 token | token 数 × token 单价；token 数 =（输出时长 + 参考视频时长）× 宽 × 高 × 24 ÷ 1024，带参考视频时单价更低 | 官方模型 \`doubao-seedance-2-5-261111\` |
-| 按张 | 实际返回的图片张数 × 单价，与尺寸、质量无关 | 图片模型 |
+| 按秒 | 视频时长（秒）× 该分辨率的每秒单价 | 按秒计费的 \`-YH\` 视频模型；带不带参考素材同价，只有 \`happywan-YH\` 把参考视频时长计入 |
+| 按条 | 每条视频一个价，与时长无关，部分模型按分辨率定价 | \`seedance-2.0-fast-deal-YH\`、\`seedance-2.5-deal2-YH\`、\`seedance-2.5-tehui-SJ\`、Gemini Omni 模型 |
+| 按 token（视频） | token 数 × token 单价；token 数 =（输出时长 + 参考视频时长）× 宽 × 高 × 24 ÷ 1024，带参考视频时单价更低 | 官方模型 \`doubao-seedance-2-5-261111\` |
+| 按 token（对话） | 输入 token × 输入单价 + 输出 token × 输出单价 | 文本对话模型 |
+| 按张 | 实际返回的图片张数 × 单价，部分模型按分辨率、画质定价 | 图片模型 |
 
 - 视频在提交任务时预扣费用；按 token 计费的模型完成后按实际用量结算；
 - VIP 用户按 VIP 价格计费，可在模型广场切换查看；
@@ -366,9 +442,19 @@ export const ZH_DOCS: DocContent = {
 | \`request_too_large\` | 请求内容过大 | 减少或压缩素材 |
 | \`material_unreachable\` | 素材无法访问 | 确认链接有效、可公网访问 |
 | \`material_public_url\` | 素材不是公网 http(s) 链接 | 改用公网可访问的链接 |
+| \`material_download_timeout\` | 素材下载超时 | 换一个下载更快的链接后重试 |
+| \`ref_image_required\` | 该模型必须带参考图 | 在 \`images\` 里至少传 1 张 |
+| \`frames_with_references\` | 首尾帧和参考素材同时传了 | 只保留其中一种 |
+| \`no_frames\` | 该模型不支持首尾帧 | 去掉首尾帧或换一个模型 |
+| \`no_reference_video\` | 该模型不支持参考视频 | 去掉 \`videos\` 或换一个模型 |
+| \`moderation_input\` | 参考素材未通过审核 | 更换素材后重试 |
+| \`moderation_real_person\` | 素材疑似含真人人脸 | 更换素材后重试 |
+| \`moderation_output\` | 生成的内容未通过审核 | 修改提示词或素材后重试 |
 | \`moderation_prompt\` | 提示词未通过审核 | 修改提示词后重试 |
 | \`moderation_prompt_terms\` | 提示词未通过审核，提示里写明了命中的词 | 修改这些词后重试 |
 | \`model_unavailable\` | 模型暂时不可用，未扣费 | 稍后重试或换一个模型 |
+| \`model_paused\` | 模型暂停接单，未扣费 | 换一个模型，或等恢复后再提交 |
+| \`model_not_offered\` | 没有这个模型 | 检查 \`model\` 是否与文档中的名字一致 |
 | \`service_busy\` | 服务繁忙 | 稍后重试 |
 | \`submit_timeout\` | 提交超时，未开始生成，已退款 | 重新提交 |
 

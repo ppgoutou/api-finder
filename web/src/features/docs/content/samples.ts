@@ -189,13 +189,25 @@ export const DOC_SAMPLES = {
     'curl {{BASE_URL}}/v1/images/generations \\',
     '  -H "Authorization: Bearer $API_KEY" \\',
     '  -H "Content-Type: application/json" \\',
-    '  --max-time 180 \\',
+    '  --max-time 300 \\',
     "  -d '{",
-    '    "model": "gpt-image-2.5-flare",',
+    '    "model": "gpt-image-2-MF",',
     '    "prompt": "A cozy coffee shop on a rainy evening, warm light, watercolor style",',
-    '    "n": 1,',
-    '    "size": "1024x1024",',
+    '    "size": "2K",',
+    '    "aspect_ratio": "16:9",',
     '    "response_format": "b64_json"',
+    "  }'",
+  ].join('\n'),
+
+  chatCreate: [
+    'curl {{BASE_URL}}/v1/chat/completions \\',
+    '  -H "Authorization: Bearer $API_KEY" \\',
+    '  -H "Content-Type: application/json" \\',
+    "  -d '{",
+    '    "model": "DeepSeek-Flash",',
+    '    "messages": [',
+    '      {"role": "user", "content": "Write a one-line slogan for a coffee shop"}',
+    '    ]',
     "  }'",
   ].join('\n'),
 
@@ -221,18 +233,18 @@ import requests
 BASE_URL = "{{BASE_URL}}"
 API_KEY = os.environ["API_KEY"]
 
-# The API answers synchronously and can take over a minute per image
+# The API answers synchronously and can take a few minutes per image
 res = requests.post(
     f"{BASE_URL}/v1/images/generations",
     headers={"Authorization": f"Bearer {API_KEY}"},
     json={
-        "model": "gpt-image-2.5-flare",
+        "model": "gpt-image-2-MF",
         "prompt": "A cozy coffee shop on a rainy evening, watercolor style",
-        "n": 1,
-        "size": "1024x1024",
+        "size": "2K",
+        "aspect_ratio": "16:9",
         "response_format": "b64_json",
     },
-    timeout=180,
+    timeout=300,
 )
 res.raise_for_status()
 images = res.json()["data"]

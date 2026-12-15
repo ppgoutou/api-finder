@@ -50,7 +50,9 @@ describe('Docs', () => {
     ['English', EN_DOCS],
     ['Chinese', ZH_DOCS],
   ])('keeps models no longer sold out of the %s docs', (_language, docs) => {
-    expect(JSON.stringify(docs)).not.toMatch(/doubao-seedance-2-0/)
+    expect(JSON.stringify(docs)).not.toMatch(
+      /doubao-seedance-2-0|happywan-AM|gpt-image-2\.5-flare-02|gpt-image-2\.6-01/
+    )
   })
 
   it('shows the English docs with the site address for non-Chinese interfaces', () => {
@@ -103,6 +105,26 @@ describe('Docs', () => {
         'curl https://api.example.com/v1/images/generations'
       )
       expect(images.textContent).toContain('"response_format": "b64_json"')
+    }
+  )
+
+  it.each([
+    ['en', EN_DOCS],
+    ['zhCN', ZH_DOCS],
+  ])(
+    'shows the chat completions request for %s in the chat section',
+    async (language, docs) => {
+      await i18next.changeLanguage(language)
+      render(<Docs />)
+
+      const chatTitle = docs.sections.find(
+        (section) => section.id === 'chat'
+      )?.title
+      const chat = screen.getByRole('region', { name: chatTitle })
+      expect(chat.textContent).toContain(
+        'curl https://api.example.com/v1/chat/completions'
+      )
+      expect(chat.textContent).toContain('DeepSeek-Flash')
     }
   )
 
