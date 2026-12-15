@@ -24,7 +24,7 @@ import {
 import { HugeiconsIcon } from '@hugeicons/react'
 import { useRouterState } from '@tanstack/react-router'
 import { QRCodeSVG } from 'qrcode.react'
-import { useState } from 'react'
+import { type CSSProperties, type PointerEvent, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { IconDiscord } from '@/assets/brand-icons'
@@ -50,14 +50,56 @@ import { cn } from '@/lib/utils'
  */
 const HIDDEN_PATH_PREFIXES = ['/setup', '/playground', '/chat', '/video-studio']
 
+const POSITION_STORAGE_KEY = 'support-widget-position'
+/** Gap kept between the button and the viewport edge, in pixels. */
+const EDGE_MARGIN = 16
+/** Pointer travel, in pixels, before a press counts as a drag, not a tap. */
+const DRAG_THRESHOLD = 6
+
+/** Where the user left the button: docked to one side, at a set height. */
+type SupportWidgetPosition = {
+  side: 'left' | 'right'
+  top: number
+}
+
 /**
- * Floating support button in the bottom-right corner. It opens a card with
- * the support Telegram account: copy the handle, scan the QR code on a
- * phone, or open the chat directly. It also links the Discord community.
+ * Floating support button, in the bottom-right corner until the user drags
+ * it elsewhere; it then docks to the nearer side and stays there on later
+ * visits. It opens a card with the support Telegram account: copy the handle,
+ * scan the QR code on a phone, or open the chat directly. It also links the
+ * Discord community.
  */
 export function SupportWidget() {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
+  const [position, setPosition] = useState<SupportWidgetPosition | null>(() => {
+    try {
+      const stored: unknown = JSON.parse(
+        window.localStorage.getItem(POSITION_STORAGE_KEY) ?? 'null'
+      )
+      if (typeof stored !== 'object' || stored === null) return null
+      const { side, top } = stored as Partial<SupportWidgetPosition>
+      if (side !== 'left' && side !== 'right') return null
+      if (typeof top !== 'number' || !Number.isFinite(top)) return null
+      return { side, top }
+    } catch {
+      return null
+    }
+  })
+  // Top-left corner of the button while it follows the pointer.
+  const [dragPoint, setDragPoint] = useState<{ x: number; y: number } | null>(
+    null
+  )
+  const dragRef = useRef<{
+    pointerId: number
+    startX: number
+    startY: number
+    offsetX: number
+    offsetY: number
+    moved: boolean
+  } | null>(null)
+  // The click that ends a drag must not toggle the card.
+  const draggedRef = useRef(false)
   const { data: membership } = useMembership({ signedInOnly: true })
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
@@ -76,14 +118,120 @@ export function SupportWidget() {
   const telegramUrl = `https://t.me/${account}`
   const handle = `@${account}`
 
+  const handlePointerDown = (event: PointerEvent<HTMLButtonElement>) => {
+    draggedRef.current = false
+    if (event.button !== 0) return
+    // A fast pointer leaves the button before its first move event.
+    event.currentTarget.setPointerCapture?.(event.pointerId)
+    const rect = event.currentTarget.getBoundingClientRect()
+    dragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      offsetX: event.clientX - rect.left,
+      offsetY: event.clientY - rect.top,
+      moved: false,
+    }
+  }
+
+  const handlePointerMove = (event: PointerEvent<HTMLButtonElement>) => {
+    const drag = dragRef.current
+    if (!drag || drag.pointerId !== event.pointerId) return
+    if (!drag.moved) {
+      const travel = Math.hypot(
+        event.clientX - drag.startX,
+        event.clientY - drag.startY
+      )
+      if (travel < DRAG_THRESHOLD) return
+      drag.moved = true
+      setOpen(false)
+    }
+    const button = event.currentTarget
+    setDragPoint({
+      x: Math.max(
+        EDGE_MARGIN,
+        Math.min(
+          event.clientX - drag.offsetX,
+          window.innerWidth - button.offsetWidth - EDGE_MARGIN
+        )
+      ),
+      y: Math.max(
+        EDGE_MARGIN,
+        Math.min(
+          event.clientY - drag.offsetY,
+          window.innerHeight - button.offsetHeight - EDGE_MARGIN
+        )
+      ),
+    })
+  }
+
+  const handlePointerUp = (event: PointerEvent<HTMLButtonElement>) => {
+    const drag = dragRef.current
+    if (!drag || drag.pointerId !== event.pointerId) return
+    dragRef.current = null
+    if (!drag.moved || !dragPoint) return
+    draggedRef.current = true
+    const center = dragPoint.x + event.currentTarget.offsetWidth / 2
+    const next: SupportWidgetPosition = {
+      side: center < window.innerWidth / 2 ? 'left' : 'right',
+      top: dragPoint.y,
+    }
+    setPosition(next)
+    setDragPoint(null)
+    try {
+      window.localStorage.setItem(POSITION_STORAGE_KEY, JSON.stringify(next))
+    } catch {
+      // Storage is unavailable: the position lasts for this visit only.
+    }
+  }
+
+  const handlePointerCancel = () => {
+    dragRef.current = null
+    setDragPoint(null)
+  }
+
+  let placement: CSSProperties | undefined
+  if (dragPoint) {
+    placement = {
+      left: dragPoint.x,
+      top: dragPoint.y,
+      right: 'auto',
+      bottom: 'auto',
+    }
+  } else if (position) {
+    // A height saved on a taller screen still lands inside this one.
+    placement = {
+      top: `min(${position.top}px, calc(100dvh - 4.5rem))`,
+      bottom: 'auto',
+      ...(position.side === 'left' && { left: EDGE_MARGIN, right: 'auto' }),
+    }
+  }
+
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        if (draggedRef.current) {
+          draggedRef.current = false
+          return
+        }
+        setOpen(next)
+      }}
+    >
       <PopoverTrigger
         render={
           <Button
             size='icon'
             aria-label={open ? t('Close support') : t('Contact support')}
-            className='fixed right-4 bottom-4 z-40 size-12 rounded-full shadow-lg transition-transform hover:scale-105 sm:right-6 sm:bottom-6 sm:size-14'
+            className={cn(
+              'fixed right-4 bottom-4 z-40 size-12 touch-none rounded-full shadow-lg transition-transform select-none hover:scale-105 sm:right-6 sm:bottom-6 sm:size-14',
+              dragPoint && 'cursor-grabbing transition-none hover:scale-100'
+            )}
+            style={placement}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerCancel}
           />
         }
       >
