@@ -22,7 +22,7 @@ import {
   QUOTA_TYPES,
   QUOTA_TYPE_VALUES,
   MODEL_TYPES,
-  type ModelTypeOption,
+  type ModelKind,
   type QuotaTypeOption,
 } from '../constants'
 import type { PricingCategory, PricingModel } from '../types'
@@ -107,13 +107,27 @@ export function filterByQuotaType(
 }
 
 const IMAGE_ENDPOINT_TYPES = new Set(['image-generation', 'image-edit'])
+const CHAT_ENDPOINT_TYPES = new Set([
+  'openai',
+  'openai-response',
+  'anthropic',
+  'gemini',
+])
 
-/** A model is an image model when it serves an image endpoint, else video. */
-export function getModelType(model: PricingModel): ModelTypeOption {
-  const isImage = model.supported_endpoint_types?.some((endpoint) =>
-    IMAGE_ENDPOINT_TYPES.has(endpoint)
-  )
-  return isImage ? MODEL_TYPES.IMAGE : MODEL_TYPES.VIDEO
+/**
+ * A model is an image model when it serves an image endpoint, and a chat model
+ * when it is billed per token on a chat endpoint; every other model is a
+ * video model.
+ */
+export function getModelType(model: PricingModel): ModelKind {
+  const endpoints = model.supported_endpoint_types ?? []
+  if (endpoints.some((endpoint) => IMAGE_ENDPOINT_TYPES.has(endpoint))) {
+    return MODEL_TYPES.IMAGE
+  }
+  const isChat =
+    getModelQuotaType(model) === QUOTA_TYPES.TOKEN &&
+    endpoints.some((endpoint) => CHAT_ENDPOINT_TYPES.has(endpoint))
+  return isChat ? MODEL_TYPES.CHAT : MODEL_TYPES.VIDEO
 }
 
 /**

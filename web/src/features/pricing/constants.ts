@@ -71,9 +71,13 @@ export const MODEL_TYPES = {
   ALL: 'all',
   VIDEO: 'video',
   IMAGE: 'image',
+  CHAT: 'chat',
 } as const
 
 export type ModelTypeOption = (typeof MODEL_TYPES)[keyof typeof MODEL_TYPES]
+
+/** The kinds the page lists one at a time. */
+export type ModelKind = Exclude<ModelTypeOption, typeof MODEL_TYPES.ALL>
 
 /** Model type labels */
 export function getModelTypeLabels(
@@ -83,6 +87,7 @@ export function getModelTypeLabels(
     [MODEL_TYPES.ALL]: t('All Types'),
     [MODEL_TYPES.VIDEO]: t('Video Models'),
     [MODEL_TYPES.IMAGE]: t('Image Models'),
+    [MODEL_TYPES.CHAT]: t('Chat Models'),
   }
 }
 

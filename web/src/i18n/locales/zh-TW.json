@@ -1459,6 +1459,7 @@
     "Chat Client Name": "聊天用戶端名稱",
     "Chat client name is required": "聊天用戶端名稱為必填項",
     "Chat configuration JSON": "聊天設定 JSON",
+    "Chat Models": "對話模型",
     "Chat preset not found": "未找到聊天預設",
     "Chat Presets": "聊天預設",
     "Chat session management": "聊天對話管理",
