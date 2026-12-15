@@ -75,6 +75,8 @@
     "Upstream balance alert": "上流残高アラート",
     "Task error alert": "タスクエラー通知",
     "Hourly upstream order reconciliation": "上流注文の毎時照合",
+    "Refund watch": "返金リスク通知",
+    "Alerts when the gateway itself ends a paid task and refunds it (timeout, lost polling, no channel) although the upstream never said it failed. The upstream status of that order is read again after 30 minutes and 2 hours, and an alert is sent if the upstream finished it or is still generating. Uses the same Feishu bot.": "上流が失敗と言っていないのに、ゲートウェイ自身がタスクを失敗と判定して返金したとき（タイムアウト、状態照会の失敗、チャネル不明）に通知します。返金の 30 分後と 2 時間後に上流の状態を再確認し、上流が生成に成功した場合や生成中の場合に再度通知します。同じ Feishu ボットに送信します。",
     "Every hour, compares the orders the upstream lists for the keys of reconciled channels with our tasks, for the hour that ended an hour ago, and sends orders without a task to the same Feishu bot. Failed and refunded orders are not reported.": "1 時間ごとに、照合対象チャネルのキーで上流に載っている注文と当方のタスクを照合し（対象は 1 時間前に終わった 1 時間）、タスクのない注文を同じ Feishu ボットに送ります。失敗して返金された注文は通知しません。",
     "Upstream busy guard": "上流混雑ガード",
     "Off": "オフ",

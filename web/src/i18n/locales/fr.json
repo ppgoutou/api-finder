@@ -75,6 +75,8 @@
     "Upstream balance alert": "Alerte de solde fournisseur",
     "Task error alert": "Alerte d'erreurs de tâches",
     "Hourly upstream order reconciliation": "Rapprochement horaire des commandes fournisseur",
+    "Refund watch": "Surveillance des remboursements",
+    "Alerts when the gateway itself ends a paid task and refunds it (timeout, lost polling, no channel) although the upstream never said it failed. The upstream status of that order is read again after 30 minutes and 2 hours, and an alert is sent if the upstream finished it or is still generating. Uses the same Feishu bot.": "Alerte lorsque la passerelle termine elle-même une tâche payée et la rembourse (délai dépassé, suivi perdu, canal introuvable) alors que le fournisseur n'a jamais signalé d'échec. L'état de la commande chez le fournisseur est relu après 30 minutes et 2 heures, et une alerte est envoyée s'il l'a terminée ou la génère encore. Utilise le même bot Feishu.",
     "Every hour, compares the orders the upstream lists for the keys of reconciled channels with our tasks, for the hour that ended an hour ago, and sends orders without a task to the same Feishu bot. Failed and refunded orders are not reported.": "Toutes les heures, compare les commandes que le fournisseur liste pour les clés des canaux rapprochés avec nos tâches, pour l'heure terminée il y a une heure, et envoie les commandes sans tâche au même bot Feishu. Les commandes échouées et remboursées ne sont pas signalées.",
     "Upstream busy guard": "Protection contre la saturation amont",
     "Off": "Désactivé",

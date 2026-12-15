@@ -66,6 +66,7 @@ const taskSubmitGuardSchema = z.object({
   alert_enabled: z.boolean(),
   alert_minutes: z.number().int().min(1),
   reconcile_enabled: z.boolean(),
+  refund_watch_enabled: z.boolean(),
 })
 
 export type TaskSubmitGuardFormValues = z.infer<typeof taskSubmitGuardSchema>
@@ -81,6 +82,7 @@ const FIELDS = [
   'alert_enabled',
   'alert_minutes',
   'reconcile_enabled',
+  'refund_watch_enabled',
 ] as const
 
 const MODE_LABELS: Record<TaskSubmitGuardMode, string> = {
@@ -138,7 +140,7 @@ export function TaskSubmitGuardSettingsSection(
   )
 
   const switchField = (
-    name: 'alert_enabled' | 'reconcile_enabled',
+    name: 'alert_enabled' | 'reconcile_enabled' | 'refund_watch_enabled',
     label: string,
     description: string
   ) => (
@@ -238,6 +240,11 @@ export function TaskSubmitGuardSettingsSection(
             'reconcile_enabled',
             'Hourly upstream order reconciliation',
             'Every hour, compares the orders the upstream lists for the keys of reconciled channels with our tasks, for the hour that ended an hour ago, and sends orders without a task to the same Feishu bot. Failed and refunded orders are not reported.'
+          )}
+          {switchField(
+            'refund_watch_enabled',
+            'Refund watch',
+            'Alerts when the gateway itself ends a paid task and refunds it (timeout, lost polling, no channel) although the upstream never said it failed. The upstream status of that order is read again after 30 minutes and 2 hours, and an alert is sent if the upstream finished it or is still generating. Uses the same Feishu bot.'
           )}
         </SettingsForm>
       </Form>

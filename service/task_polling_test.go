@@ -17,6 +17,7 @@ import (
 	"github.com/QuantumNous/new-api/pkg/billingexpr"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
 	"github.com/QuantumNous/new-api/relaykit/dto"
+	"github.com/QuantumNous/new-api/setting/system_setting"
 	"github.com/bytedance/gopkg/util/gopool"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -1095,9 +1096,9 @@ func TestFailTasksAndRefundReturnsThePreConsumedQuotaOnce(t *testing.T) {
 	require.NoError(t, model.DB.Create(task).Error)
 
 	stale := *task
-	failTasksAndRefund(context.Background(), []*model.Task{task}, channelInfoFailReason)
+	failTasksAndRefund(context.Background(), []*model.Task{task}, channelInfoFailReason, RefundCauseNoChannel)
 	// A second worker holding the same unfinished status loses the CAS.
-	failTasksAndRefund(context.Background(), []*model.Task{&stale}, channelInfoFailReason)
+	failTasksAndRefund(context.Background(), []*model.Task{&stale}, channelInfoFailReason, RefundCauseNoChannel)
 
 	var persisted model.Task
 	require.NoError(t, model.DB.First(&persisted, task.ID).Error)
@@ -1106,4 +1107,130 @@ func TestFailTasksAndRefundReturnsThePreConsumedQuotaOnce(t *testing.T) {
 	assert.Zero(t, persisted.Quota)
 	assert.Equal(t, initialQuota+preConsumedQuota, getUserQuota(t, userID))
 	assert.Equal(t, tokenRemain+preConsumedQuota, getTokenRemainQuota(t, tokenID))
+}
+
+// refundWatchAdaptor answers every status query with the configured status.
+type refundWatchAdaptor struct {
+	taskPollingFetchAdaptor
+	status string
+}
+
+func (a *refundWatchAdaptor) FetchTask(string, string, *model.Task, string) (*http.Response, error) {
+	return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(`{}`))}, nil
+}
+
+func (a *refundWatchAdaptor) ParseTaskResult(*model.Task, *http.Response, []byte) (*relaycommon.TaskInfo, error) {
+	return &relaycommon.TaskInfo{Status: a.status}, nil
+}
+
+// A refund the gateway decided on its own is reported and its upstream order
+// is read again; the customer keeps the refund whatever the upstream says.
+func TestRefundWatchReportsGatewayRefundsAndRechecksUpstream(t *testing.T) {
+	truncate(t)
+
+	const userID, channelID, initialQuota, taskQuota = 451, 451, 10_000, 2_000
+	seedUser(t, userID, initialQuota)
+	baseURL := "https://upstream.invalid"
+	require.NoError(t, model.DB.Create(&model.Channel{
+		Id: channelID, Type: constant.ChannelTypeSunoAPI, Name: "refund_watch", Key: "sk-refund-watch",
+		Status: common.ChannelStatusEnabled, BaseURL: &baseURL,
+	}).Error)
+
+	settings := system_setting.GetTaskSubmitGuardSettings()
+	previousEnabled, previousTimeout := settings.RefundWatchEnabled, constant.TaskTimeoutMinutes
+	previousNotify, previousFactory := refundWatchAlerts.notify, GetTaskAdaptorFunc
+	var alerts []string
+	refundWatchAlerts.notify = func(text string) { alerts = append(alerts, text) }
+	adaptor := &refundWatchAdaptor{}
+	GetTaskAdaptorFunc = func(constant.TaskPlatform) TaskPollingAdaptor { return adaptor }
+	constant.TaskTimeoutMinutes = 60
+	t.Cleanup(func() {
+		settings.RefundWatchEnabled, constant.TaskTimeoutMinutes = previousEnabled, previousTimeout
+		refundWatchAlerts.notify, GetTaskAdaptorFunc = previousNotify, previousFactory
+		refundWatchLastScan.Store(0)
+	})
+
+	timedOutTask := func(taskID string) *model.Task {
+		task := makeTask(userID, channelID, taskQuota, 0, BillingSourceWallet, 0)
+		task.TaskID = taskID
+		task.Status = model.TaskStatusInProgress
+		task.Progress = "50%"
+		task.SubmitTime = time.Now().Add(-2 * time.Hour).Unix()
+		task.PrivateData.UpstreamTaskID = "upstream_" + taskID
+		require.NoError(t, model.DB.Create(task).Error)
+		return task
+	}
+	reload := func(task *model.Task) *model.Task {
+		var reloaded model.Task
+		require.NoError(t, model.DB.First(&reloaded, task.ID).Error)
+		return &reloaded
+	}
+	// recheck makes the task due and runs one check with the given upstream status.
+	recheck := func(task *model.Task, status string) *model.Task {
+		due := reload(task)
+		due.PrivateData.RefundWatch.NextCheckAt = time.Now().Unix() - 1
+		require.NoError(t, due.SaveRefundWatch())
+		adaptor.status = status
+		refundWatchLastScan.Store(0)
+		recheckGatewayRefunds(context.Background())
+		refundWatchAlerts.flush()
+		return reload(task)
+	}
+
+	// Switched off: the refund happens as before, with no watch and no alert.
+	settings.RefundWatchEnabled = false
+	unwatched := timedOutTask("refund_watch_off")
+	sweepTimedOutTasks(context.Background())
+	refundWatchAlerts.flush()
+	assert.Nil(t, reload(unwatched).PrivateData.RefundWatch)
+	assert.Empty(t, alerts)
+	assert.Equal(t, initialQuota+taskQuota, getUserQuota(t, userID))
+
+	// Switched on: both timed-out tasks are reported in one message.
+	settings.RefundWatchEnabled = true
+	succeeds := timedOutTask("refund_watch_succeeds")
+	keepsRunning := timedOutTask("refund_watch_running")
+	sweepTimedOutTasks(context.Background())
+	refundWatchAlerts.flush()
+	require.Len(t, alerts, 1)
+	assert.Contains(t, alerts[0], "refund_watch_succeeds")
+	assert.Contains(t, alerts[0], "upstream_refund_watch_running")
+	watch := reload(succeeds).PrivateData.RefundWatch
+	require.NotNil(t, watch)
+	assert.Equal(t, RefundCauseTimeout, watch.Cause)
+	assert.Positive(t, watch.NextCheckAt)
+	assert.Equal(t, initialQuota+3*taskQuota, getUserQuota(t, userID))
+	alerts = nil
+
+	// The upstream finished an order we refunded: reported, and checked no more.
+	watch = recheck(succeeds, model.TaskStatusSuccess).PrivateData.RefundWatch
+	assert.Equal(t, model.TaskStatusSuccess, watch.UpstreamStatus)
+	assert.Zero(t, watch.NextCheckAt)
+	require.Len(t, alerts, 1)
+	assert.Contains(t, alerts[0], "refund_watch_succeeds")
+	assert.NotContains(t, alerts[0], "refund_watch_running")
+	alerts = nil
+
+	// Still generating: the first check only schedules the second, which reports it.
+	watch = recheck(keepsRunning, model.TaskStatusInProgress).PrivateData.RefundWatch
+	assert.Equal(t, 1, watch.Checks)
+	assert.Positive(t, watch.NextCheckAt)
+	assert.Empty(t, alerts)
+	watch = recheck(keepsRunning, model.TaskStatusInProgress).PrivateData.RefundWatch
+	assert.Zero(t, watch.NextCheckAt)
+	require.Len(t, alerts, 1)
+	assert.Contains(t, alerts[0], "refund_watch_running")
+	alerts = nil
+
+	// The upstream failed the order too: nothing to report.
+	failsUpstream := timedOutTask("refund_watch_upstream_failed")
+	sweepTimedOutTasks(context.Background())
+	refundWatchAlerts.flush()
+	alerts = nil
+	watch = recheck(failsUpstream, model.TaskStatusFailure).PrivateData.RefundWatch
+	assert.Zero(t, watch.NextCheckAt)
+	assert.Empty(t, alerts)
+
+	// No check ever takes the refund back or charges again.
+	assert.Equal(t, initialQuota+4*taskQuota, getUserQuota(t, userID))
 }

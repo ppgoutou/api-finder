@@ -75,6 +75,8 @@
     "Upstream balance alert": "上游余额提醒",
     "Task error alert": "任务报错提醒",
     "Hourly upstream order reconciliation": "每小时上游订单对账",
+    "Refund watch": "退款风险提醒",
+    "Alerts when the gateway itself ends a paid task and refunds it (timeout, lost polling, no channel) although the upstream never said it failed. The upstream status of that order is read again after 30 minutes and 2 hours, and an alert is sent if the upstream finished it or is still generating. Uses the same Feishu bot.": "上游没有说失败、网关自己判定失败并退款（超时、查不到状态、找不到渠道）时发提醒。退款后 30 分钟和 2 小时会再查一次上游，上游已生成成功或仍在生成时再次提醒。发到同一个飞书机器人。",
     "Every hour, compares the orders the upstream lists for the keys of reconciled channels with our tasks, for the hour that ended an hour ago, and sends orders without a task to the same Feishu bot. Failed and refunded orders are not reported.": "每小时把对账渠道密钥下的上游订单和我们的任务对一遍（核对的是一小时前结束的那个小时），上游有单、我们没有任务的发到同一个飞书机器人。已失败退款的单不报。",
     "Upstream busy guard": "上游繁忙保护",
     "Off": "关闭",

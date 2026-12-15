@@ -75,6 +75,8 @@
     "Upstream balance alert": "Cảnh báo số dư nhà cung cấp",
     "Task error alert": "Cảnh báo lỗi tác vụ",
     "Hourly upstream order reconciliation": "Đối soát đơn nhà cung cấp hằng giờ",
+    "Refund watch": "Giám sát hoàn tiền",
+    "Alerts when the gateway itself ends a paid task and refunds it (timeout, lost polling, no channel) although the upstream never said it failed. The upstream status of that order is read again after 30 minutes and 2 hours, and an alert is sent if the upstream finished it or is still generating. Uses the same Feishu bot.": "Cảnh báo khi cổng tự kết thúc một tác vụ đã trả tiền và hoàn tiền (quá thời gian, mất theo dõi, không tìm thấy kênh) dù nhà cung cấp chưa báo lỗi. Trạng thái đơn ở nhà cung cấp được đọc lại sau 30 phút và 2 giờ, và gửi cảnh báo nếu nhà cung cấp đã hoàn thành hoặc vẫn đang tạo. Dùng cùng bot Feishu.",
     "Every hour, compares the orders the upstream lists for the keys of reconciled channels with our tasks, for the hour that ended an hour ago, and sends orders without a task to the same Feishu bot. Failed and refunded orders are not reported.": "Mỗi giờ, so các đơn nhà cung cấp liệt kê cho khóa của các kênh đối soát với tác vụ của chúng ta, cho giờ đã kết thúc một giờ trước, và gửi các đơn không có tác vụ tới cùng bot Feishu. Đơn thất bại đã hoàn tiền không được báo.",
     "Upstream busy guard": "Bảo vệ khi nhà cung cấp quá tải",
     "Off": "Tắt",

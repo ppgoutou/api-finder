@@ -152,6 +152,23 @@ type TaskPrivateData struct {
 	// upstream accepted it. It has no upstream ID yet, so polling leaves it to
 	// the submission that is still running.
 	SubmissionPending bool `json:"submission_pending,omitempty"`
+	// RefundWatch is set when the gateway itself, not the upstream, ended a
+	// paid task and refunded it. The upstream may still finish and charge
+	// that order, so its status is read again later.
+	RefundWatch *TaskRefundWatch `json:"refund_watch,omitempty"`
+}
+
+// TaskRefundWatch follows a refund the gateway decided on its own.
+type TaskRefundWatch struct {
+	// Cause is why the gateway ended the task, one of the
+	// service.RefundCause* values.
+	Cause string `json:"cause"`
+	// Checks counts the times the upstream status was read after the refund.
+	Checks int `json:"checks,omitempty"`
+	// NextCheckAt is when the upstream is read next; 0 means no more checks.
+	NextCheckAt int64 `json:"next_check_at,omitempty"`
+	// UpstreamStatus is what the last check found, "" when it got no answer.
+	UpstreamStatus string `json:"upstream_status,omitempty"`
 }
 
 // TaskStoredMedia records where a task's video was copied in this site's
@@ -258,7 +275,8 @@ func (p TaskPrivateData) Value() (driver.Value, error) {
 		p.Execution == nil && p.BillingSource == "" && p.SubscriptionId == 0 &&
 		p.TokenId == 0 && p.NodeName == "" && p.BillingContext == nil &&
 		!p.ResponsesBackground && len(p.PluginState) == 0 && p.PollFailures == 0 &&
-		!p.ResultDiscarded && p.StoredMedia == nil && p.RefundedQuota == 0 {
+		!p.ResultDiscarded && p.StoredMedia == nil && p.RefundedQuota == 0 &&
+		p.RefundWatch == nil {
 		return nil, nil
 	}
 	// 同 Properties.Value:string 避免 PG simple protocol 的 bytea 编码。
@@ -458,6 +476,23 @@ func GetSucceededTasksFinishedSince(sinceUnix int64, limit int) []*Task {
 		Where("status = ?", TaskStatusSuccess).
 		Where("finish_time >= ?", sinceUnix).
 		Order("finish_time desc").
+		Limit(limit).
+		Find(&tasks).Error
+	if err != nil {
+		return nil
+	}
+	return tasks
+}
+
+// GetRefundedTasksFinishedSince lists failed tasks finished at or after
+// sinceUnix, oldest first, for the refund watch. The upstream snapshot in
+// data is left out.
+func GetRefundedTasksFinishedSince(sinceUnix int64, limit int) []*Task {
+	var tasks []*Task
+	err := DB.Omit("data").
+		Where("status = ?", TaskStatusFailure).
+		Where("finish_time >= ?", sinceUnix).
+		Order("finish_time asc").
 		Limit(limit).
 		Find(&tasks).Error
 	if err != nil {
@@ -715,6 +750,11 @@ func (t *Task) MarkRefunded(refunded int) error {
 		"quota":        0,
 		"private_data": t.PrivateData,
 	}).Error
+}
+
+// SaveRefundWatch writes the task's refund watch state.
+func (t *Task) SaveRefundWatch() error {
+	return DB.Model(t).Update("private_data", t.PrivateData).Error
 }
 
 // UpdateWithStatus performs a conditional UPDATE guarded by fromStatus (CAS).

@@ -75,6 +75,8 @@
     "Upstream balance alert": "Оповещение о балансе поставщика",
     "Task error alert": "Оповещение об ошибках задач",
     "Hourly upstream order reconciliation": "Ежечасная сверка заказов поставщика",
+    "Refund watch": "Контроль возвратов",
+    "Alerts when the gateway itself ends a paid task and refunds it (timeout, lost polling, no channel) although the upstream never said it failed. The upstream status of that order is read again after 30 minutes and 2 hours, and an alert is sent if the upstream finished it or is still generating. Uses the same Feishu bot.": "Оповещает, когда шлюз сам завершает оплаченную задачу и возвращает средства (тайм-аут, сбой опроса, канал не найден), хотя поставщик не сообщал об ошибке. Статус заказа у поставщика проверяется снова через 30 минут и 2 часа; если поставщик выполнил заказ или всё ещё генерирует, отправляется оповещение. Используется тот же бот Feishu.",
     "Every hour, compares the orders the upstream lists for the keys of reconciled channels with our tasks, for the hour that ended an hour ago, and sends orders without a task to the same Feishu bot. Failed and refunded orders are not reported.": "Каждый час сравнивает заказы, которые поставщик показывает для ключей сверяемых каналов, с нашими задачами за час, закончившийся час назад, и отправляет заказы без задачи в тот же бот Feishu. Неудачные заказы с возвратом не сообщаются.",
     "Upstream busy guard": "Защита от перегрузки поставщика",
     "Off": "Выключено",
