@@ -2510,6 +2510,7 @@
     "Each item must have exactly one key-value pair.": "Chaque élément doit avoir exactement une paire clé-valeur.",
     "Each line represents one keyword. Leave blank to disable the list but keep the switch states.": "Chaque ligne représente un mot-clé. Laissez vide pour désactiver la liste mais conserver les états des interrupteurs.",
     "Each matrix cell is one rule: users of this row group pay this ratio when billed as this column group. In JSON the row is the outer key and the column is the inner key.": "Chaque cellule de la matrice est une règle : les utilisateurs du groupe de la ligne paient ce taux lorsqu’ils sont facturés sous le groupe de la colonne. En JSON, la ligne est la clé externe et la colonne la clé interne.",
+    "After the first model is picked, only models of the same type (video, image or chat) are listed.": "Une fois le premier modèle choisi, seuls les modèles du même type (vidéo, image ou chat) sont proposés.",
     "Each model can belong to one category. Models already used by another category are not listed.": "Chaque modèle ne peut appartenir qu’à une seule catégorie. Les modèles déjà utilisés par une autre catégorie ne sont pas proposés.",
     "Each price is the lowest live price per generated second in the series; ≈ marks prices estimated from video tokens.": "Chaque prix est le prix en direct le plus bas par seconde générée de la série ; ≈ indique un prix estimé à partir des tokens vidéo.",
     "Each row prices one combination of {{fields}}.": "Chaque ligne définit le prix d’une combinaison de {{fields}}.",

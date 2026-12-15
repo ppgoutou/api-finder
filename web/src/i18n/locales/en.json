@@ -2510,6 +2510,7 @@
     "Each item must have exactly one key-value pair.": "Each item must have exactly one key-value pair.",
     "Each line represents one keyword. Leave blank to disable the list but keep the switch states.": "Each line represents one keyword. Leave blank to disable the list but keep the switch states.",
     "Each matrix cell is one rule: users of this row group pay this ratio when billed as this column group. In JSON the row is the outer key and the column is the inner key.": "Each matrix cell is one rule: users of this row group pay this ratio when billed as this column group. In JSON the row is the outer key and the column is the inner key.",
+    "After the first model is picked, only models of the same type (video, image or chat) are listed.": "After the first model is picked, only models of the same type (video, image or chat) are listed.",
     "Each model can belong to one category. Models already used by another category are not listed.": "Each model can belong to one category. Models already used by another category are not listed.",
     "Each price is the lowest live price per generated second in the series; ≈ marks prices estimated from video tokens.": "Each price is the lowest live price per generated second in the series; ≈ marks prices estimated from video tokens.",
     "Each row prices one combination of {{fields}}.": "Each row prices one combination of {{fields}}.",

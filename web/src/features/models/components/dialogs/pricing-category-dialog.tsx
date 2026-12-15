@@ -38,6 +38,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useCanEditModelPricing } from '@/features/model-pricing/api'
+import type { ModelKind } from '@/features/pricing/constants'
 import {
   modelBadgeLabel,
   PRICING_MODEL_BADGES,
@@ -66,6 +67,8 @@ export function PricingCategoryDialog(props: {
   enabledModels: string[]
   /** Models held by other categories, which this one cannot take. */
   takenModels: Map<string, string>
+  /** Video, image or chat, for each model whose type is known. */
+  modelKinds: Map<string, ModelKind>
   isSaving: boolean
   onSubmit: (values: PricingCategoryFormValues) => void
 }) {
@@ -104,14 +107,29 @@ export function PricingCategoryDialog(props: {
     setOfficialScope('')
   }, [props.open, props.category, form])
 
+  const selectedModels = form.watch('models')
   // Saved models that are no longer enabled stay listed so they can be removed.
+  // The first picked model of a known type sets the type of the category;
+  // models of another type are then left out, and picked ones always stay.
   const options = useMemo(() => {
     const names = new Set([
       ...props.enabledModels,
       ...(props.category?.models ?? []),
     ])
+    const categoryKind = selectedModels
+      .map((name) => props.modelKinds.get(name))
+      .find((kind) => kind !== undefined)
     return [...names]
       .filter((name) => !props.takenModels.has(name))
+      .filter((name) => {
+        const kind = props.modelKinds.get(name)
+        return (
+          selectedModels.includes(name) ||
+          !categoryKind ||
+          !kind ||
+          kind === categoryKind
+        )
+      })
       .sort((a, b) => a.localeCompare(b))
       .map((name) => ({
         label: name,
@@ -120,8 +138,14 @@ export function PricingCategoryDialog(props: {
           ? undefined
           : t('Not enabled on any channel'),
       }))
-  }, [props.enabledModels, props.category, props.takenModels, t])
-  const selectedModels = form.watch('models')
+  }, [
+    props.enabledModels,
+    props.category,
+    props.takenModels,
+    props.modelKinds,
+    selectedModels,
+    t,
+  ])
   const modelOfficialPrices = form.watch('modelOfficialPrices')
   const scopeModel = selectedModels.includes(officialScope) ? officialScope : ''
   // Stable so the price form is not rebuilt while the administrator types.
@@ -230,6 +254,11 @@ export function PricingCategoryDialog(props: {
                     placeholder={t('Select models')}
                   />
                 </FormControl>
+                <FormDescription>
+                  {t(
+                    'After the first model is picked, only models of the same type (video, image or chat) are listed.'
+                  )}
+                </FormDescription>
                 <FormMessage />
               </FormItem>
             )}

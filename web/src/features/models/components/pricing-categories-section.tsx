@@ -36,6 +36,8 @@ import { LoadingState } from '@/components/loading-state'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { getEnabledModels } from '@/features/channels/api'
+import { usePricingData } from '@/features/pricing/hooks/use-pricing-data'
+import { getModelType } from '@/features/pricing/lib/filters'
 import type { PricingCategory } from '@/features/pricing/types'
 import { updateSystemOption } from '@/features/system-settings/api'
 import { useSystemOptions } from '@/features/system-settings/hooks/use-system-options'
@@ -70,6 +72,15 @@ export function PricingCategoriesSection() {
     queryKey: ['enabled-models'],
     queryFn: async () => requireServerSuccess(await getEnabledModels()),
   })
+  // Quiet: without the list every model stays offered, as before.
+  const pricing = usePricingData(true, false, true)
+  const modelKinds = useMemo(
+    () =>
+      new Map(
+        pricing.models.map((model) => [model.model_name, getModelType(model)])
+      ),
+    [pricing.models]
+  )
   const [editing, setEditing] = useState<PricingCategory | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [deleting, setDeleting] = useState<PricingCategory | null>(null)
@@ -261,6 +272,7 @@ export function PricingCategoriesSection() {
         category={editing}
         enabledModels={enabledModels.data?.data ?? []}
         takenModels={takenModels}
+        modelKinds={modelKinds}
         isSaving={save.isPending}
         onSubmit={submitCategory}
       />
