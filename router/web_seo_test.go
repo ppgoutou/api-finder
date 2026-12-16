@@ -80,7 +80,7 @@ func TestRenderIndexPageServesSameMetadataAndHomeCopyToEveryone(t *testing.T) {
 	assert.Contains(t, home, `<meta name="twitter:site" content="@APIfinder_AI" />`)
 	assert.Contains(t, home, `<meta property="og:image" content="https://video.example.com/share-card-v24-models-lineup.jpg" />`)
 	assert.Contains(t, home, `<meta name="twitter:image" content="https://video.example.com/share-card-v24-models-lineup.jpg" />`)
-	assert.Contains(t, home, `"logo":"https://video.example.com/logo.png"`)
+	assert.Contains(t, home, `"logo":"https://video.example.com/api-finder-logo.png"`)
 	assert.Contains(t, home, `<script type="application/ld+json">{`)
 	assert.Contains(t, home, `"@type":"Organization"`)
 	assert.Contains(t, home, `"@id":"https://video.example.com/#organization"`)

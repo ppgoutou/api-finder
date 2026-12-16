@@ -770,7 +770,7 @@ func seoStructuredData(snap seoSnapshot, view seoView, path string) template.JS 
 		data = map[string]any{
 			"@context": "https://schema.org",
 			"@graph": []any{
-				map[string]any{"@type": "Organization", "@id": orgID, "name": snap.siteName, "url": home, "logo": snap.baseURL + "/logo.png"},
+				map[string]any{"@type": "Organization", "@id": orgID, "name": snap.siteName, "url": home, "logo": snap.baseURL + "/api-finder-logo.png"},
 				map[string]any{"@type": "WebSite", "name": snap.siteName, "url": home, "publisher": map[string]any{"@id": orgID}},
 				map[string]any{"@type": "WebApplication", "name": snap.siteName, "url": home, "applicationCategory": "MultimediaApplication", "operatingSystem": "Web", "publisher": map[string]any{"@id": orgID}},
 			},

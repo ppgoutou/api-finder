@@ -26,6 +26,7 @@ import { Button } from '@/components/ui/button'
 import { useStatus } from '@/hooks/use-status'
 import { useSystemConfig } from '@/hooks/use-system-config'
 import { useTopNavLinks } from '@/hooks/use-top-nav-links'
+import { DEFAULT_LOGO } from '@/lib/constants'
 import { isLikelyHtml } from '@/lib/content-format'
 import { selectLanguageBlock } from '@/lib/language-blocks'
 import { parseFooterText } from '@/lib/plain-text-content'
@@ -170,7 +171,7 @@ export function Footer(props: FooterProps) {
     i18n.resolvedLanguage || i18n.language
   )
 
-  const displayLogo = systemLogo || props.logo || '/logo.png'
+  const displayLogo = systemLogo || props.logo || DEFAULT_LOGO
   const displayName = systemName || props.name || 'API-Finder'
   const isDemoSiteMode = Boolean(demoSiteEnabled)
   const currentYear = new Date().getFullYear()
