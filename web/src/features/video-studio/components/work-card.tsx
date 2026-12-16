@@ -190,7 +190,7 @@ export function WorkCard(props: {
         title={t('Generation failed')}
         detail={
           task.fail_reason && !props.compact
-            ? translateServerText(t, task.fail_reason)
+            ? translateServerText(t, task.fail_reason, task.fail_reason_params)
             : undefined
         }
         note={

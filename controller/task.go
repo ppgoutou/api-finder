@@ -502,11 +502,15 @@ func tasksToDto(tasks []*model.Task, fillUser bool, viewerRole int) []*dto.TaskD
 		}
 		// The raw reason names the supplier and quotes its responses, so only
 		// administrators read it; they also see what the owner is shown.
-		userFailReason := usererror.ClassifyTaskFailure(item.FailReason, item.FinishTime-item.SubmitTime).Key()
+		userFailure := usererror.ClassifyTaskFailure(item.FailReason, item.FinishTime-item.SubmitTime)
+		if item.FailReason != "" {
+			userFailure = task.UserFailure()
+		}
+		item.FailReasonParams = userFailure.Params
 		if viewerRole >= common.RoleAdminUser {
-			item.UserFailReason = userFailReason
+			item.UserFailReason = userFailure.Key()
 		} else {
-			item.FailReason = userFailReason
+			item.FailReason = userFailure.Key()
 		}
 		if viewerRole < common.RoleAdminUser {
 			// Plugin keys and channel-type platforms name the supplier, and

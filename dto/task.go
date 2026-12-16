@@ -49,9 +49,12 @@ type TaskDto struct {
 	FailReason string `json:"fail_reason"`
 	// UserFailReason is what the task's owner sees; only administrators get it,
 	// next to the raw FailReason.
-	UserFailReason       string `json:"user_fail_reason,omitempty"`
-	ResultURL            string `json:"result_url,omitempty"` // 任务结果 URL（视频地址等）
-	LegacyVideoAvailable bool   `json:"legacy_video_available,omitempty"`
+	UserFailReason string `json:"user_fail_reason,omitempty"`
+	// FailReasonParams fill the placeholders of a customer-facing FailReason
+	// (or UserFailReason for administrators), such as which asset was refused.
+	FailReasonParams     map[string]any `json:"fail_reason_params,omitempty"`
+	ResultURL            string         `json:"result_url,omitempty"` // 任务结果 URL（视频地址等）
+	LegacyVideoAvailable bool           `json:"legacy_video_available,omitempty"`
 	// ResultDiscarded marks a synchronous result that was returned inline and
 	// never persisted; the UI must not offer artifact retrieval for it.
 	ResultDiscarded bool `json:"result_discarded,omitempty"`

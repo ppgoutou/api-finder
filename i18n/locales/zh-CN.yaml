@@ -141,6 +141,10 @@ user_error.ref_video_over_output: "参考视频的总时长超过了所选的生
 user_error.task_type_mismatch: "素材与所选生成模式不匹配（例如参考图被当成了首帧）。如已扣费，费用已退回。请检查生成模式和素材后重新提交。"
 user_error.prompt_ref_missing: "提示词里引用了参考图（如 @Image1），但没有上传对应的图片。如已扣费，费用已退回。请上传图片或删掉提示词里的引用后重新提交。"
 user_error.moderation_input: "上传的素材未通过内容审核，任务未开始生成，如已扣费，费用已退回。请更换该素材后重新提交。"
+user_error.moderation_input_image: "第 {{.n}} 张参考图未通过内容审核，任务未开始生成，如已扣费，费用已退回。请更换这张图后重新提交。"
+user_error.moderation_input_video: "第 {{.n}} 个参考视频未通过内容审核，任务未开始生成，如已扣费，费用已退回。请更换这个视频后重新提交。"
+user_error.moderation_input_audio: "第 {{.n}} 个参考音频未通过内容审核，任务未开始生成，如已扣费，费用已退回。请更换这段音频后重新提交。"
+user_error.moderation_input_recent: "本次请求中有参考素材在 24 小时内未通过内容审核，所以没有再次提交，未扣费。请更换该素材后重新提交。"
 user_error.moderation_music_copyright: "生成的音频可能涉及音乐版权，已被拦截，如已扣费，费用已退回。请关闭生成音频，或去掉提示词里的音乐、歌曲、歌词描述后重新提交。"
 
 # 上游余额提醒（飞书机器人）

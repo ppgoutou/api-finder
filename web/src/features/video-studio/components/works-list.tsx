@@ -53,6 +53,7 @@ import {
   type WorkFilter,
 } from '../lib/work-retention'
 import type { StudioDraft, VideoTaskRequest } from '../types'
+import { FlaggedReferenceDialog } from './flagged-reference-dialog'
 import { RegenerateDialog } from './regenerate-dialog'
 import { WorkCard, WorkFrame } from './work-card'
 import { WorkProgress } from './work-progress'
@@ -104,7 +105,8 @@ export function WorksList(props: {
   const displayName = useModelDisplayName()
   const textOf = useWorkText()
   const pendingVideos = useStudioPending((state) => state.videos)
-  const { submit } = useVideoSubmit()
+  const videoSubmit = useVideoSubmit()
+  const submit = videoSubmit.submit
   const { hidden, deleteWork } = useDeleteWork()
   const [deleting, setDeleting] = useState<string | null>(null)
   const [viewing, setViewing] = useState<string | null>(null)
@@ -300,6 +302,13 @@ export function WorksList(props: {
           onDelete={() => setDeleting(viewed.task.task_id)}
         />
       )}
+      <FlaggedReferenceDialog
+        open={videoSubmit.heldBack !== null}
+        onCancel={videoSubmit.dismissHeldBack}
+        onConfirm={() => {
+          void videoSubmit.confirmHeldBack()
+        }}
+      />
       {regenerating && (
         <RegenerateDialog
           request={regenerating}

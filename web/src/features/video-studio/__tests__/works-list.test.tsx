@@ -275,6 +275,41 @@ describe('WorksList', () => {
     await waitFor(() => expect(createVideoTask).toHaveBeenCalledWith(REQUEST))
   })
 
+  it('asks before sending again an asset the server held back for a recent review refusal', async () => {
+    rememberTaskPrompt('task_1', REQUEST, 'seedance-2.5 · 1080p · 8s')
+    listTasks([failedTask('task_1', 'seedance-2.5')])
+    vi.mocked(createVideoTask)
+      .mockRejectedValueOnce({
+        response: {
+          data: { code: 'moderation_input_recent', message: 'held' },
+        },
+      })
+      .mockResolvedValueOnce('task_2')
+    const user = userEvent.setup()
+    renderList(vi.fn())
+
+    await user.click(await screen.findByRole('button', { name: 'Retry' }))
+    await user.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', {
+        name: 'Generate again',
+      })
+    )
+    const held = await screen.findByRole('alertdialog', {
+      name: 'This asset recently failed the content review',
+    })
+    expect(createVideoTask).toHaveBeenCalledTimes(1)
+    await user.click(
+      within(held).getByRole('button', { name: 'Submit anyway' })
+    )
+
+    await waitFor(() =>
+      expect(createVideoTask).toHaveBeenLastCalledWith(REQUEST, {
+        confirmFlaggedReference: true,
+      })
+    )
+    expect(createVideoTask).toHaveBeenCalledTimes(2)
+  })
+
   it('names a work after its model when the prompt is unknown here', async () => {
     listTasks([failedTask('task_old', 'seedance-2.0')])
     renderList(vi.fn())

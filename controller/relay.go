@@ -491,6 +491,7 @@ func newSubmittedTask(c *gin.Context, relayInfo *relaycommon.RelayInfo, platform
 		task.Properties.Input, task.Properties.ConsoleRequest = service.ConsoleTaskRequest(c)
 	}
 	task.PrivateData.Execution = service.TaskExecutionSnapshotFromContext(c)
+	task.PrivateData.References = service.TaskReferencesFromRequest(c)
 	task.PrivateData.BillingSource = relayInfo.BillingSource
 	task.PrivateData.SubscriptionId = relayInfo.SubscriptionId
 	task.PrivateData.TokenId = relayInfo.TokenId
@@ -554,6 +555,9 @@ func executeTaskSubmissionWith(
 	}
 	if throttled := service.CheckBalanceRefusalThrottle(c, relayInfo); throttled != nil {
 		return nil, throttled
+	}
+	if refused := service.CheckFlaggedReferenceResubmission(c, relayInfo.UserId); refused != nil {
+		return nil, refused
 	}
 
 	retryParam := &service.RetryParam{

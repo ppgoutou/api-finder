@@ -22,7 +22,10 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { trackEvent } from '@/lib/analytics'
-import { getServerErrorMessage } from '@/lib/server-error-message'
+import {
+  getServerErrorMessage,
+  getServerErrorSources,
+} from '@/lib/server-error-message'
 import {
   useStudioPending,
   type PendingVideo,
@@ -34,6 +37,21 @@ import { rememberTaskPrompt } from '../lib/prompt-history'
 import type { VideoTaskRequest } from '../types'
 
 let nextPendingId = 0
+
+/** The server's code for a request that sends again an asset refused by review within 24 hours. */
+const FLAGGED_REFERENCE_CODE = 'moderation_input_recent'
+
+function isFlaggedReferenceError(error: unknown): boolean {
+  return getServerErrorSources(error).some(
+    (source) => source.code === FLAGGED_REFERENCE_CODE
+  )
+}
+
+/** Videos the server held back because an asset recently failed review. */
+export type HeldBackSubmission = {
+  request: VideoTaskRequest
+  count: number
+}
 
 /**
  * Submits a request as one or more video tasks. A card for each shows at
@@ -47,11 +65,13 @@ export function useVideoSubmit() {
   const pendingCreated = useStudioPending((state) => state.created)
   const removePending = useStudioPending((state) => state.remove)
   const [submitting, setSubmitting] = useState(false)
+  const [heldBack, setHeldBack] = useState<HeldBackSubmission | null>(null)
 
   const submit = async (
     request: VideoTaskRequest,
     count: number,
-    onStarted?: () => void
+    onStarted?: () => void,
+    confirmFlaggedReference = false
   ): Promise<number> => {
     setSubmitting(true)
     const spec = [
@@ -72,14 +92,21 @@ export function useVideoSubmit() {
     let created = 0
     try {
       for (const video of pending) {
-        const taskId = await createVideoTask(request)
+        const taskId = confirmFlaggedReference
+          ? await createVideoTask(request, { confirmFlaggedReference })
+          : await createVideoTask(request)
         rememberTaskPrompt(taskId, request, spec)
         pendingCreated(video.id, taskId)
         created += 1
       }
       toast.success(t('Submitted. You can leave this page while it generates.'))
     } catch (error) {
-      toast.error(getServerErrorMessage(error, t('Task submission failed')))
+      if (!confirmFlaggedReference && isFlaggedReferenceError(error)) {
+        // The customer decides whether to send it anyway.
+        setHeldBack({ request, count: count - created })
+      } else {
+        toast.error(getServerErrorMessage(error, t('Task submission failed')))
+      }
     } finally {
       if (created > 0) {
         trackEvent('generate_video', { model: request.model, count: created })
@@ -95,5 +122,18 @@ export function useVideoSubmit() {
     return created
   }
 
-  return { submit, submitting }
+  /** Sends the held-back videos anyway. Returns how many were created. */
+  const confirmHeldBack = async (): Promise<number> => {
+    if (!heldBack) return 0
+    setHeldBack(null)
+    return submit(heldBack.request, heldBack.count, undefined, true)
+  }
+
+  return {
+    submit,
+    submitting,
+    heldBack,
+    confirmHeldBack,
+    dismissHeldBack: () => setHeldBack(null),
+  }
 }

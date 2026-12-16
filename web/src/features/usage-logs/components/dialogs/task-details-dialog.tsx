@@ -167,7 +167,11 @@ export function TaskDetailsDialog(props: TaskDetailsDialogProps) {
           {props.log.user_fail_reason ? (
             <DetailRow
               label={t('Shown to the user')}
-              value={translateServerText(t, props.log.user_fail_reason)}
+              value={translateServerText(
+                t,
+                props.log.user_fail_reason,
+                props.log.fail_reason_params
+              )}
             />
           ) : null}
           {props.log.fail_reason ? (
@@ -177,7 +181,13 @@ export function TaskDetailsDialog(props: TaskDetailsDialogProps) {
                   ? t('Actual error')
                   : t('Fail Reason')
               }
-              value={translateServerText(t, props.log.fail_reason)}
+              value={translateServerText(
+                t,
+                props.log.fail_reason,
+                props.log.user_fail_reason
+                  ? undefined
+                  : props.log.fail_reason_params
+              )}
             />
           ) : null}
         </DetailSection>
@@ -188,7 +198,7 @@ export function TaskDetailsDialog(props: TaskDetailsDialogProps) {
             icon={
               <HugeiconsIcon
                 icon={Shield01Icon}
-                className='size-3.5 text-info'
+                className='text-info size-3.5'
                 strokeWidth={2}
               />
             }
@@ -251,7 +261,7 @@ export function TaskDetailsDialog(props: TaskDetailsDialogProps) {
             icon={
               <HugeiconsIcon
                 icon={CloudUploadIcon}
-                className='size-3.5 text-info'
+                className='text-info size-3.5'
                 strokeWidth={2}
               />
             }
@@ -268,7 +278,7 @@ export function TaskDetailsDialog(props: TaskDetailsDialogProps) {
             icon={
               <HugeiconsIcon
                 icon={Wrench01Icon}
-                className='size-3.5 text-warning'
+                className='text-warning size-3.5'
                 strokeWidth={2}
               />
             }
