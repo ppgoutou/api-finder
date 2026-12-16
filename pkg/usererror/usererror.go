@@ -293,6 +293,11 @@ var (
 	// and a supplier uses them for the result.
 	generalModerationPatterns = []string{"审核判定", "敏感画面", "content moderation", "内容审核未通过",
 		"不符合平台规范", "后审不通过", "safety checks"}
+	// Ark's review in English: "the input video 'content[9]' may contain
+	// sensitive information". Checked after outputModerationPatterns, which
+	// catch "output video may"; "input text" names the prompt.
+	promptSensitivePatterns = []string{"input text may contain"}
+	inputSensitivePatterns  = []string{"may contain sensitive information"}
 	// A refusal that names both the prompt and the assets, or the request as a
 	// whole, without saying which one was at fault.
 	contentRefusalPatterns = []string{"未通过安全审核", "did not pass content safety review"}
@@ -320,6 +325,8 @@ var textRules = []rule{
 	{CodeModerationInput, inputModerationPatterns},
 	{CodeGenerationMaybeContent, inputOrOutputRefusalPatterns},
 	{CodeModerationOutput, outputModerationPatterns},
+	{CodeModerationPrompt, promptSensitivePatterns},
+	{CodeModerationInput, inputSensitivePatterns},
 	{CodeModerationCopyright, []string{"copyright", "版权"}},
 	// "input text failed" is a supplier's review naming the prompt.
 	{CodeModerationPrompt, []string{"input text failed"}},
@@ -393,6 +400,8 @@ var failReasonRules = []rule{
 	{CodeModerationInput, inputModerationPatterns},
 	{CodeGenerationMaybeContent, inputOrOutputRefusalPatterns},
 	{CodeModerationOutput, outputModerationPatterns},
+	{CodeModerationPrompt, promptSensitivePatterns},
+	{CodeModerationInput, inputSensitivePatterns},
 	{CodeModerationCopyright, []string{"copyright", "版权"}},
 	// A supplier's review naming the prompt, or its refusal of a submission
 	// that ended up as a failed task. "未通过本次安全审核" follows the supplier's
