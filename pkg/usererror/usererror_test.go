@@ -207,6 +207,7 @@ func TestClassifyFailReason(t *testing.T) {
 		"第 1 张参考图片确认上传失败，视频未提交生成。请稍后重试。":                          CodeMaterialProcessing,
 		"第6张图片未通过内容安全检查，请更换这张图片；尚未提交生成。":                          CodeModerationInput,
 		"视频任务未被受理（请求参数或内容未通过校验），任务未开始生成，预扣费用已原路退回，请检查后重试。上游原因：参考视频：审核判定含不宜内容，请更换参考视频后重新提交":                                              CodeModerationInput,
+		"第5个参考素材（视频）帧率不符合模型规范（需 24-60 fps），请调整后重新上传。":                                                                                   CodeMaterialFrameRate,
 		"第 1 段参考视频：参考视频帧率 23.8 fps，低于最低 24 fps。请按要求重新导出。":                                                                               CodeMaterialFrameRate,
 		"生成未完成，请查看任务中的具体失败原因。 原始原因：The referenced source video could not be resolved by the generation service, so I couldn't proceed.": CodeMaterialUnreachable,
 		"生成未完成，请查看任务中的具体失败原因。 原始原因：The current video file cannot be read.":                                                              CodeMaterialUnreachable,
