@@ -322,6 +322,14 @@ export const meta = {
 		seconds: {type: "number", unit: "second", description: "Video generation unit price"},
 		resolution: {enum: ["480p", "720p", "1080p"], description: "Output video resolution"},
 	},
+	usageProfiles: [{
+		models: ["seedance-2.0-fast-YH"],
+		schema: {
+			seconds: {type: "number", unit: "second", description: "Video generation unit price"},
+			input_video_seconds: {type: "number", unit: "second", description: "Input video unit price"},
+			resolution: {enum: ["720p"], description: "Output video resolution"},
+		},
+	}],
 };
 export function buildSubmitRequest() { return {}; }
 export function parseSubmitResponse() { return {}; }
@@ -375,13 +383,13 @@ func TestUpstreamPriceCheckReadsFenglangWithTheChannelKey(t *testing.T) {
 		"seedance-2.0-YH": {"billing_mode": "tiered_expr", upstreamKeyGroupRatioField: 0.5,
 			"billing_expr": `u("resolution") == "480p" ? tier("480p", u("seconds") * 0.16) : u("resolution") == "720p" ? tier("720p", u("seconds") * 0.32) : tier("1080p", u("seconds") * 0.8)`},
 		"seedance-2.0-fast-YH": {"billing_mode": "tiered_expr", upstreamKeyGroupRatioField: 0.5,
-			"billing_expr": `tier("720p", u("seconds") * 0.24)`},
+			"billing_expr": `tier("720p", u("seconds") * 0.24 + u("input_video_seconds") * 0.24)`},
 		"img": {"billing_mode": "tiered_expr",
 			"billing_expr": `u("resolution") == "1K" ? tier("1K", u("image_count") * 0.2) : tier("2K", u("image_count") * 0.4)`},
-	}, snapshot.Latest, "rows are keyed by the channel model that sells them and keep fenglang's yuan list prices; unlisted models are left out")
+	}, snapshot.Latest, "rows are keyed by the channel model that sells them and keep fenglang's yuan list prices; unlisted models are left out; a model whose plugin usage bills reference video seconds prices them at the output rate")
 	local, err := model.GetModelPricingSnapshot([]string{"seedance-2.0-fast-YH"})
 	require.NoError(t, err)
-	charged, err := billingexpr.ScalePrices(`tier("720p", u("seconds") * 0.24)`, decimal.RequireFromString("0.0625"))
+	charged, err := billingexpr.ScalePrices(`tier("720p", u("seconds") * 0.24 + u("input_video_seconds") * 0.24)`, decimal.RequireFromString("0.0625"))
 	require.NoError(t, err)
 	assert.Equal(t, model.PricingValues{
 		"billing_setting.billing_mode": "tiered_expr",

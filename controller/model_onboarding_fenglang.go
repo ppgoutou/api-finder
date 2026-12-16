@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"maps"
 	"net/http"
 	"slices"
 	"strconv"
@@ -74,14 +73,17 @@ func fetchFenglangPricing(ctx context.Context, baseURL, key string, served []str
 		}
 	}
 
+	// fenglang's price list does not say which models also bill reference
+	// video seconds; the plugin declares it with an input_video_seconds usage
+	// field, priced at the output rate.
+	var meta *jsplugin.Meta
+	if plugin, ok := jsplugin.DefaultRegistry.Get(fenglangPluginKey); ok {
+		meta = &plugin.Meta
+	}
 	models := make(map[string]map[string]any)
 	add := func(upstream string, tiers map[string]float64, quantity string) {
 		if len(tiers) == 0 {
 			return
-		}
-		row := map[string]any{
-			"billing_mode": billing_setting.BillingModeTieredExpr,
-			"billing_expr": resolutionTierExpression(tiers, quantity),
 		}
 		names := make([]string, 0, 1)
 		for _, name := range served {
@@ -93,7 +95,18 @@ func fetchFenglangPricing(ctx context.Context, baseURL, key string, served []str
 			names = append(names, upstream)
 		}
 		for _, name := range names {
-			models[name] = maps.Clone(row)
+			quantities := []string{quantity}
+			if meta != nil && quantity == "seconds" {
+				if schema, _ := meta.UsageForModel(name); schema != nil {
+					if _, ok := schema["input_video_seconds"]; ok {
+						quantities = append(quantities, "input_video_seconds")
+					}
+				}
+			}
+			models[name] = map[string]any{
+				"billing_mode": billing_setting.BillingModeTieredExpr,
+				"billing_expr": resolutionTierExpression(tiers, quantities...),
+			}
 		}
 	}
 	for _, name := range prices.Models.Video {
