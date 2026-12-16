@@ -95,6 +95,37 @@ func TestSnapshotChangesReportsGroupRatioChange(t *testing.T) {
 	assert.Equal(t, []upstreamPriceField{{Field: "vip", Previous: 1.2, Current: 1.0}}, changes[0].Fields)
 }
 
+func TestSnapshotChangesSkipsModelsTheChannelNoLongerOffers(t *testing.T) {
+	snapshot := upstreamPriceSnapshot{
+		BaselineTime: 1,
+		Baseline: map[string]map[string]any{
+			"served":   {"model_price": 1.0},
+			"pending":  {"model_price": 1.0},
+			"moved":    {"model_price": 1.0},
+			"dropped":  {"model_price": 1.0},
+			"unserved": {"model_price": 1.0},
+		},
+		LatestTime: 2,
+		Latest: map[string]map[string]any{
+			"served":   {"model_price": 2.0},
+			"pending":  {"model_price": 2.0},
+			"unserved": {"model_price": 2.0},
+			"new":      {"model_price": 1.0},
+		},
+	}
+	channel := upstreamPriceChannel{ID: 11, models: []string{"served", "dropped"}, pendingModels: []string{"pending"}}
+
+	changes := snapshotChanges(channel, snapshot)
+
+	kinds := make(map[string]string)
+	for _, change := range changes {
+		kinds[change.ModelName] = change.Kind
+	}
+	assert.Equal(t, map[string]string{
+		"served": "changed", "pending": "changed", "dropped": "removed", "new": "added",
+	}, kinds, "a model moved to another channel or never served here is not reported, new listings still are")
+}
+
 func TestUpstreamModelPricing(t *testing.T) {
 	expr := "tier(\"base\", p * 2 + c * 8)"
 	tests := []struct {
@@ -361,7 +392,7 @@ func TestUpstreamPriceCheckReadsFenglangWithTheChannelKey(t *testing.T) {
 	_, err = checkUpstreamPrices(context.Background())
 	require.NoError(t, err)
 	snapshot = readOnboardingOption[map[string]upstreamPriceSnapshot](onboardingPriceSnapshotOption)["1"]
-	changes := snapshotChanges(upstreamPriceChannel{ID: 1}, snapshot)
+	changes := snapshotChanges(upstreamPriceChannel{ID: 1, models: []string{"seedance-2.0-YH", "seedance-2.0-fast-YH"}}, snapshot)
 	require.Len(t, changes, 3, "a new discount reprices both served models and the account row")
 	assert.Equal(t, []upstreamPriceField{{Field: upstreamKeyGroupRatioField, Previous: 0.5, Current: 0.45}}, changes[0].Fields)
 
@@ -459,7 +490,7 @@ func TestUpstreamPriceCheckReadsShishikejiPublicPriceList(t *testing.T) {
 	_, err = checkUpstreamPrices(context.Background())
 	require.NoError(t, err)
 	snapshot = readOnboardingOption[map[string]upstreamPriceSnapshot](onboardingPriceSnapshotOption)["1"]
-	changes := snapshotChanges(upstreamPriceChannel{ID: 1}, snapshot)
+	changes := snapshotChanges(upstreamPriceChannel{ID: 1, models: []string{"seedance-2.5-tehui-SJ"}}, snapshot)
 	require.Len(t, changes, 1, "a new list price reprices only that model")
 	assert.Equal(t, "seedance-2.5-tehui-SJ", changes[0].ModelName)
 	assert.Equal(t, "changed", changes[0].Kind)
@@ -515,7 +546,7 @@ func TestUpstreamPriceCheckRepricesModelsWhenTheKeyGroupRatioChanges(t *testing.
 	snapshot = check()
 
 	assert.Equal(t, model.PricingValues{"ModelPrice": 1.0}, pricing(), "a ratio change never rewrites a charged price")
-	changes := snapshotChanges(upstreamPriceChannel{ID: 1}, snapshot)
+	changes := snapshotChanges(upstreamPriceChannel{ID: 1, models: []string{"video"}}, snapshot)
 	require.Len(t, changes, 2)
 	assert.Equal(t, upstreamPriceChange{ChannelID: 1, ModelName: "video", Kind: "changed", Fields: []upstreamPriceField{
 		{Field: upstreamKeyGroupRatioField, Previous: 0.5, Current: 0.75},

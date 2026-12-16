@@ -681,7 +681,16 @@ func snapshotChanges(channel upstreamPriceChannel, snapshot upstreamPriceSnapsho
 	if snapshot.LatestTime == 0 {
 		return nil
 	}
-	changes := diffUpstreamPrices(snapshot.Baseline, snapshot.Latest)
+	// A model the channel neither serves nor is offered, such as one moved to
+	// another supplier, is not this channel's concern: only its new listings
+	// are reported.
+	offered := make(map[string]bool)
+	for _, name := range slices.Concat(channel.models, channel.pendingModels) {
+		offered[strings.TrimSpace(name)] = true
+	}
+	changes := slices.DeleteFunc(diffUpstreamPrices(snapshot.Baseline, snapshot.Latest), func(change upstreamPriceChange) bool {
+		return change.Kind != "added" && !offered[change.ModelName]
+	})
 	group := diffUpstreamPrices(
 		map[string]map[string]any{onboardingGroupRatioModel: snapshot.BaselineGroup},
 		map[string]map[string]any{onboardingGroupRatioModel: snapshot.LatestGroup},
