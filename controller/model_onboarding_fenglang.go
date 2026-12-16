@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/pkg/jsplugin"
 	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/setting/billing_setting"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
@@ -153,6 +154,58 @@ func resolutionTierExpression(tiers map[string]float64, quantities ...string) st
 		fmt.Fprintf(&expression, "u(\"resolution\") == %s ? %s : ", strconv.Quote(name), leaf)
 	}
 	return expression.String()
+}
+
+// supplierSingleTier names the one tier of a model a supplier prices without
+// resolutions.
+const supplierSingleTier = "default"
+
+// addPluginSupplierRows adds a supplier model's resolution tiers to models
+// as rows keyed by each served model the task plugin declares as selling
+// that exact supplier id (meta.upstreamModels, else the model's own name),
+// with tiers spelled as the model's usage reports its resolution; the
+// supplier may write "1k" where the usage reports "1K". A supplier model no
+// served model sells is keyed by its own id. Ids are compared exactly:
+// suppliers list ids that differ only in case at different prices.
+func addPluginSupplierRows(models map[string]map[string]any, meta *jsplugin.Meta, served []string, upstream string, tiers map[string]float64, quantities ...string) {
+	sold := false
+	for _, name := range served {
+		name = strings.TrimSpace(name)
+		sells := name
+		if meta != nil {
+			sells = meta.UpstreamModel(name)
+		}
+		if sells != upstream {
+			continue
+		}
+		sold = true
+		named := tiers
+		if meta != nil {
+			schema, _ := meta.UsageForModel(name)
+			if declared := schema["resolution"].Enum; len(declared) > 0 {
+				named = make(map[string]float64, len(tiers))
+				for tier, price := range tiers {
+					for _, spelling := range declared {
+						if strings.EqualFold(spelling, tier) {
+							tier = spelling
+							break
+						}
+					}
+					named[tier] = price
+				}
+			}
+		}
+		models[name] = map[string]any{
+			"billing_mode": billing_setting.BillingModeTieredExpr,
+			"billing_expr": resolutionTierExpression(named, quantities...),
+		}
+	}
+	if !sold {
+		models[upstream] = map[string]any{
+			"billing_mode": billing_setting.BillingModeTieredExpr,
+			"billing_expr": resolutionTierExpression(tiers, quantities...),
+		}
+	}
 }
 
 // resolutionTierPixels orders resolution names such as 480p, 720P, 1.5K and

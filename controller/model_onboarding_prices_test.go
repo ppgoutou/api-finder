@@ -605,6 +605,75 @@ func TestUpstreamPriceCheckReadsMaxforaiPriceListWithTheChannelKey(t *testing.T)
 	assert.Equal(t, "changed", changes[0].Kind)
 }
 
+const aimaskerTestPluginSource = `
+const perVideo = {
+	videos: {type: "number", unit: "count", description: "Video generation unit price"},
+	resolution: {enum: ["720p", "1080p"], description: "Output video resolution"},
+};
+export const meta = {
+	apiVersion: 1,
+	key: "aimasker",
+	name: "AiMasker",
+	version: "1.0.0",
+	author: {name: "Test"},
+	models: ["omni-AM", "magi-AM"],
+	upstreamModels: {"omni-AM": "aim-omni", "magi-AM": "aim-magi"},
+	fetchMode: "per_task",
+	usageSchema: perVideo,
+};
+export function buildSubmitRequest() { return {}; }
+export function parseSubmitResponse() { return {}; }
+export function buildQueryRequest() { return {}; }
+export function parseTaskResult() { return {}; }
+`
+
+func TestUpstreamPriceCheckReadsAimaskerModelListWithTheChannelKey(t *testing.T) {
+	modelManagementDB(t, "sqlite", "")
+	service.InitHttpClient()
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/models" || r.URL.Query().Get("intake") != "open" {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		assert.Equal(t, "Bearer channel-key", r.Header.Get("Authorization"), "the model list is read with the channel key")
+		_, _ = w.Write([]byte(`{"data":[
+			{"id":"aim-omni","pricing":{"unit":"task","price":null,"resolutionPrices":{"1080P":0.8,"720P":0.6}}},
+			{"id":"aim-magi","pricing":{"unit":"task","price":2.5,"resolutionPrices":null}},
+			{"id":"aim-wan","pricing":{"unit":"second","price":null,"resolutionPrices":{"480p":0.1}}},
+			{"id":"aim-doubled","pricing":{"unit":"second","price":0.2,"videoReferenceMultiplier":2}},
+			{"id":"aim-tokens","pricing":{"unit":"token","price":1}}
+		]}`))
+	}))
+	t.Cleanup(upstream.Close)
+	require.NoError(t, model.DB.AutoMigrate(&model.TaskPlugin{}))
+	require.NoError(t, model.SaveTaskPlugin(&model.TaskPlugin{Key: "aimasker", APIVersion: 1, Version: "1.0.0", Source: aimaskerTestPluginSource, SourceHash: "aimasker-1", Enabled: true}))
+	require.NoError(t, model.ActivateTaskPlugin("aimasker", "1.0.0"))
+	require.NoError(t, syncTaskPluginsOnce())
+	t.Cleanup(func() { jsplugin.DefaultRegistry.Unregister("aimasker") })
+	baseURL := upstream.URL
+	setting := `{"task_plugin_key":"aimasker"}`
+	require.NoError(t, model.DB.Create(&model.Channel{
+		Id: 1, Type: constant.ChannelTypeTaskPlugin, Key: "channel-key", Status: common.ChannelStatusEnabled, Name: "aimasker",
+		Group: "default", Models: "omni-AM,magi-AM", BaseURL: &baseURL, Setting: &setting,
+	}).Error)
+	require.True(t, hasUpstreamPricingToken(), "an aimasker channel needs no stored token for the scheduled check")
+
+	result, err := checkUpstreamPrices(context.Background())
+	require.NoError(t, err)
+
+	require.Equal(t, "baseline", result.Rows[0].Status, result.Rows[0].Error)
+	assert.ElementsMatch(t, []string{"omni-AM", "magi-AM"}, result.Applied)
+	snapshot := readOnboardingOption[map[string]upstreamPriceSnapshot](onboardingPriceSnapshotOption)["1"]
+	assert.Equal(t, map[string]map[string]any{
+		"omni-AM": {"billing_mode": "tiered_expr", upstreamKeyGroupRatioField: 1.0,
+			"billing_expr": `u("resolution") == "720p" ? tier("720p", u("videos") * 0.6) : tier("1080p", u("videos") * 0.8)`},
+		"magi-AM": {"billing_mode": "tiered_expr", upstreamKeyGroupRatioField: 1.0,
+			"billing_expr": `tier("default", u("videos") * 2.5)`},
+		"aim-wan": {"billing_mode": "tiered_expr",
+			"billing_expr": `tier("480p", u("seconds") * 0.1)`},
+	}, snapshot.Latest, "served models are found through the plugin's upstream ids with their own tier spelling, a flat price is one tier, unserved models keep the site's id, and reference multipliers or other units are left out")
+}
+
 func TestUpstreamPriceCheckRepricesModelsWhenTheKeyGroupRatioChanges(t *testing.T) {
 	modelManagementDB(t, "sqlite", "")
 	service.InitHttpClient()
