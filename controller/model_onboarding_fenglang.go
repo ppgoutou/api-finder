@@ -80,7 +80,7 @@ func fetchFenglangPricing(ctx context.Context, baseURL, key string, served []str
 		}
 		row := map[string]any{
 			"billing_mode": billing_setting.BillingModeTieredExpr,
-			"billing_expr": fenglangTierExpression(tiers, quantity),
+			"billing_expr": resolutionTierExpression(tiers, quantity),
 		}
 		names := make([]string, 0, 1)
 		for _, name := range served {
@@ -123,23 +123,29 @@ func fenglangServedModel(name string, lists ...[]string) string {
 	return match
 }
 
-// fenglangTierExpression prices one model by output resolution, lowest
-// first. The highest tier is the fallback branch. A single tier has no
-// condition: the plugin reports no resolution for such image models.
-func fenglangTierExpression(tiers map[string]float64, quantity string) string {
+// resolutionTierExpression prices one model by output resolution, lowest
+// first: each tier charges every given usage quantity at the tier's price.
+// The highest tier is the fallback branch. A single tier has no condition:
+// the plugin reports no resolution for such image models.
+func resolutionTierExpression(tiers map[string]float64, quantities ...string) string {
 	names := make([]string, 0, len(tiers))
 	for name := range tiers {
 		names = append(names, name)
 	}
 	slices.SortFunc(names, func(left, right string) int {
-		if order := fenglangTierPixels(left) - fenglangTierPixels(right); order != 0 {
+		if order := resolutionTierPixels(left) - resolutionTierPixels(right); order != 0 {
 			return int(order)
 		}
 		return strings.Compare(left, right)
 	})
 	var expression strings.Builder
 	for i, name := range names {
-		leaf := fmt.Sprintf("tier(%s, u(%q) * %s)", strconv.Quote(name), quantity, strconv.FormatFloat(tiers[name], 'f', -1, 64))
+		price := strconv.FormatFloat(tiers[name], 'f', -1, 64)
+		terms := make([]string, 0, len(quantities))
+		for _, quantity := range quantities {
+			terms = append(terms, fmt.Sprintf("u(%q) * %s", quantity, price))
+		}
+		leaf := fmt.Sprintf("tier(%s, %s)", strconv.Quote(name), strings.Join(terms, " + "))
 		if i == len(names)-1 {
 			expression.WriteString(leaf)
 			break
@@ -149,9 +155,9 @@ func fenglangTierExpression(tiers map[string]float64, quantity string) string {
 	return expression.String()
 }
 
-// fenglangTierPixels orders resolution names such as 480p, 720P, 1.5K and
+// resolutionTierPixels orders resolution names such as 480p, 720P, 1.5K and
 // 4k by their size. Unknown names sort first.
-func fenglangTierPixels(name string) float64 {
+func resolutionTierPixels(name string) float64 {
 	lower := strings.ToLower(strings.TrimSpace(name))
 	scale := 1.0
 	if number, ok := strings.CutSuffix(lower, "k"); ok {

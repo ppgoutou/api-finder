@@ -181,6 +181,9 @@ type upstreamPriceChannel struct {
 	// fenglang marks a channel on fenglang.cloud, whose prices come from its
 	// own API and are read with the channel key unless a token is stored.
 	fenglang bool
+	// shishikeji marks a channel on api.shishikeji.com, whose public price
+	// list needs no token.
+	shishikeji bool
 }
 
 // upstreamModelPrice is the supplier's latest price for one served model,
@@ -657,12 +660,14 @@ func upstreamPriceChannelRows(channels []*model.Channel) []upstreamPriceChannel 
 			_ = common.UnmarshalJsonStr(*channel.Setting, &binding)
 		}
 		fenglang := binding.TaskPluginKey == fenglangPluginKey
+		shishikeji := binding.TaskPluginKey == shishikejiPluginKey
 		rows = append(rows, upstreamPriceChannel{
 			ID:            channel.Id,
 			Name:          channel.Name,
 			BaseURL:       channel.GetBaseURL(),
-			HasToken:      strings.TrimSpace(tokens[key]) != "" || fenglang,
+			HasToken:      strings.TrimSpace(tokens[key]) != "" || fenglang || shishikeji,
 			fenglang:      fenglang,
+			shishikeji:    shishikeji,
 			BaselineTime:  snapshot.BaselineTime,
 			LatestTime:    snapshot.LatestTime,
 			models:        channel.GetModels(),
@@ -838,6 +843,13 @@ func checkUpstreamPrices(ctx context.Context) (upstreamPriceCheckResult, error) 
 		if !row.HasToken {
 			continue
 		}
+		if row.shishikeji {
+			wg.Go(func() {
+				models, group, currency, keyGroup, err := fetchShishikejiPricing(ctx, row.BaseURL, slices.Concat(row.models, row.pendingModels))
+				results[i] = fetched{models: models, group: group, currency: currency, keyGroup: keyGroup, err: err}
+			})
+			continue
+		}
 		if row.fenglang {
 			wg.Go(func() {
 				key := token
@@ -957,8 +969,8 @@ func checkUpstreamPrices(ctx context.Context) (upstreamPriceCheckResult, error) 
 }
 
 // hasUpstreamPricingToken reports whether any channel has a supplier token,
-// or is a fenglang channel that reads prices with its own key, which is what
-// the scheduled price check needs to do anything.
+// or is a fenglang or shishikeji channel that reads prices without one, which
+// is what the scheduled price check needs to do anything.
 func hasUpstreamPricingToken() bool {
 	for _, token := range readOnboardingOption[map[string]string](onboardingPricingTokenOption) {
 		if strings.TrimSpace(token) != "" {
@@ -969,7 +981,7 @@ func hasUpstreamPricingToken() bool {
 	if err != nil {
 		return false
 	}
-	return slices.ContainsFunc(upstreamPriceChannelRows(channels), func(row upstreamPriceChannel) bool { return row.fenglang })
+	return slices.ContainsFunc(upstreamPriceChannelRows(channels), func(row upstreamPriceChannel) bool { return row.fenglang || row.shishikeji })
 }
 
 // ApplyOnboardingUpstreamPrice sets one model's charged price to its latest
