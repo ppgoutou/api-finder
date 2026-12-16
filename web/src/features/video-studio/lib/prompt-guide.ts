@@ -57,6 +57,10 @@ export interface PromptGuide {
  */
 export function promptGuide(modelName: string | undefined): PromptGuide {
   const name = (modelName ?? '').toLowerCase()
+  // Seedream 5.5 rejects prompts longer than 1900 characters.
+  if (name.includes('seedream-5.5')) {
+    return { maxLength: 1900 }
+  }
   // MiniMax rejects prompts longer than 2000 characters.
   if (name.includes('minimax') || name.includes('hailuo')) {
     return {

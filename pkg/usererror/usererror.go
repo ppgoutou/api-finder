@@ -264,9 +264,11 @@ var (
 	taskTypeMismatchPatterns = []string{"inner_generation__classification", "classified your task as", "identified your task as", "识别为视频编辑", "task type does not match"}
 	inputModerationPatterns  = []string{"未通过内容安全检查", "参考视频：审核", "参考图片：审核", "参考音频：审核", "素材不符合社区规范", "参考素材审核不通过"}
 	// "generated video copyright" is a platform's check on the finished video;
-	// "blocked by safety filters" is a supplier's filter stopping what was generated.
+	// "blocked by safety filters" and "生成结果未通过" are a supplier's filter
+	// stopping what was generated. "设置为无声输出" is a copyright stop that
+	// asks for another prompt or silent output, so it names the result too.
 	outputModerationPatterns = []string{"生成的视频可能涉及版权", "生成的视频：审核", "生成的音频：审核", "生成的音频可能", "output video may", "output audio may", "生成的视频未通过版权",
-		"generated video copyright", "blocked by safety filters"}
+		"generated video copyright", "blocked by safety filters", "生成结果未通过", "设置为无声输出"}
 	// Generated audio blocked for copyright is music the model made, not an
 	// asset, so the customer is told to turn audio off or drop music cues.
 	musicCopyrightPatterns = []string{"音乐版权", "生成的音频：审核判定可能涉及版权", "生成的音频可能涉及版权", "generated audio copyright"}
@@ -294,6 +296,9 @@ var (
 	// A refusal that names both the prompt and the assets, or the request as a
 	// whole, without saying which one was at fault.
 	contentRefusalPatterns = []string{"未通过安全审核", "did not pass content safety review"}
+	// A refusal that names the input and the result together. It is checked
+	// before outputModerationPatterns, whose "生成结果未通过" it contains.
+	inputOrOutputRefusalPatterns = []string{"输入内容或生成结果"}
 	// The prompt refers to @ImageN, but fewer reference images were sent.
 	promptRefMissingPatterns = []string{"提示词引用了"}
 )
@@ -313,6 +318,7 @@ var textRules = []rule{
 	{CodeModerationRealPerson, []string{"privacyinformation", "real person", "真人人脸", "隐私信息"}},
 	{CodeModerationMusicCopyright, musicCopyrightPatterns},
 	{CodeModerationInput, inputModerationPatterns},
+	{CodeGenerationMaybeContent, inputOrOutputRefusalPatterns},
 	{CodeModerationOutput, outputModerationPatterns},
 	{CodeModerationCopyright, []string{"copyright", "版权"}},
 	// "input text failed" is a supplier's review naming the prompt.
@@ -354,7 +360,9 @@ var textRules = []rule{
 	{CodeRequestCancelled, []string{"context canceled"}},
 	{CodeConnectionFailed, []string{"dial tcp", "connection refused", "context deadline exceeded", "connection reset", "no such host"}},
 	{CodeBadResponse, []string{"upstream returned an empty response", "task_id is empty", "task adaptor returned an empty response"}},
-	{CodeInternalError, []string{"failed to persist task", "task submission returned no result"}},
+	// A plugin's usage that the stored usage schema does not accept is our own
+	// configuration out of step with the plugin, not the customer's request.
+	{CodeInternalError, []string{"failed to persist task", "task submission returned no result", "plugin usage enum", "plugin usage value must"}},
 	{CodeSettlementError, []string{"failed to settle task billing"}},
 	{CodeInvalidFormat, []string{"invalidparameter"}},
 	{CodeServiceUnavailable, []string{"video_request_failed", "暂时不可用", "error code: 502", "error code: 503", "error code: 504"}},
@@ -383,11 +391,13 @@ var failReasonRules = []rule{
 	{CodeModerationRealPerson, []string{"privacyinformation", "real person", "真人人脸", "隐私信息"}},
 	{CodeModerationMusicCopyright, musicCopyrightPatterns},
 	{CodeModerationInput, inputModerationPatterns},
+	{CodeGenerationMaybeContent, inputOrOutputRefusalPatterns},
 	{CodeModerationOutput, outputModerationPatterns},
 	{CodeModerationCopyright, []string{"copyright", "版权"}},
 	// A supplier's review naming the prompt, or its refusal of a submission
-	// that ended up as a failed task.
-	{CodeModerationPrompt, []string{"input text failed", "sensitive_content", "涉及敏感内容"}},
+	// that ended up as a failed task. "未通过本次安全审核" follows the supplier's
+	// account of what the prompt (文案) describes.
+	{CodeModerationPrompt, []string{"input text failed", "sensitive_content", "涉及敏感内容", "未通过本次安全审核"}},
 	{CodeModerationOutput, generalModerationPatterns},
 	{CodeGenerationMaybeContent, contentRefusalPatterns},
 	// A task that already ran was stopped by review, so these name the result.

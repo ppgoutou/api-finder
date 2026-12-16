@@ -159,6 +159,8 @@ func TestValidateTaskPromptLength(t *testing.T) {
 		{"wan 3.0 one over", map[string]any{"prompt": strings.Repeat("猫", 8001)}, "D-wan-3.0-P", true},
 		{"happywan at its limit", map[string]any{"prompt": strings.Repeat("猫", 10000)}, "happywan-AM", false},
 		{"happywan one over", map[string]any{"prompt": strings.Repeat("猫", 10001)}, "happywan-YH", true},
+		{"seedream 5.5 at its limit", map[string]any{"prompt": strings.Repeat("猫", 1900)}, "seedream-5.5-MF", false},
+		{"seedream 5.5 one over", map[string]any{"prompt": strings.Repeat("猫", 1901)}, "seedream-5.5-MF", true},
 		{"body without a prompt", map[string]any{"model": "m"}, "m", false},
 		{"no request", nil, "", false},
 	} {

@@ -158,6 +158,9 @@ var wan3ModelPattern = regexp.MustCompile(`wan-?3`)
 func TaskPromptMaxLength(modelName string) int {
 	name := strings.ToLower(modelName)
 	switch {
+	// Seedream 5.5 (YB-Seedream-5.5) refuses prompts over 1900 characters.
+	case strings.Contains(name, "seedream-5.5"):
+		return 1900
 	case strings.Contains(name, "happywan"):
 		return 10000
 	case strings.Contains(name, "seedance"), wan3ModelPattern.MatchString(name):
