@@ -314,7 +314,10 @@ var (
 	// before outputModerationPatterns, whose "生成结果未通过" it contains.
 	inputOrOutputRefusalPatterns = []string{"输入内容或生成结果"}
 	// The prompt refers to @ImageN, but fewer reference images were sent.
-	promptRefMissingPatterns = []string{"提示词引用了"}
+	// "requires a corresponding image asset" is MaxForAI's Kling wording.
+	promptRefMissingPatterns = []string{"提示词引用了", "requires a corresponding image asset"}
+	// "真人或肖像" is Fenglang's review naming a reference asset.
+	realPersonPatterns = []string{"privacyinformation", "real person", "真人人脸", "隐私信息", "真人或肖像"}
 )
 
 // Patterns are lower case and checked in order; the first match wins. Specific
@@ -329,7 +332,7 @@ var textRules = []rule{
 	// specific ones above win.
 	{CodeNoLineForSpec, []string{"no_line_for_request", "没有线路能接这一单", "capability_unsupported", "当前线路不支持的"}},
 	{CodeModelUnavailable, []string{"model_not_found", "no available channel", "无可用渠道", "無可用管道", "可用渠道不存在"}},
-	{CodeModerationRealPerson, []string{"privacyinformation", "real person", "真人人脸", "隐私信息"}},
+	{CodeModerationRealPerson, realPersonPatterns},
 	{CodeModerationMusicCopyright, musicCopyrightPatterns},
 	{CodeModerationInput, inputModerationPatterns},
 	{CodeGenerationMaybeContent, inputOrOutputRefusalPatterns},
@@ -404,7 +407,7 @@ var failReasonRules = []rule{
 	{CodePromptTooLong, promptTooLongPatterns},
 	{CodeTaskTypeMismatch, taskTypeMismatchPatterns},
 	{CodePromptRefMissing, promptRefMissingPatterns},
-	{CodeModerationRealPerson, []string{"privacyinformation", "real person", "真人人脸", "隐私信息"}},
+	{CodeModerationRealPerson, realPersonPatterns},
 	{CodeModerationMusicCopyright, musicCopyrightPatterns},
 	{CodeModerationInput, inputModerationPatterns},
 	{CodeGenerationMaybeContent, inputOrOutputRefusalPatterns},
@@ -438,9 +441,10 @@ var failReasonRules = []rule{
 	// Fenglang's image query being refused (HTTP 429) and "生成过程中重启" its
 	// service restarting while it submits or generates; "任务未完成，请重新提交" is Fenglang ending a
 	// task early with no cause given, and "服务临时波动" is AiMasker's;
-	// "upstream channel is temporarily unavailable" is MaxForAI's own line being down.
+	// "upstream channel is temporarily unavailable" is MaxForAI's own line being down;
+	// "already in final state" is Fenglang's model ending a task it counts as a repeat.
 	{CodeTaskServiceUnavailable, []string{"all_platforms_paused", "暂不可用", "生成服务暂时不可用", "线路繁忙", "fetch failed", "查询生图任务失败", "过程中重启",
-		"任务未完成，请重新提交", "服务临时波动", "upstream channel is temporarily unavailable"}},
+		"任务未完成，请重新提交", "服务临时波动", "upstream channel is temporarily unavailable", "already in final state"}},
 }
 
 // A supplier that stops tasks after 30 minutes reported the stop with the text
