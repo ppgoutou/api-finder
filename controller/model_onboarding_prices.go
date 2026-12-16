@@ -187,6 +187,9 @@ type upstreamPriceChannel struct {
 	// maxforai marks a channel on maxforai.top, whose price list is read with
 	// the channel key.
 	maxforai bool
+	// aimasker marks a channel on vip.aimasker.com, whose model list is read
+	// with the channel key.
+	aimasker bool
 }
 
 // upstreamModelPrice is the supplier's latest price for one served model,
@@ -665,14 +668,16 @@ func upstreamPriceChannelRows(channels []*model.Channel) []upstreamPriceChannel 
 		fenglang := binding.TaskPluginKey == fenglangPluginKey
 		shishikeji := binding.TaskPluginKey == shishikejiPluginKey
 		maxforai := binding.TaskPluginKey == maxforaiPluginKey
+		aimasker := binding.TaskPluginKey == aimaskerPluginKey
 		rows = append(rows, upstreamPriceChannel{
 			ID:            channel.Id,
 			Name:          channel.Name,
 			BaseURL:       channel.GetBaseURL(),
-			HasToken:      strings.TrimSpace(tokens[key]) != "" || fenglang || shishikeji || maxforai,
+			HasToken:      strings.TrimSpace(tokens[key]) != "" || fenglang || shishikeji || maxforai || aimasker,
 			fenglang:      fenglang,
 			shishikeji:    shishikeji,
 			maxforai:      maxforai,
+			aimasker:      aimasker,
 			BaselineTime:  snapshot.BaselineTime,
 			LatestTime:    snapshot.LatestTime,
 			models:        channel.GetModels(),
@@ -864,14 +869,18 @@ func checkUpstreamPrices(ctx context.Context) (upstreamPriceCheckResult, error) 
 			})
 			continue
 		}
-		if row.maxforai {
+		if row.maxforai || row.aimasker {
 			wg.Go(func() {
 				key, err := upstreamPriceChannelKey(row.ID)
 				if err != nil {
 					results[i] = fetched{err: err}
 					return
 				}
-				models, group, currency, keyGroup, err := fetchMaxforaiPricing(ctx, row.BaseURL, key, slices.Concat(row.models, row.pendingModels))
+				fetch := fetchMaxforaiPricing
+				if row.aimasker {
+					fetch = fetchAimaskerPricing
+				}
+				models, group, currency, keyGroup, err := fetch(ctx, row.BaseURL, key, slices.Concat(row.models, row.pendingModels))
 				results[i] = fetched{models: models, group: group, currency: currency, keyGroup: keyGroup, err: err}
 			})
 			continue
@@ -1005,8 +1014,8 @@ func upstreamPriceChannelKey(channelID int) (string, error) {
 }
 
 // hasUpstreamPricingToken reports whether any channel has a supplier token,
-// or is a fenglang, shishikeji or maxforai channel that reads prices without
-// one, which
+// or is a fenglang, shishikeji, maxforai or aimasker channel that reads
+// prices without one, which
 // is what the scheduled price check needs to do anything.
 func hasUpstreamPricingToken() bool {
 	for _, token := range readOnboardingOption[map[string]string](onboardingPricingTokenOption) {
@@ -1018,7 +1027,9 @@ func hasUpstreamPricingToken() bool {
 	if err != nil {
 		return false
 	}
-	return slices.ContainsFunc(upstreamPriceChannelRows(channels), func(row upstreamPriceChannel) bool { return row.fenglang || row.shishikeji || row.maxforai })
+	return slices.ContainsFunc(upstreamPriceChannelRows(channels), func(row upstreamPriceChannel) bool {
+		return row.fenglang || row.shishikeji || row.maxforai || row.aimasker
+	})
 }
 
 // ApplyOnboardingUpstreamPrice sets one model's charged price to its latest

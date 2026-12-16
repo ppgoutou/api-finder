@@ -11,7 +11,6 @@ import (
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/pkg/jsplugin"
 	"github.com/QuantumNous/new-api/service"
-	"github.com/QuantumNous/new-api/setting/billing_setting"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
 )
 
@@ -19,10 +18,6 @@ import (
 // That site lists, on GET /v1/pricing, the yuan prices the channel's own API
 // key pays in the key's routing group.
 const maxforaiPluginKey = "maxforai"
-
-// maxforaiSingleTier names the one tier of a model the site prices without
-// resolutions.
-const maxforaiSingleTier = "default"
 
 type maxforaiPricing struct {
 	Currency string `json:"currency"`
@@ -122,54 +117,13 @@ func fetchMaxforaiPricing(ctx context.Context, baseURL, key string, served []str
 			}
 		}
 		if len(pricing.Tiers) == 0 && pricing.UnitPrice > 0 {
-			tiers[maxforaiSingleTier] = pricing.UnitPrice
+			tiers[supplierSingleTier] = pricing.UnitPrice
 		}
 		if mixedUnits || len(tiers) == 0 {
 			continue
 		}
 
-		sold := false
-		for _, name := range served {
-			name = strings.TrimSpace(name)
-			upstream := name
-			if meta != nil {
-				upstream = meta.UpstreamModel(name)
-			}
-			// Exact: the site lists ids that differ only in case, such as
-			// NanoBanana-3 and nanobanana-3, at different prices.
-			if upstream != entry.Model {
-				continue
-			}
-			sold = true
-			named := tiers
-			if meta != nil {
-				// The site may spell a tier "1k" where the model's usage
-				// reports "1K"; the expression must compare the reported name.
-				schema, _ := meta.UsageForModel(name)
-				if declared := schema["resolution"].Enum; len(declared) > 0 {
-					named = make(map[string]float64, len(tiers))
-					for tier, price := range tiers {
-						for _, spelling := range declared {
-							if strings.EqualFold(spelling, tier) {
-								tier = spelling
-								break
-							}
-						}
-						named[tier] = price
-					}
-				}
-			}
-			models[name] = map[string]any{
-				"billing_mode": billing_setting.BillingModeTieredExpr,
-				"billing_expr": resolutionTierExpression(named, quantities...),
-			}
-		}
-		if !sold {
-			models[entry.Model] = map[string]any{
-				"billing_mode": billing_setting.BillingModeTieredExpr,
-				"billing_expr": resolutionTierExpression(tiers, quantities...),
-			}
-		}
+		addPluginSupplierRows(models, meta, served, entry.Model, tiers, quantities...)
 	}
 	currency := &upstreamCurrency{DisplayType: operation_setting.QuotaDisplayTypeCNY, Rate: 1}
 	return models, map[string]any{group: 1.0}, currency, &upstreamKeyGroup{Name: group, Ratio: 1}, nil
