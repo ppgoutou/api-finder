@@ -21,6 +21,7 @@ import { ArrowRight, Bolt, CreditCard, Sparkles } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { LanguageSwitcher } from '@/components/language-switcher'
+import { SiteNameMark } from '@/components/site-name-mark'
 import { Button } from '@/components/ui/button'
 import { ShowcaseVideo } from '@/features/home/components/showcase-video'
 import { useHomeShowcase } from '@/features/home/hooks/use-home-showcase'
@@ -85,7 +86,12 @@ export function LandingHero() {
             alt=''
             className='size-7 shrink-0 rounded-md'
           />
-          <span className='truncate'>{systemName || 'API-Finder'}</span>
+          <span className='truncate'>
+            <SiteNameMark
+              name={systemName || 'API-Finder'}
+              className='h-[15px]'
+            />
+          </span>
         </span>
         <div className='flex items-center gap-2'>
           <LanguageSwitcher />

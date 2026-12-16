@@ -22,6 +22,7 @@ import { Link } from '@tanstack/react-router'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { SiteNameMark } from '@/components/site-name-mark'
 import { Button } from '@/components/ui/button'
 import { useStatus } from '@/hooks/use-status'
 import { useSystemConfig } from '@/hooks/use-system-config'
@@ -278,7 +279,7 @@ export function Footer(props: FooterProps) {
                 className='rounded-control size-8 object-contain'
               />
               <span className='text-body-lg font-semibold tracking-tight'>
-                {displayName}
+                <SiteNameMark name={displayName} className='h-[17px]' />
               </span>
             </Link>
             <p className='text-muted-foreground mt-4 max-w-xs text-sm leading-relaxed'>

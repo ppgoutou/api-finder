@@ -20,6 +20,7 @@ import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
 import { HolidayHat } from '@/components/holiday-decor'
+import { SiteNameMark } from '@/components/site-name-mark'
 import {
   SidebarMenu,
   SidebarMenuButton,
@@ -79,7 +80,9 @@ export function SystemBrand(props: SystemBrandProps) {
           </span>
           {christmas && <HolidayHat />}
         </span>
-        <span className='max-w-[12rem] truncate'>{name}</span>
+        <span className='max-w-[12rem] truncate'>
+          <SiteNameMark name={name} className='h-3' />
+        </span>
       </Link>
     )
   }
@@ -100,7 +103,9 @@ export function SystemBrand(props: SystemBrandProps) {
             />
           </div>
           <div className='grid flex-1 text-start text-sm leading-tight group-data-[collapsible=icon]:hidden'>
-            <span className='truncate font-semibold'>{name}</span>
+            <span className='truncate py-0.5 font-semibold'>
+              <SiteNameMark name={name} className='h-[13px]' />
+            </span>
             <span className='truncate text-xs'>{version}</span>
           </div>
         </SidebarMenuButton>
