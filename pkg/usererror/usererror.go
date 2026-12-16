@@ -282,7 +282,7 @@ var (
 	materialProcessingPatterns = []string{"上传资产库失败", "参考图片传输失败", "参考图片确认上传失败", "素材文件尚未就绪", "已失效或类型不匹配", "素材处理失败或已过期"}
 	// "不支持的「首帧…」" is a relay's capability_unsupported text, nested in a supplier's UPSTREAM_ERROR.
 	noFramesPatterns          = []string{"不支持首帧", "takes reference media only", "不支持的「首帧", "不支持的「首尾帧", "不支持的「尾帧"}
-	materialFrameRatePatterns = []string{"frame rate must", "参考视频帧率"}
+	materialFrameRatePatterns = []string{"frame rate must", "参考视频帧率", "帧率不符合"}
 	materialPixelsPatterns    = []string{"pixel count must", "宽高或像素数量不符合"}
 	// Fenglang's check on one reference image's width ÷ height.
 	materialAspectRatioPatterns = []string{"参考图比例不符合要求"}
