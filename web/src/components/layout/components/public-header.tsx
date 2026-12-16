@@ -21,6 +21,10 @@ import { Gift } from 'lucide-react'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import {
+  API_FINDER_SITE_NAME,
+  ApiFinderWordmark,
+} from '@/assets/custom/api-finder-wordmark'
 import { Dialog } from '@/components/dialog'
 import { HolidayHat } from '@/components/holiday-decor'
 import { LanguageSwitcher } from '@/components/language-switcher'
@@ -122,6 +126,12 @@ export function PublicHeader(props: PublicHeaderProps) {
   )
   if (customLogo) logoContent = customLogo
   if (loading) logoContent = <Skeleton className='size-full rounded-lg' />
+
+  let siteNameContent: ReactNode = displaySiteName
+  if (displaySiteName === API_FINDER_SITE_NAME) {
+    siteNameContent = <ApiFinderWordmark className='block h-[15px]' />
+  }
+  if (loading) siteNameContent = <Skeleton className='h-4 w-16' />
 
   let authContent = (
     <Button
@@ -252,11 +262,7 @@ export function PublicHeader(props: PublicHeaderProps) {
                   className='max-w-48 truncate text-sm font-semibold tracking-tight'
                   title={displaySiteName}
                 >
-                  {loading ? (
-                    <Skeleton className='h-4 w-16' />
-                  ) : (
-                    displaySiteName
-                  )}
+                  {siteNameContent}
                 </span>
               </Link>
               <SystemUpdateAction presentation='version' />
