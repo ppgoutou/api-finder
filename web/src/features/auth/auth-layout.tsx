@@ -20,6 +20,7 @@ import { Link } from '@tanstack/react-router'
 import { Check } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { SiteNameMark } from '@/components/site-name-mark'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ShowcaseVideo } from '@/features/home/components/showcase-video'
 import { useHeroClip } from '@/features/home/hooks/use-hero-clip'
@@ -56,7 +57,9 @@ function SiteBrand(props: { className?: string }) {
       {loading ? (
         <Skeleton className='h-6 w-24' />
       ) : (
-        <span className='text-xl font-medium'>{systemName}</span>
+        <span className='text-xl font-medium'>
+          <SiteNameMark name={systemName} className='h-[18px]' />
+        </span>
       )}
     </Link>
   )
