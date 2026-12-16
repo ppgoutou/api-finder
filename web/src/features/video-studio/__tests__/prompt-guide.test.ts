@@ -32,6 +32,7 @@ describe('promptGuide', () => {
     ['magi-2-MF', 5000, undefined],
     ['H-MiniMax-H3-Fast', 2000, /^MiniMax/],
     ['A-seedream-5.0-pro-P', 5000, undefined],
+    ['seedream-5.5-MF', 1900, undefined],
     [undefined, 5000, undefined],
   ])(
     'maps %s to a %i-character limit with its family hint',
