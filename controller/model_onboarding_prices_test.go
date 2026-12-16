@@ -496,6 +496,115 @@ func TestUpstreamPriceCheckReadsShishikejiPublicPriceList(t *testing.T) {
 	assert.Equal(t, "changed", changes[0].Kind)
 }
 
+const maxforaiTestPluginSource = `
+const perSecond = {
+	seconds: {type: "number", unit: "second", description: "Video generation unit price"},
+	resolution: {enum: ["480p", "1080p"], description: "Output video resolution"},
+};
+const withReferences = {
+	seconds: {type: "number", unit: "second", description: "Video generation unit price"},
+	input_video_seconds: {type: "number", unit: "second", description: "Input video unit price"},
+	resolution: {enum: ["480p", "720p"], description: "Output video resolution"},
+};
+const perImage = {
+	image_count: {type: "number", unit: "count", description: "Image generation unit price"},
+	resolution: {enum: ["1K", "2K"], description: "Output image resolution"},
+};
+export const meta = {
+	apiVersion: 1,
+	key: "maxforai",
+	name: "MaxForAI",
+	version: "1.0.0",
+	author: {name: "Test"},
+	models: ["kling-MF", "wan-MF", "image-MF"],
+	upstreamModels: {"kling-MF": "XK-kling", "wan-MF": "官转-wan", "image-MF": "IMG-1"},
+	fetchMode: "per_task",
+	usageSchema: perSecond,
+	usageProfiles: [
+		{models: ["kling-MF"], schema: perSecond},
+		{models: ["wan-MF"], schema: withReferences},
+		{models: ["image-MF"], schema: perImage},
+	],
+};
+export function buildSubmitRequest() { return {}; }
+export function parseSubmitResponse() { return {}; }
+export function buildQueryRequest() { return {}; }
+export function parseTaskResult() { return {}; }
+`
+
+func TestUpstreamPriceCheckReadsMaxforaiPriceListWithTheChannelKey(t *testing.T) {
+	modelManagementDB(t, "sqlite", "")
+	service.InitHttpClient()
+	previous := operation_setting.USDExchangeRate
+	operation_setting.USDExchangeRate = 8
+	t.Cleanup(func() { operation_setting.USDExchangeRate = previous })
+	kling1080 := "0.6"
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/pricing" {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		assert.Equal(t, "Bearer channel-key", r.Header.Get("Authorization"), "the price list is read with the channel key")
+		_, _ = w.Write([]byte(`{"object":"list","currency":"CNY","group":"auto","data":[
+			{"model":"XK-kling","capability":"video","pricing":{"currency":"CNY","billing_type":"per_second","status":"ready","tiers":[{"resolution":"480p","unit":"per_second","price":0.2},{"resolution":"1080p","unit":"per_second","price":` + kling1080 + `}]}},
+			{"model":"官转-wan","capability":"video","pricing":{"currency":"CNY","billing_type":"per_second","status":"ready","reference_video_billing":"round_total_seconds_at_output_resolution","tiers":[{"resolution":"480p","unit":"per_second","price":0.1},{"resolution":"720p","unit":"per_second","price":0.2}]}},
+			{"model":"IMG-1","capability":"image","pricing":{"currency":"CNY","billing_type":"per_request","status":"ready","tiers":[{"resolution":"1k","unit":"per_request","price":0.05},{"resolution":"2k","unit":"per_request","price":0.08}]}},
+			{"model":"img-1","capability":"image","pricing":{"currency":"CNY","billing_type":"per_request","status":"ready","unit_price":9}},
+			{"model":"NEW-video","capability":"video","pricing":{"currency":"CNY","billing_type":"per_request","status":"ready","unit_price":3}},
+			{"model":"doubled","capability":"video","pricing":{"currency":"CNY","billing_type":"per_second","status":"ready","reference_video_billing":"double_unit_price_with_reference_video","tiers":[{"resolution":"480p","unit":"per_second","price":0.3}]}},
+			{"model":"mixed","capability":"video","pricing":{"currency":"CNY","billing_type":"per_request","status":"ready","tiers":[{"resolution":"480p","unit":"per_second","price":0.3}]}},
+			{"model":"chat","capability":"chat","pricing":{"currency":"CNY","billing_type":"per_million_tokens","status":"ready","input_per_million":1}}
+		]}`))
+	}))
+	t.Cleanup(upstream.Close)
+	require.NoError(t, model.DB.AutoMigrate(&model.TaskPlugin{}))
+	require.NoError(t, model.SaveTaskPlugin(&model.TaskPlugin{Key: "maxforai", APIVersion: 1, Version: "1.0.0", Source: maxforaiTestPluginSource, SourceHash: "maxforai-1", Enabled: true}))
+	require.NoError(t, model.ActivateTaskPlugin("maxforai", "1.0.0"))
+	require.NoError(t, syncTaskPluginsOnce())
+	t.Cleanup(func() { jsplugin.DefaultRegistry.Unregister("maxforai") })
+	baseURL := upstream.URL
+	setting := `{"task_plugin_key":"maxforai"}`
+	require.NoError(t, model.DB.Create(&model.Channel{
+		Id: 1, Type: constant.ChannelTypeTaskPlugin, Key: "channel-key", Status: common.ChannelStatusEnabled, Name: "maxforai",
+		Group: "default", Models: "kling-MF,wan-MF,image-MF", BaseURL: &baseURL, Setting: &setting,
+	}).Error)
+	require.True(t, hasUpstreamPricingToken(), "a maxforai channel needs no stored token for the scheduled check")
+
+	result, err := checkUpstreamPrices(context.Background())
+	require.NoError(t, err)
+
+	require.Equal(t, "baseline", result.Rows[0].Status, result.Rows[0].Error)
+	assert.ElementsMatch(t, []string{"kling-MF", "wan-MF", "image-MF"}, result.Applied)
+	snapshot := readOnboardingOption[map[string]upstreamPriceSnapshot](onboardingPriceSnapshotOption)["1"]
+	assert.Equal(t, &upstreamKeyGroup{Name: "auto", Ratio: 1}, snapshot.LatestKeyGroup, "listed prices are already the key group's")
+	assert.Equal(t, map[string]map[string]any{
+		"kling-MF": {"billing_mode": "tiered_expr", upstreamKeyGroupRatioField: 1.0,
+			"billing_expr": `u("resolution") == "480p" ? tier("480p", u("seconds") * 0.2) : tier("1080p", u("seconds") * 0.6)`},
+		"wan-MF": {"billing_mode": "tiered_expr", upstreamKeyGroupRatioField: 1.0,
+			"billing_expr": `u("resolution") == "480p" ? tier("480p", u("seconds") * 0.1 + u("input_video_seconds") * 0.1) : tier("720p", u("seconds") * 0.2 + u("input_video_seconds") * 0.2)`},
+		"image-MF": {"billing_mode": "tiered_expr", upstreamKeyGroupRatioField: 1.0,
+			"billing_expr": `u("resolution") == "1K" ? tier("1K", u("image_count") * 0.05) : tier("2K", u("image_count") * 0.08)`},
+		"img-1": {"billing_mode": "tiered_expr",
+			"billing_expr": `tier("default", u("image_count") * 9)`},
+		"NEW-video": {"billing_mode": "tiered_expr",
+			"billing_expr": `tier("default", u("videos") * 3)`},
+	}, snapshot.Latest, "served models are found through the plugin's exact upstream ids with their own tier spelling, reference seconds bill at the output rate, unserved models keep the site's id, and prices the usage cannot express are left out")
+	local, err := model.GetModelPricingSnapshot([]string{"kling-MF"})
+	require.NoError(t, err)
+	charged, err := billingexpr.ScalePrices(`u("resolution") == "480p" ? tier("480p", u("seconds") * 0.2) : tier("1080p", u("seconds") * 0.6)`, decimal.RequireFromString("0.125"))
+	require.NoError(t, err)
+	assert.Equal(t, charged, local.Entries[0].Configured["billing_setting.billing_expr"], "yuan prices are converted at the local rate of 8")
+
+	kling1080 = "0.7"
+	_, err = checkUpstreamPrices(context.Background())
+	require.NoError(t, err)
+	snapshot = readOnboardingOption[map[string]upstreamPriceSnapshot](onboardingPriceSnapshotOption)["1"]
+	changes := snapshotChanges(upstreamPriceChannel{ID: 1, models: []string{"kling-MF", "wan-MF", "image-MF"}}, snapshot)
+	require.Len(t, changes, 1, "a new list price reprices only that model")
+	assert.Equal(t, "kling-MF", changes[0].ModelName)
+	assert.Equal(t, "changed", changes[0].Kind)
+}
+
 func TestUpstreamPriceCheckRepricesModelsWhenTheKeyGroupRatioChanges(t *testing.T) {
 	modelManagementDB(t, "sqlite", "")
 	service.InitHttpClient()

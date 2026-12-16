@@ -1283,6 +1283,29 @@ modelLimits: {
 	}
 }
 
+func TestRegistryUpstreamModels(t *testing.T) {
+	plugin, err := CompilePlugin(routingTestPluginSource("upstream-models", 0, `["short", "long"]`, `upstreamModels: {short: "XK-short-1.0"},`, ""), Options{})
+	require.NoError(t, err)
+	assert.Equal(t, "XK-short-1.0", plugin.Meta.UpstreamModel("short"))
+	// A model without a declaration is sold under its own name.
+	assert.Equal(t, "long", plugin.Meta.UpstreamModel("long"))
+
+	for _, tc := range []struct {
+		name, models, errorText string
+	}{
+		{"not an object", `[]`, "upstreamModels must be an object"},
+		{"unknown model", `{other: "x"}`, "not declared"},
+		{"empty id", `{short: ""}`, "non-empty string"},
+		{"padded id", `{short: " x "}`, "non-empty string"},
+		{"not a string", `{short: 1}`, "non-empty string"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := CompilePlugin(routingTestPluginSource("invalid-upstream-models", 0, `["short"]`, `upstreamModels: `+tc.models+`,`, ""), Options{})
+			require.ErrorContains(t, err, tc.errorText)
+		})
+	}
+}
+
 func TestUpstreamsManifestContract(t *testing.T) {
 	for _, tc := range []struct {
 		name, metadata string
