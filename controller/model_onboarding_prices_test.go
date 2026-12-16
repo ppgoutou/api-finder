@@ -371,6 +371,100 @@ func TestUpstreamPriceCheckReadsFenglangWithTheChannelKey(t *testing.T) {
 	assert.Equal(t, "error", result.Rows[0].Status, "an unknown conversion factor stops the check instead of mispricing")
 }
 
+const shishikejiTestPluginSource = `
+const perVideo = {
+	videos: {type: "number", unit: "count", description: "Video generation unit price"},
+	resolution: {enum: ["480p", "720p"], description: "Output video resolution"},
+};
+const perSecond = {
+	seconds: {type: "number", unit: "second", description: "Video generation unit price"},
+	input_video_seconds: {type: "number", unit: "second", description: "Input video unit price"},
+	resolution: {enum: ["480p", "720p"], description: "Output video resolution"},
+};
+export const meta = {
+	apiVersion: 1,
+	key: "shishikeji",
+	name: "Shishikeji",
+	version: "1.0.0",
+	author: {name: "Test"},
+	models: ["seedance-2.5-tehui-SJ", "happywan-prime-SJ"],
+	fetchMode: "per_task",
+	usageSchema: perVideo,
+	usageProfiles: [
+		{models: ["seedance-2.5-tehui-SJ"], schema: perVideo},
+		{models: ["happywan-prime-SJ"], schema: perSecond},
+	],
+};
+export function buildSubmitRequest() { return {}; }
+export function parseSubmitResponse() { return {}; }
+export function buildQueryRequest() { return {}; }
+export function parseTaskResult() { return {}; }
+`
+
+func TestUpstreamPriceCheckReadsShishikejiPublicPriceList(t *testing.T) {
+	modelManagementDB(t, "sqlite", "")
+	service.InitHttpClient()
+	previous := operation_setting.USDExchangeRate
+	operation_setting.USDExchangeRate = 8
+	t.Cleanup(func() { operation_setting.USDExchangeRate = previous })
+	tehui720 := "50"
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/pricing" {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		assert.Empty(t, r.Header.Get("Authorization"), "the public price list is read without the license key")
+		_, _ = w.Write([]byte(`{"status":"success","rules":{
+			"model_resolution_customer_prices":{"tehui-2.5":{"480p":40.3,"720p":` + tehui720 + `},"happywan-Prime":{"720p":2.5,"480p":1.5},"xingyun-2.0-fast":{"480p":0.8},"odd":{"480p":1}},
+			"model_resolution_price_types":{"tehui-2.5":"fixed","happywan-Prime":"per_second","xingyun-2.0-fast":"per_second","odd":"per_token"},
+			"reference_input_metered_models":["happywan-Prime"]}}`))
+	}))
+	t.Cleanup(upstream.Close)
+	require.NoError(t, model.DB.AutoMigrate(&model.TaskPlugin{}))
+	require.NoError(t, model.SaveTaskPlugin(&model.TaskPlugin{Key: "shishikeji", APIVersion: 1, Version: "1.0.0", Source: shishikejiTestPluginSource, SourceHash: "shishikeji-1", Enabled: true}))
+	require.NoError(t, model.ActivateTaskPlugin("shishikeji", "1.0.0"))
+	require.NoError(t, syncTaskPluginsOnce())
+	t.Cleanup(func() { jsplugin.DefaultRegistry.Unregister("shishikeji") })
+	baseURL := upstream.URL
+	setting := `{"task_plugin_key":"shishikeji"}`
+	require.NoError(t, model.DB.Create(&model.Channel{
+		Id: 1, Type: constant.ChannelTypeTaskPlugin, Key: "license-key", Status: common.ChannelStatusEnabled, Name: "shishikeji",
+		Group: "default", Models: "seedance-2.5-tehui-SJ,happywan-prime-SJ", BaseURL: &baseURL, Setting: &setting,
+	}).Error)
+	require.True(t, hasUpstreamPricingToken(), "a shishikeji channel needs no stored token for the scheduled check")
+
+	result, err := checkUpstreamPrices(context.Background())
+	require.NoError(t, err)
+
+	require.Equal(t, "baseline", result.Rows[0].Status, result.Rows[0].Error)
+	assert.True(t, result.Rows[0].HasToken)
+	assert.ElementsMatch(t, []string{"seedance-2.5-tehui-SJ", "happywan-prime-SJ"}, result.Applied)
+	snapshot := readOnboardingOption[map[string]upstreamPriceSnapshot](onboardingPriceSnapshotOption)["1"]
+	assert.Equal(t, map[string]map[string]any{
+		"seedance-2.5-tehui-SJ": {"billing_mode": "tiered_expr", upstreamKeyGroupRatioField: 1.0,
+			"billing_expr": `u("resolution") == "480p" ? tier("480p", u("videos") * 4.03) : tier("720p", u("videos") * 5)`},
+		"happywan-prime-SJ": {"billing_mode": "tiered_expr", upstreamKeyGroupRatioField: 1.0,
+			"billing_expr": `u("resolution") == "480p" ? tier("480p", u("seconds") * 0.15 + u("input_video_seconds") * 0.15) : tier("720p", u("seconds") * 0.25 + u("input_video_seconds") * 0.25)`},
+		"xingyun-2.0-fast": {"billing_mode": "tiered_expr",
+			"billing_expr": `tier("480p", u("seconds") * 0.08)`},
+	}, snapshot.Latest, "credits become yuan per video or per second, aliased and -SJ channel models take the site's prices, metered models also bill reference-video seconds, unknown price types are left out")
+	local, err := model.GetModelPricingSnapshot([]string{"seedance-2.5-tehui-SJ"})
+	require.NoError(t, err)
+	charged, err := billingexpr.ScalePrices(`u("resolution") == "480p" ? tier("480p", u("videos") * 4.03) : tier("720p", u("videos") * 5)`, decimal.RequireFromString("0.125"))
+	require.NoError(t, err)
+	assert.Equal(t, "tiered_expr", local.Entries[0].Configured["billing_setting.billing_mode"])
+	assert.Equal(t, charged, local.Entries[0].Configured["billing_setting.billing_expr"], "yuan prices are converted at the local rate of 8")
+
+	tehui720 = "60"
+	_, err = checkUpstreamPrices(context.Background())
+	require.NoError(t, err)
+	snapshot = readOnboardingOption[map[string]upstreamPriceSnapshot](onboardingPriceSnapshotOption)["1"]
+	changes := snapshotChanges(upstreamPriceChannel{ID: 1}, snapshot)
+	require.Len(t, changes, 1, "a new list price reprices only that model")
+	assert.Equal(t, "seedance-2.5-tehui-SJ", changes[0].ModelName)
+	assert.Equal(t, "changed", changes[0].Kind)
+}
+
 func TestUpstreamPriceCheckRepricesModelsWhenTheKeyGroupRatioChanges(t *testing.T) {
 	modelManagementDB(t, "sqlite", "")
 	service.InitHttpClient()
