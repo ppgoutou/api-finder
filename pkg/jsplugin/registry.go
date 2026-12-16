@@ -107,6 +107,7 @@ type Meta struct {
 	UsageExamples        []UsageExample              `json:"usageExamples,omitempty"`
 	UsageProfiles        []UsageProfile              `json:"usageProfiles,omitempty"`
 	ModelLimits          map[string]ModelLimits      `json:"modelLimits,omitempty"`
+	UpstreamModels       map[string]string           `json:"upstreamModels,omitempty"`
 	Auth                 AuthMeta                    `json:"auth"`
 }
 
@@ -186,6 +187,16 @@ var ModelLimitModes = []string{"text", "first_frame", "first_last_frame", "refer
 // their own models up by exact name; one that lists none takes any model.
 func (m Meta) DeclaresModel(model string) bool {
 	return len(m.Models) == 0 || slices.Contains(m.Models, model)
+}
+
+// UpstreamModel names the supplier's model id that a declared model sells,
+// as the plugin declares it in meta.upstreamModels, or the model's own name
+// when it declares none.
+func (m Meta) UpstreamModel(model string) string {
+	if upstream := m.UpstreamModels[model]; upstream != "" {
+		return upstream
+	}
+	return model
 }
 
 // LimitsForModel returns the declared limits of the first candidate that has
@@ -965,6 +976,7 @@ func cloneMeta(meta Meta) Meta {
 		}
 		meta.ModelLimits = limits
 	}
+	meta.UpstreamModels = maps.Clone(meta.UpstreamModels)
 	return meta
 }
 
@@ -1085,7 +1097,7 @@ func decodeMeta(value any) (Meta, error) {
 	}
 	for field := range object {
 		switch field {
-		case "requiredCapabilities", "submitResponseTypes", "sortPriority", "website", "apiVersion", "key", "name", "icon", "description", "version", "author", "baseUrl", "channelTypes", "channelType", "compatibleChannelTypes", "models", "fetchMode", "allowedHosts", "upstreams", "routes", "protocols", "usageSchema", "usageExamples", "usageProfiles", "modelLimits", "auth", "endpoints", "submitPaths", "actions":
+		case "requiredCapabilities", "submitResponseTypes", "sortPriority", "website", "apiVersion", "key", "name", "icon", "description", "version", "author", "baseUrl", "channelTypes", "channelType", "compatibleChannelTypes", "models", "fetchMode", "allowedHosts", "upstreams", "routes", "protocols", "usageSchema", "usageExamples", "usageProfiles", "modelLimits", "upstreamModels", "auth", "endpoints", "submitPaths", "actions":
 		default:
 			return Meta{}, &UnknownMetaFieldError{Field: field}
 		}
@@ -1218,6 +1230,20 @@ func decodeMeta(value any) (Meta, error) {
 		meta.ModelLimits, err = decodeModelLimits(modelLimits)
 		if err != nil {
 			return Meta{}, err
+		}
+	}
+	if upstreamModels, exists := object["upstreamModels"]; exists {
+		entries, ok := upstreamModels.(map[string]any)
+		if !ok {
+			return Meta{}, fmt.Errorf("plugin meta upstreamModels must be an object")
+		}
+		meta.UpstreamModels = make(map[string]string, len(entries))
+		for model, value := range entries {
+			upstream, ok := value.(string)
+			if !ok || strings.TrimSpace(upstream) == "" || upstream != strings.TrimSpace(upstream) {
+				return Meta{}, fmt.Errorf("plugin meta upstreamModels[%q] must be a non-empty string without surrounding spaces", model)
+			}
+			meta.UpstreamModels[model] = upstream
 		}
 	}
 	for _, removedField := range []string{"submitPaths", "actions"} {
@@ -1528,6 +1554,11 @@ func normalizeV1Meta(meta *Meta) error {
 		}
 		if err := validateModelLimits(limits); err != nil {
 			return fmt.Errorf("plugin meta modelLimits[%q]: %w", model, err)
+		}
+	}
+	for model := range meta.UpstreamModels {
+		if _, exists := models[model]; !exists {
+			return fmt.Errorf("plugin meta upstreamModels model %q is not declared in plugin meta models", model)
 		}
 	}
 	return nil
