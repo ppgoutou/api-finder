@@ -47,7 +47,8 @@ type seoShareCard struct {
 }
 
 // seoShareCards are the pictures a shared link can show. Adding ?v=2 to a page
-// address picks the second card, and so on; any other address shows the first.
+// address picks the second card, and so on; any other address shows
+// seoDefaultShareCard.
 // Cards 5-7, 10, 11, 13 and 16-23 carry dated prices and cards 8 and 9 measured figures (from
 // /api/perf-metrics): redraw them under new file names when those change.
 var seoShareCards = []seoShareCard{
@@ -74,7 +75,11 @@ var seoShareCards = []seoShareCard{
 	{"/share-card-v21-happywan-en-refs.jpg", "HappyWan reference clips cost $0.00; 1080p $0.078 per second VIP vs $0.176 official, December 2026"},
 	{"/share-card-v22-happywan-zh-480p.jpg", "HappyWan 参考视频免费用，480p VIP 价每秒 ¥0.165，官方 ¥0.3，5.5 折，2026 年 12 月"},
 	{"/share-card-v23-happywan-zh-720p-45s.jpg", "一条 45 秒 720p HappyWan 视频 VIP 价 ¥14.27，官方 ¥27，参考视频 ¥0，2026 年 12 月"},
+	{"/share-card-v24-models.jpg", "Every top AI video model in one place: Seedance 2.5, Kling 4.5, HappyWan, MAGI-2 and Gemini Omni"},
 }
+
+// seoDefaultShareCard is the card a link without ?v= shows: the model line-up.
+var seoDefaultShareCard = seoShareCards[23]
 
 var seoPages = map[string]seoPage{
 	"/": {
@@ -676,8 +681,8 @@ func renderIndexPage(c *gin.Context, indexPage []byte, path string) (int, []byte
 		Description:  page.Description,
 		URL:          snap.baseURL + path,
 		ShareURL:     snap.baseURL + path,
-		ShareImage:   snap.baseURL + seoShareCards[0].Path,
-		ShareAlt:     seoShareCards[0].Alt,
+		ShareImage:   snap.baseURL + seoDefaultShareCard.Path,
+		ShareAlt:     seoDefaultShareCard.Alt,
 		LegalLinks:   snap.legalLinks,
 		Models:       models,
 		Model:        current,
