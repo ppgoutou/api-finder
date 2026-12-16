@@ -526,6 +526,9 @@ func executeTaskSubmissionWith(
 		if submissionErr == nil {
 			return
 		}
+		if submissionErr.Code == string(types.ErrorCodeInsufficientUserQuota) {
+			service.NoteBalanceRefusal(relayInfo)
+		}
 		if common.GetContextKeyBool(c, constant.ContextKeyRelayWillRetry) {
 			service.RecordFinalRelayError(c, taskSubmissionAPIError(submissionErr), relayInfo)
 			return
@@ -533,7 +536,8 @@ func executeTaskSubmissionWith(
 		// A rejection the gateway raised itself never passed through
 		// processChannelError, so log it here or its reason is lost. A client
 		// that left before anything happened has nothing to show.
-		if submissionErr.LocalError && submissionErr.Code != "request_cancelled" {
+		// A token paused for its balance was logged before its pause began.
+		if submissionErr.LocalError && submissionErr.Code != "request_cancelled" && submissionErr.Code != service.BalanceRefusalThrottledCode {
 			service.RecordLocalRelayError(c, taskSubmissionAPIError(submissionErr), relayInfo)
 		}
 	}()
@@ -547,6 +551,9 @@ func executeTaskSubmissionWith(
 	if requestErr := c.Request.Context().Err(); requestErr != nil {
 		diagnostics.cancelled("before_attempt", 0)
 		return nil, service.TaskErrorWrapperLocal(requestErr, "request_cancelled", http.StatusRequestTimeout)
+	}
+	if throttled := service.CheckBalanceRefusalThrottle(c, relayInfo); throttled != nil {
+		return nil, throttled
 	}
 
 	retryParam := &service.RetryParam{
@@ -838,6 +845,7 @@ func respondTaskSubmissionError(c *gin.Context, taskErr *taskdto.TaskError) {
 	service.RecordRequestPolicyTermination(c, taskSubmissionAPIError(taskErr))
 	service.SetTaskSubmitRetryAfter(c, taskErr)
 	service.SetUpstreamWalletRetryAfter(c, taskErr)
+	service.SetBalanceRefusalRetryAfter(c, taskErr)
 	newTaskPluginSubmitDiagnostics(c).presentError(taskErr)
 	service.ApplyUserFacingTaskError(c, taskErr)
 	if middleware.RespondTaskPluginError(c, taskErr) {
@@ -848,7 +856,8 @@ func respondTaskSubmissionError(c *gin.Context, taskErr *taskdto.TaskError) {
 
 // respondTaskError 统一输出 Task 错误响应（含 429 限流提示改写）
 func respondTaskError(c *gin.Context, taskErr *taskdto.TaskError) {
-	if taskErr.StatusCode == http.StatusTooManyRequests {
+	// A token paused for its balance keeps the balance message it was given.
+	if taskErr.StatusCode == http.StatusTooManyRequests && taskErr.Code != usererror.CodeBalanceInsufficient {
 		taskErr.Message = i18n.T(c, i18n.MsgRelayGroupUpstreamSaturated)
 	}
 	c.JSON(taskErr.StatusCode, taskErr)

@@ -1195,3 +1195,22 @@ func TestTaskSubmissionStopsWhenItsClientLeavesBeforeTheUpstreamRequest(t *testi
 	require.NoError(t, database.Model(&model.Task{}).Count(&count).Error)
 	assert.Zero(t, count)
 }
+
+func TestThrottledBalanceRefusalKeepsTheBalanceMessage(t *testing.T) {
+	require.NoError(t, i18n.Init())
+	previousErrorLog := constant.ErrorLogEnabled
+	constant.ErrorLogEnabled = false
+	t.Cleanup(func() { constant.ErrorLogEnabled = previousErrorLog })
+	gin.SetMode(gin.TestMode)
+	recorder := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(recorder)
+	c.Request = httptest.NewRequest(http.MethodPost, "/v1/video/generations", nil)
+
+	taskErr := service.TaskErrorWrapperLocal(errors.New("Your balance is too low. Please top up and try again."), service.BalanceRefusalThrottledCode, http.StatusTooManyRequests)
+	respondTaskSubmissionError(c, taskErr)
+
+	assert.Equal(t, http.StatusTooManyRequests, recorder.Code)
+	assert.Equal(t, "balance_insufficient", taskErr.Code)
+	assert.Contains(t, recorder.Body.String(), "balance_insufficient")
+	assert.NotContains(t, taskErr.Message, "saturated")
+}

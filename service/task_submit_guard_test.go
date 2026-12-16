@@ -8,6 +8,7 @@ import (
 	"github.com/QuantumNous/new-api/constant"
 	taskdto "github.com/QuantumNous/new-api/dto"
 	"github.com/QuantumNous/new-api/pkg/usererror"
+	relaycommon "github.com/QuantumNous/new-api/relay/common"
 	"github.com/QuantumNous/new-api/setting/system_setting"
 
 	"github.com/stretchr/testify/assert"
@@ -147,4 +148,65 @@ func TestUpstreamWalletBreakerPausesTheChannel(t *testing.T) {
 	require.NotNil(t, breaker.check(11))
 	now = now.Add(time.Second)
 	assert.Nil(t, breaker.check(11), "the next submission probes the supplier again")
+}
+
+func newTestBalanceRefusalThrottle(now *time.Time, quota *int) *balanceRefusalThrottle {
+	return &balanceRefusalThrottle{
+		tokens: map[int]*balanceRefusals{},
+		now:    func() time.Time { return *now },
+		quota:  func(int) (int, error) { return *quota, nil },
+	}
+}
+
+func TestBalanceRefusalThrottlePausesALoopingToken(t *testing.T) {
+	now := time.Unix(1_800_000_000, 0)
+	quota := 100
+	throttle := newTestBalanceRefusalThrottle(&now, &quota)
+
+	for range balanceRefusalLimit - 1 {
+		throttle.note(7, 70)
+		now = now.Add(10 * time.Second)
+	}
+	assert.False(t, throttle.paused(7), "below the limit the token is still checked normally")
+
+	throttle.note(7, 70)
+	assert.True(t, throttle.paused(7))
+	assert.False(t, throttle.paused(8), "other tokens are not paused")
+	assert.Equal(t, int(balanceRefusalPause/time.Second), throttle.secondsLeft(7))
+
+	now = now.Add(balanceRefusalPause)
+	assert.False(t, throttle.paused(7), "the pause ends on time")
+	assert.Equal(t, 0, throttle.secondsLeft(7))
+}
+
+func TestBalanceRefusalThrottleCountsWithinOneWindow(t *testing.T) {
+	now := time.Unix(1_800_000_000, 0)
+	quota := 100
+	throttle := newTestBalanceRefusalThrottle(&now, &quota)
+
+	// One refusal a minute never reaches the limit inside a window.
+	for range balanceRefusalLimit * 2 {
+		throttle.note(7, 70)
+		now = now.Add(balanceRefusalWindow / 2)
+	}
+	assert.False(t, throttle.paused(7))
+}
+
+func TestBalanceRefusalThrottleEndsWhenTheBalanceGoesUp(t *testing.T) {
+	now := time.Unix(1_800_000_000, 0)
+	quota := 100
+	throttle := newTestBalanceRefusalThrottle(&now, &quota)
+	for range balanceRefusalLimit {
+		throttle.note(7, 70)
+	}
+	require.True(t, throttle.paused(7))
+
+	quota = 5_000
+	assert.False(t, throttle.paused(7), "a top-up lets the next submission through")
+}
+
+func TestBalanceRefusalThrottleSkipsTheConsole(t *testing.T) {
+	assert.False(t, throttledRelay(&relaycommon.RelayInfo{TokenId: 7, IsPlayground: true}))
+	assert.False(t, throttledRelay(&relaycommon.RelayInfo{TokenId: 0}))
+	assert.True(t, throttledRelay(&relaycommon.RelayInfo{TokenId: 7}))
 }
