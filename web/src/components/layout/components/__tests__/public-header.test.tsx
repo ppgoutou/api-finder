@@ -40,9 +40,10 @@ vi.mock('@/hooks/use-top-nav-links', () => ({
     { title: 'Docs', href: 'https://example.com/docs', external: true },
   ],
 }))
+const siteConfig = vi.hoisted(() => ({ systemName: 'API-Finder' }))
 vi.mock('@/hooks/use-system-config', () => ({
   useSystemConfig: () => ({
-    systemName: 'API-Finder',
+    systemName: siteConfig.systemName,
     logo: '',
     loading: false,
     logoLoaded: true,
@@ -183,5 +184,29 @@ describe('PublicHeader holiday theme', () => {
     const bar = screen.getByText('Sale').closest('.pointer-events-auto')
     expect(bar).toHaveClass('holiday-announcement')
     expect(bar).not.toHaveClass('bg-brand')
+  })
+})
+
+describe('PublicHeader site name', () => {
+  afterEach(() => {
+    siteConfig.systemName = 'API-Finder'
+  })
+
+  it('draws the API-Finder wordmark instead of plain text when the site is API-Finder', () => {
+    render(<PublicHeader />)
+
+    const wordmark = screen.getByRole('img', { name: 'API-Finder' })
+    expect(wordmark.tagName.toLowerCase()).toBe('svg')
+    expect(wordmark.closest('a')).toHaveAttribute('href', '/')
+  })
+
+  it('keeps a custom site name as text when the site is renamed', () => {
+    siteConfig.systemName = 'My Gateway'
+    render(<PublicHeader />)
+
+    expect(screen.getByText('My Gateway')).toBeInTheDocument()
+    expect(
+      screen.queryByRole('img', { name: 'API-Finder' })
+    ).not.toBeInTheDocument()
   })
 })
