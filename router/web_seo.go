@@ -75,7 +75,7 @@ var seoShareCards = []seoShareCard{
 	{"/share-card-v21-happywan-en-refs.jpg", "HappyWan reference clips cost $0.00; 1080p $0.078 per second VIP vs $0.176 official, December 2026"},
 	{"/share-card-v22-happywan-zh-480p.jpg", "HappyWan 参考视频免费用，480p VIP 价每秒 ¥0.165，官方 ¥0.3，5.5 折，2026 年 12 月"},
 	{"/share-card-v23-happywan-zh-720p-45s.jpg", "一条 45 秒 720p HappyWan 视频 VIP 价 ¥14.27，官方 ¥27，参考视频 ¥0，2026 年 12 月"},
-	{"/share-card-v24-models.jpg", "Every top AI video model in one place: Seedance 2.5, Kling 4.5, HappyWan, MAGI-2 and Gemini Omni"},
+	{"/share-card-v24-models-video.jpg", "Every top AI video model in one place: Seedance 2.5, Kling 4.5, HappyWan, MAGI-2 and Gemini Omni, over stills from generated videos"},
 }
 
 // seoDefaultShareCard is the card a link without ?v= shows: the model line-up.
