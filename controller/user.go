@@ -410,6 +410,13 @@ func GetUser(c *gin.Context) {
 		return
 	}
 	user.AdminPermissions = authz.Capabilities(user.Id, user.Role)
+	rebates, err := model.GetAffRebateSummary(user.Id)
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	user.AffRebateEarnedQuota = rebates.EarnedQuota
+	user.AffRebatePendingQuota = rebates.PendingQuota
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
 		"message": "",

@@ -131,33 +131,34 @@ export function UserInfoDialog({
           </div>
 
           {/* Invitation Info */}
-          {(userInfo.aff_code ||
-            userInfo.aff_count !== undefined ||
-            (userInfo.aff_quota !== undefined && userInfo.aff_quota > 0)) && (
-            <>
-              <div className='grid grid-cols-2 gap-4'>
-                {userInfo.aff_code && (
-                  <InfoItem
-                    label={t('Invitation Code')}
-                    value={userInfo.aff_code}
-                  />
-                )}
-                {userInfo.aff_count !== undefined && (
-                  <InfoItem
-                    label={t('Invited Users')}
-                    value={formatCompactNumber(userInfo.aff_count)}
-                  />
-                )}
-              </div>
+          <div className='grid grid-cols-2 gap-4'>
+            {userInfo.aff_code && (
+              <InfoItem
+                label={t('Invitation Code')}
+                value={userInfo.aff_code}
+              />
+            )}
+            <InfoItem
+              label={t('Invited Users')}
+              value={formatCompactNumber(userInfo.aff_count ?? 0)}
+            />
+          </div>
 
-              {userInfo.aff_quota !== undefined && userInfo.aff_quota > 0 && (
-                <InfoItem
-                  label={t('Invitation Quota')}
-                  value={formatQuota(userInfo.aff_quota)}
-                />
-              )}
-            </>
-          )}
+          {/* Invitation Rewards */}
+          <div className='grid grid-cols-3 gap-4'>
+            <InfoItem
+              label={t('Total rebates')}
+              value={formatQuota(userInfo.aff_rebate_earned_quota ?? 0)}
+            />
+            <InfoItem
+              label={t('Arriving')}
+              value={formatQuota(userInfo.aff_rebate_pending_quota ?? 0)}
+            />
+            <InfoItem
+              label={t('Commission balance')}
+              value={formatQuota(userInfo.aff_quota ?? 0)}
+            />
+          </div>
 
           {/* Remark */}
           {userInfo.remark && (
