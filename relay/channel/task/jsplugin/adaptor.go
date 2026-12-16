@@ -1724,7 +1724,13 @@ func (a *TaskAdaptor) validateResolvedUsageValue(value any, usageSchema map[stri
 			}
 			for _, member := range members {
 				if schema, declared := usageSchema[key]; declared {
-					if _, isList := item.([]any); isList && (len(schema.Enum) > 0 || schema.Type == "boolean") {
+					// An enum or boolean usage field is a label the plugin
+					// derives, not a quantity. A request field of the same name
+					// holds the client's own value (quality "high" for a
+					// "standard" band, "2K" for a "2k" tier), which the plugin
+					// maps itself; the facts extractUsage returns are checked
+					// against the enum before any quota is calculated.
+					if len(schema.Enum) > 0 || schema.Type == "boolean" {
 						continue
 					}
 					if _, err := validateUsageValue(member, schema, true); err != nil {

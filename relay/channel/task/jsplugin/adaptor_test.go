@@ -890,10 +890,6 @@ export function extractUsageOnComplete(task, result, body) { return (body || {})
 			body: map[string]any{"metadata": map[string]any{"count": dto.MaxImageN + 1}},
 		},
 		{
-			name: "declared enum in resolved metadata",
-			body: map[string]any{"metadata": map[string]any{"mode": "turbo"}},
-		},
-		{
 			name: "implicit duration key without declaration",
 			body: map[string]any{"durationSeconds": relaycommon.MaxTaskDurationSeconds + 1},
 		},
@@ -982,6 +978,14 @@ export function extractUsageOnComplete(task, result, body) { return (body || {})
 			"duration": []any{"https://example.com/a.mp4"},
 			"count":    []any{"https://example.com/a.png", "https://example.com/b.png"},
 			"metadata": map[string]any{"count": map[string]any{"url": "https://example.com/c.png"}},
+		})
+		assert.Nil(t, adaptor.ValidateRequestAndSetAction(context, info))
+	})
+
+	t.Run("request fields named like an enum usage fact keep the client's value", func(t *testing.T) {
+		adaptor, context, info := newRequest(t, map[string]any{
+			"mode":     "turbo",
+			"metadata": map[string]any{"mode": "Pro"},
 		})
 		assert.Nil(t, adaptor.ValidateRequestAndSetAction(context, info))
 	})
