@@ -284,7 +284,7 @@ func TestEveryCodeIsTranslated(t *testing.T) {
 	require.NoError(t, i18n.Init())
 	for code := range messages {
 		for _, lang := range []string{"en", "zh-CN", "zh-TW"} {
-			rendered := Result{Code: code, Params: map[string]any{"model": "m", "remaining": "1", "required": "2", "terms": "t"}}.Translate(lang)
+			rendered := Result{Code: code, Params: map[string]any{"model": "m", "remaining": "1", "required": "2", "terms": "t", "n": 2}}.Translate(lang)
 			assert.NotContains(t, rendered, "user_error.", "%s in %s", code, lang)
 			assert.NotContains(t, rendered, "{{", "%s in %s", code, lang)
 		}

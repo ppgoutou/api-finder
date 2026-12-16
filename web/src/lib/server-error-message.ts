@@ -171,15 +171,18 @@ export function getServerMessage(value: unknown): string | undefined {
 }
 
 /**
- * Translate text the backend stores or sends as an English source key without
- * params (task fail reasons, built-in group descriptions). The same fields also
- * carry upstream errors and administrator text; those have no locale entry and
- * are shown exactly as written, so interpolation and nesting stay off.
+ * Translate text the backend stores or sends as an English source key (task
+ * fail reasons, built-in group descriptions). The same fields also carry
+ * upstream errors and administrator text; those have no locale entry and are
+ * shown exactly as written, so interpolation and nesting stay off unless the
+ * backend sent params for the key, such as which asset a review refused.
  */
 export function translateServerText(
   t: (key: string, options?: Record<string, unknown>) => string,
-  text: string
+  text: string,
+  params?: Record<string, unknown>
 ): string {
+  if (params && Object.keys(params).length > 0) return t(text, params)
   return t(text, { skipInterpolation: true })
 }
 

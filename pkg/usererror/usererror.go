@@ -48,6 +48,10 @@ const (
 	CodeMaterialProcessing        = "material_processing"
 	CodeModerationRealPerson      = "moderation_real_person"
 	CodeModerationInput           = "moderation_input"
+	CodeModerationInputImage      = "moderation_input_image"
+	CodeModerationInputVideo      = "moderation_input_video"
+	CodeModerationInputAudio      = "moderation_input_audio"
+	CodeModerationInputRecent     = "moderation_input_recent"
 	CodeModerationMusicCopyright  = "moderation_music_copyright"
 	CodeModerationCopyright       = "moderation_copyright"
 	CodeModerationOutput          = "moderation_output"
@@ -114,6 +118,10 @@ var messages = map[string]string{
 	CodeMaterialProcessing:        "An asset could not be processed. Any charge has been refunded. Please upload it again and submit again.",
 	CodeModerationRealPerson:      "An asset may contain a real person's face or private information and did not pass the content review, so generation did not start. Any charge has been refunded. Please use another asset or edit the prompt, then submit again.",
 	CodeModerationInput:           "An uploaded asset did not pass the content review, so generation did not start. Any charge has been refunded. Please replace that asset and submit again.",
+	CodeModerationInputImage:      "Reference image {{n}} did not pass the content review, so generation did not start. Any charge has been refunded. Please replace that image and submit again.",
+	CodeModerationInputVideo:      "Reference video {{n}} did not pass the content review, so generation did not start. Any charge has been refunded. Please replace that video and submit again.",
+	CodeModerationInputAudio:      "Reference audio {{n}} did not pass the content review, so generation did not start. Any charge has been refunded. Please replace that audio and submit again.",
+	CodeModerationInputRecent:     "A reference asset in this request did not pass the content review in the last 24 hours, so it was not sent again and you were not charged. Please replace it and submit again.",
 	CodeModerationMusicCopyright:  "The generated audio was blocked because it may involve music copyright. Any charge has been refunded. Turn off audio generation, or remove music, song and lyric descriptions from the prompt, then submit again.",
 	CodeModerationCopyright:       "An asset may be subject to copyright restrictions and did not pass review. Please use another asset and try again.",
 	CodeModerationOutput:          "The generated content did not pass review. Your charge has been refunded. Please change the prompt or assets and try again.",
@@ -175,7 +183,8 @@ func DeclarableCode(code string) bool {
 		return false
 	}
 	switch code {
-	case CodeFallback, CodeGenerationFailed, CodeBalanceInsufficientDetail, CodeModerationPromptTerms:
+	case CodeFallback, CodeGenerationFailed, CodeBalanceInsufficientDetail, CodeModerationPromptTerms,
+		CodeModerationInputImage, CodeModerationInputVideo, CodeModerationInputAudio:
 		return false
 	}
 	return true

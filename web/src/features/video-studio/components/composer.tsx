@@ -75,6 +75,7 @@ import { ChoiceMenu } from './choice-menu'
 import { ComposerCard } from './composer-card'
 import { DurationPicker } from './duration-picker'
 import { FileProblems, ReferenceUsage } from './file-notes'
+import { FlaggedReferenceDialog } from './flagged-reference-dialog'
 import { ParamsPopover } from './params-popover'
 import { PromptInput } from './prompt-input'
 import { RatioPicker } from './ratio-picker'
@@ -117,7 +118,9 @@ export function Composer(props: ComposerProps) {
   const price = priceOf(draft)
   const balance = useStudioBalance(price?.costUSD ?? null)
   const insufficient = balance.shortfallUSD !== null
-  const { submit: submitVideos, submitting } = useVideoSubmit()
+  const videoSubmit = useVideoSubmit()
+  const submitVideos = videoSubmit.submit
+  const submitting = videoSubmit.submitting
   const recentTasks = useRecentTasks().tasks ?? []
   const [cheapestFirst, setCheapestFirst] = useState(false)
   const [topupOpen, setTopupOpen] = useState(false)
@@ -182,6 +185,10 @@ export function Composer(props: ComposerProps) {
     }
     const request = buildVideoRequest(draft)
     const created = await submitVideos(request, draft.count, props.onSubmitted)
+    finishSubmit(created)
+  }
+
+  const finishSubmit = (created: number) => {
     if (created === 0) return
     markDraftSubmitted('video', userId, draft.prompt)
     // The work is listed now, so the composer starts empty for the next one.
@@ -563,6 +570,13 @@ export function Composer(props: ComposerProps) {
           guide={guide}
         />
       </ComposerCard>
+      <FlaggedReferenceDialog
+        open={videoSubmit.heldBack !== null}
+        onCancel={videoSubmit.dismissHeldBack}
+        onConfirm={() => {
+          void videoSubmit.confirmHeldBack().then(finishSubmit)
+        }}
+      />
       {topupOpen && (
         <QuickTopupDialog
           open

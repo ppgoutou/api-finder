@@ -393,6 +393,9 @@ export interface TaskLog {
   request_id?: string
   // Admin views only: what the task's owner sees instead of `fail_reason`.
   user_fail_reason?: string
+  // Placeholders of the customer-facing reason: `fail_reason` for the owner,
+  // `user_fail_reason` for administrators.
+  fail_reason_params?: Record<string, unknown>
   status: string // NOT_START, SUBMITTED, IN_PROGRESS, SUCCESS, FAILURE, QUEUED, UNKNOWN
   admin_info?: {
     request_id?: string

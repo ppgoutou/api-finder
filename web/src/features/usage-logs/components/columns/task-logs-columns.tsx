@@ -25,6 +25,7 @@ import { useTranslation } from 'react-i18next'
 
 import { StatusBadge } from '@/components/status-badge'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { Button } from '@/components/ui/button'
 import { getUserAvatarFallback, getUserAvatarStyle } from '@/lib/avatar'
 import { formatLogQuota, formatTimestampToDate } from '@/lib/format'
 import { translateServerText } from '@/lib/server-error-message'
@@ -41,7 +42,6 @@ import {
   createChannelColumn,
   createProgressColumn,
 } from './column-helpers'
-import { Button } from '@/components/ui/button'
 
 function TaskDetailsCell(props: {
   log: TaskLog
@@ -54,7 +54,9 @@ function TaskDetailsCell(props: {
   return (
     <>
       <div className='flex max-w-[220px] flex-col items-start gap-1'>
-        <Button variant='plain' size='inline'
+        <Button
+          variant='plain'
+          size='inline'
           type='button'
           className='text-foreground inline-flex items-center gap-1 text-xs font-medium hover:underline'
           onClick={() => setDialogOpen(true)}
@@ -68,8 +70,14 @@ function TaskDetailsCell(props: {
           {t('View details')}
         </Button>
         {props.log.fail_reason ? (
-          <span className='max-w-full text-destructive truncate text-xs'>
-            {translateServerText(t, props.log.fail_reason)}
+          <span className='text-destructive max-w-full truncate text-xs'>
+            {translateServerText(
+              t,
+              props.log.fail_reason,
+              props.log.user_fail_reason
+                ? undefined
+                : props.log.fail_reason_params
+            )}
           </span>
         ) : null}
       </div>
@@ -104,7 +112,7 @@ export function useTaskLogsColumns(
                 {formatTimestampToDate(submitTime, 'seconds')}
               </span>
               {log.finish_time ? (
-                <span className='text-muted-foreground/60 truncate font-mono text-caption tabular-nums'>
+                <span className='text-muted-foreground/60 text-caption truncate font-mono tabular-nums'>
                   {formatTimestampToDate(log.finish_time, 'seconds')}
                 </span>
               ) : (
@@ -134,7 +142,9 @@ export function useTaskLogsColumns(
             const displayName = log.username || String(log.user_id || '?')
 
             return (
-              <Button variant='plain' size='inline'
+              <Button
+                variant='plain'
+                size='inline'
                 type='button'
                 className='flex items-center gap-1.5 text-left'
                 onClick={(e) => {
@@ -181,7 +191,7 @@ export function useTaskLogsColumns(
                 <span className='truncate text-xs font-medium'>
                   {plugin.name || plugin.key}
                 </span>
-                <span className='text-muted-foreground truncate font-mono text-caption'>
+                <span className='text-muted-foreground text-caption truncate font-mono'>
                   {plugin.key}
                   {plugin.version ? ` @ ${plugin.version}` : ''}
                 </span>
@@ -218,7 +228,7 @@ export function useTaskLogsColumns(
                 size='sm'
                 className='border-border/60 bg-muted/30 !text-foreground max-w-full truncate rounded-md border px-1.5 py-0.5 font-mono'
               />
-              <span className='text-muted-foreground/60 truncate text-caption'>
+              <span className='text-muted-foreground/60 text-caption truncate'>
                 {log.platform ? `${t(log.platform)} · ` : null}
                 {t(taskActionMapper.getLabel(log.action))}
               </span>

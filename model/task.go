@@ -156,6 +156,10 @@ type TaskPrivateData struct {
 	// paid task and refunded it. The upstream may still finish and charge
 	// that order, so its status is read again later.
 	RefundWatch *TaskRefundWatch `json:"refund_watch,omitempty"`
+	// References are the reference media addresses the request sent, in the
+	// order the plugin passes them on, so a review refusal that names an asset
+	// by its place can be traced to it. Nil when the request sent none.
+	References *TaskReferences `json:"references,omitempty"`
 }
 
 // TaskRefundWatch follows a refund the gateway decided on its own.
@@ -276,7 +280,7 @@ func (p TaskPrivateData) Value() (driver.Value, error) {
 		p.TokenId == 0 && p.NodeName == "" && p.BillingContext == nil &&
 		!p.ResponsesBackground && len(p.PluginState) == 0 && p.PollFailures == 0 &&
 		!p.ResultDiscarded && p.StoredMedia == nil && p.RefundedQuota == 0 &&
-		p.RefundWatch == nil {
+		p.RefundWatch == nil && p.References == nil {
 		return nil, nil
 	}
 	// 同 Properties.Value:string 避免 PG simple protocol 的 bytea 编码。

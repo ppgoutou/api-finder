@@ -32,7 +32,14 @@ const LogOtherTaskElapsedKey = "task_elapsed_seconds"
 
 // UserFailure is a failed task's reason as its owner may read it.
 func (t *Task) UserFailure() usererror.Result {
-	return usererror.ClassifyTaskFailure(t.FailReason, t.FinishTime-t.SubmitTime)
+	result := usererror.ClassifyTaskFailure(t.FailReason, t.FinishTime-t.SubmitTime)
+	if result.Code != usererror.CodeModerationInput {
+		return result
+	}
+	if flagged, ok := t.FlaggedReference(); ok {
+		return usererror.ModerationInputReference(flagged.Kind, flagged.Ordinal)
+	}
+	return result
 }
 
 func parseLogOtherValues(value string) map[string]any {

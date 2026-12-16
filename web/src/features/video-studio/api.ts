@@ -114,9 +114,17 @@ export async function deleteTaskPrompt(taskId: string) {
  * Creates one video task with the signed-in session, charged to the wallet.
  * Returns the task id.
  */
-export async function createVideoTask(body: VideoTaskRequest): Promise<string> {
+export async function createVideoTask(
+  body: VideoTaskRequest,
+  options?: { confirmFlaggedReference?: boolean }
+): Promise<string> {
   const res = await api.post<VideoTaskResponse>('/pg/videos', body, {
     skipErrorHandler: true,
+    // Sends again an asset that failed review within 24 hours, which the
+    // server otherwise holds back.
+    headers: options?.confirmFlaggedReference
+      ? { 'X-Confirm-Flagged-Reference': '1' }
+      : undefined,
   })
   const data = res.data
   if (data.status?.startsWith('failed')) {
