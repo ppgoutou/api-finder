@@ -104,6 +104,7 @@ export const ZH_DOCS: DocContent = {
 | \`gemini-omni-1.2-flash-AM\` | 720p–1080p | 3–15 秒 | 按条（按分辨率定价） |
 | \`kling-4.5-preview-MF\` | 480p、1080p | 4–45 秒 | 按秒 |
 | \`kling-4.5-MF\` | 480p、1080p | 4–45 秒 | 按秒 |
+| \`kling-4.5-mo-MF\` | 480p、1080p | 4–45 秒 | 按条（按分辨率定价） |
 | \`doubao-seedance-2-5-261111\` | 480p–1080p | 4–30 秒 | 按 token |
 
 **参考素材上限与首尾帧**
@@ -124,14 +125,15 @@ export const ZH_DOCS: DocContent = {
 | \`gemini-omni-1.2-flash-AM\` | 1–3 张（必传） | 不支持 | 不支持 | 不支持 |
 | \`kling-4.5-preview-MF\` | 不支持 | 不支持 | 不支持 | 支持 |
 | \`kling-4.5-MF\` | 不支持 | 不支持 | 不支持 | 支持 |
+| \`kling-4.5-mo-MF\` | 不支持 | 不支持 | 不支持 | 支持 |
 | \`doubao-seedance-2-5-261111\` | 30 | 10 | 10 | 支持 |
 
-\`seedance-2.5-tehui-SJ\` 的参考音频需搭配至少 1 张参考图；\`gemini-omni-1.2-flash-AM\` 必须带 1–3 张参考图，不支持纯文字生成。两个 Kling 4.5 模型只接受纯文字、首帧或首尾帧，不接受参考素材；不传 \`resolution\` 时 \`kling-4.5-preview-MF\` 生成 1080p，\`kling-4.5-MF\` 生成 480p。
+\`seedance-2.5-tehui-SJ\` 的参考音频需搭配至少 1 张参考图；\`gemini-omni-1.2-flash-AM\` 必须带 1–3 张参考图，不支持纯文字生成。三个 Kling 4.5 模型只接受纯文字、首帧或首尾帧，不接受参考素材；不传 \`resolution\` 时 \`kling-4.5-preview-MF\` 和 \`kling-4.5-mo-MF\` 生成 1080p，\`kling-4.5-MF\` 生成 480p。
 
 **怎么选**
 
-- **要长视频**：\`happywan-YH\` 和两个 Kling 4.5 模型单段最长 45 秒，Seedance 2.5 系列最长 30 秒；
-- **按条计费**：\`seedance-2.0-fast-deal-YH\`、\`seedance-2.5-deal2-YH\`、\`seedance-2.5-tehui-SJ\` 和两个 Gemini Omni 模型每条一个价，时长不影响价格；
+- **要长视频**：\`happywan-YH\` 和三个 Kling 4.5 模型单段最长 45 秒，Seedance 2.5 系列最长 30 秒；
+- **按条计费**：\`seedance-2.0-fast-deal-YH\`、\`seedance-2.5-deal2-YH\`、\`seedance-2.5-tehui-SJ\`、\`kling-4.5-mo-MF\` 和两个 Gemini Omni 模型每条一个价，时长不影响价格；
 - **要 4K**：\`seedance-2.5-deal2-YH\`、\`seedance-2.5-tehui-SJ\`、\`gemini-omni-1.2-flash-MF\`，\`resolution\` 传 \`4k\`；
 - **\`happywan-YH\` 带参考视频**：计费秒数 = 参考视频总时长 + 输出时长，按同一个每秒单价计费；
 - **要更快、更便宜**：选名字带 \`fast\`、\`mini\`、\`flash\` 的模型；
@@ -144,6 +146,7 @@ export const ZH_DOCS: DocContent = {
 | --- | --- |
 | \`seedance-2.0-YH\`、\`seedance-2.0-fast-YH\`、\`seedance-2.0-mini-YH\`、\`seedance-2.5-YH\` | \`16:9\`、\`9:16\`、\`1:1\`、\`4:3\`、\`3:4\`、\`21:9\`、\`9:21\` |
 | \`seedance-2.0-fast-deal-YH\`、\`seedance-2.5-stable-YH\`、\`seedance-2.5-flash-YH\`、\`seedance-2.5-deal2-YH\`、\`happywan-YH\`、\`kling-4.5-preview-MF\`、\`kling-4.5-MF\` | \`16:9\`、\`9:16\`、\`1:1\`、\`4:3\`、\`3:4\`、\`21:9\` |
+| \`kling-4.5-mo-MF\` | \`16:9\`、\`9:16\`、\`1:1\`、\`4:3\`、\`3:4\`、\`21:9\`、\`auto\`（自动，不传时 \`16:9\`） |
 | \`seedance-2.5-tehui-SJ\`、\`gemini-omni-1.2-flash-MF\`、\`gemini-omni-1.2-flash-AM\` | \`16:9\`、\`9:16\` |
 | \`doubao-seedance-2-5-261111\` | \`21:9\`、\`16:9\`、\`4:3\`、\`1:1\`、\`3:4\`、\`9:16\`、\`adaptive\`（自适应） |`,
         },
@@ -407,7 +410,7 @@ export const ZH_DOCS: DocContent = {
 | 计费方式 | 计算 | 模型 |
 | --- | --- | --- |
 | 按秒 | 视频时长（秒）× 该分辨率的每秒单价 | 按秒计费的视频模型；带不带参考素材同价，只有 \`happywan-YH\` 把参考视频时长计入 |
-| 按条 | 每条视频一个价，与时长无关，部分模型按分辨率定价 | \`seedance-2.0-fast-deal-YH\`、\`seedance-2.5-deal2-YH\`、\`seedance-2.5-tehui-SJ\`、Gemini Omni 模型 |
+| 按条 | 每条视频一个价，与时长无关，部分模型按分辨率定价 | \`seedance-2.0-fast-deal-YH\`、\`seedance-2.5-deal2-YH\`、\`seedance-2.5-tehui-SJ\`、\`kling-4.5-mo-MF\`、Gemini Omni 模型 |
 | 按 token（视频） | token 数 × token 单价；token 数 =（输出时长 + 参考视频时长）× 宽 × 高 × 24 ÷ 1024，带参考视频时单价更低 | 官方模型 \`doubao-seedance-2-5-261111\` |
 | 按 token（对话） | 输入 token × 输入单价 + 输出 token × 输出单价 | 文本对话模型 |
 | 按张 | 实际返回的图片张数 × 单价，部分模型按分辨率、画质定价 | 图片模型 |
