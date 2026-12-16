@@ -28,6 +28,7 @@ import { useSeedancePricing } from '@/features/home/hooks/use-seedance-pricing'
 import { useVideoSeriesPricing } from '@/features/home/hooks/use-video-series-pricing'
 import { getHomeMediaUrl, HERO_VIDEO } from '@/features/home/lib/video-home'
 import { useSystemConfig } from '@/hooks/use-system-config'
+import { DEFAULT_LOGO } from '@/lib/constants'
 import { cn } from '@/lib/utils'
 
 const GRADIENT_TEXT =
@@ -80,7 +81,7 @@ export function LandingHero() {
       <header className='flex h-16 items-center justify-between gap-3'>
         <span className='flex min-w-0 items-center gap-2.5 font-semibold text-white'>
           <img
-            src={logo || '/logo.png'}
+            src={logo || DEFAULT_LOGO}
             alt=''
             className='size-7 shrink-0 rounded-md'
           />
