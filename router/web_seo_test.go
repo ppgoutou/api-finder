@@ -78,8 +78,8 @@ func TestRenderIndexPageServesSameMetadataAndHomeCopyToEveryone(t *testing.T) {
 	assert.Contains(t, home, `<link rel="canonical" href="https://video.example.com/" />`)
 	assert.Contains(t, home, `<meta name="twitter:card" content="summary_large_image" />`)
 	assert.Contains(t, home, `<meta name="twitter:site" content="@APIfinder_AI" />`)
-	assert.Contains(t, home, `<meta property="og:image" content="https://video.example.com/share-card-v1.jpg" />`)
-	assert.Contains(t, home, `<meta name="twitter:image" content="https://video.example.com/share-card-v1.jpg" />`)
+	assert.Contains(t, home, `<meta property="og:image" content="https://video.example.com/share-card-v24-models.jpg" />`)
+	assert.Contains(t, home, `<meta name="twitter:image" content="https://video.example.com/share-card-v24-models.jpg" />`)
 	assert.Contains(t, home, `"logo":"https://video.example.com/logo.png"`)
 	assert.Contains(t, home, `<script type="application/ld+json">{`)
 	assert.Contains(t, home, `"@type":"Organization"`)
@@ -137,7 +137,7 @@ func TestShareCardFollowsVersionQuery(t *testing.T) {
 	past := fmt.Sprintf("?v=%d", len(seoShareCards)+1)
 	for _, query := range []string{"", "?v=0", "?v=-1", past, "?v=abc", "?v=99999999999999999999"} {
 		page := getBody(t, engine, "/pricing"+query)
-		assert.Contains(t, page, imageTag(1), query)
+		assert.Contains(t, page, fmt.Sprintf(`<meta property="og:image" content="https://video.example.com%s" />`, seoDefaultShareCard.Path), query)
 		assert.Contains(t, page, `<meta property="og:url" content="https://video.example.com/pricing" />`, query)
 	}
 }
