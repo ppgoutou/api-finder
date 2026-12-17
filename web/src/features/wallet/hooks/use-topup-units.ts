@@ -40,5 +40,8 @@ export function useTopupUnits() {
     /** The credit an entered amount buys, in USD. */
     toUSD: (amount: number) =>
       amountsInCNY ? amount / usdExchangeRate : amount,
+    /** The whole entered amount that buys at least this much USD credit. */
+    fromUSD: (usd: number) =>
+      Math.ceil(amountsInCNY ? usd * usdExchangeRate : usd),
   }
 }

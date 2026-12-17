@@ -22,33 +22,29 @@ import { useTranslation } from 'react-i18next'
 
 import { SectionPageLayout } from '@/components/layout'
 import { CardStaggerContainer } from '@/components/page-transition'
-import { Card } from '@/components/ui/card'
-import {
-  MEMBERSHIP_QUERY_KEY,
-  MembershipCard,
-  useMembership,
-} from '@/features/membership'
+import { MEMBERSHIP_QUERY_KEY, useMembership } from '@/features/membership'
 import { getSelf } from '@/lib/api'
+import { getCurrencyDisplay } from '@/lib/currency'
 import { cn } from '@/lib/utils'
 
-import { AffiliateInviteesCard } from './components/affiliate-invitees-card'
-import { AffiliateRebatesCard } from './components/affiliate-rebates-card'
+import { AffiliateActivityTabs } from './components/affiliate-activity-tabs'
 import { AffiliateRewardsCard } from './components/affiliate-rewards-card'
-import { AffiliateWithdrawalsCard } from './components/affiliate-withdrawals-card'
 import { BillingHistoryDialog } from './components/dialogs/billing-history-dialog'
 import { CreemConfirmDialog } from './components/dialogs/creem-confirm-dialog'
 import { PaymentConfirmDialog } from './components/dialogs/payment-confirm-dialog'
 import { TransferDialog } from './components/dialogs/transfer-dialog'
 import { WithdrawDialog } from './components/dialogs/withdraw-dialog'
+import { PurchaseCard, type PurchaseMethod } from './components/purchase-card'
+import { RecentTopupsCard } from './components/recent-topups-card'
 import { RechargeFormCard } from './components/recharge-form-card'
 import { RedemptionCard } from './components/redemption-card'
 import { SubscriptionPlansCard } from './components/subscription-plans-card'
 import { TopupReturnNotice } from './components/topup-return-notice'
-import { WalletStatsCard } from './components/wallet-stats-card'
-import { WalletTiltCard } from './components/wallet-tilt-card'
+import { WalletOverviewCard } from './components/wallet-overview-card'
 import {
   DEFAULT_DISCOUNT_RATE,
   PAYMENT_TYPES,
+  RECENT_TOPUPS_QUERY_KEY,
   WALLET_SURFACE_CLASS,
 } from './constants'
 import {
@@ -61,6 +57,7 @@ import {
   useWaffoPayment,
   useWaffoPancakePayment,
 } from './hooks'
+import { useSpendHistory } from './hooks/use-spend-history'
 import { useTopupAmountNote } from './hooks/use-topup-amount-note'
 import { useTopupUnits } from './hooks/use-topup-units'
 import {
@@ -103,9 +100,11 @@ export function Wallet(props: WalletProps) {
   const [creemDialogOpen, setCreemDialogOpen] = useState(false)
   const [selectedCreemProduct, setSelectedCreemProduct] =
     useState<CreemProduct | null>(null)
+  const [purchaseMethod, setPurchaseMethod] = useState<PurchaseMethod>('online')
 
   const queryClient = useQueryClient()
   const { data: membership } = useMembership()
+  const spend = useSpendHistory(membership)
   const { topupInfo, presetAmounts, loading: topupLoading } = useTopupInfo()
   const usdtBonusTiers = useMemo(
     () => getUsdtBonusTiers(topupInfo),
@@ -147,6 +146,7 @@ export function Wallet(props: WalletProps) {
       }
       // A top-up or redeemed code may have made the user VIP.
       queryClient.invalidateQueries({ queryKey: MEMBERSHIP_QUERY_KEY })
+      queryClient.invalidateQueries({ queryKey: RECENT_TOPUPS_QUERY_KEY })
     } catch (error) {
       // eslint-disable-next-line no-console
       console.error('Failed to fetch user data:', error)
@@ -310,104 +310,115 @@ export function Wallet(props: WalletProps) {
   // top-up info request keeps it, since its notice is then the only feedback.
   const showRechargeCard = !topupInfo || hasOnlineTopup(topupInfo)
 
+  const showPurchase = (method: PurchaseMethod) => {
+    setPurchaseMethod(method)
+    document
+      .querySelector('#wallet-add-funds')
+      ?.scrollIntoView({ behavior: 'smooth' })
+  }
+
+  // Picks the amount that makes a standard member VIP in one payment.
+  const handleBecomeVip = () => {
+    if (!membership) return
+    const usd =
+      membership.single_threshold_quota /
+      getCurrencyDisplay().config.quotaPerUnit
+    const amount = units.fromUSD(usd)
+    const preset = presetAmounts.find((item) => item.value === amount)
+    if (preset) {
+      handleSelectPreset(preset)
+    } else {
+      handleTopupAmountChange(amount)
+    }
+    showPurchase('online')
+  }
+
   return (
     <>
       <SectionPageLayout>
         <SectionPageLayout.Title>{t('Wallet')}</SectionPageLayout.Title>
         <SectionPageLayout.Content>
-          <CardStaggerContainer className='mx-auto flex w-full max-w-7xl flex-col gap-4 sm:gap-5'>
+          <CardStaggerContainer className='from-brand-soft/80 to-muted/40 dark:from-muted/30 dark:to-background rounded-panel mx-auto flex w-full max-w-7xl flex-col gap-4 bg-linear-180 p-2 sm:gap-5 sm:p-5'>
             {props.topupReturn && (
               <TopupReturnNotice
                 status={props.topupReturn}
                 onArrived={fetchUser}
-                onRetry={() =>
-                  document
-                    .querySelector('#wallet-add-funds')
-                    ?.scrollIntoView({ behavior: 'smooth' })
-                }
+                onRetry={() => showPurchase('online')}
                 onDismiss={() =>
                   window.history.replaceState({}, '', window.location.pathname)
                 }
               />
             )}
-            {/* On phones the top-up comes right after the balance. */}
-            <div className='md:order-first'>
-              <WalletStatsCard user={user} loading={userLoading} />
-            </div>
 
-            <div
-              className={cn(
-                'grid items-stretch gap-4',
-                showRechargeCard && 'lg:grid-cols-2'
-              )}
-            >
-              {showRechargeCard && (
-                <WalletTiltCard>
-                  <div id='wallet-add-funds' className='h-full scroll-mt-4'>
-                    <RechargeFormCard
-                      topupInfo={topupInfo}
-                      presetAmounts={presetAmounts}
-                      selectedPreset={selectedPreset}
-                      onSelectPreset={handleSelectPreset}
-                      topupAmount={topupAmount}
-                      onTopupAmountChange={handleTopupAmountChange}
-                      onPaymentMethodSelect={handlePaymentMethodSelect}
-                      paymentLoading={paymentLoading}
-                      loading={topupLoading}
-                      usdExchangeRate={creditExchangeRate}
-                      amountUnit={amountUnit}
-                      amountNote={amountNote}
-                      toUSD={units.toUSD}
-                      membership={membership}
-                      onOpenBilling={() => setBillingDialogOpen(true)}
-                      creemProducts={topupInfo?.creem_products}
-                      enableCreemTopup={topupInfo?.enable_creem_topup}
-                      onCreemProductSelect={handleCreemProductSelect}
-                      enableWaffoTopup={topupInfo?.enable_waffo_topup}
-                      waffoPayMethods={topupInfo?.waffo_pay_methods}
-                      onWaffoMethodSelect={handleWaffoMethodSelect}
-                      enableWaffoPancakeTopup={
-                        topupInfo?.enable_waffo_pancake_topup
-                      }
-                    />
-                  </div>
-                </WalletTiltCard>
-              )}
+            <WalletOverviewCard
+              user={user}
+              loading={userLoading && !user}
+              membership={
+                membership?.enabled && membership.signed_in
+                  ? membership
+                  : undefined
+              }
+              spendDays={spend.days}
+              spendTotalQuota={spend.totalQuota}
+              spendAverageQuota={spend.averageQuota}
+              vipSavings={spend.vipSavings}
+              onTopUp={
+                showRechargeCard ? () => showPurchase('online') : undefined
+              }
+              onRedeem={() => showPurchase('code')}
+              onBecomeVip={showRechargeCard ? handleBecomeVip : undefined}
+            />
 
-              <WalletTiltCard>
-                <RedemptionCard
-                  onOpenBilling={
-                    showRechargeCard
-                      ? undefined
-                      : () => setBillingDialogOpen(true)
+            <PurchaseCard
+              method={purchaseMethod}
+              onMethodChange={setPurchaseMethod}
+              onlineAvailable={showRechargeCard}
+              usdtBonusPercent={usdtBonusTiers.at(-1)?.percent}
+              loading={topupLoading}
+              onOpenBilling={() => setBillingDialogOpen(true)}
+              online={
+                <RechargeFormCard
+                  embedded
+                  topupInfo={topupInfo}
+                  presetAmounts={presetAmounts}
+                  selectedPreset={selectedPreset}
+                  onSelectPreset={handleSelectPreset}
+                  topupAmount={topupAmount}
+                  onTopupAmountChange={handleTopupAmountChange}
+                  onPaymentMethodSelect={handlePaymentMethodSelect}
+                  paymentLoading={paymentLoading}
+                  usdExchangeRate={creditExchangeRate}
+                  amountUnit={amountUnit}
+                  amountNote={amountNote}
+                  toUSD={units.toUSD}
+                  membership={membership}
+                  creemProducts={topupInfo?.creem_products}
+                  enableCreemTopup={topupInfo?.enable_creem_topup}
+                  onCreemProductSelect={handleCreemProductSelect}
+                  enableWaffoTopup={topupInfo?.enable_waffo_topup}
+                  waffoPayMethods={topupInfo?.waffo_pay_methods}
+                  onWaffoMethodSelect={handleWaffoMethodSelect}
+                  enableWaffoPancakeTopup={
+                    topupInfo?.enable_waffo_pancake_topup
                   }
+                />
+              }
+              code={
+                <RedemptionCard
+                  embedded
                   topupLink={topupInfo?.topup_link}
                   redemptionEnabled={topupInfo?.enable_redemption !== false}
                   redemptionCode={redemptionCode}
                   onRedemptionCodeChange={setRedemptionCode}
                   onRedeem={handleRedeem}
                   redeeming={redeeming}
-                  loading={topupLoading}
                 />
-              </WalletTiltCard>
-            </div>
+              }
+            />
 
-            {membership?.enabled && membership.signed_in && (
-              <WalletTiltCard className='md:order-first'>
-                <MembershipCard
-                  info={membership}
-                  className={WALLET_SURFACE_CLASS}
-                  onTopUp={
-                    showRechargeCard
-                      ? () =>
-                          document
-                            .querySelector('#wallet-add-funds')
-                            ?.scrollIntoView({ behavior: 'smooth' })
-                      : undefined
-                  }
-                />
-              </WalletTiltCard>
-            )}
+            <RecentTopupsCard
+              onOpenBilling={() => setBillingDialogOpen(true)}
+            />
 
             <SubscriptionPlansCard
               topupInfo={topupInfo}
@@ -415,7 +426,13 @@ export function Wallet(props: WalletProps) {
               onPurchaseSuccess={fetchUser}
             />
 
-            <WalletTiltCard>
+            <section
+              aria-label={t('Referral Program')}
+              className={cn(
+                'bg-card rounded-card overflow-hidden border',
+                WALLET_SURFACE_CLASS
+              )}
+            >
               <AffiliateRewardsCard
                 user={user}
                 affiliateCode={affiliateCode}
@@ -427,32 +444,13 @@ export function Wallet(props: WalletProps) {
                   topupInfo?.payment_compliance_confirmed !== false
                 }
                 loading={affiliateLoading}
+                className='rounded-none border-0 border-b'
               />
-            </WalletTiltCard>
-
-            <WalletTiltCard>
-              <Card
-                data-card-hover='false'
-                className={cn(
-                  'divide-border/60 grid gap-0 divide-y py-0 lg:grid-cols-2 lg:divide-x lg:divide-y-0',
-                  WALLET_SURFACE_CLASS
-                )}
-              >
-                <AffiliateInviteesCard />
-                <AffiliateRebatesCard holdDays={affiliateSummary?.hold_days} />
-              </Card>
-            </WalletTiltCard>
-
-            {affiliateSummary?.withdraw_enabled ? (
-              <WalletTiltCard>
-                <Card
-                  data-card-hover='false'
-                  className={cn('py-0', WALLET_SURFACE_CLASS)}
-                >
-                  <AffiliateWithdrawalsCard />
-                </Card>
-              </WalletTiltCard>
-            ) : null}
+              <AffiliateActivityTabs
+                holdDays={affiliateSummary?.hold_days}
+                withdrawEnabled={affiliateSummary?.withdraw_enabled}
+              />
+            </section>
           </CardStaggerContainer>
         </SectionPageLayout.Content>
       </SectionPageLayout>
