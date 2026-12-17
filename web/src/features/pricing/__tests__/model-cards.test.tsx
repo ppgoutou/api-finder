@@ -918,6 +918,11 @@ describe('model cards', () => {
     const cover = covered?.querySelector('[data-slot="card-cover"] img')
     expect(cover).toHaveAttribute('src', '/pricing-covers/kling.svg')
     expect(cover).toHaveAttribute('alt', '')
+    const coverArea = covered?.querySelector('[data-slot="card-cover"]')
+    expect(coverArea).toHaveClass('h-38')
+    expect(coverArea?.querySelector('[data-cover-fade="true"]')).toHaveClass(
+      'h-18'
+    )
     expect(
       container.querySelectorAll('img[src^="/pricing-covers/"]')
     ).toHaveLength(1)
