@@ -928,6 +928,31 @@ describe('model cards', () => {
     ).toHaveLength(1)
   })
 
+  it('gives image model cards a lower cover with an earlier fade than video cards', () => {
+    render(
+      <QueryClientProvider client={queryClient}>
+        <ModelCard
+          model={pricingModel({
+            model_name: 'image-model',
+            supported_endpoint_types: ['image-generation'],
+          })}
+          cover='/pricing-covers/nano-banana.svg'
+          onClick={vi.fn()}
+        />
+      </QueryClientProvider>
+    )
+
+    const coverArea = screen
+      .getByRole('heading', { name: 'image-model' })
+      .closest('[data-slot="card"]')
+      ?.querySelector('[data-slot="card-cover"]')
+    expect(coverArea).toHaveClass('h-32')
+    expect(coverArea).not.toHaveClass('h-38')
+    expect(coverArea?.querySelector('[data-cover-fade="true"]')).toHaveClass(
+      'h-16'
+    )
+  })
+
   it('falls back to a generated gradient cover when the model has no category cover', () => {
     render(
       <QueryClientProvider client={queryClient}>
