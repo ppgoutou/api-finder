@@ -244,6 +244,8 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
     return null
   }, [props.model])
   const showTry = tryKind !== null && props.onTry !== undefined
+  // Image art is light and image cards are shorter, so their cover is lower.
+  const imageCover = getModelType(props.model) === MODEL_TYPES.IMAGE
   // Video and image cards list their facts as tags; other models keep the
   // description.
   const specTags = useMemo(() => {
@@ -641,7 +643,10 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
           className='auto-group-flow-border stable-card-flow-border pointer-events-none absolute inset-0 z-10'
         />
       )}
-      <div data-slot='card-cover' className='relative h-38 shrink-0'>
+      <div
+        data-slot='card-cover'
+        className={cn('relative shrink-0', imageCover ? 'h-32' : 'h-38')}
+      >
         {props.cover ? (
           <img
             src={props.cover}
@@ -668,11 +673,15 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
             </span>
           </div>
         )}
-        {/* 152px cover, white fade over its last 72px so the art stays clear above. */}
+        {/* The white fade starts at 80px on video covers (152px) and 64px on
+            image covers (128px), so the art stays clear above it. */}
         <div
           aria-hidden
           data-cover-fade='true'
-          className='from-card/0 via-card/75 to-card absolute inset-x-0 bottom-0 h-18 bg-linear-to-b'
+          className={cn(
+            'from-card/0 via-card/75 to-card absolute inset-x-0 bottom-0 bg-linear-to-b',
+            imageCover ? 'h-16' : 'h-18'
+          )}
         />
         <div className='absolute top-3 right-3 left-3 flex justify-end'>
           {unavailable && (
