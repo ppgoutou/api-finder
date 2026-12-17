@@ -641,7 +641,7 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
           className='auto-group-flow-border stable-card-flow-border pointer-events-none absolute inset-0 z-10'
         />
       )}
-      <div data-slot='card-cover' className='relative h-32 shrink-0'>
+      <div data-slot='card-cover' className='relative h-38 shrink-0'>
         {props.cover ? (
           <img
             src={props.cover}
@@ -668,9 +668,11 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
             </span>
           </div>
         )}
+        {/* 152px cover, white fade over its last 72px so the art stays clear above. */}
         <div
           aria-hidden
-          className='from-card/0 via-card/75 to-card absolute inset-x-0 bottom-0 h-24 bg-linear-to-b'
+          data-cover-fade='true'
+          className='from-card/0 via-card/75 to-card absolute inset-x-0 bottom-0 h-18 bg-linear-to-b'
         />
         <div className='absolute top-3 right-3 left-3 flex justify-end'>
           {unavailable && (
