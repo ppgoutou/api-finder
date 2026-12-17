@@ -116,6 +116,22 @@ func GetChannel(
 		return nil, err
 	}
 	abilities = filterAbilitiesByConstraints(abilities, model, filters)
+	candidates := make([]int, 0, len(abilities))
+	priorities := make(map[int]int64, len(abilities))
+	for _, ability := range abilities {
+		candidates = append(candidates, ability.ChannelId)
+		if ability.Priority != nil {
+			priorities[ability.ChannelId] = *ability.Priority
+		}
+	}
+	if tiers, routed := modelRouteTiers(model, candidates, func(id int) int64 { return priorities[id] }); routed {
+		if len(tiers) == 0 {
+			return nil, nil
+		}
+		channel := Channel{}
+		err = DB.First(&channel, "id = ?", pickRouteChoice(tiers, retry)).Error
+		return &channel, err
+	}
 	if len(abilities) > 0 {
 		priorities := make([]int64, 0)
 		seen := make(map[int64]bool)

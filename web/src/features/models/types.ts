@@ -556,6 +556,7 @@ export type ModelTabCategory =
   | 'metadata'
   | 'onboarding'
   | 'prices'
+  | 'routes'
   | 'vendors'
   | 'categories'
   | 'deployments'
@@ -638,4 +639,38 @@ export interface DeploymentLogsResponse {
     }>
     cursor?: string
   }
+}
+
+/** How a model picks among its supplier lines; '' follows channel priority. */
+export type ModelRouteMode = '' | 'failover' | 'weighted' | 'cost' | 'success'
+
+export type ModelRouteLine = {
+  channel_id: number
+  weight?: number
+  off?: boolean
+}
+
+export type ModelRoute = {
+  mode: ModelRouteMode
+  lines?: ModelRouteLine[]
+}
+
+export type ModelRouteLineView = {
+  channel_id: number
+  channel_name: string
+  enabled: boolean
+  priority: number
+  weight: number
+  /** Supply cost of the reference request, in the site's price unit. */
+  cost?: number
+  success: { successes: number; total: number }
+}
+
+export type ModelRouteView = {
+  model_name: string
+  route: ModelRoute
+  cost_example?: string
+  lines: ModelRouteLineView[]
+  /** Channel ids in the order attempts use them, one group per attempt. */
+  order: number[][]
 }

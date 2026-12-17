@@ -458,6 +458,8 @@ func SetApiRouter(router *gin.Engine) {
 			modelsRoute.POST("/delete", controller.BatchDeleteModelMeta)
 			modelsRoute.GET("/missing", controller.GetMissingModels)
 			modelsRoute.GET("/onboarding", controller.GetModelOnboarding)
+			modelsRoute.GET("/routes", middleware.RootAuth(), controller.GetModelRoutes)
+			modelsRoute.PUT("/routes", middleware.RootAuth(), controller.SetModelRoute)
 			modelsRoute.POST("/onboarding/ignore", controller.SetModelOnboardingIgnored)
 			upstreamPricesRoute := modelsRoute.Group("/onboarding/upstream_prices")
 			upstreamPricesRoute.Use(middleware.RootAuth())

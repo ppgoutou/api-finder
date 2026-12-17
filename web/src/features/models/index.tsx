@@ -31,6 +31,7 @@ import { listDeployments } from './api'
 import { DeploymentAccessGuard } from './components/deployment-access-guard'
 import { DeploymentsTable } from './components/deployments-table'
 import { CreateDeploymentDrawer } from './components/dialogs/create-deployment-drawer'
+import { ModelRoutesSection } from './components/model-routes-section'
 import { ModelsDialogs } from './components/models-dialogs'
 import { ModelsPrimaryButtons } from './components/models-primary-buttons'
 import { ModelsProvider, useModels } from './components/models-provider'
@@ -59,6 +60,7 @@ const SECTION_META: Record<
   },
   onboarding: { titleKey: 'Model onboarding', tabKey: 'Onboarding' },
   prices: { titleKey: 'Model prices', tabKey: 'Price' },
+  routes: { titleKey: 'Model routes', tabKey: 'Routes' },
   vendors: { titleKey: 'Vendor management', tabKey: 'Vendors' },
   categories: { titleKey: 'Pricing categories', tabKey: 'Categories' },
   deployments: {
@@ -120,6 +122,9 @@ function ModelsContent() {
   } else if (activeSection === 'prices') {
     actions = null
     content = <PricesSection />
+  } else if (activeSection === 'routes') {
+    actions = null
+    content = <ModelRoutesSection />
   } else if (activeSection === 'categories') {
     actions = null
     content = <PricingCategoriesSection />
