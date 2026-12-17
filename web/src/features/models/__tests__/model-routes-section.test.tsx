@@ -40,6 +40,8 @@ const views: ModelRouteView[] = [
         weight: 0,
         cost: 0.5,
         success: { successes: 9, total: 10 },
+        groups: ['default'],
+        routable: true,
       },
       {
         channel_id: 2,
@@ -49,6 +51,8 @@ const views: ModelRouteView[] = [
         weight: 0,
         cost: 0.2,
         success: { successes: 0, total: 0 },
+        groups: ['default'],
+        routable: true,
       },
       {
         channel_id: 3,
@@ -57,9 +61,21 @@ const views: ModelRouteView[] = [
         priority: 1,
         weight: 0,
         success: { successes: 0, total: 0 },
+        groups: ['default'],
+        routable: true,
+      },
+      {
+        channel_id: 6,
+        channel_name: 'Private',
+        enabled: true,
+        priority: 9,
+        weight: 0,
+        success: { successes: 0, total: 0 },
+        groups: ['vip'],
+        routable: false,
       },
     ],
-    order: [[1], [2]],
+    orders: [{ group: 'default', order: [[1], [2]] }],
   },
   {
     model_name: 'image',
@@ -72,6 +88,8 @@ const views: ModelRouteView[] = [
         priority: 0,
         weight: 0,
         success: { successes: 0, total: 0 },
+        groups: ['default'],
+        routable: true,
       },
       {
         channel_id: 5,
@@ -80,9 +98,11 @@ const views: ModelRouteView[] = [
         priority: 0,
         weight: 0,
         success: { successes: 0, total: 0 },
+        groups: ['default'],
+        routable: true,
       },
     ],
-    order: [[5], [4]],
+    orders: [{ group: 'default', order: [[5], [4]] }],
   },
 ]
 
@@ -123,6 +143,11 @@ describe('ModelRoutesSection', () => {
     expect(card.getByText('90% (9/10)')).toBeTruthy()
     expect(card.getByText('Channel disabled')).toBeTruthy()
     expect(card.getByText('North → South')).toBeTruthy()
+    expect(card.getByText('Order now for group default:')).toBeTruthy()
+    expect(
+      card.getByText('Not routed, the only line of its group: Private (vip)')
+    ).toBeTruthy()
+    expect(card.queryByRole('switch', { name: 'Use Private' })).toBeNull()
     expect(within(modelCard('image')).getByText('Far → East')).toBeTruthy()
   })
 

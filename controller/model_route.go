@@ -24,6 +24,19 @@ type modelRouteLineView struct {
 	// site's price unit; absent before its supplier's prices were read.
 	Cost    *float64           `json:"cost,omitempty"`
 	Success model.RouteSuccess `json:"success"`
+	// Groups are the user groups the channel serves. A request only picks
+	// among the channels of its own group.
+	Groups []string `json:"groups"`
+	// Routable is false for a line that shares no group with another line
+	// of the model, such as a channel set up for one customer's group: it
+	// is the only choice there, so a route has nothing to decide for it.
+	Routable bool `json:"routable"`
+}
+
+// modelRouteGroupOrder is the channel order one group's requests get.
+type modelRouteGroupOrder struct {
+	Group string  `json:"group"`
+	Order [][]int `json:"order"`
 }
 
 type modelRouteView struct {
@@ -32,15 +45,15 @@ type modelRouteView struct {
 	// CostExample names the usage the line costs were worked out for.
 	CostExample string               `json:"cost_example,omitempty"`
 	Lines       []modelRouteLineView `json:"lines"`
-	// Order is the channel order the route gives the enabled lines now, one
-	// group per attempt.
-	Order [][]int `json:"order"`
+	// Orders is the channel order the route gives the enabled lines now,
+	// for each group two or more lines serve.
+	Orders []modelRouteGroupOrder `json:"orders"`
 }
 
 // routeChannels reads every channel with the fields routing needs.
 func routeChannels() ([]*model.Channel, error) {
 	var channels []*model.Channel
-	err := model.DB.Select("id", "name", "status", "models", "priority", "weight").Order("id").Find(&channels).Error
+	err := model.DB.Select("id", "name", "status", "models", "group", "priority", "weight").Order("id").Find(&channels).Error
 	return channels, err
 }
 
@@ -151,10 +164,24 @@ func GetModelRoutes(c *gin.Context) {
 			}
 		}
 	}
+	// Lines compete only inside a group, so a model has something to route
+	// when one group has two or more of its lines.
+	groupLines := func(name string) map[string][]*model.Channel {
+		byGroup := make(map[string][]*model.Channel)
+		for _, channel := range serving[name] {
+			for _, group := range channel.GetGroups() {
+				if group != "" {
+					byGroup[group] = append(byGroup[group], channel)
+				}
+			}
+		}
+		maps.DeleteFunc(byGroup, func(_ string, lines []*model.Channel) bool { return len(lines) < 2 })
+		return byGroup
+	}
 	routes := model.GetModelRoutes()
 	names := make([]string, 0)
-	for name, lines := range serving {
-		if _, routed := routes[name]; routed || len(lines) >= 2 {
+	for name := range serving {
+		if _, routed := routes[name]; routed || len(groupLines(name)) > 0 {
 			names = append(names, name)
 		}
 	}
@@ -167,8 +194,9 @@ func GetModelRoutes(c *gin.Context) {
 
 	views := make([]modelRouteView, 0, len(names))
 	for _, name := range names {
-		view := modelRouteView{ModelName: name, Route: routes[name], CostExample: examples[name], Lines: []modelRouteLineView{}}
-		candidates := make([]int, 0)
+		view := modelRouteView{ModelName: name, Route: routes[name], CostExample: examples[name],
+			Lines: []modelRouteLineView{}, Orders: []modelRouteGroupOrder{}}
+		shared := groupLines(name)
 		priorities := make(map[int]int64)
 		for _, channel := range serving[name] {
 			line := modelRouteLineView{
@@ -176,15 +204,16 @@ func GetModelRoutes(c *gin.Context) {
 				Enabled:  channel.Status == common.ChannelStatusEnabled,
 				Priority: channel.GetPriority(), Weight: channel.GetWeight(),
 				Success: model.ModelRouteSuccess(channel.Id, name),
+				Groups:  channel.GetGroups(),
+				Routable: slices.ContainsFunc(channel.GetGroups(), func(group string) bool {
+					return len(shared[group]) > 0
+				}),
 			}
 			if cost, ok := costs[name][channel.Id]; ok {
 				line.Cost = &cost
 			}
 			view.Lines = append(view.Lines, line)
 			priorities[channel.Id] = channel.GetPriority()
-			if line.Enabled {
-				candidates = append(candidates, channel.Id)
-			}
 		}
 		route := view.Route
 		if route.Mode == model.RouteModeDefault {
@@ -192,7 +221,18 @@ func GetModelRoutes(c *gin.Context) {
 			// the failover order it amounts to.
 			route = model.ModelRoute{Mode: model.RouteModeFailover}
 		}
-		view.Order = model.ModelRouteOrder(route, name, candidates, func(id int) int64 { return priorities[id] })
+		for _, group := range slices.Sorted(maps.Keys(shared)) {
+			candidates := make([]int, 0, len(shared[group]))
+			for _, channel := range shared[group] {
+				if channel.Status == common.ChannelStatusEnabled {
+					candidates = append(candidates, channel.Id)
+				}
+			}
+			view.Orders = append(view.Orders, modelRouteGroupOrder{
+				Group: group,
+				Order: model.ModelRouteOrder(route, name, candidates, func(id int) int64 { return priorities[id] }),
+			})
+		}
 		views = append(views, view)
 	}
 	common.ApiSuccess(c, views)

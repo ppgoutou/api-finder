@@ -664,6 +664,10 @@ export type ModelRouteLineView = {
   /** Supply cost of the reference request, in the site's price unit. */
   cost?: number
   success: { successes: number; total: number }
+  /** The user groups the channel serves; requests stay inside their group. */
+  groups: string[]
+  /** False for a line alone in its groups, which a route cannot affect. */
+  routable: boolean
 }
 
 export type ModelRouteView = {
@@ -671,8 +675,11 @@ export type ModelRouteView = {
   route: ModelRoute
   cost_example?: string
   lines: ModelRouteLineView[]
-  /** Channel ids in the order attempts use them, one group per attempt. */
-  order: number[][]
+  /**
+   * For each user group two or more lines serve: channel ids in the order
+   * attempts use them, one list per attempt.
+   */
+  orders: { group: string; order: number[][] }[]
 }
 
 /** One merged model name and what the merge changed. */
