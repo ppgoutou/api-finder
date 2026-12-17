@@ -16,7 +16,6 @@ const (
 	pricingCategoryModelsMax        = 200
 	pricingCategoryNameMaxRunes     = 40
 	pricingCategoryDescMaxRunes     = 3000
-	pricingCategoryCompareMaxRunes  = 12000
 	pricingCategoryIDMaxLength      = 64
 	pricingCategoryModelNameMaxSize = 255
 	pricingCategoryOfficialMaxSize  = 8192
@@ -37,12 +36,10 @@ var pricingModelBadges = []string{"recommended", "hot", "new", "stable", "beta"}
 // ModelOfficialPrices holds the official price table of single models of the
 // category, which they show instead of the category's, so models with
 // different vendor prices can share one category.
-// Comparison is the text that tells its models apart, shown in a popover.
 type pricingCategory struct {
 	ID                string                    `json:"id"`
 	Name              string                    `json:"name"`
 	Description       string                    `json:"description"`
-	Comparison        string                    `json:"comparison,omitempty"`
 	Models            []string                  `json:"models"`
 	Badges            map[string][]string       `json:"badges,omitempty"`
 	OfficialPriceExpr string                    `json:"official_price_expr,omitempty"`
@@ -99,9 +96,6 @@ func validatePricingCategories(value string) error {
 			return errInvalidPricingCategories
 		}
 		if utf8.RuneCountInString(category.Description) > pricingCategoryDescMaxRunes {
-			return errInvalidPricingCategories
-		}
-		if utf8.RuneCountInString(category.Comparison) > pricingCategoryCompareMaxRunes {
 			return errInvalidPricingCategories
 		}
 		if len(category.OfficialPriceExpr) > pricingCategoryOfficialMaxSize || category.OfficialPriceExpr != strings.TrimSpace(category.OfficialPriceExpr) {
