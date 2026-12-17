@@ -214,6 +214,7 @@ func RechargeEpay(tradeNo string, actualPaymentMethod string, callerIp string) (
 	var quotaToAdd int
 	topUp := &TopUp{}
 	var rebate *AffRebate
+	var newUserBonus *NewUserTopupBonus
 	var membership *MembershipChange
 	err = DB.Transaction(func(tx *gorm.DB) error {
 		if err := lockForUpdate(tx).Where(refCol+" = ?", tradeNo).First(topUp).Error; err != nil {
@@ -253,7 +254,12 @@ func RechargeEpay(tradeNo string, actualPaymentMethod string, callerIp string) (
 		}
 		var rebateErr error
 		rebate, rebateErr = creditAffRebate(tx, topUp.UserId, AffRebateSourceTopUp, topUp.TradeNo, quotaToAdd)
-		return rebateErr
+		if rebateErr != nil {
+			return rebateErr
+		}
+		var bonusErr error
+		newUserBonus, bonusErr = grantNewUserTopupBonus(tx, topUp, quotaToAdd)
+		return bonusErr
 	})
 	if err != nil {
 		if !errors.Is(err, ErrTopUpNotFound) && !errors.Is(err, ErrPaymentMethodMismatch) && !errors.Is(err, ErrTopUpStatusInvalid) {
@@ -269,6 +275,7 @@ func RechargeEpay(tradeNo string, actualPaymentMethod string, callerIp string) (
 	common.SysLog(common.LogText("Epay top-up succeeded trade_no=%s user_id=%d quota_to_add=%d money=%.2f", topUp.TradeNo, topUp.UserId, quotaToAdd, topUp.Money))
 	RecordTopupLog(topUp.UserId, common.NewMessage("Online top-up succeeded, amount added: {{quota}}, payment amount: {{amount}}", map[string]any{"quota": logger.FormatQuota(quotaToAdd), "amount": fmt.Sprintf("%f", topUp.Money)}), callerIp, topUp.PaymentMethod, PaymentProviderEpay)
 	recordAffRebateLog(rebate)
+	announceNewUserTopupBonus(newUserBonus, callerIp, topUp.PaymentMethod, PaymentProviderEpay)
 	announceMembershipChange(membership)
 	notifyTopUpCompleted(topUp.UserId, topUp.TradeNo, quotaToAdd)
 	return false, nil
@@ -288,6 +295,7 @@ func Recharge(referenceId string, customerId string, callerIp string) (err error
 	}
 
 	var rebate *AffRebate
+	var newUserBonus *NewUserTopupBonus
 	var membership *MembershipChange
 	err = DB.Transaction(func(tx *gorm.DB) error {
 		err := lockForUpdate(tx).Where(refCol+" = ?", referenceId).First(topUp).Error
@@ -326,7 +334,12 @@ func Recharge(referenceId string, customerId string, callerIp string) (err error
 		}
 		var rebateErr error
 		rebate, rebateErr = creditAffRebate(tx, topUp.UserId, AffRebateSourceTopUp, topUp.TradeNo, quota)
-		return rebateErr
+		if rebateErr != nil {
+			return rebateErr
+		}
+		var bonusErr error
+		newUserBonus, bonusErr = grantNewUserTopupBonus(tx, topUp, quota)
+		return bonusErr
 	})
 
 	if err != nil {
@@ -337,6 +350,7 @@ func Recharge(referenceId string, customerId string, callerIp string) (err error
 
 	RecordTopupLog(topUp.UserId, common.NewMessage("Online top-up succeeded, amount added: {{quota}}, payment amount: {{amount}}", map[string]any{"quota": logger.FormatQuota(quota), "amount": topUp.Amount}), callerIp, topUp.PaymentMethod, PaymentMethodStripe)
 	recordAffRebateLog(rebate)
+	announceNewUserTopupBonus(newUserBonus, callerIp, topUp.PaymentMethod, PaymentProviderStripe)
 	announceMembershipChange(membership)
 	notifyTopUpCompleted(topUp.UserId, topUp.TradeNo, quota)
 
@@ -383,6 +397,7 @@ func ReverseStripeTopUp(tradeNo string, targetStatus string, callerIp string) (a
 	topUp := &TopUp{}
 	var reversedRebate *AffRebate
 	var rebateFromWallet int
+	var reversedBonus *NewUserTopupBonus
 	var membership *MembershipChange
 	err = DB.Transaction(func(tx *gorm.DB) error {
 		if err := lockForUpdate(tx).Where(refCol+" = ?", tradeNo).First(topUp).Error; err != nil {
@@ -420,7 +435,12 @@ func ReverseStripeTopUp(tradeNo string, targetStatus string, callerIp string) (a
 		}
 		var rebateErr error
 		reversedRebate, rebateFromWallet, rebateErr = reverseAffRebate(tx, AffRebateSourceTopUp, topUp.TradeNo)
-		return rebateErr
+		if rebateErr != nil {
+			return rebateErr
+		}
+		var bonusErr error
+		reversedBonus, bonusErr = reverseNewUserTopupBonus(tx, topUp.TradeNo)
+		return bonusErr
 	})
 	if err != nil || alreadyDone {
 		return alreadyDone, err
@@ -431,6 +451,7 @@ func ReverseStripeTopUp(tradeNo string, targetStatus string, callerIp string) (a
 
 	common.SysLog(common.LogText("Stripe top-up reversed trade_no=%s user_id=%d status=%s quota_deducted=%d", topUp.TradeNo, topUp.UserId, targetStatus, quota))
 	RecordTopupLog(topUp.UserId, common.NewMessage(logKey, map[string]any{"quota": logger.FormatQuota(quota)}), callerIp, topUp.PaymentMethod, PaymentProviderStripe)
+	announceNewUserTopupBonus(reversedBonus, callerIp, topUp.PaymentMethod, PaymentProviderStripe)
 	announceMembershipChange(membership)
 	if reversedRebate != nil {
 		if rebateFromWallet > 0 {
@@ -460,6 +481,7 @@ func RestoreDisputedStripeTopUp(tradeNo string, callerIp string) (alreadyDone bo
 	var quota int
 	topUp := &TopUp{}
 	var rebate *AffRebate
+	var newUserBonus *NewUserTopupBonus
 	var membership *MembershipChange
 	err = DB.Transaction(func(tx *gorm.DB) error {
 		if err := lockForUpdate(tx).Where(refCol+" = ?", tradeNo).First(topUp).Error; err != nil {
@@ -493,7 +515,12 @@ func RestoreDisputedStripeTopUp(tradeNo string, callerIp string) (alreadyDone bo
 		}
 		var rebateErr error
 		rebate, rebateErr = restoreAffRebate(tx, AffRebateSourceTopUp, topUp.TradeNo)
-		return rebateErr
+		if rebateErr != nil {
+			return rebateErr
+		}
+		var bonusErr error
+		newUserBonus, bonusErr = restoreNewUserTopupBonus(tx, topUp.TradeNo)
+		return bonusErr
 	})
 	if err != nil || alreadyDone {
 		return alreadyDone, err
@@ -503,6 +530,7 @@ func RestoreDisputedStripeTopUp(tradeNo string, callerIp string) (alreadyDone bo
 	common.SysLog(common.LogText("Stripe disputed top-up restored trade_no=%s user_id=%d quota_restored=%d", topUp.TradeNo, topUp.UserId, quota))
 	RecordTopupLog(topUp.UserId, common.NewMessage("Stripe dispute closed in your favor, top-up quota restored: {{quota}}", map[string]any{"quota": logger.FormatQuota(quota)}), callerIp, topUp.PaymentMethod, PaymentProviderStripe)
 	recordAffRebateLog(rebate)
+	announceNewUserTopupBonus(newUserBonus, callerIp, topUp.PaymentMethod, PaymentProviderStripe)
 	announceMembershipChange(membership)
 	return false, nil
 }
@@ -681,6 +709,7 @@ func ManualCompleteTopUp(tradeNo string, callerIp string) error {
 	var paymentMethod string
 
 	var rebate *AffRebate
+	var newUserBonus *NewUserTopupBonus
 	var membership *MembershipChange
 	err := DB.Transaction(func(tx *gorm.DB) error {
 		topUp := &TopUp{}
@@ -741,6 +770,10 @@ func ManualCompleteTopUp(tradeNo string, callerIp string) error {
 		if rebateErr != nil {
 			return rebateErr
 		}
+		var bonusErr error
+		if newUserBonus, bonusErr = grantNewUserTopupBonus(tx, topUp, quotaToAdd); bonusErr != nil {
+			return bonusErr
+		}
 
 		userId = topUp.UserId
 		payMoney = topUp.Money
@@ -756,6 +789,7 @@ func ManualCompleteTopUp(tradeNo string, callerIp string) error {
 	syncCreditUserQuotaCache(userId, quotaToAdd, common.LogText("manual topup"))
 	RecordTopupLog(userId, common.NewMessage("Administrator completed the order, amount added: {{quota}}, payment amount: {{amount}}", map[string]any{"quota": logger.FormatQuota(quotaToAdd), "amount": fmt.Sprintf("%f", payMoney)}), callerIp, paymentMethod, "admin")
 	recordAffRebateLog(rebate)
+	announceNewUserTopupBonus(newUserBonus, callerIp, paymentMethod, "admin")
 	announceMembershipChange(membership)
 	notifyTopUpCompleted(userId, tradeNo, quotaToAdd)
 	return nil
@@ -774,6 +808,7 @@ func RechargeCreem(referenceId string, customerEmail string, customerName string
 	}
 
 	var rebate *AffRebate
+	var newUserBonus *NewUserTopupBonus
 	var membership *MembershipChange
 	err = DB.Transaction(func(tx *gorm.DB) error {
 		err := lockForUpdate(tx).Where(refCol+" = ?", referenceId).First(topUp).Error
@@ -828,7 +863,12 @@ func RechargeCreem(referenceId string, customerEmail string, customerName string
 		}
 		var rebateErr error
 		rebate, rebateErr = creditAffRebate(tx, topUp.UserId, AffRebateSourceTopUp, topUp.TradeNo, quota)
-		return rebateErr
+		if rebateErr != nil {
+			return rebateErr
+		}
+		var bonusErr error
+		newUserBonus, bonusErr = grantNewUserTopupBonus(tx, topUp, quota)
+		return bonusErr
 	})
 
 	if err != nil {
@@ -839,6 +879,7 @@ func RechargeCreem(referenceId string, customerEmail string, customerName string
 
 	RecordTopupLog(topUp.UserId, common.NewMessage("{{provider}} top-up succeeded, amount added: {{quota}}, payment amount: {{amount}}", map[string]any{"provider": "Creem", "quota": quota, "amount": fmt.Sprintf("%.2f", topUp.Money)}), callerIp, topUp.PaymentMethod, PaymentMethodCreem)
 	recordAffRebateLog(rebate)
+	announceNewUserTopupBonus(newUserBonus, callerIp, topUp.PaymentMethod, PaymentProviderCreem)
 	announceMembershipChange(membership)
 	notifyTopUpCompleted(topUp.UserId, topUp.TradeNo, quota)
 
@@ -859,6 +900,7 @@ func RechargeWaffo(tradeNo string, callerIp string) (err error) {
 	}
 
 	var rebate *AffRebate
+	var newUserBonus *NewUserTopupBonus
 	var membership *MembershipChange
 	err = DB.Transaction(func(tx *gorm.DB) error {
 		err := lockForUpdate(tx).Where(refCol+" = ?", tradeNo).First(topUp).Error
@@ -900,7 +942,12 @@ func RechargeWaffo(tradeNo string, callerIp string) (err error) {
 		}
 		var rebateErr error
 		rebate, rebateErr = creditAffRebate(tx, topUp.UserId, AffRebateSourceTopUp, topUp.TradeNo, quotaToAdd)
-		return rebateErr
+		if rebateErr != nil {
+			return rebateErr
+		}
+		var bonusErr error
+		newUserBonus, bonusErr = grantNewUserTopupBonus(tx, topUp, quotaToAdd)
+		return bonusErr
 	})
 
 	if err != nil {
@@ -912,6 +959,7 @@ func RechargeWaffo(tradeNo string, callerIp string) (err error) {
 	if quotaToAdd > 0 {
 		RecordTopupLog(topUp.UserId, common.NewMessage("{{provider}} top-up succeeded, amount added: {{quota}}, payment amount: {{amount}}", map[string]any{"provider": "Waffo", "quota": logger.FormatQuota(quotaToAdd), "amount": fmt.Sprintf("%.2f", topUp.Money)}), callerIp, topUp.PaymentMethod, PaymentMethodWaffo)
 		recordAffRebateLog(rebate)
+		announceNewUserTopupBonus(newUserBonus, callerIp, topUp.PaymentMethod, PaymentProviderWaffo)
 		announceMembershipChange(membership)
 		notifyTopUpCompleted(topUp.UserId, topUp.TradeNo, quotaToAdd)
 	}
@@ -933,6 +981,7 @@ func RechargeWaffoPancake(tradeNo string) (err error) {
 	}
 
 	var rebate *AffRebate
+	var newUserBonus *NewUserTopupBonus
 	var membership *MembershipChange
 	err = DB.Transaction(func(tx *gorm.DB) error {
 		err := lockForUpdate(tx).Where(refCol+" = ?", tradeNo).First(topUp).Error
@@ -974,7 +1023,12 @@ func RechargeWaffoPancake(tradeNo string) (err error) {
 		}
 		var rebateErr error
 		rebate, rebateErr = creditAffRebate(tx, topUp.UserId, AffRebateSourceTopUp, topUp.TradeNo, quotaToAdd)
-		return rebateErr
+		if rebateErr != nil {
+			return rebateErr
+		}
+		var bonusErr error
+		newUserBonus, bonusErr = grantNewUserTopupBonus(tx, topUp, quotaToAdd)
+		return bonusErr
 	})
 
 	if err != nil {
@@ -986,6 +1040,7 @@ func RechargeWaffoPancake(tradeNo string) (err error) {
 	if quotaToAdd > 0 {
 		RecordLog(topUp.UserId, LogTypeTopup, common.NewMessage("{{provider}} top-up succeeded, amount added: {{quota}}, payment amount: {{amount}}", map[string]any{"provider": "Waffo Pancake", "quota": logger.FormatQuota(quotaToAdd), "amount": fmt.Sprintf("%.2f", topUp.Money)}))
 		recordAffRebateLog(rebate)
+		announceNewUserTopupBonus(newUserBonus, "", topUp.PaymentMethod, PaymentProviderWaffoPancake)
 		announceMembershipChange(membership)
 		notifyTopUpCompleted(topUp.UserId, topUp.TradeNo, quotaToAdd)
 	}

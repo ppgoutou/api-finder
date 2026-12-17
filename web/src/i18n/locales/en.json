@@ -9305,6 +9305,20 @@
     "No result came back. Check your works and usage logs before trying again, as this request may already be charged.": "No result came back. Check your works and usage logs before trying again, as this request may already be charged.",
     "Connection dropped; still generating.": "Connection dropped; still generating.",
     "Success rate (short)": "Success",
-    "7d": "7d"
+    "7d": "7d",
+    "New-user top-up bonus": "New-user top-up bonus",
+    "Save new-user bonus settings": "Save new-user bonus settings",
+    "Enable the new-user top-up bonus": "Enable the new-user top-up bonus",
+    "A user's first paid top-up, ordered within the hours below after signing up, gets extra credit. Redemption codes do not count. A refund or dispute takes the bonus back.": "A user's first paid top-up, ordered within the hours below after signing up, gets extra credit. Redemption codes do not count. A refund or dispute takes the bonus back.",
+    "Hours after sign-up": "Hours after sign-up",
+    "Bonus (%)": "Bonus (%)",
+    "Largest bonus (USD)": "Largest bonus (USD)",
+    "0 means no limit": "0 means no limit",
+    "{{hours}} h {{minutes}} min left": "{{hours}} h {{minutes}} min left",
+    "Your first top-up gets {{percent}}% extra credit, up to {{max}}": "Your first top-up gets {{percent}}% extra credit, up to {{max}}",
+    "Your first top-up gets {{percent}}% extra credit": "Your first top-up gets {{percent}}% extra credit",
+    "New-user bonus": "New-user bonus",
+    "New-user top-up bonus added: {{quota}} ({{percent}}%)": "New-user top-up bonus added: {{quota}} ({{percent}}%)",
+    "New-user top-up bonus taken back with its refunded payment: {{quota}}": "New-user top-up bonus taken back with its refunded payment: {{quota}}"
   }
 }

@@ -141,6 +141,10 @@ const defaultBillingSettings: BillingSettings = {
   'welcome_gift_setting.end_time': 0,
   'welcome_gift_setting.prizes':
     '[{"kind":"vip","vip_days":1,"percent":60},{"kind":"vip","vip_days":7,"percent":10},{"kind":"credit","credit_cny":5,"percent":30}]',
+  'new_user_topup_bonus_setting.enabled': false,
+  'new_user_topup_bonus_setting.window_hours': 24,
+  'new_user_topup_bonus_setting.percent': 20,
+  'new_user_topup_bonus_setting.max_bonus_usd': 10,
 }
 
 export function BillingSettings() {

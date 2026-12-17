@@ -877,5 +877,8 @@
   "zhipu_image_get_b64_failed: %s": "智谱图片转 b64 失败: %s",
   "zhipu_image_missing_url": "智谱图片接口没有返回 URL",
   "¥%.6f quota": "¥%.6f 额度",
-  "＄%.6f quota": "＄%.6f 额度"
+  "＄%.6f quota": "＄%.6f 额度",
+  "new user top-up bonus for order %s skipped: wallet limit reached": "订单 %s 的新用户首充加赠未发放：钱包额度已达上限",
+  "new user bonus reversal": "新用户首充加赠扣回",
+  "new user top-up bonus": "新用户首充加赠"
 }

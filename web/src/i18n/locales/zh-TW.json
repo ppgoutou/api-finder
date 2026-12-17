@@ -9305,6 +9305,20 @@
     "No result came back. Check your works and usage logs before trying again, as this request may already be charged.": "沒有等到結果。重試前請先查看作品和消費紀錄，這次請求可能已經扣費。",
     "Connection dropped; still generating.": "連線中斷，仍在生成",
     "Success rate (short)": "成功率",
-    "7d": "近 7 天"
+    "7d": "近 7 天",
+    "New-user top-up bonus": "新用戶首儲加贈",
+    "Save new-user bonus settings": "儲存首儲加贈設定",
+    "Enable the new-user top-up bonus": "開啟新用戶首儲加贈",
+    "A user's first paid top-up, ordered within the hours below after signing up, gets extra credit. Redemption codes do not count. A refund or dispute takes the bonus back.": "用戶註冊後在下方設定的小時數內下單的第一筆付費儲值，額外加贈額度。兌換碼不算。退款或拒付時加贈一併扣回。",
+    "Hours after sign-up": "註冊後小時數",
+    "Bonus (%)": "加贈比例（%）",
+    "Largest bonus (USD)": "加贈上限（美元）",
+    "0 means no limit": "0 表示不設上限",
+    "{{hours}} h {{minutes}} min left": "還剩 {{hours}} 小時 {{minutes}} 分",
+    "Your first top-up gets {{percent}}% extra credit, up to {{max}}": "首次儲值加贈 {{percent}}% 額度，最多 {{max}}",
+    "Your first top-up gets {{percent}}% extra credit": "首次儲值加贈 {{percent}}% 額度",
+    "New-user bonus": "新人首儲加贈",
+    "New-user top-up bonus added: {{quota}} ({{percent}}%)": "新用戶首儲加贈已入帳：{{quota}}（{{percent}}%）",
+    "New-user top-up bonus taken back with its refunded payment: {{quota}}": "儲值已退款，新用戶首儲加贈一併扣回：{{quota}}"
   }
 }

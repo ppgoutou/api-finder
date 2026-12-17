@@ -33,6 +33,7 @@ import { useTopupUnits } from '../hooks/use-topup-units'
 import { getMinTopupAmount, getUsdtBonusTiers } from '../lib'
 import type { PaymentMethod } from '../types'
 import { PaymentConfirmDialog } from './dialogs/payment-confirm-dialog'
+import { NewUserBonusOffer } from './new-user-bonus-offer'
 
 /**
  * Tops up the wallet without leaving the page: pick an amount and a method,
@@ -101,6 +102,7 @@ export function QuickTopupDialog(props: {
         )}
         {!loading && methods.length > 0 && (
           <div className='flex flex-col gap-4'>
+            <NewUserBonusOffer offer={topupInfo?.new_user_bonus} />
             <div
               role='radiogroup'
               aria-label={t('Amount')}

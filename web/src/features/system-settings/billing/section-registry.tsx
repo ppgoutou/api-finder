@@ -21,6 +21,7 @@ import { parseCurrencyDisplayType } from '@/lib/currency'
 import { AffiliateWithdrawalsSection } from '../general/affiliate-withdrawals-section'
 import { CheckinSettingsSection } from '../general/checkin-settings-section'
 import { MembershipSettingsSection } from '../general/membership-settings-section'
+import { NewUserBonusSettingsSection } from '../general/new-user-bonus-settings-section'
 import { PricingSection } from '../general/pricing-section'
 import { QuotaSettingsSection } from '../general/quota-settings-section'
 import { WelcomeGiftSettingsSection } from '../general/welcome-gift-settings-section'
@@ -250,6 +251,20 @@ const BILLING_SECTIONS = [
           startTime: settings['welcome_gift_setting.start_time'],
           endTime: settings['welcome_gift_setting.end_time'],
           prizes: settings['welcome_gift_setting.prizes'],
+        }}
+      />
+    ),
+  },
+  {
+    id: 'new-user-bonus',
+    titleKey: 'New-user top-up bonus',
+    build: (settings: BillingSettings) => (
+      <NewUserBonusSettingsSection
+        defaultValues={{
+          enabled: settings['new_user_topup_bonus_setting.enabled'],
+          windowHours: settings['new_user_topup_bonus_setting.window_hours'],
+          percent: settings['new_user_topup_bonus_setting.percent'],
+          maxBonusUSD: settings['new_user_topup_bonus_setting.max_bonus_usd'],
         }}
       />
     ),

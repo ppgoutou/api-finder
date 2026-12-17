@@ -173,6 +173,12 @@ func GetTopUpInfo(c *gin.Context) {
 		}(),
 		"topup_link": common.TopUpLink,
 	}
+	if complianceConfirmed {
+		// A failed lookup only hides the offer; the wallet still works.
+		if offer, err := model.NewUserTopupBonusOfferFor(c.GetInt("id")); err == nil && offer != nil {
+			data["new_user_bonus"] = offer
+		}
+	}
 	common.ApiSuccess(c, data)
 }
 

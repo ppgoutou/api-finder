@@ -9305,6 +9305,20 @@
     "No result came back. Check your works and usage logs before trying again, as this request may already be charged.": "Результат не получен. Перед повтором проверьте свои работы и журнал расходов: запрос мог уже быть оплачен.",
     "Connection dropped; still generating.": "Соединение прервано; генерация продолжается.",
     "Success rate (short)": "Успешно",
-    "7d": "7 дн."
+    "7d": "7 дн.",
+    "New-user top-up bonus": "Бонус на первое пополнение",
+    "Save new-user bonus settings": "Сохранить настройки бонуса",
+    "Enable the new-user top-up bonus": "Включить бонус на первое пополнение",
+    "A user's first paid top-up, ordered within the hours below after signing up, gets extra credit. Redemption codes do not count. A refund or dispute takes the bonus back.": "Первое платное пополнение пользователя, оформленное в течение указанных ниже часов после регистрации, получает дополнительный кредит. Коды погашения не учитываются. При возврате или споре бонус списывается.",
+    "Hours after sign-up": "Часов после регистрации",
+    "Bonus (%)": "Бонус (%)",
+    "Largest bonus (USD)": "Максимальный бонус (USD)",
+    "0 means no limit": "0 — без ограничения",
+    "{{hours}} h {{minutes}} min left": "Осталось {{hours}} ч {{minutes}} мин",
+    "Your first top-up gets {{percent}}% extra credit, up to {{max}}": "Первое пополнение получает +{{percent}}% кредита, до {{max}}",
+    "Your first top-up gets {{percent}}% extra credit": "Первое пополнение получает +{{percent}}% кредита",
+    "New-user bonus": "Бонус новичка",
+    "New-user top-up bonus added: {{quota}} ({{percent}}%)": "Начислен бонус на первое пополнение: {{quota}} ({{percent}}%)",
+    "New-user top-up bonus taken back with its refunded payment: {{quota}}": "Бонус на первое пополнение списан вместе с возвращённым платежом: {{quota}}"
   }
 }

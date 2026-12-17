@@ -9305,6 +9305,20 @@
     "No result came back. Check your works and usage logs before trying again, as this request may already be charged.": "Chưa nhận được kết quả. Hãy kiểm tra tác phẩm và lịch sử sử dụng trước khi thử lại, vì yêu cầu này có thể đã bị tính phí.",
     "Connection dropped; still generating.": "Kết nối bị gián đoạn; vẫn đang tạo.",
     "Success rate (short)": "Thành công",
-    "7d": "7 ngày"
+    "7d": "7 ngày",
+    "New-user top-up bonus": "Thưởng nạp lần đầu cho người dùng mới",
+    "Save new-user bonus settings": "Lưu cài đặt thưởng nạp lần đầu",
+    "Enable the new-user top-up bonus": "Bật thưởng nạp lần đầu",
+    "A user's first paid top-up, ordered within the hours below after signing up, gets extra credit. Redemption codes do not count. A refund or dispute takes the bonus back.": "Lần nạp trả phí đầu tiên của người dùng, đặt trong số giờ dưới đây sau khi đăng ký, được cộng thêm tín dụng. Mã đổi thưởng không tính. Hoàn tiền hoặc tranh chấp sẽ thu hồi phần thưởng.",
+    "Hours after sign-up": "Số giờ sau khi đăng ký",
+    "Bonus (%)": "Thưởng (%)",
+    "Largest bonus (USD)": "Thưởng tối đa (USD)",
+    "0 means no limit": "0 nghĩa là không giới hạn",
+    "{{hours}} h {{minutes}} min left": "Còn {{hours}} giờ {{minutes}} phút",
+    "Your first top-up gets {{percent}}% extra credit, up to {{max}}": "Lần nạp đầu được cộng thêm {{percent}}% tín dụng, tối đa {{max}}",
+    "Your first top-up gets {{percent}}% extra credit": "Lần nạp đầu được cộng thêm {{percent}}% tín dụng",
+    "New-user bonus": "Thưởng người mới",
+    "New-user top-up bonus added: {{quota}} ({{percent}}%)": "Đã cộng thưởng nạp lần đầu: {{quota}} ({{percent}}%)",
+    "New-user top-up bonus taken back with its refunded payment: {{quota}}": "Thu hồi thưởng nạp lần đầu cùng khoản thanh toán đã hoàn: {{quota}}"
   }
 }

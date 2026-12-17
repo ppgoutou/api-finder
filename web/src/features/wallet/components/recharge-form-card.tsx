@@ -60,6 +60,7 @@ import type {
   WaffoPayMethod,
 } from '../types'
 import { CreemProductsSection } from './creem-products-section'
+import { NewUserBonusOffer } from './new-user-bonus-offer'
 import { StripeAcceptedMethods } from './stripe-accepted-methods'
 import { UsdtTopupOffer } from './usdt-topup-offer'
 
@@ -268,6 +269,7 @@ export function RechargeFormCard({
           {hasConfigurableTopup && (
             <>
               <div className='flex flex-1 flex-col gap-2.5 sm:gap-3'>
+                <NewUserBonusOffer offer={topupInfo?.new_user_bonus} />
                 {showUsdtBonus && (
                   <div className='border-success/30 bg-success/10 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border px-3 py-2 text-sm'>
                     <span className='text-success font-semibold'>

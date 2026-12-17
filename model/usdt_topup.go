@@ -190,6 +190,7 @@ func SettleUSDTIntent(snapshot *USDTIntentSnapshot, callerIp string) error {
 	topUp := &TopUp{}
 	var credits []usdtCredit
 	var bonus *usdtBonus
+	var newUserBonus *NewUserTopupBonus
 	completedNow := false
 	var membership *MembershipChange
 
@@ -256,6 +257,16 @@ func SettleUSDTIntent(snapshot *USDTIntentSnapshot, callerIp string) error {
 		if bonus, err = grantUSDTTopUpBonus(tx, topUp.UserId, order); err != nil {
 			return err
 		}
+		if completedNow {
+			// The order's first credited transfers carry the new-user bonus.
+			firstCredit := 0
+			for _, credit := range credits {
+				firstCredit += credit.quota
+			}
+			if newUserBonus, err = grantNewUserTopupBonus(tx, topUp, firstCredit); err != nil {
+				return err
+			}
+		}
 
 		order.IntentId = snapshot.IntentId
 		order.DepositAddress = snapshot.DepositAddress
@@ -280,6 +291,7 @@ func SettleUSDTIntent(snapshot *USDTIntentSnapshot, callerIp string) error {
 		syncCreditUserQuotaCache(topUp.UserId, bonus.quota, common.LogText("usdt topup bonus"))
 		RecordTopupLog(topUp.UserId, common.NewMessage("USDT top-up bonus added: {{quota}} ({{percent}}%)", map[string]any{"quota": logger.FormatQuota(bonus.quota), "percent": bonus.percent}), callerIp, topUp.PaymentMethod, PaymentProviderUSDT)
 	}
+	announceNewUserTopupBonus(newUserBonus, callerIp, topUp.PaymentMethod, PaymentProviderUSDT)
 	announceMembershipChange(membership)
 	if completedNow {
 		notifyTopUpCompleted(topUp.UserId, topUp.TradeNo, creditedQuota)

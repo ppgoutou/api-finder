@@ -9305,6 +9305,20 @@
     "No result came back. Check your works and usage logs before trying again, as this request may already be charged.": "Aucun résultat reçu. Vérifiez vos créations et votre historique de consommation avant de réessayer : cette requête a peut-être déjà été facturée.",
     "Connection dropped; still generating.": "Connexion interrompue ; génération en cours.",
     "Success rate (short)": "Réussite",
-    "7d": "7 j"
+    "7d": "7 j",
+    "New-user top-up bonus": "Bonus de première recharge",
+    "Save new-user bonus settings": "Enregistrer le bonus de première recharge",
+    "Enable the new-user top-up bonus": "Activer le bonus de première recharge",
+    "A user's first paid top-up, ordered within the hours below after signing up, gets extra credit. Redemption codes do not count. A refund or dispute takes the bonus back.": "La première recharge payante d'un utilisateur, commandée dans les heures ci-dessous après son inscription, reçoit un crédit supplémentaire. Les codes d'échange ne comptent pas. Un remboursement ou un litige retire le bonus.",
+    "Hours after sign-up": "Heures après l'inscription",
+    "Bonus (%)": "Bonus (%)",
+    "Largest bonus (USD)": "Bonus maximum (USD)",
+    "0 means no limit": "0 signifie sans limite",
+    "{{hours}} h {{minutes}} min left": "Encore {{hours}} h {{minutes}} min",
+    "Your first top-up gets {{percent}}% extra credit, up to {{max}}": "Votre première recharge reçoit {{percent}} % de crédit en plus, jusqu'à {{max}}",
+    "Your first top-up gets {{percent}}% extra credit": "Votre première recharge reçoit {{percent}} % de crédit en plus",
+    "New-user bonus": "Bonus de bienvenue",
+    "New-user top-up bonus added: {{quota}} ({{percent}}%)": "Bonus de première recharge ajouté : {{quota}} ({{percent}} %)",
+    "New-user top-up bonus taken back with its refunded payment: {{quota}}": "Bonus de première recharge retiré avec le paiement remboursé : {{quota}}"
   }
 }

@@ -395,6 +395,10 @@ export type BillingSettings = {
   'welcome_gift_setting.start_time': number
   'welcome_gift_setting.end_time': number
   'welcome_gift_setting.prizes': string
+  'new_user_topup_bonus_setting.enabled': boolean
+  'new_user_topup_bonus_setting.window_hours': number
+  'new_user_topup_bonus_setting.percent': number
+  'new_user_topup_bonus_setting.max_bonus_usd': number
 }
 
 export type OperationsSettings = {
