@@ -9377,6 +9377,15 @@
     "New-user bonus {{amount}}": "Bonus de bienvenue {{amount}}",
     "New-user first top-up bonus {{percent}}%": "Bonus de première recharge {{percent}} %",
     "Total credited": "Total crédité",
-    "USDT bonus {{percent}}%": "Bonus USDT {{percent}} %"
+    "USDT bonus {{percent}}%": "Bonus USDT {{percent}} %",
+    "New users only · first top-up only": "Nouveaux uniquement · première recharge",
+    "First top-up bonus": "Bonus première recharge",
+    "Up to {{max}} extra": "Jusqu'à {{max}} offerts",
+    "Hrs": "h",
+    "Mins": "min",
+    "Secs": "s",
+    "until the offer ends": "avant la fin de l'offre",
+    "Pay {{paid}}": "Payez {{paid}}",
+    "Get {{credited}}": "Recevez {{credited}}"
   }
 }

@@ -28,6 +28,20 @@ function pad(value: number): string {
   return String(value).padStart(2, '0')
 }
 
+/** Seconds left split into hours, minutes and seconds, never below zero. */
+export function countdownParts(secondsLeft: number): {
+  hours: number
+  minutes: number
+  seconds: number
+} {
+  const s = Math.max(0, Math.floor(secondsLeft))
+  return {
+    hours: Math.floor(s / 3600),
+    minutes: Math.floor((s % 3600) / 60),
+    seconds: s % 60,
+  }
+}
+
 /** Seconds left as HH:MM:SS. */
 export function formatCountdown(secondsLeft: number): string {
   const s = Math.max(0, Math.floor(secondsLeft))

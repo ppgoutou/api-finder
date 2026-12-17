@@ -9377,6 +9377,15 @@
     "New-user bonus {{amount}}": "Thưởng người mới {{amount}}",
     "New-user first top-up bonus {{percent}}%": "Thưởng nạp lần đầu {{percent}}%",
     "Total credited": "Tổng được cộng",
-    "USDT bonus {{percent}}%": "Thưởng USDT {{percent}}%"
+    "USDT bonus {{percent}}%": "Thưởng USDT {{percent}}%",
+    "New users only · first top-up only": "Chỉ người mới · chỉ lần nạp đầu",
+    "First top-up bonus": "Thưởng nạp đầu",
+    "Up to {{max}} extra": "Tặng tối đa {{max}}",
+    "Hrs": "giờ",
+    "Mins": "phút",
+    "Secs": "giây",
+    "until the offer ends": "nữa là kết thúc",
+    "Pay {{paid}}": "Nạp {{paid}}",
+    "Get {{credited}}": "Nhận {{credited}}"
   }
 }
