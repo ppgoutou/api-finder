@@ -21,18 +21,20 @@ import { CirclePause, CirclePlay } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { ConfirmDialog } from '@/components/confirm-dialog'
 import { StatusBadge } from '@/components/status-badge'
 import { Button } from '@/components/ui/button'
 
 import { handleSetModelUnavailable } from '../lib'
 import { MODEL_STATUS, type Model } from '../types'
 
-// One click flips a listed model between available and temporarily
-// unavailable; hidden models and channel-only rows have nothing to flip.
+// Flips a listed model between available and temporarily unavailable after a
+// confirmation; hidden models and channel-only rows have nothing to flip.
 export function ModelAvailabilityToggle(props: { model: Model }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const [pending, setPending] = useState(false)
+  const [confirmOpen, setConfirmOpen] = useState(false)
 
   const status = props.model.status
   if (
@@ -50,31 +52,58 @@ export function ModelAvailabilityToggle(props: { model: Model }) {
   const title =
     unavailable && reason ? `${reason} · ${actionLabel}` : actionLabel
 
+  const handleConfirm = async () => {
+    setPending(true)
+    await handleSetModelUnavailable(props.model.id, !unavailable, queryClient)
+    setPending(false)
+    setConfirmOpen(false)
+  }
+
   return (
-    <Button
-      variant='ghost'
-      size='sm'
-      disabled={pending}
-      aria-label={actionLabel}
-      title={title}
-      className='h-auto max-w-full min-w-0 cursor-pointer border-0 p-0'
-      onClick={async () => {
-        setPending(true)
-        await handleSetModelUnavailable(
-          props.model.id,
-          !unavailable,
-          queryClient
-        )
-        setPending(false)
-      }}
-    >
-      <StatusBadge
-        variant={unavailable ? 'warning' : 'success'}
-        label={unavailable ? t('Temporarily unavailable') : t('Available')}
-        icon={unavailable ? CirclePause : CirclePlay}
-        copyable={false}
-        title={undefined}
+    <>
+      <Button
+        variant='ghost'
+        size='sm'
+        disabled={pending}
+        aria-label={actionLabel}
+        title={title}
+        className='h-auto max-w-full min-w-0 cursor-pointer border-0 p-0'
+        onClick={() => setConfirmOpen(true)}
+      >
+        <StatusBadge
+          variant={unavailable ? 'warning' : 'success'}
+          label={unavailable ? t('Temporarily unavailable') : t('Available')}
+          icon={unavailable ? CirclePause : CirclePlay}
+          copyable={false}
+          title={undefined}
+        />
+      </Button>
+      <ConfirmDialog
+        open={confirmOpen}
+        onOpenChange={(open) => {
+          if (!pending) setConfirmOpen(open)
+        }}
+        title={
+          unavailable
+            ? t('Make {{model}} available again?', {
+                model: props.model.model_name,
+              })
+            : t('Mark {{model}} temporarily unavailable?', {
+                model: props.model.model_name,
+              })
+        }
+        desc={
+          unavailable
+            ? t('Users can call this model again right away.')
+            : t(
+                'The model stays listed, but new requests are refused until you make it available again.'
+              )
+        }
+        confirmText={actionLabel}
+        destructive={!unavailable}
+        isLoading={pending}
+        handleConfirm={handleConfirm}
       />
-    </Button>
+    </>
   )
 }

@@ -18,7 +18,14 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { Row } from '@tanstack/react-table'
-import { render, screen, waitFor, cleanup, act } from '@testing-library/react'
+import {
+  render,
+  screen,
+  waitFor,
+  within,
+  cleanup,
+  act,
+} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { AxiosError } from 'axios'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -600,6 +607,14 @@ describe('temporary unavailability', () => {
     await user.click(
       screen.getByRole('button', { name: 'Mark temporarily unavailable' })
     )
+    expect(put).not.toHaveBeenCalled()
+    const dialog = await screen.findByRole('alertdialog')
+    expect(dialog).toHaveTextContent('Mark example-model temporarily unavailable?')
+    await user.click(
+      within(dialog).getByRole('button', {
+        name: 'Mark temporarily unavailable',
+      })
+    )
 
     await waitFor(() =>
       expect(put).toHaveBeenCalledWith('/api/models/?status_only=true', {
@@ -624,6 +639,10 @@ describe('temporary unavailability', () => {
     await user.click(
       screen.getByRole('button', { name: 'Mark available again' })
     )
+    const dialog = await screen.findByRole('alertdialog')
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Mark available again' })
+    )
 
     await waitFor(() =>
       expect(put).toHaveBeenCalledWith(
@@ -631,6 +650,22 @@ describe('temporary unavailability', () => {
         expect.objectContaining({ id: 7, status: 1 })
       )
     )
+  })
+
+  it('changes nothing when the confirmation is cancelled', async () => {
+    const user = userEvent.setup()
+    const put = vi.spyOn(api, 'put')
+    renderToggle(model)
+
+    await user.click(
+      screen.getByRole('button', { name: 'Mark temporarily unavailable' })
+    )
+    await user.click(await screen.findByRole('button', { name: 'Cancel' }))
+
+    await waitFor(() =>
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    )
+    expect(put).not.toHaveBeenCalled()
   })
 
   it('has nothing to toggle for a model hidden from the square', () => {
