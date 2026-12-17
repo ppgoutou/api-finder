@@ -260,7 +260,8 @@ export async function sendEmailVerification(
   turnstile?: string
 ): Promise<ApiResponse> {
   const res = await api.get('/api/verification', {
-    params: { email, turnstile },
+    // The sign-up mail also lists the offers a new account gets.
+    params: { email, turnstile, purpose: 'register' },
   })
   return res.data
 }
