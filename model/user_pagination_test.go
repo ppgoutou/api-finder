@@ -97,4 +97,13 @@ func TestGetAllUsersSortsByInviteCount(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, 2, searched[len(searched)-1].Id)
 	assert.Equal(t, int64(2), searched[len(searched)-1].InviteCount)
+
+	inviterNames := map[int]string{}
+	for _, user := range searched {
+		inviterNames[user.Id] = user.InviterUsername
+	}
+	var inviter2 User
+	require.NoError(t, DB.First(&inviter2, 2).Error)
+	assert.Equal(t, inviter2.Username, inviterNames[3])
+	assert.Empty(t, inviterNames[2])
 }

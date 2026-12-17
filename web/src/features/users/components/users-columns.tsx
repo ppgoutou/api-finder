@@ -294,7 +294,9 @@ export function useUsersColumns(): ColumnDef<User>[] {
               )}
               {inviterId > 0 && (
                 <LongText className='text-muted-foreground'>
-                  {t('Inviter ID: {{id}}', { id: inviterId })}
+                  {user.inviter_username
+                    ? t('Inviter: {{name}}', { name: user.inviter_username })
+                    : t('Inviter ID: {{id}}', { id: inviterId })}
                 </LongText>
               )}
             </div>
