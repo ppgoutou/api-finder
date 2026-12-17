@@ -42,22 +42,49 @@ export const CATEGORY_COVERS: Record<string, string> = {
   'chat models': 'chat',
 }
 
+/**
+ * Covers of single models, which win over their category's cover. Models are
+ * matched by name, case-insensitively and without a supplier suffix such as
+ * "-YH", so a model keeps its cover when it moves to another supplier.
+ */
+export const MODEL_COVERS: Record<string, string> = {
+  'kling-v4-image': 'kling-image',
+  'midjourney-imagine': 'midjourney',
+  'moss-image': 'moss-image',
+  'muse-image': 'muse-image',
+  'qwen-image-2.1-turbo': 'qwen-image',
+}
+
+/** The cover image of a single model, or undefined when it has none. */
+export function modelCoverUrl(name: string): string | undefined {
+  const base = name
+    .trim()
+    .toLowerCase()
+    .replace(/-[a-z]{2}$/, '')
+  const key = MODEL_COVERS[base]
+  return key ? `/pricing-covers/${key}.svg` : undefined
+}
+
 /** The cover image of a category, or undefined when it has none. */
 export function categoryCoverUrl(name: string): string | undefined {
   const key = CATEGORY_COVERS[name.trim().toLowerCase()]
   return key ? `/pricing-covers/${key}.svg` : undefined
 }
 
-/** Cover image URLs keyed by model name, from each model's first category. */
+/**
+ * Cover image URLs keyed by model name: the model's own cover, else the cover
+ * of its first category that has one.
+ */
 export function modelCoversByName(
   categories: PricingCategory[]
 ): Map<string, string> {
   const result = new Map<string, string>()
   for (const category of categories) {
     const url = categoryCoverUrl(category.name)
-    if (!url) continue
     for (const name of category.models) {
-      if (!result.has(name)) result.set(name, url)
+      if (result.has(name)) continue
+      const cover = modelCoverUrl(name) ?? url
+      if (cover) result.set(name, cover)
     }
   }
   return result
