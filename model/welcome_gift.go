@@ -40,7 +40,10 @@ type WelcomeGiftDraw struct {
 	VipGroup   string  `json:"-" gorm:"type:varchar(64);not null;default:''"`
 	VipEndTime int64   `json:"vip_end_time" gorm:"bigint;not null;default:0"`
 	VipStatus  string  `json:"-" gorm:"type:varchar(16);not null;default:'';index:idx_welcome_gift_vip,priority:1"`
-	CreatedAt  int64   `json:"created_at" gorm:"bigint"`
+	// IP is where the draw came from; it keeps credit to one account per
+	// address for a while.
+	IP        string `json:"-" gorm:"column:ip;type:varchar(64);not null;default:'';index"`
+	CreatedAt int64  `json:"created_at" gorm:"bigint"`
 }
 
 // welcomeGiftVipGroup returns the VIP group a user in a standard group can be
@@ -97,9 +100,51 @@ func pickWelcomeGiftPrize(prizes []operation_setting.WelcomeGiftPrize, roll floa
 	return operation_setting.WelcomeGiftPrize{}, false
 }
 
+// welcomeGiftCreditBlock returns why this draw may not win credit, or "" when
+// it may: the email domain is not on the list, the IP already won credit
+// recently, or the credit handed out in the last 24 hours reached the cap.
+func welcomeGiftCreditBlock(user *User, ip string, now int64) (string, error) {
+	setting := operation_setting.GetWelcomeGiftSetting()
+	if !setting.CreditEmailAllowed(user.Email) {
+		var bindings int64
+		if err := DB.Model(&UserOAuthBinding{}).Where("user_id = ?", user.Id).Count(&bindings).Error; err != nil {
+			return "", err
+		}
+		if bindings == 0 {
+			return "email", nil
+		}
+	}
+	if setting.CreditIPDays > 0 && ip != "" {
+		var sameIP int64
+		err := DB.Model(&WelcomeGiftDraw{}).
+			Where("ip = ? AND kind = ? AND created_at >= ?", ip, operation_setting.WelcomeGiftPrizeCredit, now-int64(setting.CreditIPDays)*24*3600).
+			Count(&sameIP).Error
+		if err != nil {
+			return "", err
+		}
+		if sameIP > 0 {
+			return "ip", nil
+		}
+	}
+	if setting.CreditDailyCNY > 0 {
+		var handedOut float64
+		err := DB.Model(&WelcomeGiftDraw{}).
+			Where("kind = ? AND created_at >= ?", operation_setting.WelcomeGiftPrizeCredit, now-24*3600).
+			Select("COALESCE(SUM(credit_cny), 0)").Scan(&handedOut).Error
+		if err != nil {
+			return "", err
+		}
+		if handedOut >= setting.CreditDailyCNY {
+			return "daily cap", nil
+		}
+	}
+	return "", nil
+}
+
 // DrawWelcomeGift runs a user's one draw and hands out the prize in the same
-// transaction that records the draw.
-func DrawWelcomeGift(userId int) (*WelcomeGiftDraw, error) {
+// transaction that records the draw. A draw that may not win credit draws
+// among the VIP prizes alone, so it still wins one when there is one.
+func DrawWelcomeGift(userId int, ip string) (*WelcomeGiftDraw, error) {
 	user, err := GetUserById(userId, false)
 	if err != nil {
 		return nil, err
@@ -116,10 +161,27 @@ func DrawWelcomeGift(userId int) (*WelcomeGiftDraw, error) {
 	}
 	vipGroup := welcomeGiftVipGroup(user.Group)
 	prizes := operation_setting.GetWelcomeGiftSetting().DrawablePrizes(vipGroup != "")
-	prize, won := pickWelcomeGiftPrize(prizes, welcomeGiftRoll())
-
 	now := GetDBTimestamp()
-	draw = &WelcomeGiftDraw{UserId: userId, Kind: prize.Kind, CreatedAt: now}
+	roll := welcomeGiftRoll()
+	block, err := welcomeGiftCreditBlock(user, ip, now)
+	if err != nil {
+		return nil, err
+	}
+	if block != "" {
+		prizes = slices.DeleteFunc(prizes, func(prize operation_setting.WelcomeGiftPrize) bool {
+			return prize.Kind == operation_setting.WelcomeGiftPrizeCredit
+		})
+		total := 0.0
+		for _, prize := range prizes {
+			total += prize.Chance()
+		}
+		// Spread the roll over the VIP prizes only.
+		roll = roll * min(total, 100) / 100
+		common.SysLog(common.LogText("welcome gift for user %d drew without credit: %s", userId, block))
+	}
+	prize, won := pickWelcomeGiftPrize(prizes, roll)
+
+	draw = &WelcomeGiftDraw{UserId: userId, Kind: prize.Kind, IP: ip, CreatedAt: now}
 	switch {
 	case !won:
 		draw.Kind = operation_setting.WelcomeGiftPrizeNone

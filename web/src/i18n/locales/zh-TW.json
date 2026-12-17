@@ -9327,6 +9327,13 @@
     "Your first top-up gets {{percent}}% extra credit": "首次儲值加贈 {{percent}}% 額度",
     "New-user bonus": "新人首儲加贈",
     "New-user top-up bonus added: {{quota}} ({{percent}}%)": "新用戶首儲加贈已入帳：{{quota}}（{{percent}}%）",
-    "New-user top-up bonus taken back with its refunded payment: {{quota}}": "儲值已退款，新用戶首儲加贈一併扣回：{{quota}}"
+    "New-user top-up bonus taken back with its refunded payment: {{quota}}": "儲值已退款，新用戶首儲加贈一併扣回：{{quota}}",
+    "Welcome gift: who can win credit": "新人禮盒：誰能抽到測試金",
+    "Save welcome gift credit rules": "儲存測試金發放規則",
+    "Email domains that can win credit": "可以抽到測試金的郵箱網域",
+    "Comma-separated. Accounts on other domains still open the box but only draw VIP days, which cost nothing. Accounts signed up with Google or another OAuth login can win credit on any domain. Leave empty to allow every domain.": "用英文逗號分隔。其他網域的帳號照樣能開禮盒，但只會抽到 VIP 天數（沒有成本）。透過 Google 等第三方登入註冊的帳號不受網域限制。留空表示所有網域都可以。",
+    "One credit prize per IP address in (days)": "同一 IP 多少天內只發一次測試金（天）",
+    "0 turns this check off": "0 表示不檢查",
+    "Credit handed out in 24 hours, at most (CNY)": "24 小時內最多發放測試金（元）"
   }
 }

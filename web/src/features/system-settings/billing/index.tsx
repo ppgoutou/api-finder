@@ -141,6 +141,10 @@ const defaultBillingSettings: BillingSettings = {
   'welcome_gift_setting.end_time': 0,
   'welcome_gift_setting.prizes':
     '[{"kind":"vip","vip_days":1,"percent":15},{"kind":"vip","vip_days":7,"percent":5},{"kind":"credit","credit_cny":10,"percent":80}]',
+  'welcome_gift_setting.credit_email_domains':
+    'gmail.com,googlemail.com,qq.com,foxmail.com,163.com,126.com,yeah.net,sina.com,outlook.com,hotmail.com,live.com,msn.com,icloud.com,me.com,yahoo.com',
+  'welcome_gift_setting.credit_ip_days': 30,
+  'welcome_gift_setting.credit_daily_cny': 200,
   'new_user_topup_bonus_setting.enabled': false,
   'new_user_topup_bonus_setting.window_hours': 24,
   'new_user_topup_bonus_setting.percent': 20,
