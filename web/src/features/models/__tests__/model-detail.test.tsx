@@ -68,9 +68,11 @@ function route(name: string): ModelRouteView {
         priority: 1,
         weight: 0,
         success: { successes: 0, total: 0 },
+        groups: ['default'],
+        routable: true,
       },
     ],
-    order: [[1]],
+    orders: [{ group: 'default', order: [[1]] }],
   }
 }
 

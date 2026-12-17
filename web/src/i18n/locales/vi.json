@@ -9489,6 +9489,9 @@
     "Monitoring": "Giám sát",
     "Availability": "Tình trạng khả dụng",
     "This model has no supplier price to adjust": "Mô hình này không có giá nhà cung cấp để điều chỉnh",
-    "This model has only one supplier line": "Mô hình này chỉ có một tuyến nhà cung cấp"
+    "This model has only one supplier line": "Mô hình này chỉ có một tuyến nhà cung cấp",
+    "Groups: {{groups}}": "Nhóm: {{groups}}",
+    "Order now for group {{group}}": "Thứ tự hiện tại của nhóm {{group}}",
+    "Not routed, the only line of its group": "Không định tuyến, là tuyến duy nhất của nhóm"
   }
 }

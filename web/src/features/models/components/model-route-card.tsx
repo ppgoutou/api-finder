@@ -84,11 +84,13 @@ const MODES: { value: ModelRouteMode; label: string; hint: string }[] = [
  * does not list yet, by channel priority.
  */
 function draftOf(view: ModelRouteView): Required<ModelRoute> {
-  // A line whose channel no longer serves the model drops out.
+  // A line alone in its groups has nothing to route, and a line whose
+  // channel no longer serves the model drops out.
+  const routable = view.lines.filter((line) => line.routable)
   const saved = (view.route.lines ?? []).filter((item) =>
-    view.lines.some((line) => line.channel_id === item.channel_id)
+    routable.some((line) => line.channel_id === item.channel_id)
   )
-  const unlisted = view.lines
+  const unlisted = routable
     .filter(
       (line) => !saved.some((item) => item.channel_id === line.channel_id)
     )
@@ -140,6 +142,7 @@ export function ModelRouteCard(props: {
       return { ...current, lines }
     })
   const lineName = (id: number) => byId.get(id)?.channel_name ?? `#${id}`
+  const exclusive = props.view.lines.filter((line) => !line.routable)
 
   type Row = { line: ModelRouteLine; view: ModelRouteLineView; index: number }
   const data: Row[] = rows.flatMap((line, index) => {
@@ -153,6 +156,9 @@ export function ModelRouteCard(props: {
       cell: (row) => (
         <div className='space-y-1'>
           <div className='font-medium'>{row.view.channel_name}</div>
+          <div className='text-muted-foreground text-xs'>
+            {t('Groups: {{groups}}', { groups: row.view.groups.join(', ') })}
+          </div>
           {!row.view.enabled && (
             <StatusBadge
               size='sm'
@@ -312,20 +318,31 @@ export function ModelRouteCard(props: {
           getRowKey={(row) => String(row.line.channel_id)}
           columns={columns}
         />
-        <p className='text-sm'>
-          {dirty ? (
-            <span className='text-muted-foreground'>
-              {t('Save to see the new order')}
-            </span>
-          ) : (
-            <>
-              <span className='text-muted-foreground'>{t('Order now')}: </span>
-              {props.view.order
-                .map((group) => group.map(lineName).join(' / '))
+        {dirty ? (
+          <p className='text-muted-foreground text-sm'>
+            {t('Save to see the new order')}
+          </p>
+        ) : (
+          props.view.orders.map((item) => (
+            <p key={item.group} className='text-sm'>
+              <span className='text-muted-foreground'>
+                {t('Order now for group {{group}}', { group: item.group })}
+                :{' '}
+              </span>
+              {item.order
+                .map((tier) => tier.map(lineName).join(' / '))
                 .join(' → ') || t('No line available')}
-            </>
-          )}
-        </p>
+            </p>
+          ))
+        )}
+        {exclusive.length > 0 && (
+          <p className='text-muted-foreground text-sm'>
+            {t('Not routed, the only line of its group')}:{' '}
+            {exclusive
+              .map((line) => `${line.channel_name} (${line.groups.join(', ')})`)
+              .join('; ')}
+          </p>
+        )}
       </div>
     </TitledCard>
   )

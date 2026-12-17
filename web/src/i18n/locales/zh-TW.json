@@ -9489,6 +9489,9 @@
     "Monitoring": "監控",
     "Availability": "可用狀態",
     "This model has no supplier price to adjust": "這個模型沒有可調整的供貨價格",
-    "This model has only one supplier line": "這個模型只有一條供應商線路，無需設定路由"
+    "This model has only one supplier line": "這個模型只有一條供應商線路，無需設定路由",
+    "Groups: {{groups}}": "分組：{{groups}}",
+    "Order now for group {{group}}": "分組 {{group}} 的目前順序",
+    "Not routed, the only line of its group": "不參與路由（所在分組只有這一條線路）"
   }
 }
