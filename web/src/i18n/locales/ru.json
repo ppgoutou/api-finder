@@ -9400,6 +9400,22 @@
     "until the offer ends": "до конца акции",
     "Pay {{paid}}": "Платите {{paid}}",
     "Get {{credited}}": "Получаете {{credited}}",
-    "Country": "Страна"
+    "Country": "Страна",
+    "{{seconds}} s": "{{seconds}} с",
+    "{{min}}–{{max}} s": "{{min}}–{{max}} с",
+    "{{number}} ratios": "Пропорций: {{number}}",
+    "All ratios": "Все пропорции",
+    "Text to image": "Текст в изображение",
+    "Image to image": "Изображение в изображение",
+    "Model specs": "Параметры модели",
+    "Costs extra": "Оплачивается отдельно",
+    "Ref images {{number}}": "Реф. изображения {{number}}",
+    "Ref videos {{number}}": "Реф. видео {{number}}",
+    "Ref audio {{number}}": "Реф. аудио {{number}}",
+    "Each reference image costs extra.": "Каждое референсное изображение оплачивается отдельно.",
+    "The first {{number}} reference images are free; each one after that costs extra.": "Первые {{number}} референсных изображений бесплатны, каждое следующее оплачивается отдельно.",
+    "Reference videos are billed by the second too: their length is added to the length you generate, at the price of the chosen resolution. For example, 10 s generated + a 5 s reference = 15 s billed.": "Референсные видео тоже оплачиваются посекундно: их длительность прибавляется к длительности генерации по цене выбранного разрешения. Например, 10 с генерации + 5 с референса = 15 с к оплате.",
+    "Reference videos are billed by the second, on top of the length you generate.": "Референсные видео оплачиваются посекундно сверх длительности генерации.",
+    "Orders with a reference video are priced separately; see the details page.": "Заказы с референсным видео оцениваются отдельно; подробности на странице модели."
   }
 }

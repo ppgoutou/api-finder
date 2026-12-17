@@ -9400,6 +9400,22 @@
     "until the offer ends": "で終了",
     "Pay {{paid}}": "{{paid}} チャージ",
     "Get {{credited}}": "{{credited}} 付与",
-    "Country": "国/地域"
+    "Country": "国/地域",
+    "{{seconds}} s": "{{seconds}} 秒",
+    "{{min}}–{{max}} s": "{{min}}–{{max}} 秒",
+    "{{number}} ratios": "{{number}} 種の比率",
+    "All ratios": "全比率",
+    "Text to image": "テキストから画像",
+    "Image to image": "画像から画像",
+    "Model specs": "モデル仕様",
+    "Costs extra": "追加料金あり",
+    "Ref images {{number}}": "参照画像 {{number}}",
+    "Ref videos {{number}}": "参照動画 {{number}}",
+    "Ref audio {{number}}": "参照音声 {{number}}",
+    "Each reference image costs extra.": "参照画像は 1 枚ごとに追加料金がかかります。",
+    "The first {{number}} reference images are free; each one after that costs extra.": "参照画像は最初の {{number}} 枚まで無料、それを超える分は 1 枚ごとに追加料金がかかります。",
+    "Reference videos are billed by the second too: their length is added to the length you generate, at the price of the chosen resolution. For example, 10 s generated + a 5 s reference = 15 s billed.": "参照動画も秒単位で課金されます。参照動画の長さを生成する長さに足し、選んだ解像度の単価で計算します。例：生成 10 秒 + 参照 5 秒 = 15 秒分の料金。",
+    "Reference videos are billed by the second, on top of the length you generate.": "参照動画は、生成する長さとは別に秒単位で課金されます。",
+    "Orders with a reference video are priced separately; see the details page.": "参照動画付きの注文は別料金です。詳細ページをご覧ください。"
   }
 }

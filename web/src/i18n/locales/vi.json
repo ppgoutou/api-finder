@@ -9400,6 +9400,22 @@
     "until the offer ends": "nữa là kết thúc",
     "Pay {{paid}}": "Nạp {{paid}}",
     "Get {{credited}}": "Nhận {{credited}}",
-    "Country": "Quốc gia"
+    "Country": "Quốc gia",
+    "{{seconds}} s": "{{seconds}} giây",
+    "{{min}}–{{max}} s": "{{min}}–{{max}} giây",
+    "{{number}} ratios": "{{number}} tỷ lệ",
+    "All ratios": "Mọi tỷ lệ",
+    "Text to image": "Văn bản thành ảnh",
+    "Image to image": "Ảnh thành ảnh",
+    "Model specs": "Thông số mô hình",
+    "Costs extra": "Tính phí thêm",
+    "Ref images {{number}}": "Ảnh tham chiếu {{number}}",
+    "Ref videos {{number}}": "Video tham chiếu {{number}}",
+    "Ref audio {{number}}": "Âm thanh tham chiếu {{number}}",
+    "Each reference image costs extra.": "Mỗi ảnh tham chiếu được tính phí thêm.",
+    "The first {{number}} reference images are free; each one after that costs extra.": "{{number}} ảnh tham chiếu đầu tiên miễn phí; mỗi ảnh sau đó được tính phí thêm.",
+    "Reference videos are billed by the second too: their length is added to the length you generate, at the price of the chosen resolution. For example, 10 s generated + a 5 s reference = 15 s billed.": "Video tham chiếu cũng tính phí theo giây: thời lượng của nó được cộng vào thời lượng tạo, theo đơn giá của độ phân giải đã chọn. Ví dụ: tạo 10 giây + tham chiếu 5 giây = tính phí 15 giây.",
+    "Reference videos are billed by the second, on top of the length you generate.": "Video tham chiếu được tính phí theo giây, ngoài thời lượng tạo.",
+    "Orders with a reference video are priced separately; see the details page.": "Đơn có video tham chiếu được định giá riêng; xem trang chi tiết."
   }
 }

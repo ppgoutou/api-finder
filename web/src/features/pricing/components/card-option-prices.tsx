@@ -35,7 +35,7 @@ interface CardOptionPricesProps {
   /** The row shown as the headline; the list below leaves it out. */
   lowestIndex: number
   showVip: boolean
-  /** The saving shown beside a VIP headline. */
+  /** Beside the headline, at the right: the VIP saving or the VIP price. */
   saving: ReactNode
 }
 
@@ -49,31 +49,35 @@ export function CardOptionPrices(props: CardOptionPricesProps) {
   const otherRows = props.rows.filter((_, index) => index !== props.lowestIndex)
   return (
     <>
-      <p className='col-span-full flex min-w-0 flex-wrap items-end gap-x-2'>
-        <RollingPrice
-          value={lowest.price}
-          className={cn(
-            'font-price text-price tabular-nums',
-            props.showVip && VIP_PRICE_TEXT_CLASS
-          )}
-        />
-        <span className='text-muted-foreground pb-0.5 text-xs'>
-          {props.unit}
-          {lowest.label && ` · ${lowest.label}`}
+      <p className='col-span-full flex min-w-0 items-end gap-x-2'>
+        <span className='flex min-w-0 flex-wrap items-end gap-x-2'>
+          <RollingPrice
+            value={lowest.price}
+            className={cn(
+              'font-price text-price tabular-nums',
+              props.showVip && VIP_PRICE_TEXT_CLASS
+            )}
+          />
+          <span className='text-muted-foreground pb-0.5 text-xs'>
+            {props.unit}
+            {lowest.label && ` · ${lowest.label}`}
+          </span>
         </span>
         {props.saving}
       </p>
       {lowest.label && otherRows.length > 0 && (
         <dl
           aria-label={props.label}
-          className='col-span-full flex flex-wrap gap-1.5'
+          className='col-span-full grid grid-cols-2 gap-1.5'
         >
           {otherRows.map((row) => (
             <div
               key={row.key}
-              className='border-border bg-card flex min-w-0 items-baseline gap-1 rounded-full border px-2.5 py-0.5'
+              className='border-border bg-card flex min-w-0 items-baseline justify-between gap-1 rounded-lg border px-2 py-0.5'
             >
-              <dt className='shrink-0 text-xs font-medium'>{row.label}</dt>
+              <dt className='text-muted-foreground shrink-0 text-xs font-medium'>
+                {row.label}
+              </dt>
               <dd className='font-price truncate text-xs font-bold tabular-nums'>
                 <RollingPrice value={row.price} />
               </dd>

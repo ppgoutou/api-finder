@@ -48,6 +48,7 @@ import {
 import { useBillingTime } from '../hooks/use-billing-time'
 import type { CardPerformance } from '../hooks/use-card-performance'
 import { useCardVipView } from '../hooks/use-card-vip-view'
+import { getCardSpecTags } from '../lib/card-specs'
 import { modelBadgeLabel } from '../lib/categories'
 import {
   formatTaskUsageUnitPrice,
@@ -94,8 +95,9 @@ import type {
   TokenUnit,
 } from '../types'
 import { CardOptionPrices, VIP_PRICE_TEXT_CLASS } from './card-option-prices'
+import { CardSpecTags } from './card-spec-tags'
 import {
-  CardVipFootnote,
+  CardVipHint,
   CardVipPanelGlow,
   CardVipSaving,
   CardVipToggle,
@@ -242,6 +244,16 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
     return null
   }, [props.model])
   const showTry = tryKind !== null && props.onTry !== undefined
+  // Video and image cards list their facts as tags; other models keep the
+  // description.
+  const specTags = useMemo(() => {
+    let kind: 'video' | 'image' | null = null
+    if (videoPricing || tryKind === 'video') kind = 'video'
+    else if (imagePricing || tryKind === 'image') kind = 'image'
+    return kind ? getCardSpecTags(props.model, kind, videoPricing, t) : []
+  }, [props.model, videoPricing, imagePricing, tryKind, t])
+  // A tag that opens what an input costs replaces the note under the prices.
+  const chargeTipShown = specTags.some((tag) => tag.tone === 'charge')
   const unavailable = props.model.unavailable === true
   // A stable card says so through its look alone: no label in the header.
   const stable = props.badges?.includes('stable') === true
@@ -306,11 +318,14 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
     const formatShownSecondPrice = showVip
       ? formatVipSecondPrice
       : formatSecondPrice
-    if (videoPricing.hasReferencePricing) {
+    if (videoPricing.hasReferencePricing && !chargeTipShown) {
       priceNotes.push(t('Orders with reference videos are priced separately'))
     }
     if (
-      videoPricing.rows.some((row) => row.inputVideoSecondPrice !== undefined)
+      videoPricing.rows.some(
+        (row) => row.inputVideoSecondPrice !== undefined
+      ) &&
+      !chargeTipShown
     ) {
       priceNotes.push(t('Reference videos and extra input images cost more'))
     }
@@ -326,15 +341,18 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
         lowestIndex={videoPricing.rows.indexOf(lowestRow)}
         showVip={showVip}
         saving={
-          showVip &&
-          vipRatios && (
+          vipRatios &&
+          (showVip ? (
             <CardVipSaving
               standardPrice={formatStandardSecondPriceBesideVip(
                 rowPrice(lowestRow)
               )}
               savingPercent={vipRatios.savingPercent}
+              isVip={vipRatios.isVip}
             />
-          )
+          ) : (
+            <CardVipHint vipPrice={formatVipSecondPrice(rowPrice(lowestRow))} />
+          ))
         }
       />
     )
@@ -379,13 +397,16 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
         lowestIndex={imagePricing.rows.indexOf(lowestRow)}
         showVip={showVip}
         saving={
-          showVip &&
-          vipRatios && (
+          vipRatios &&
+          (showVip ? (
             <CardVipSaving
               standardPrice={formatImagePrice(lowestRow.price, false)}
               savingPercent={vipRatios.savingPercent}
+              isVip={vipRatios.isVip}
             />
-          )
+          ) : (
+            <CardVipHint vipPrice={formatImagePrice(lowestRow.price, true)} />
+          ))
         }
       />
     )
@@ -597,6 +618,7 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
           <CardVipSaving
             standardPrice={formatRequestPriceAt(vipRatios.standardRatio)}
             savingPercent={vipRatios.savingPercent}
+            isVip={vipRatios.isVip}
           />
         )}
       </p>
@@ -757,28 +779,32 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
         </div>
       </CardHeader>
       <CardContent className='flex flex-1 flex-col gap-3'>
-        <div className='flex min-w-0 flex-col gap-1.5'>
-          <p className='text-muted-foreground text-body-sm line-clamp-2 leading-5 break-words'>
-            {props.model.description || t('No description available.')}
-          </p>
-          {tags.length > 0 && (
-            <div
-              role='group'
-              aria-label={t('Tags')}
-              className='text-muted-foreground flex min-w-0 items-baseline gap-1.5 text-xs'
-            >
-              <span className='shrink-0'>{t('Tags')}</span>
-              <span className='truncate' title={tags.join(', ')}>
-                {tags.slice(0, 2).join(', ')}
-              </span>
-              {tags.length > 2 && (
-                <span className='shrink-0' title={tags.slice(2).join(', ')}>
-                  +{tags.length - 2}
+        {specTags.length > 0 ? (
+          <CardSpecTags tags={specTags} />
+        ) : (
+          <div className='flex min-w-0 flex-col gap-1.5'>
+            <p className='text-muted-foreground text-body-sm line-clamp-2 leading-5 break-words'>
+              {props.model.description || t('No description available.')}
+            </p>
+            {tags.length > 0 && (
+              <div
+                role='group'
+                aria-label={t('Tags')}
+                className='text-muted-foreground flex min-w-0 items-baseline gap-1.5 text-xs'
+              >
+                <span className='shrink-0'>{t('Tags')}</span>
+                <span className='truncate' title={tags.join(', ')}>
+                  {tags.slice(0, 2).join(', ')}
                 </span>
-              )}
-            </div>
-          )}
-        </div>
+                {tags.length > 2 && (
+                  <span className='shrink-0' title={tags.slice(2).join(', ')}>
+                    +{tags.length - 2}
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+        )}
         <div
           role='group'
           aria-label={t('Pricing')}
@@ -809,7 +835,7 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
           )}
           <div className='grid grid-cols-[repeat(auto-fit,minmax(88px,1fr))] gap-x-3 gap-y-2'>
             {priceSummary}
-            {(priceNotes.length > 0 || (pricesVip && showVip && vipRatios)) && (
+            {priceNotes.length > 0 && (
               <div className='col-span-full flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1'>
                 {priceNotes.map((note) => (
                   <span
@@ -820,9 +846,6 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
                     {note}
                   </span>
                 ))}
-                {pricesVip && showVip && vipRatios && (
-                  <CardVipFootnote isVip={vipRatios.isVip} />
-                )}
               </div>
             )}
           </div>

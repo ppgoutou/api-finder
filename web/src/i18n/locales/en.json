@@ -9400,6 +9400,22 @@
     "until the offer ends": "until the offer ends",
     "Pay {{paid}}": "Pay {{paid}}",
     "Get {{credited}}": "Get {{credited}}",
-    "Country": "Country"
+    "Country": "Country",
+    "{{seconds}} s": "{{seconds}} s",
+    "{{min}}–{{max}} s": "{{min}}–{{max}} s",
+    "{{number}} ratios": "{{number}} ratios",
+    "All ratios": "All ratios",
+    "Text to image": "Text to image",
+    "Image to image": "Image to image",
+    "Model specs": "Model specs",
+    "Costs extra": "Costs extra",
+    "Ref images {{number}}": "Ref images {{number}}",
+    "Ref videos {{number}}": "Ref videos {{number}}",
+    "Ref audio {{number}}": "Ref audio {{number}}",
+    "Each reference image costs extra.": "Each reference image costs extra.",
+    "The first {{number}} reference images are free; each one after that costs extra.": "The first {{number}} reference images are free; each one after that costs extra.",
+    "Reference videos are billed by the second too: their length is added to the length you generate, at the price of the chosen resolution. For example, 10 s generated + a 5 s reference = 15 s billed.": "Reference videos are billed by the second too: their length is added to the length you generate, at the price of the chosen resolution. For example, 10 s generated + a 5 s reference = 15 s billed.",
+    "Reference videos are billed by the second, on top of the length you generate.": "Reference videos are billed by the second, on top of the length you generate.",
+    "Orders with a reference video are priced separately; see the details page.": "Orders with a reference video are priced separately; see the details page."
   }
 }

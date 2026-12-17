@@ -17,7 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { Link } from '@tanstack/react-router'
-import { Check, ChevronRight, Crown } from 'lucide-react'
+import { ChevronRight, Crown } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
@@ -27,22 +27,55 @@ interface CardVipSavingProps {
   /** Price before the VIP saving, already formatted. */
   standardPrice: string
   savingPercent: number
+  /** Whether the viewer already gets VIP prices; others get a way to join. */
+  isVip: boolean
 }
+
+const SAVING_CHIP_CLASS =
+  'vip-save-pop bg-vip text-vip-foreground inline-flex items-center rounded-full px-1.5 py-px font-semibold'
 
 /**
  * Beside a card's VIP headline: the standard price it replaces, struck
- * through as it appears, and the saving.
+ * through as it appears, and the saving. For a viewer who is not VIP yet,
+ * the saving is the way to join.
  */
 export function CardVipSaving(props: CardVipSavingProps) {
   const { t } = useTranslation()
+  const saving = t('Save {{percent}}%', { percent: props.savingPercent })
   return (
-    <span className='inline-flex items-center gap-1.5 pb-0.5 text-xs'>
+    <span className='ml-auto inline-flex shrink-0 flex-col items-end gap-0.5 pb-0.5 text-xs'>
       <span className='sr-only'>{t('Standard price')}</span>
       <s className='vip-strike text-muted-foreground font-price font-medium tabular-nums no-underline'>
         {props.standardPrice}
       </s>
-      <span className='vip-save-pop bg-vip text-vip-foreground rounded-full px-1.5 py-px font-semibold'>
-        {t('Save {{percent}}%', { percent: props.savingPercent })}
+      {props.isVip ? (
+        <span className={SAVING_CHIP_CLASS}>{saving}</span>
+      ) : (
+        <Link
+          to='/vip'
+          onClick={(event) => event.stopPropagation()}
+          className={cn(SAVING_CHIP_CLASS, 'hover:bg-vip/90')}
+        >
+          {saving}
+          <span className='sr-only'>{t('Join VIP to get this price')}</span>
+          <ChevronRight aria-hidden='true' className='size-3' />
+        </Link>
+      )}
+    </span>
+  )
+}
+
+/**
+ * Beside a standard headline: the VIP price of the same option, so a viewer
+ * sees what joining saves without switching the card.
+ */
+export function CardVipHint(props: { vipPrice: string }) {
+  return (
+    <span className='ml-auto inline-flex shrink-0 flex-col items-end gap-0.5 pb-0.5 text-xs'>
+      {/* The membership name, shown as is in every language. */}
+      <span className='text-muted-foreground'>VIP</span>
+      <span className='text-vip font-price font-semibold tabular-nums'>
+        {props.vipPrice}
       </span>
     </span>
   )
@@ -131,33 +164,5 @@ export function CardVipPanelGlow(props: CardVipPanelGlowProps) {
         />
       )}
     </>
-  )
-}
-
-interface CardVipFootnoteProps {
-  /** Whether the viewer already gets VIP prices. */
-  isVip: boolean
-}
-
-/** Under VIP prices: the viewer's own price, or the way to get it. */
-export function CardVipFootnote(props: CardVipFootnoteProps) {
-  const { t } = useTranslation()
-  if (props.isVip) {
-    return (
-      <span className='vip-footnote-in text-vip col-span-full flex items-center gap-1 text-xs font-semibold'>
-        <Check aria-hidden='true' className='size-3.5' />
-        {t('Your price')}
-      </span>
-    )
-  }
-  return (
-    <Link
-      to='/vip'
-      onClick={(event) => event.stopPropagation()}
-      className='vip-footnote-in text-vip col-span-full flex w-fit items-center gap-0.5 text-xs font-semibold hover:underline'
-    >
-      {t('Join VIP to get this price')}
-      <ChevronRight aria-hidden='true' className='size-3.5' />
-    </Link>
   )
 }
