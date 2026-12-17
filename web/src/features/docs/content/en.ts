@@ -118,6 +118,7 @@ Models differ in resolution, duration and billing, see Choosing a model, Image g
 | \`kling-4.5-MF\` | 480p, 1080p | 4–45 s | Per second |
 | \`kling-4.5-mo-MF\` | 480p, 1080p | 4–45 s | Per video, priced by resolution |
 | \`magi-2-MF\` | 1080p | 4–30 s | Per video |
+| \`muse-video-2-MF\` | 720p | 4–20 s | Per video |
 | \`doubao-seedance-2-5-261111\` | 480p–1080p | 4–30 s | Per token |
 
 **Reference limits and first/last frames**
@@ -140,14 +141,15 @@ Models differ in resolution, duration and billing, see Choosing a model, Image g
 | \`kling-4.5-MF\` | No | No | No | Yes |
 | \`kling-4.5-mo-MF\` | No | No | No | Yes |
 | \`magi-2-MF\` | 10 | No | 5 | No |
+| \`muse-video-2-MF\` | 20 | 5 | 5 | No |
 | \`doubao-seedance-2-5-261111\` | 30 | 10 | 10 | Yes |
 
-On \`seedance-2.5-tehui-SJ\` a reference audio needs at least one reference image; \`gemini-omni-1.2-flash-AM\` requires 1–3 reference images and has no text-only generation. The three Kling 4.5 models take a prompt alone, a first frame, or a first and last frame, and no reference media; without \`resolution\`, \`kling-4.5-preview-MF\` and \`kling-4.5-mo-MF\` generate 1080p and \`kling-4.5-MF\` generates 480p. \`magi-2-MF\` (MAGI-2) generates 1080p video with sound from a prompt alone or with reference images and audios (15 references in all), and takes no first or last frame.
+On \`seedance-2.5-tehui-SJ\` a reference audio needs at least one reference image; \`gemini-omni-1.2-flash-AM\` requires 1–3 reference images and has no text-only generation. The three Kling 4.5 models take a prompt alone, a first frame, or a first and last frame, and no reference media; without \`resolution\`, \`kling-4.5-preview-MF\` and \`kling-4.5-mo-MF\` generate 1080p and \`kling-4.5-MF\` generates 480p. \`magi-2-MF\` (MAGI-2) generates 1080p video with sound from a prompt alone or with reference images and audios (15 references in all), and takes no first or last frame. \`muse-video-2-MF\` (Muse Video 2) generates 720p video with sound from a prompt alone or with reference images, videos and audios (30 references in all; each reference video 4–20 s, reference videos 20 s in all and reference audios 20 s in all), and takes no first or last frame.
 
 **Which one to pick**
 
 - **Long videos**: \`happywan-YH\` and the three Kling 4.5 models go up to 45 seconds per clip, the Seedance 2.5 models up to 30 seconds;
-- **Per-video price**: \`seedance-2.0-fast-deal-YH\`, \`seedance-2.5-deal2-YH\`, \`seedance-2.5-tehui-SJ\`, \`kling-4.5-mo-MF\`, \`magi-2-MF\` and the two Gemini Omni models charge one price per video whatever the duration;
+- **Per-video price**: \`seedance-2.0-fast-deal-YH\`, \`seedance-2.5-deal2-YH\`, \`seedance-2.5-tehui-SJ\`, \`kling-4.5-mo-MF\`, \`magi-2-MF\`, \`muse-video-2-MF\` and the two Gemini Omni models charge one price per video whatever the duration;
 - **4K**: \`seedance-2.5-deal2-YH\`, \`seedance-2.5-tehui-SJ\` and \`gemini-omni-1.2-flash-MF\`; send \`4k\` as \`resolution\`;
 - **Reference videos on \`happywan-YH\`**: billed seconds = total length of the reference videos + output seconds, at the same per-second price;
 - **Faster and cheaper**: models with \`fast\`, \`mini\` or \`flash\` in the name;
@@ -162,6 +164,7 @@ On \`seedance-2.5-tehui-SJ\` a reference audio needs at least one reference imag
 | \`seedance-2.0-fast-deal-YH\`, \`seedance-2.5-stable-YH\`, \`seedance-2.5-flash-YH\`, \`seedance-2.5-deal2-YH\`, \`happywan-YH\`, \`kling-4.5-preview-MF\`, \`kling-4.5-MF\` | \`16:9\`, \`9:16\`, \`1:1\`, \`4:3\`, \`3:4\`, \`21:9\` |
 | \`kling-4.5-mo-MF\` | \`16:9\`, \`9:16\`, \`1:1\`, \`4:3\`, \`3:4\`, \`21:9\`, \`auto\` (default \`16:9\`) |
 | \`magi-2-MF\` | \`16:9\`, \`9:16\`, \`1:1\`, \`4:3\`, \`3:4\` |
+| \`muse-video-2-MF\` | \`16:9\`, \`9:16\`, \`1:1\`, \`4:3\`, \`3:4\`, \`21:9\` |
 | \`seedance-2.5-tehui-SJ\`, \`gemini-omni-1.2-flash-MF\`, \`gemini-omni-1.2-flash-AM\` | \`16:9\`, \`9:16\` |
 | \`doubao-seedance-2-5-261111\` | \`21:9\`, \`16:9\`, \`4:3\`, \`1:1\`, \`3:4\`, \`9:16\`, \`adaptive\` |`,
         },
@@ -430,7 +433,7 @@ Billed per token, with separate input and output prices. \`DeepSeek-Flash\` char
 | Billing | Calculation | Models |
 | --- | --- | --- |
 | Per second | Video length in seconds × the per-second price of the resolution | Per-second video models; same price with or without reference media, except \`happywan-YH\`, which adds the reference video seconds |
-| Per video | One price per video whatever the duration, on some models by resolution | \`seedance-2.0-fast-deal-YH\`, \`seedance-2.5-deal2-YH\`, \`seedance-2.5-tehui-SJ\`, \`kling-4.5-mo-MF\`, \`magi-2-MF\`, Gemini Omni models |
+| Per video | One price per video whatever the duration, on some models by resolution | \`seedance-2.0-fast-deal-YH\`, \`seedance-2.5-deal2-YH\`, \`seedance-2.5-tehui-SJ\`, \`kling-4.5-mo-MF\`, \`magi-2-MF\`, \`muse-video-2-MF\`, Gemini Omni models |
 | Per token (video) | Tokens × token price; tokens = (output seconds + reference video seconds) × width × height × 24 ÷ 1024, at a lower price with a reference video | Official model \`doubao-seedance-2-5-261111\` |
 | Per token (chat) | Input tokens × input price + output tokens × output price | Chat models |
 | Per image | Images returned × price per image, on some models by resolution or quality | Image models |
