@@ -20,6 +20,7 @@ import i18next from 'i18next'
 import { useState, useCallback } from 'react'
 import { toast } from 'sonner'
 
+import { trackEvent } from '@/lib/analytics'
 import { getSelf } from '@/lib/api'
 import { handleServerError } from '@/lib/handle-server-error'
 import { createServerError } from '@/lib/server-error-message'
@@ -149,6 +150,12 @@ export function usePayment() {
 
         const isStripe = isStripePayment(paymentType)
         const amount = Math.floor(topupAmount)
+        // Paired with purchase, it shows how many checkouts are left unpaid.
+        trackEvent('begin_checkout', {
+          amount,
+          payment_type: paymentType,
+          placement: returnPage,
+        })
 
         if (isUSDTPayment(paymentType)) {
           const response = await requestUSDTPayment({ amount })

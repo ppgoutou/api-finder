@@ -9305,6 +9305,12 @@
     "No result came back. Check your works and usage logs before trying again, as this request may already be charged.": "No result came back. Check your works and usage logs before trying again, as this request may already be charged.",
     "Connection dropped; still generating.": "Connection dropped; still generating.",
     "Success rate (short)": "Success",
-    "7d": "7d"
+    "7d": "7d",
+    "Not now": "Not now",
+    "Like the result? Make the next one": "Like the result? Make the next one",
+    "Another one like it costs about {{cost}}, and your balance is {{balance}}.": "Another one like it costs about {{cost}}, and your balance is {{balance}}.",
+    "From {{price}} per second.": "From {{price}} per second.",
+    "Sign up and open your welcome gift": "Sign up and open your welcome gift",
+    "VIP from {{price}} per second.": "VIP from {{price}} per second."
   }
 }

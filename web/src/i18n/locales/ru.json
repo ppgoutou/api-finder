@@ -9305,6 +9305,12 @@
     "No result came back. Check your works and usage logs before trying again, as this request may already be charged.": "Результат не получен. Перед повтором проверьте свои работы и журнал расходов: запрос мог уже быть оплачен.",
     "Connection dropped; still generating.": "Соединение прервано; генерация продолжается.",
     "Success rate (short)": "Успешно",
-    "7d": "7 дн."
+    "7d": "7 дн.",
+    "Not now": "Не сейчас",
+    "Like the result? Make the next one": "Понравился результат? Сделайте следующий",
+    "Another one like it costs about {{cost}}, and your balance is {{balance}}.": "Ещё один такой стоит около {{cost}}, а на балансе {{balance}}.",
+    "From {{price}} per second.": "От {{price}} за секунду.",
+    "Sign up and open your welcome gift": "Зарегистрируйтесь и откройте приветственный подарок",
+    "VIP from {{price}} per second.": "VIP — от {{price}} за секунду."
   }
 }

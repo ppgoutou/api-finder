@@ -9305,6 +9305,12 @@
     "No result came back. Check your works and usage logs before trying again, as this request may already be charged.": "沒有等到結果。重試前請先查看作品和消費紀錄，這次請求可能已經扣費。",
     "Connection dropped; still generating.": "連線中斷，仍在生成",
     "Success rate (short)": "成功率",
-    "7d": "近 7 天"
+    "7d": "近 7 天",
+    "Not now": "暫不",
+    "Like the result? Make the next one": "效果滿意嗎？接著做下一支",
+    "Another one like it costs about {{cost}}, and your balance is {{balance}}.": "再做一支同款約 {{cost}}，你的餘額還剩 {{balance}}。",
+    "From {{price}} per second.": "低至每秒 {{price}}。",
+    "Sign up and open your welcome gift": "註冊領取新人禮盒",
+    "VIP from {{price}} per second.": "VIP 價低至每秒 {{price}}。"
   }
 }
