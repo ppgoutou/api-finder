@@ -180,6 +180,26 @@ export function pricingCategoryOwners(
 }
 
 /** Returns a copy with the item at index moved one step up or down. */
+/**
+ * Moves the item with id `fromId` right before or after the item with id
+ * `toId`, as a card dropped on the upper or lower half of another card.
+ */
+export function moveBeside<T extends { id: string }>(
+  items: T[],
+  fromId: string,
+  toId: string,
+  position: 'before' | 'after'
+): T[] {
+  if (fromId === toId) return items
+  const moved = items.find((item) => item.id === fromId)
+  if (!moved) return items
+  const rest = items.filter((item) => item.id !== fromId)
+  const targetIndex = rest.findIndex((item) => item.id === toId)
+  if (targetIndex < 0) return items
+  rest.splice(position === 'after' ? targetIndex + 1 : targetIndex, 0, moved)
+  return rest
+}
+
 export function moveOneStep<T>(
   items: T[],
   index: number,

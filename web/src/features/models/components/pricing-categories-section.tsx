@@ -20,12 +20,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowDown,
   ArrowUp,
+  GripVertical,
   LayoutGrid,
   Pencil,
   Plus,
   Trash2,
 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { type DragEvent, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -49,8 +50,10 @@ import {
   createServerError,
   requireServerSuccess,
 } from '@/lib/server-error-message'
+import { cn } from '@/lib/utils'
 
 import {
+  moveBeside,
   moveOneStep,
   newPricingCategoryId,
   parsePricingCategories,
@@ -84,6 +87,15 @@ export function PricingCategoriesSection() {
   const [editing, setEditing] = useState<PricingCategory | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [deleting, setDeleting] = useState<PricingCategory | null>(null)
+  // Order shown right after a drop, until the saved order comes back.
+  const [droppedOrder, setDroppedOrder] = useState<PricingCategory[] | null>(
+    null
+  )
+  const [draggedId, setDraggedId] = useState('')
+  const [dropTarget, setDropTarget] = useState<{
+    id: string
+    position: 'before' | 'after'
+  } | null>(null)
 
   const categories = useMemo(
     () =>
@@ -144,6 +156,39 @@ export function PricingCategoriesSection() {
     save.mutate(next, { onSuccess: () => setDialogOpen(false) })
   }
 
+  const shownCategories = droppedOrder ?? categories
+
+  const endDrag = () => {
+    setDraggedId('')
+    setDropTarget(null)
+  }
+
+  const dragOver = (event: DragEvent<HTMLLIElement>, id: string) => {
+    if (!draggedId) return
+    event.preventDefault()
+    event.dataTransfer.dropEffect = 'move'
+    if (draggedId === id) {
+      setDropTarget(null)
+      return
+    }
+    const rect = event.currentTarget.getBoundingClientRect()
+    const position =
+      event.clientY - rect.top > rect.height / 2 ? 'after' : 'before'
+    setDropTarget({ id, position })
+  }
+
+  const drop = (event: DragEvent<HTMLLIElement>) => {
+    event.preventDefault()
+    const target = dropTarget
+    const source = draggedId
+    endDrag()
+    if (!target || !source) return
+    const next = moveBeside(categories, source, target.id, target.position)
+    if (next === categories) return
+    setDroppedOrder(next)
+    save.mutate(next, { onSettled: () => setDroppedOrder(null) })
+  }
+
   const openDialog = (category: PricingCategory | null) => {
     setEditing(category)
     setDialogOpen(true)
@@ -179,28 +224,60 @@ export function PricingCategoriesSection() {
         />
       ) : (
         <ol className='space-y-3'>
-          {categories.map((category, index) => (
-            <li key={category.id} className='bg-card rounded-xl border p-4'>
+          {shownCategories.map((category, index) => (
+            <li
+              key={category.id}
+              draggable={shownCategories.length > 1 && !save.isPending}
+              onDragStart={(event) => {
+                setDraggedId(category.id)
+                event.dataTransfer.effectAllowed = 'move'
+                event.dataTransfer.setData('text/plain', category.id)
+              }}
+              onDragOver={(event) => dragOver(event, category.id)}
+              onDrop={drop}
+              onDragEnd={endDrag}
+              className={cn(
+                'bg-card rounded-xl border p-4 transition-[opacity,box-shadow]',
+                shownCategories.length > 1 &&
+                  !save.isPending &&
+                  'cursor-grab active:cursor-grabbing',
+                draggedId === category.id && 'opacity-50',
+                dropTarget?.id === category.id &&
+                  dropTarget.position === 'before' &&
+                  'shadow-[0_-3px_0_0_var(--color-primary)]',
+                dropTarget?.id === category.id &&
+                  dropTarget.position === 'after' &&
+                  'shadow-[0_3px_0_0_var(--color-primary)]'
+              )}
+            >
               <div className='flex flex-wrap items-start justify-between gap-3'>
-                <div className='min-w-0 space-y-1'>
-                  <div className='flex flex-wrap items-baseline gap-x-3'>
-                    <h3 className='text-foreground font-semibold'>
-                      {category.name}
-                    </h3>
-                    <span className='text-muted-foreground text-xs'>
-                      {t('{{count}} models', {
-                        count: category.models.length,
-                      })}
-                    </span>
-                  </div>
-                  {category.description && (
-                    <p className='text-muted-foreground text-sm'>
-                      {selectLanguageBlock(
-                        category.description,
-                        ADMIN_PREVIEW_LANGUAGE
-                      )}
-                    </p>
+                <div className='flex min-w-0 items-start gap-2'>
+                  {shownCategories.length > 1 && (
+                    <GripVertical
+                      aria-hidden='true'
+                      className='text-muted-foreground mt-1 size-4 shrink-0'
+                    />
                   )}
+                  <div className='min-w-0 space-y-1'>
+                    <div className='flex flex-wrap items-baseline gap-x-3'>
+                      <h3 className='text-foreground font-semibold'>
+                        {category.name}
+                      </h3>
+                      <span className='text-muted-foreground text-xs'>
+                        {t('{{count}} models', {
+                          count: category.models.length,
+                        })}
+                      </span>
+                    </div>
+                    {category.description && (
+                      <p className='text-muted-foreground text-sm'>
+                        {selectLanguageBlock(
+                          category.description,
+                          ADMIN_PREVIEW_LANGUAGE
+                        )}
+                      </p>
+                    )}
+                  </div>
                 </div>
                 <div className='flex items-center gap-1'>
                   <Button
@@ -218,7 +295,9 @@ export function PricingCategoriesSection() {
                     variant='ghost'
                     size='icon-sm'
                     aria-label={t('Move down')}
-                    disabled={index === categories.length - 1 || save.isPending}
+                    disabled={
+                      index === shownCategories.length - 1 || save.isPending
+                    }
                     onClick={() =>
                       save.mutate(moveOneStep(categories, index, 1))
                     }

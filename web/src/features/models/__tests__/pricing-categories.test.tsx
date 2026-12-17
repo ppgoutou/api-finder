@@ -17,7 +17,13 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -187,6 +193,29 @@ describe('pricing categories management', () => {
     expect(within(item).getByRole('button', { name: 'Move up' })).toBeDisabled()
     await user.click(within(item).getByRole('button', { name: 'Move down' }))
 
+    await waitFor(() => expect(put).toHaveBeenCalledOnce())
+    expect(savedCategories(put).map((category) => category.id)).toEqual([
+      'sd25',
+      'sd20',
+    ])
+  })
+
+  it('saves the new order when a card is dropped on the upper half of another', async () => {
+    const put = mockApi()
+    renderSection()
+
+    const card = (name: string) =>
+      screen.getByRole('heading', { name }).closest('li') as HTMLElement
+    await screen.findByRole('heading', { name: 'Seedance 2.5' })
+    const dataTransfer = { setData: vi.fn(), effectAllowed: '', dropEffect: '' }
+
+    fireEvent.dragStart(card('Seedance 2.5'), { dataTransfer })
+    fireEvent.dragOver(card('Seedance 2.0'), { dataTransfer, clientY: 0 })
+    fireEvent.drop(card('Seedance 2.0'), { dataTransfer })
+
+    expect(
+      screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)
+    ).toEqual(['Seedance 2.5', 'Seedance 2.0'])
     await waitFor(() => expect(put).toHaveBeenCalledOnce())
     expect(savedCategories(put).map((category) => category.id)).toEqual([
       'sd25',
