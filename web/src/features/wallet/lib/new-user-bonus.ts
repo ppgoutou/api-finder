@@ -53,3 +53,12 @@ export function newUserBonusAmount(
   }
   return (bonusUSD * amount) / amountUSD
 }
+
+/** Which part of the site a path is in, for showing the popup once in each. */
+export function newUserBonusPopupArea(
+  pathname: string
+): 'studio' | 'wallet' | 'site' {
+  if (pathname.startsWith('/video-studio')) return 'studio'
+  if (pathname.startsWith('/wallet')) return 'wallet'
+  return 'site'
+}
