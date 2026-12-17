@@ -23,6 +23,7 @@ import { LayoutProvider } from '@/context/layout-provider'
 import { SearchProvider } from '@/context/search-provider'
 import { StudioTaskTray } from '@/features/video-studio/components/studio-task-tray'
 import { StudioTaskWatcher } from '@/features/video-studio/components/studio-task-watcher'
+import { NewUserBonusPopup } from '@/features/wallet/components/new-user-bonus-popup'
 import { WelcomeGift } from '@/features/welcome-gift'
 import { getCookie } from '@/lib/cookies'
 import { cn } from '@/lib/utils'
@@ -50,6 +51,7 @@ export function AuthenticatedLayout(props: AuthenticatedLayoutProps) {
           <StudioTaskWatcher />
           <StudioTaskTray />
           <WelcomeGift />
+          <NewUserBonusPopup />
           <AppHeader />
           <div className='flex min-h-0 w-full flex-1'>
             <AppSidebar />

@@ -9327,6 +9327,14 @@
     "Your first top-up gets {{percent}}% extra credit": "Lần nạp đầu được cộng thêm {{percent}}% tín dụng",
     "New-user bonus": "Thưởng người mới",
     "New-user top-up bonus added: {{quota}} ({{percent}}%)": "Đã cộng thưởng nạp lần đầu: {{quota}} ({{percent}}%)",
-    "New-user top-up bonus taken back with its refunded payment: {{quota}}": "Thu hồi thưởng nạp lần đầu cùng khoản thanh toán đã hoàn: {{quota}}"
+    "New-user top-up bonus taken back with its refunded payment: {{quota}}": "Thu hồi thưởng nạp lần đầu cùng khoản thanh toán đã hoàn: {{quota}}",
+    "New users only": "Chỉ dành cho người mới",
+    "First top-up +{{percent}}% credit": "Nạp lần đầu +{{percent}}%",
+    "Up to {{max}} extra on your first top-up.": "Tặng thêm tối đa {{max}} cho lần nạp đầu.",
+    "Extra credit on your first top-up, with no limit.": "Tặng thêm cho lần nạp đầu, không giới hạn.",
+    "Offer ends in": "Ưu đãi kết thúc sau",
+    "Pay {{paid}}, get {{credited}} of credit": "Nạp {{paid}}, nhận {{credited}}",
+    "Top up now and claim it": "Nạp ngay để nhận",
+    "Maybe later": "Để sau"
   }
 }

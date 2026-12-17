@@ -9327,6 +9327,14 @@
     "Your first top-up gets {{percent}}% extra credit": "首次充值加赠 {{percent}}% 额度",
     "New-user bonus": "新人首充加赠",
     "New-user top-up bonus added: {{quota}} ({{percent}}%)": "新用户首充加赠已到账：{{quota}}（{{percent}}%）",
-    "New-user top-up bonus taken back with its refunded payment: {{quota}}": "充值已退款，新用户首充加赠一并扣回：{{quota}}"
+    "New-user top-up bonus taken back with its refunded payment: {{quota}}": "充值已退款，新用户首充加赠一并扣回：{{quota}}",
+    "New users only": "新人专享",
+    "First top-up +{{percent}}% credit": "首充加赠 {{percent}}%",
+    "Up to {{max}} extra on your first top-up.": "第一次充值额外多送，最多送 {{max}}。",
+    "Extra credit on your first top-up, with no limit.": "第一次充值额外多送，不设上限。",
+    "Offer ends in": "活动倒计时",
+    "Pay {{paid}}, get {{credited}} of credit": "充 {{paid}}，到账 {{credited}}",
+    "Top up now and claim it": "立即充值领取",
+    "Maybe later": "稍后再说"
   }
 }

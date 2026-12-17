@@ -9327,6 +9327,14 @@
     "Your first top-up gets {{percent}}% extra credit": "Votre première recharge reçoit {{percent}} % de crédit en plus",
     "New-user bonus": "Bonus de bienvenue",
     "New-user top-up bonus added: {{quota}} ({{percent}}%)": "Bonus de première recharge ajouté : {{quota}} ({{percent}} %)",
-    "New-user top-up bonus taken back with its refunded payment: {{quota}}": "Bonus de première recharge retiré avec le paiement remboursé : {{quota}}"
+    "New-user top-up bonus taken back with its refunded payment: {{quota}}": "Bonus de première recharge retiré avec le paiement remboursé : {{quota}}",
+    "New users only": "Réservé aux nouveaux",
+    "First top-up +{{percent}}% credit": "Première recharge +{{percent}} %",
+    "Up to {{max}} extra on your first top-up.": "Jusqu'à {{max}} offerts sur votre première recharge.",
+    "Extra credit on your first top-up, with no limit.": "Crédit en plus sur votre première recharge, sans limite.",
+    "Offer ends in": "L'offre se termine dans",
+    "Pay {{paid}}, get {{credited}} of credit": "Payez {{paid}}, recevez {{credited}} de crédit",
+    "Top up now and claim it": "Recharger maintenant",
+    "Maybe later": "Plus tard"
   }
 }

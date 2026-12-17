@@ -9327,6 +9327,14 @@
     "Your first top-up gets {{percent}}% extra credit": "Your first top-up gets {{percent}}% extra credit",
     "New-user bonus": "New-user bonus",
     "New-user top-up bonus added: {{quota}} ({{percent}}%)": "New-user top-up bonus added: {{quota}} ({{percent}}%)",
-    "New-user top-up bonus taken back with its refunded payment: {{quota}}": "New-user top-up bonus taken back with its refunded payment: {{quota}}"
+    "New-user top-up bonus taken back with its refunded payment: {{quota}}": "New-user top-up bonus taken back with its refunded payment: {{quota}}",
+    "New users only": "New users only",
+    "First top-up +{{percent}}% credit": "First top-up +{{percent}}% credit",
+    "Up to {{max}} extra on your first top-up.": "Up to {{max}} extra on your first top-up.",
+    "Extra credit on your first top-up, with no limit.": "Extra credit on your first top-up, with no limit.",
+    "Offer ends in": "Offer ends in",
+    "Pay {{paid}}, get {{credited}} of credit": "Pay {{paid}}, get {{credited}} of credit",
+    "Top up now and claim it": "Top up now and claim it",
+    "Maybe later": "Maybe later"
   }
 }

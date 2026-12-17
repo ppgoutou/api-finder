@@ -150,6 +150,8 @@ export function RechargeFormCard({
   const usdtBonusTiers = getUsdtBonusTiers(topupInfo)
   const topUsdtBonusPercent = usdtBonusTiers.at(-1)?.percent
   const usdtBonusEndsAt = topupInfo?.usdt_bonus?.ends_at ?? 0
+  // Sent only while the viewer's new-user bonus runs.
+  const newUserBonusRunning = !!topupInfo?.new_user_bonus
   const showUsdtBonus =
     usdtBonusTiers.length > 0 &&
     !!topupInfo?.pay_methods?.some(
@@ -270,7 +272,9 @@ export function RechargeFormCard({
             <>
               <div className='flex flex-1 flex-col gap-2.5 sm:gap-3'>
                 <NewUserBonusOffer offer={topupInfo?.new_user_bonus} />
-                {showUsdtBonus && (
+                {/* The new-user bonus beats the USDT tiers for small top-ups,
+                    so its banner stands alone while it runs. */}
+                {showUsdtBonus && !newUserBonusRunning && (
                   <div className='border-success/30 bg-success/10 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border px-3 py-2 text-sm'>
                     <span className='text-success font-semibold'>
                       {t('USDT top-up bonus')}

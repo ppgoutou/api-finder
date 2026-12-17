@@ -9327,6 +9327,14 @@
     "Your first top-up gets {{percent}}% extra credit": "首次儲值加贈 {{percent}}% 額度",
     "New-user bonus": "新人首儲加贈",
     "New-user top-up bonus added: {{quota}} ({{percent}}%)": "新用戶首儲加贈已入帳：{{quota}}（{{percent}}%）",
-    "New-user top-up bonus taken back with its refunded payment: {{quota}}": "儲值已退款，新用戶首儲加贈一併扣回：{{quota}}"
+    "New-user top-up bonus taken back with its refunded payment: {{quota}}": "儲值已退款，新用戶首儲加贈一併扣回：{{quota}}",
+    "New users only": "新人專享",
+    "First top-up +{{percent}}% credit": "首儲加贈 {{percent}}%",
+    "Up to {{max}} extra on your first top-up.": "第一次儲值額外多送，最多送 {{max}}。",
+    "Extra credit on your first top-up, with no limit.": "第一次儲值額外多送，不設上限。",
+    "Offer ends in": "活動倒數",
+    "Pay {{paid}}, get {{credited}} of credit": "儲 {{paid}}，到帳 {{credited}}",
+    "Top up now and claim it": "立即儲值領取",
+    "Maybe later": "稍後再說"
   }
 }
