@@ -9334,6 +9334,14 @@
     "Comma-separated. Accounts on other domains still open the box but only draw VIP days, which cost nothing. Accounts signed up with Google or another OAuth login can win credit on any domain. Leave empty to allow every domain.": "Comma-separated. Accounts on other domains still open the box but only draw VIP days, which cost nothing. Accounts signed up with Google or another OAuth login can win credit on any domain. Leave empty to allow every domain.",
     "One credit prize per IP address in (days)": "One credit prize per IP address in (days)",
     "0 turns this check off": "0 turns this check off",
-    "Credit handed out in 24 hours, at most (CNY)": "Credit handed out in 24 hours, at most (CNY)"
+    "Credit handed out in 24 hours, at most (CNY)": "Credit handed out in 24 hours, at most (CNY)",
+    "New users only": "New users only",
+    "First top-up +{{percent}}% credit": "First top-up +{{percent}}% credit",
+    "Up to {{max}} extra on your first top-up.": "Up to {{max}} extra on your first top-up.",
+    "Extra credit on your first top-up, with no limit.": "Extra credit on your first top-up, with no limit.",
+    "Offer ends in": "Offer ends in",
+    "Pay {{paid}}, get {{credited}} of credit": "Pay {{paid}}, get {{credited}} of credit",
+    "Top up now and claim it": "Top up now and claim it",
+    "Maybe later": "Maybe later"
   }
 }

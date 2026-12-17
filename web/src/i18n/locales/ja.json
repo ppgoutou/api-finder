@@ -9334,6 +9334,14 @@
     "Comma-separated. Accounts on other domains still open the box but only draw VIP days, which cost nothing. Accounts signed up with Google or another OAuth login can win credit on any domain. Leave empty to allow every domain.": "カンマ区切り。他のドメインのアカウントもギフトを開けますが、当たるのはコストのかからない VIP 日数のみです。Google などの OAuth ログインで登録したアカウントはドメインに関係なくクレジットを獲得できます。空欄にするとすべてのドメインを許可します。",
     "One credit prize per IP address in (days)": "同一 IP へのクレジット付与は何日に 1 回（日）",
     "0 turns this check off": "0 でこのチェックを無効化",
-    "Credit handed out in 24 hours, at most (CNY)": "24 時間あたりのクレジット付与上限（CNY）"
+    "Credit handed out in 24 hours, at most (CNY)": "24 時間あたりのクレジット付与上限（CNY）",
+    "New users only": "新規ユーザー限定",
+    "First top-up +{{percent}}% credit": "初回チャージ +{{percent}}%",
+    "Up to {{max}} extra on your first top-up.": "初回チャージで最大 {{max}} を上乗せ。",
+    "Extra credit on your first top-up, with no limit.": "初回チャージに上限なしで上乗せ。",
+    "Offer ends in": "終了まで",
+    "Pay {{paid}}, get {{credited}} of credit": "{{paid}} のチャージで {{credited}} 分",
+    "Top up now and claim it": "今すぐチャージして受け取る",
+    "Maybe later": "あとで"
   }
 }

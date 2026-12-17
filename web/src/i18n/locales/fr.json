@@ -9334,6 +9334,14 @@
     "Comma-separated. Accounts on other domains still open the box but only draw VIP days, which cost nothing. Accounts signed up with Google or another OAuth login can win credit on any domain. Leave empty to allow every domain.": "Séparés par des virgules. Les comptes d'autres domaines ouvrent quand même le coffret mais ne tirent que des jours VIP, sans coût. Les comptes créés via Google ou une autre connexion OAuth peuvent gagner du crédit quel que soit le domaine. Laisser vide pour autoriser tous les domaines.",
     "One credit prize per IP address in (days)": "Un crédit par adresse IP sur (jours)",
     "0 turns this check off": "0 désactive cette vérification",
-    "Credit handed out in 24 hours, at most (CNY)": "Crédit distribué en 24 heures, au plus (CNY)"
+    "Credit handed out in 24 hours, at most (CNY)": "Crédit distribué en 24 heures, au plus (CNY)",
+    "New users only": "Réservé aux nouveaux",
+    "First top-up +{{percent}}% credit": "Première recharge +{{percent}} %",
+    "Up to {{max}} extra on your first top-up.": "Jusqu'à {{max}} offerts sur votre première recharge.",
+    "Extra credit on your first top-up, with no limit.": "Crédit en plus sur votre première recharge, sans limite.",
+    "Offer ends in": "L'offre se termine dans",
+    "Pay {{paid}}, get {{credited}} of credit": "Payez {{paid}}, recevez {{credited}} de crédit",
+    "Top up now and claim it": "Recharger maintenant",
+    "Maybe later": "Plus tard"
   }
 }

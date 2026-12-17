@@ -9334,6 +9334,14 @@
     "Comma-separated. Accounts on other domains still open the box but only draw VIP days, which cost nothing. Accounts signed up with Google or another OAuth login can win credit on any domain. Leave empty to allow every domain.": "用英文逗号分隔。其他域名的账号照样能开礼盒，但只会抽到 VIP 天数（没有成本）。通过 Google 等第三方登录注册的账号不受域名限制。留空表示所有域名都可以。",
     "One credit prize per IP address in (days)": "同一 IP 多少天内只发一次测试金（天）",
     "0 turns this check off": "0 表示不检查",
-    "Credit handed out in 24 hours, at most (CNY)": "24 小时内最多发放测试金（元）"
+    "Credit handed out in 24 hours, at most (CNY)": "24 小时内最多发放测试金（元）",
+    "New users only": "新人专享",
+    "First top-up +{{percent}}% credit": "首充加赠 {{percent}}%",
+    "Up to {{max}} extra on your first top-up.": "第一次充值额外多送，最多送 {{max}}。",
+    "Extra credit on your first top-up, with no limit.": "第一次充值额外多送，不设上限。",
+    "Offer ends in": "活动倒计时",
+    "Pay {{paid}}, get {{credited}} of credit": "充 {{paid}}，到账 {{credited}}",
+    "Top up now and claim it": "立即充值领取",
+    "Maybe later": "稍后再说"
   }
 }
