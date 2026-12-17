@@ -29,6 +29,7 @@ import { useAuthStore } from '@/stores/auth-store'
 
 import { DataTableRowActions } from '../components/data-table-row-actions'
 import { ModelMutateDrawer } from '../components/drawers/model-mutate-drawer'
+import { ModelAvailabilityToggle } from '../components/model-availability-toggle'
 import { ModelsDialogs } from '../components/models-dialogs'
 import { ModelsProvider } from '../components/models-provider'
 import type { Model } from '../types'
@@ -571,7 +572,21 @@ describe('metadata editing', () => {
 })
 
 describe('temporary unavailability', () => {
-  it('marks a listed model temporarily unavailable from the row menu', async () => {
+  function renderToggle(currentModel: Model) {
+    const client = new QueryClient({
+      defaultOptions: {
+        queries: { retry: false },
+        mutations: { retry: false },
+      },
+    })
+    render(
+      <QueryClientProvider client={client}>
+        <ModelAvailabilityToggle model={currentModel} />
+      </QueryClientProvider>
+    )
+  }
+
+  it('marks a listed model temporarily unavailable from the status column', async () => {
     const user = userEvent.setup()
     vi.spyOn(api, 'get').mockResolvedValue({
       data: { success: true, data: { items: [] } },
@@ -579,13 +594,11 @@ describe('temporary unavailability', () => {
     const put = vi
       .spyOn(api, 'put')
       .mockResolvedValue({ data: { success: true } })
-    renderModelActions()
+    renderToggle(model)
 
-    await user.click(screen.getByRole('button', { name: 'Open menu' }))
+    expect(screen.getByText('Available')).toBeVisible()
     await user.click(
-      await screen.findByRole('menuitem', {
-        name: 'Mark temporarily unavailable',
-      })
+      screen.getByRole('button', { name: 'Mark temporarily unavailable' })
     )
 
     await waitFor(() =>
@@ -597,17 +610,31 @@ describe('temporary unavailability', () => {
     )
   })
 
-  it('offers to make an unavailable model available again', async () => {
+  it('makes an unavailable model available again from the status column', async () => {
     const user = userEvent.setup()
-    renderModelActions({ ...model, status: 2 })
+    vi.spyOn(api, 'get').mockResolvedValue({
+      data: { success: true, data: { items: [] } },
+    })
+    const put = vi
+      .spyOn(api, 'put')
+      .mockResolvedValue({ data: { success: true } })
+    renderToggle({ ...model, status: 2 })
 
-    await user.click(screen.getByRole('button', { name: 'Open menu' }))
+    expect(screen.getByText('Temporarily unavailable')).toBeVisible()
+    await user.click(
+      screen.getByRole('button', { name: 'Mark available again' })
+    )
 
-    expect(
-      await screen.findByRole('menuitem', { name: 'Mark available again' })
-    ).toBeVisible()
-    expect(
-      screen.getByRole('menuitem', { name: 'Hide from model square' })
-    ).toBeVisible()
+    await waitFor(() =>
+      expect(put).toHaveBeenCalledWith(
+        '/api/models/?status_only=true',
+        expect.objectContaining({ id: 7, status: 1 })
+      )
+    )
+  })
+
+  it('has nothing to toggle for a model hidden from the square', () => {
+    renderToggle({ ...model, status: 0 })
+    expect(screen.queryByRole('button')).toBeNull()
   })
 })

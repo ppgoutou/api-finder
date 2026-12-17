@@ -784,7 +784,7 @@ it('filters actual visibility independently of policy and restores filters throu
   expect(router.state.location.search).toMatchObject({ status: ['enabled'] })
 })
 
-it('keeps all columns while collapsing tags and connection counts', async () => {
+it('keeps all columns and shows status instead of tags', async () => {
   await renderList([
     {
       ...channel,
@@ -797,12 +797,11 @@ it('keeps all columns while collapsing tags and connection counts', async () => 
   expect(
     screen.getByRole('columnheader', { name: 'Sync policy' })
   ).toBeVisible()
-  expect(screen.getByRole('columnheader', { name: 'Tags' })).toBeVisible()
-  expect(screen.getByText('Tools')).toBeVisible()
-  expect(screen.queryByText('Files')).not.toBeInTheDocument()
-  await userEvent.click(screen.getByRole('button', { name: 'Show all tags' }))
-  expect(await screen.findByText('Files')).toBeVisible()
-  expect(screen.getByText('Vision')).toBeVisible()
+  expect(screen.getByRole('columnheader', { name: 'Status' })).toBeVisible()
+  expect(
+    screen.queryByRole('columnheader', { name: 'Tags' })
+  ).not.toBeInTheDocument()
+  expect(screen.queryByText('Tools')).not.toBeInTheDocument()
 })
 
 it('keeps an active visibility filter when its server result is empty', async () => {

@@ -44,11 +44,12 @@ import {
 import { getLobeIcon } from '@/lib/lobe-icon'
 
 import { getNameRuleConfig } from '../constants'
-import { parseModelTags, formatEndpointsDisplay } from '../lib'
+import { formatEndpointsDisplay } from '../lib'
 import { getModelChannelState } from '../lib/model-utils'
 import { MODEL_STATUS, type Model, type Vendor } from '../types'
 import { DataTableRowActions } from './data-table-row-actions'
 import { DescriptionCell } from './description-cell'
+import { ModelAvailabilityToggle } from './model-availability-toggle'
 import { ModelSquareStatus } from './model-square-status'
 import { useModels } from './models-provider'
 
@@ -256,20 +257,12 @@ export function useModelsColumns(
         },
       },
       {
-        accessorKey: 'tags',
-        header: t('Tags'),
-        size: 180,
+        id: 'availability',
+        header: t('Status'),
+        size: 130,
         enableSorting: false,
         meta: { mobileHidden: true },
-        cell: ({ row }) => (
-          <BadgeListCell
-            expandable
-            max={1}
-            items={parseModelTags(row.original.tags ?? '').map((tag) => (
-              <StatusBadge key={tag} label={tag} variant='neutral' size='sm' />
-            ))}
-          />
-        ),
+        cell: ({ row }) => <ModelAvailabilityToggle model={row.original} />,
       },
       {
         accessorKey: 'sync_official',
