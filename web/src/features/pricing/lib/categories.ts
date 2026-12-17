@@ -103,11 +103,17 @@ export function categorySectionId(categoryId: string): string {
   return `pricing-section-${categoryId}`
 }
 
-export type CategoryNavItem = { id: string; label: string; count: number }
+export type CategoryNavItem = {
+  id: string
+  label: string
+  count: number
+  /** Logo key of the series' first listed model that has one. */
+  icon?: string
+}
 
 /**
  * The series a visitor can jump to: "All", each category holding a listed
- * model with its count, then the uncategorized models.
+ * model with its count and logo, then the uncategorized models.
  */
 export function categoryNavItems(
   models: PricingModel[],
@@ -115,14 +121,21 @@ export function categoryNavItems(
   t: TFunction
 ): CategoryNavItem[] {
   if (categories.length === 0) return []
-  const listed = new Set(models.map((model) => model.model_name))
+  const byName = new Map(models.map((model) => [model.model_name, model]))
+  const listed = new Set(byName.keys())
   const items: CategoryNavItem[] = [
     { id: FILTER_ALL, label: t('All'), count: listed.size },
   ]
   for (const category of categories) {
-    const count = category.models.filter((name) => listed.has(name)).length
-    if (count > 0) {
-      items.push({ id: category.id, label: category.name, count })
+    const members = category.models.flatMap((name) => byName.get(name) ?? [])
+    if (members.length > 0) {
+      const logoModel = members.find((model) => model.icon || model.vendor_icon)
+      items.push({
+        id: category.id,
+        label: category.name,
+        count: members.length,
+        icon: logoModel ? logoModel.icon || logoModel.vendor_icon : undefined,
+      })
     }
   }
   const categorized = categorizedModelNames(categories)

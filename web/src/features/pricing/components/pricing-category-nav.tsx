@@ -20,6 +20,7 @@ import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
+import { getLobeIcon } from '@/lib/lobe-icon'
 import { cn } from '@/lib/utils'
 
 import type { CategoryNavItem } from '../lib/categories'
@@ -74,6 +75,11 @@ export function PricingCategoryNav(props: PricingCategoryNavProps) {
                 aria-current={active ? 'location' : undefined}
                 className='rounded-full'
               >
+                {item.icon && (
+                  <span aria-hidden='true' className='flex shrink-0'>
+                    {getLobeIcon(item.icon, 14)}
+                  </span>
+                )}
                 {item.label}
                 <span className='text-caption tabular-nums opacity-70'>
                   {item.count}

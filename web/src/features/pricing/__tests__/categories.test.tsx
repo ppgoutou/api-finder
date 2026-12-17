@@ -105,6 +105,24 @@ describe('pricing categories', () => {
     ])
   })
 
+  it('gives each series the logo of its first listed model that has one and none to All or uncategorized', () => {
+    const withLogos = [
+      { ...model('sd-2.0-线路1') },
+      { ...model('seedance-2.0'), vendor_icon: 'ByteDance' },
+      { ...model('seedance-2.5'), icon: 'Doubao', vendor_icon: 'ByteDance' },
+      { ...model('wan3.0'), icon: 'Wan' },
+    ]
+
+    const items = categoryNavItems(withLogos, categories, i18next.t)
+
+    expect(items.map((item) => [item.id, item.icon])).toEqual([
+      ['all', undefined],
+      ['sd25', 'Doubao'],
+      ['sd20', 'ByteDance'],
+      [UNCATEGORIZED_CATEGORY, undefined],
+    ])
+  })
+
   it('counts only the models of the listed kind and lists nothing without categories', () => {
     const items = categoryNavItems(models.slice(0, 2), categories, i18next.t)
 
