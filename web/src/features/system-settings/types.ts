@@ -454,6 +454,12 @@ export type OperationsSettings = {
   'task_error_alert_setting.user_summary_enabled': boolean
   'task_error_alert_setting.summary_minutes': number
   'task_error_alert_setting.hourly_stats_enabled': boolean
+  'model_breaker_setting.enabled': boolean
+  'model_breaker_setting.failure_threshold': number
+  'model_breaker_setting.min_minutes': number
+  'model_breaker_setting.pause_minutes': number
+  'model_breaker_setting.min_users': number
+  'model_breaker_setting.notify_enabled': boolean
   'task_submit_guard_setting.mode': string
   'task_submit_guard_setting.max_pending': number
   'task_submit_guard_setting.retry_after_seconds': number

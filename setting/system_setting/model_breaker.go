@@ -1,0 +1,84 @@
+package system_setting
+
+import (
+	"time"
+
+	"github.com/QuantumNous/new-api/setting/config"
+)
+
+// ModelBreakerSettings pause one model on one channel after the supplier keeps
+// answering that it has no source for it. While a model is paused on every
+// channel that serves it, the model is marked temporarily unavailable and new
+// requests are refused at once; one real request per pause is let through to
+// find out whether the supplier has stock again.
+type ModelBreakerSettings struct {
+	Enabled bool `json:"enabled"`
+	// FailureThreshold is how many "no source" failures in a row, with no
+	// success between them, trip the breaker.
+	FailureThreshold int `json:"failure_threshold"`
+	// MinMinutes is how long those failures must span, first to last, so a
+	// burst from one script does not trip it.
+	MinMinutes int `json:"min_minutes"`
+	// PauseMinutes is how long a tripped model waits before one request is
+	// let through to test it.
+	PauseMinutes int `json:"pause_minutes"`
+	// MinUsers is how many different users the failures must come from;
+	// 0 or 1 does not check.
+	MinUsers int `json:"min_users"`
+	// NotifyEnabled sends trips and recoveries to the Feishu bot of the
+	// upstream balance alert.
+	NotifyEnabled bool `json:"notify_enabled"`
+	// AutoPaused lists the models this breaker marked unavailable, with the
+	// Unix time it did, so a restart can still recover them. Written by the
+	// breaker only.
+	AutoPaused map[string]int64 `json:"auto_paused"`
+}
+
+const (
+	DefaultModelBreakerFailureThreshold = 10
+	DefaultModelBreakerMinMinutes       = 5
+	DefaultModelBreakerPauseMinutes     = 10
+	// ModelBreakerResetGap restarts the count when failures stop for this long.
+	ModelBreakerResetGap = 10 * time.Minute
+)
+
+var modelBreakerSettings = ModelBreakerSettings{
+	Enabled:          true,
+	FailureThreshold: DefaultModelBreakerFailureThreshold,
+	MinMinutes:       DefaultModelBreakerMinMinutes,
+	PauseMinutes:     DefaultModelBreakerPauseMinutes,
+	NotifyEnabled:    true,
+	AutoPaused:       map[string]int64{},
+}
+
+func init() {
+	config.GlobalConfig.Register("model_breaker_setting", &modelBreakerSettings)
+}
+
+func GetModelBreakerSettings() *ModelBreakerSettings {
+	return &modelBreakerSettings
+}
+
+// Threshold is the number of failures in a row that trips the breaker.
+func (s *ModelBreakerSettings) Threshold() int {
+	if s.FailureThreshold <= 0 {
+		return DefaultModelBreakerFailureThreshold
+	}
+	return s.FailureThreshold
+}
+
+// MinSpan is how long the failures must last before the breaker trips.
+func (s *ModelBreakerSettings) MinSpan() time.Duration {
+	if s.MinMinutes < 0 {
+		return DefaultModelBreakerMinMinutes * time.Minute
+	}
+	return time.Duration(s.MinMinutes) * time.Minute
+}
+
+// Pause is how long a tripped model waits before it is tested again.
+func (s *ModelBreakerSettings) Pause() time.Duration {
+	if s.PauseMinutes <= 0 {
+		return DefaultModelBreakerPauseMinutes * time.Minute
+	}
+	return time.Duration(s.PauseMinutes) * time.Minute
+}

@@ -21,6 +21,7 @@ import { parseBalanceAlertMonitors } from '../integrations/balance-alert-api'
 import { BalanceAlertSettingsSection } from '../integrations/balance-alert-settings-section'
 import { EmailSettingsSection } from '../integrations/email-settings-section'
 import { MediaStorageSettingsSection } from '../integrations/media-storage-settings-section'
+import { ModelBreakerSettingsSection } from '../integrations/model-breaker-settings-section'
 import { MonitoringSettingsSection } from '../integrations/monitoring-settings-section'
 import { TaskErrorAlertSettingsSection } from '../integrations/task-error-alert-settings-section'
 import { parseTaskSubmitGuardMode } from '../integrations/task-submit-guard-mode'
@@ -109,6 +110,24 @@ const OPERATIONS_SECTIONS = [
             settings['task_error_alert_setting.summary_minutes'] || 60,
           hourly_stats_enabled:
             settings['task_error_alert_setting.hourly_stats_enabled'] ?? true,
+        }}
+      />
+    ),
+  },
+  {
+    id: 'model-breaker',
+    titleKey: 'Model auto pause',
+    build: (settings: OperationsSettings) => (
+      <ModelBreakerSettingsSection
+        defaultValues={{
+          enabled: settings['model_breaker_setting.enabled'] ?? true,
+          failure_threshold:
+            settings['model_breaker_setting.failure_threshold'] || 10,
+          min_minutes: settings['model_breaker_setting.min_minutes'] ?? 5,
+          pause_minutes: settings['model_breaker_setting.pause_minutes'] || 10,
+          min_users: settings['model_breaker_setting.min_users'] ?? 0,
+          notify_enabled:
+            settings['model_breaker_setting.notify_enabled'] ?? true,
         }}
       />
     ),

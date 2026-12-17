@@ -9,6 +9,7 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/service"
 
 	"github.com/gin-gonic/gin"
 )
@@ -202,6 +203,14 @@ func UpdateModelMeta(c *gin.Context) {
 		if err := m.Update(); err != nil {
 			common.ApiError(c, err)
 			return
+		}
+	}
+	// An administrator's status wins over the breaker, unless the saved
+	// status is still the breaker's own out-of-stock mark.
+	if m.Status != model.ModelStatusUnavailable || m.UnavailableReason != service.ModelBreakerReason {
+		var saved model.Model
+		if err := model.DB.Select("model_name").First(&saved, "id = ?", m.Id).Error; err == nil {
+			service.ClearModelBreaker(saved.ModelName)
 		}
 	}
 	model.RefreshPricing()
