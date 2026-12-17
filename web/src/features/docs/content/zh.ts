@@ -102,7 +102,6 @@ export const ZH_DOCS: DocContent = {
 | \`happywan-YH\` | 480p–1080p | 4–45 秒 | 按秒（含输入视频） |
 | \`gemini-omni-1.2-flash-MF\` | 360p–4K | 3–15 秒 | 按条（各分辨率同价） |
 | \`gemini-omni-1.2-flash-AM\` | 720p–1080p | 3–15 秒 | 按条（按分辨率定价） |
-| \`kling-4.5-preview-MF\` | 480p、1080p | 4–45 秒 | 按秒 |
 | \`kling-4.5-MF\` | 480p、1080p | 4–45 秒 | 按秒 |
 | \`kling-4.5-mo-MF\` | 480p、1080p | 4–45 秒 | 按条（按分辨率定价） |
 | \`magi-2-MF\` | 1080p | 4–30 秒 | 按条 |
@@ -125,18 +124,17 @@ export const ZH_DOCS: DocContent = {
 | \`happywan-YH\` | 50 | 10 | 10 | 不支持 |
 | \`gemini-omni-1.2-flash-MF\` | 10 | 3 | 不支持 | 不支持 |
 | \`gemini-omni-1.2-flash-AM\` | 1–3 张（必传） | 不支持 | 不支持 | 不支持 |
-| \`kling-4.5-preview-MF\` | 不支持 | 不支持 | 不支持 | 支持 |
 | \`kling-4.5-MF\` | 不支持 | 不支持 | 不支持 | 支持 |
 | \`kling-4.5-mo-MF\` | 不支持 | 不支持 | 不支持 | 支持 |
 | \`magi-2-MF\` | 10 | 不支持 | 5 | 不支持 |
 | \`muse-video-2-MF\` | 20 | 5 | 5 | 不支持 |
 | \`doubao-seedance-2-5-261111\` | 30 | 10 | 10 | 支持 |
 
-\`seedance-2.5-tehui-SJ\` 的参考音频需搭配至少 1 张参考图；\`gemini-omni-1.2-flash-AM\` 必须带 1–3 张参考图，不支持纯文字生成。三个 Kling 4.5 模型只接受纯文字、首帧或首尾帧，不接受参考素材；不传 \`resolution\` 时 \`kling-4.5-preview-MF\` 和 \`kling-4.5-mo-MF\` 生成 1080p，\`kling-4.5-MF\` 生成 480p。\`magi-2-MF\`（MAGI-2）生成 1080p 有声视频，可只写提示词，也可带参考图和参考音频（合计最多 15 个），不支持首尾帧。\`muse-video-2-MF\`（Muse Video 2）生成 720p 有声视频，可只写提示词，也可带参考图、参考视频和参考音频（合计最多 30 个；每段参考视频 4–20 秒，参考视频合计不超过 20 秒，参考音频合计不超过 20 秒），不支持首尾帧。
+\`seedance-2.5-tehui-SJ\` 的参考音频需搭配至少 1 张参考图；\`gemini-omni-1.2-flash-AM\` 必须带 1–3 张参考图，不支持纯文字生成。两个 Kling 4.5 模型只接受纯文字、首帧或首尾帧，不接受参考素材；不传 \`resolution\` 时 \`kling-4.5-mo-MF\` 生成 1080p，\`kling-4.5-MF\` 生成 480p。\`magi-2-MF\`（MAGI-2）生成 1080p 有声视频，可只写提示词，也可带参考图和参考音频（合计最多 15 个），不支持首尾帧。\`muse-video-2-MF\`（Muse Video 2）生成 720p 有声视频，可只写提示词，也可带参考图、参考视频和参考音频（合计最多 30 个；每段参考视频 4–20 秒，参考视频合计不超过 20 秒，参考音频合计不超过 20 秒），不支持首尾帧。
 
 **怎么选**
 
-- **要长视频**：\`happywan-YH\` 和三个 Kling 4.5 模型单段最长 45 秒，Seedance 2.5 系列最长 30 秒；
+- **要长视频**：\`happywan-YH\` 和两个 Kling 4.5 模型单段最长 45 秒，Seedance 2.5 系列最长 30 秒；
 - **按条计费**：\`seedance-2.0-fast-deal-YH\`、\`seedance-2.5-deal2-YH\`、\`seedance-2.5-tehui-SJ\`、\`kling-4.5-mo-MF\`、\`magi-2-MF\`、\`muse-video-2-MF\` 和两个 Gemini Omni 模型每条一个价，时长不影响价格；
 - **要 4K**：\`seedance-2.5-deal2-YH\`、\`seedance-2.5-tehui-SJ\`、\`gemini-omni-1.2-flash-MF\`，\`resolution\` 传 \`4k\`；
 - **\`happywan-YH\` 带参考视频**：计费秒数 = 参考视频总时长 + 输出时长，按同一个每秒单价计费；
@@ -149,7 +147,7 @@ export const ZH_DOCS: DocContent = {
 | 模型 | 可选比例 |
 | --- | --- |
 | \`seedance-2.0-YH\`、\`seedance-2.0-fast-YH\`、\`seedance-2.0-mini-YH\`、\`seedance-2.5-YH\` | \`16:9\`、\`9:16\`、\`1:1\`、\`4:3\`、\`3:4\`、\`21:9\`、\`9:21\` |
-| \`seedance-2.0-fast-deal-YH\`、\`seedance-2.5-stable-YH\`、\`seedance-2.5-flash-YH\`、\`seedance-2.5-deal2-YH\`、\`happywan-YH\`、\`kling-4.5-preview-MF\`、\`kling-4.5-MF\` | \`16:9\`、\`9:16\`、\`1:1\`、\`4:3\`、\`3:4\`、\`21:9\` |
+| \`seedance-2.0-fast-deal-YH\`、\`seedance-2.5-stable-YH\`、\`seedance-2.5-flash-YH\`、\`seedance-2.5-deal2-YH\`、\`happywan-YH\`、\`kling-4.5-MF\` | \`16:9\`、\`9:16\`、\`1:1\`、\`4:3\`、\`3:4\`、\`21:9\` |
 | \`kling-4.5-mo-MF\` | \`16:9\`、\`9:16\`、\`1:1\`、\`4:3\`、\`3:4\`、\`21:9\`、\`auto\`（自动，不传时 \`16:9\`） |
 | \`magi-2-MF\` | \`16:9\`、\`9:16\`、\`1:1\`、\`4:3\`、\`3:4\` |
 | \`muse-video-2-MF\` | \`16:9\`、\`9:16\`、\`1:1\`、\`4:3\`、\`3:4\`、\`21:9\` |
