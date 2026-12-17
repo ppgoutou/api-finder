@@ -9489,6 +9489,9 @@
     "Monitoring": "モニタリング",
     "Availability": "提供状態",
     "This model has no supplier price to adjust": "このモデルには調整できる仕入れ価格がありません",
-    "This model has only one supplier line": "このモデルの仕入れ回線は 1 本だけです"
+    "This model has only one supplier line": "このモデルの仕入れ回線は 1 本だけです",
+    "Groups: {{groups}}": "グループ：{{groups}}",
+    "Order now for group {{group}}": "グループ {{group}} の現在の順番",
+    "Not routed, the only line of its group": "ルーティング対象外（そのグループで唯一の回線）"
   }
 }

@@ -48,6 +48,16 @@ func TestModelRoutesPickChannelsByTheChosenMode(t *testing.T) {
 		require.NoError(t, model.DB.Create(channel).Error)
 		require.NoError(t, channel.AddAbilities(nil))
 	}
+	// A channel set up for one customer's group: it serves the same model,
+	// and another model next to a default-group channel.
+	special := &model.Channel{Id: 4, Type: 1, Key: "k", Status: common.ChannelStatusEnabled,
+		Name: "special", Group: "special", Models: "video,solo", Priority: priority(99)}
+	require.NoError(t, model.DB.Create(special).Error)
+	require.NoError(t, special.AddAbilities(nil))
+	solo := &model.Channel{Id: 5, Type: 1, Key: "k", Status: common.ChannelStatusEnabled,
+		Name: "solo", Group: "default", Models: "solo"}
+	require.NoError(t, model.DB.Create(solo).Error)
+	require.NoError(t, solo.AddAbilities(nil))
 	require.NoError(t, writeOnboardingOption(onboardingPricingTokenOption, map[string]string{"1": "t", "2": "t", "3": "t"}))
 
 	call := func(handler gin.HandlerFunc, method, body string) (bool, any) {
@@ -109,16 +119,25 @@ func TestModelRoutesPickChannelsByTheChosenMode(t *testing.T) {
 			require.NoError(t, err)
 			assert.Equal(t, 1, channel.Id, "weighted shares one attempt group by weight; a zero weight gets none")
 		}
+		channel, err := model.GetRandomSatisfiedChannel("special", "video", 0, nil)
+		require.NoError(t, err)
+		require.NotNil(t, channel)
+		assert.Equal(t, 4, channel.Id, "another group keeps its own channel whatever the route says")
 	}
 
 	ok, data := call(GetModelRoutes, http.MethodGet, "")
 	require.True(t, ok)
 	views := data.([]any)
-	require.Len(t, views, 1)
+	require.Len(t, views, 1, "a model whose lines sit in different groups has nothing to route")
 	view := views[0].(map[string]any)
 	assert.Equal(t, "video", view["model_name"])
-	assert.Equal(t, []any{[]any{1.0, 2.0}}, view["order"])
-	assert.Len(t, view["lines"], 3)
+	assert.Equal(t, []any{map[string]any{"group": "default", "order": []any{[]any{1.0, 2.0}}}}, view["orders"])
+	lines := view["lines"].([]any)
+	require.Len(t, lines, 4)
+	for _, line := range lines {
+		entry := line.(map[string]any)
+		assert.Equal(t, entry["channel_id"] != 4.0, entry["routable"], "the single-group channel is not a line to route")
+	}
 
 	ok, _ = call(SetModelRoute, http.MethodPut, `{"model_name":"video","mode":"failover","lines":[{"channel_id":9}]}`)
 	assert.False(t, ok, "a channel that does not serve the model is refused")

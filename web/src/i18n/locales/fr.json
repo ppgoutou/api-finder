@@ -9489,6 +9489,9 @@
     "Monitoring": "Surveillance",
     "Availability": "Disponibilité",
     "This model has no supplier price to adjust": "Ce modèle n'a aucun prix fournisseur à ajuster",
-    "This model has only one supplier line": "Ce modèle n'a qu'une ligne fournisseur"
+    "This model has only one supplier line": "Ce modèle n'a qu'une ligne fournisseur",
+    "Groups: {{groups}}": "Groupes : {{groups}}",
+    "Order now for group {{group}}": "Ordre actuel pour le groupe {{group}}",
+    "Not routed, the only line of its group": "Hors routage, seule ligne de son groupe"
   }
 }
