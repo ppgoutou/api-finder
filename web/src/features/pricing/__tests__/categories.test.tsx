@@ -28,7 +28,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { api } from '@/lib/api'
 
 import { usePricingData } from '../hooks/use-pricing-data'
-import { CATEGORY_COVERS, modelCoversByName } from '../lib/card-covers'
+import {
+  CATEGORY_COVERS,
+  MODEL_COVERS,
+  modelCoversByName,
+} from '../lib/card-covers'
 import {
   categoryNavItems,
   groupModelsByCategory,
@@ -269,8 +273,29 @@ describe('card covers', () => {
     })
   })
 
-  it('ships an image file for every mapped category cover', () => {
-    for (const key of Object.values(CATEGORY_COVERS)) {
+  it('gives a model its own cover over its category cover, whatever its supplier suffix', () => {
+    const covers = modelCoversByName([
+      {
+        id: 'a',
+        name: 'Other image',
+        models: ['Midjourney-Imagine-YH', 'qwen-image-2.1-turbo-MF', 'plain'],
+      },
+      { id: 'b', name: 'Brand new series', models: ['moss-image'] },
+    ])
+
+    expect(Object.fromEntries(covers)).toEqual({
+      'Midjourney-Imagine-YH': '/pricing-covers/midjourney.svg',
+      'qwen-image-2.1-turbo-MF': '/pricing-covers/qwen-image.svg',
+      plain: '/pricing-covers/other-image.svg',
+      'moss-image': '/pricing-covers/moss-image.svg',
+    })
+  })
+
+  it('ships an image file for every mapped category and model cover', () => {
+    for (const key of [
+      ...Object.values(CATEGORY_COVERS),
+      ...Object.values(MODEL_COVERS),
+    ]) {
       const file = join(process.cwd(), 'public', 'pricing-covers', `${key}.svg`)
       expect(existsSync(file), key).toBe(true)
     }

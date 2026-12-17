@@ -1,4 +1,4 @@
-"""Animated atmosphere covers, one per pricing category (800x352).
+"""Animated atmosphere covers, one per pricing category plus a few per model (800x352).
 
 Run from web/: python3 -I scripts/pricing-covers/generate.py public/pricing-covers
 
@@ -500,6 +500,194 @@ C['chat'] = svg(
     '@keyframes Q_pop{0%{transform:scale(0);opacity:0}6%{transform:scale(1);opacity:1}85%{transform:scale(1);opacity:1}95%,100%{transform:scale(.9);opacity:0}}'
     '.Q_dot{animation:Q_dot 1.1s ease-in-out infinite}@keyframes Q_dot{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-8px)}}'
     '@media (prefers-reduced-motion:reduce){.Q_pop{opacity:1}}',
+)
+
+
+# Model covers: a model listed in MODEL_COVERS (card-covers.ts) gets its own
+# cover in place of its category's.
+
+# 16 Kling 4.0 Image — a camera lens: aperture blades opening and closing,
+# Kling green-cyan-yellow glints, bokeh drifting, a flare sweeping across.
+def blades(cx, cy, r, n=7):
+    out = []
+    for i in range(n):
+        a = 2 * math.pi * i / n
+        b = a + 2 * math.pi / n
+        x1, y1 = cx + r * math.cos(a), cy + r * math.sin(a)
+        x2, y2 = cx + r * math.cos(b), cy + r * math.sin(b)
+        out.append(f'<path d="M{cx:.1f} {cy:.1f} L{x1:.1f} {y1:.1f} L{x2:.1f} {y2:.1f} Z" fill="{["#0e2a33","#123441"][i % 2]}" stroke="#1d4c5a" stroke-width="1.5"/>')
+    return ''.join(out)
+rnd = random.Random(41)
+bokeh = ''.join(
+    f'<circle class="Q_bk" cx="{rnd.uniform(0, 520):.0f}" cy="{rnd.uniform(30, 300):.0f}" r="{rnd.uniform(10, 34):.0f}" '
+    f'fill="{rnd.choice(["#3ce6a5", "#22c3e6", "#ffd44d", "#5b8cff"])}" opacity="{rnd.uniform(.12, .3):.2f}" '
+    f'style="animation-delay:-{rnd.uniform(0, 14):.1f}s;animation-duration:{rnd.uniform(12, 20):.1f}s"/>'
+    for _ in range(14))
+CX, CY = 560, 160
+C['kling-image'] = svg(
+    lin('sky', [(0, '#03141c'), (.6, '#06303a'), (1, '#0b4a4a')])
+    + '<linearGradient id="Q_ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3ce6a5"/><stop offset=".5" stop-color="#22c3e6"/><stop offset="1" stop-color="#ffd44d"/></linearGradient>'
+    + rad('glass', [(0, '#7ef9d6', .9), (.35, '#1aa6b8', .5), (1, '#06303a', 0)])
+    + '<linearGradient id="Q_flare" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'
+    + f'<clipPath id="Q_lens"><circle cx="{CX}" cy="{CY}" r="104"/></clipPath>',
+    f'<rect width="{W}" height="{H}" fill="url(#Q_sky)"/>{bokeh}<g transform="translate({CX} {CY}) scale(.72) translate({-CX} {-CY})">'
+    f'<circle class="Q_pulse" style="{origin(CX, CY)}" cx="{CX}" cy="{CY}" r="170" fill="#16b8a0" filter="url(#Q_b24)"/>'
+    f'<circle cx="{CX}" cy="{CY}" r="150" fill="#071d24"/>'
+    f'<g class="Q_spin" style="{origin(CX, CY)}"><circle cx="{CX}" cy="{CY}" r="140" fill="none" stroke="url(#Q_ring)" stroke-width="6" stroke-dasharray="64 14" opacity=".9"/></g>'
+    f'<circle cx="{CX}" cy="{CY}" r="124" fill="none" stroke="#1f5a66" stroke-width="10"/>'
+    f'<circle cx="{CX}" cy="{CY}" r="104" fill="#0a2830"/>'
+    f'<g clip-path="url(#Q_lens)"><circle cx="{CX}" cy="{CY}" r="104" fill="url(#Q_glass)"/>'
+    f'<g class="Q_iris" style="{origin(CX, CY)}">{blades(CX, CY, 150)}</g>'
+    f'<circle class="Q_core" style="{origin(CX, CY)}" cx="{CX}" cy="{CY}" r="30" fill="#c9fff0" opacity=".35" filter="url(#Q_b8)"/></g>'
+    f'<ellipse cx="{CX - 40}" cy="{CY - 46}" rx="26" ry="12" fill="#fff" opacity=".25" transform="rotate(-30 {CX - 40} {CY - 46})"/>'
+    f'<g class="Q_flare"><rect x="-260" y="{CY - 3}" width="260" height="6" rx="3" fill="url(#Q_flare)"/>'
+    f'<circle cx="-130" cy="{CY}" r="16" fill="#fff" opacity=".35" filter="url(#Q_b8)"/></g>'
+    + ''.join(f'<rect x="{x}" y="{y}" width="22" height="22" fill="none" stroke="#7ef9d6" stroke-width="2.5" opacity=".7" class="Q_af" '
+              f'style="{origin(CX, CY)};animation-delay:-{i * .1:.1f}s" '
+              f'stroke-dasharray="{d}"/>' for i, (x, y, d) in enumerate([(CX - 196, CY - 120, "22 44"), (CX + 174, CY - 120, "0 22 44"), (CX - 196, CY + 98, "0 22 44"), (CX + 174, CY + 98, "22 44")])) + '</g>',
+    '.Q_iris{animation:Q_iris 7s cubic-bezier(.6,0,.3,1) infinite}'
+    '@keyframes Q_iris{0%,100%{transform:rotate(0) scale(.9)}45%,55%{transform:rotate(38deg) scale(1.55)}}'
+    '.Q_core{animation:Q_core 7s ease-in-out infinite}@keyframes Q_core{0%,100%{opacity:.15;transform:scale(.6)}50%{opacity:.6;transform:scale(1.4)}}'
+    '.Q_spin{animation:Q_spin 40s linear infinite}@keyframes Q_spin{to{transform:rotate(360deg)}}'
+    '.Q_flare{animation:Q_flare 7s ease-in-out infinite}@keyframes Q_flare{0%,40%{transform:translateX(0);opacity:0}50%{opacity:1}70%,100%{transform:translateX(1100px);opacity:0}}'
+    '.Q_af{animation:Q_af 7s ease-in-out infinite}@keyframes Q_af{0%,100%{transform:scale(1.08);opacity:.25}45%,55%{transform:scale(1);opacity:.9}}'
+    '.Q_bk{animation-name:Q_bk;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}'
+    '@keyframes Q_bk{from{transform:translate(-20px,8px)}to{transform:translate(30px,-12px)}}',
+)
+
+# 17 Midjourney — a painterly night sea: brushstroke clouds, a big moon, a
+# little sailboat bobbing on waves that roll at different speeds.
+def stroke_cloud(x, y, w, c, op):
+    return ''.join(f'<rect x="{x + dx}" y="{y + dy}" width="{w - abs(dx) * 2}" height="9" rx="4.5" fill="{c}" opacity="{op}"/>'
+                   for dx, dy in [(0, 0), (24, -11), (-14, 11), (44, -22)])
+boat = ('<g class="Q_boat" style="transform-origin:300px 236px">'
+        '<path d="M262 228 L338 228 L326 242 L274 242 Z" fill="#1b1433"/>'
+        '<path d="M298 226 L298 150 L262 222 Z" fill="#f6ead6"/>'
+        '<path d="M302 226 L302 168 L332 222 Z" fill="#e9c9a6"/>'
+        '<rect x="298" y="146" width="3" height="84" fill="#1b1433"/></g>')
+C['midjourney'] = svg(
+    lin('sky', [(0, '#151034'), (.5, '#3b2c6b'), (.85, '#a86a8e'), (1, '#f2b58f')])
+    + rad('moon', [(0, '#fff6e6', 1), (.7, '#ffe6c4', 1), (1, '#ffd2a1', 0)])
+    + lin('sea', [(0, '#3a2a62'), (1, '#120c26')]),
+    f'<rect width="{W}" height="{H}" fill="url(#Q_sky)"/>{stars(23, 40, 120, "#fff3dc", 1.4)}'
+    f'<circle class="Q_pulse" style="{origin(560, 110)}" cx="560" cy="110" r="120" fill="#ffd9b0" filter="url(#Q_b24)"/>'
+    f'<circle cx="560" cy="110" r="58" fill="url(#Q_moon)"/>'
+    f'<g class="Q_c1">{stroke_cloud(60, 70, 220, "#e8b7c8", .5)}{stroke_cloud(640, 150, 200, "#f3c3a8", .45)}</g>'
+    f'<g class="Q_c2">{stroke_cloud(380, 40, 160, "#c9a6e0", .4)}</g>'
+    f'<path d="M520 200 L600 200 L590 300 L530 300 Z" fill="#ffe2bd" opacity=".18" filter="url(#Q_b6)"/>'
+    f'<rect y="210" width="{W}" height="{H - 210}" fill="url(#Q_sea)"/>'
+    f'<g class="Q_w3"><path d="{periodic_wave(222, 4, 200)} L{W + 200} {H} L-200 {H} Z" fill="#4a3677" opacity=".7"/></g>'
+    f'{boat}'
+    f'<g class="Q_w2"><path d="{periodic_wave(246, 6, 160)} L{W + 160} {H} L-160 {H} Z" fill="#2c2052"/></g>'
+    f'<g class="Q_w1"><path d="{periodic_wave(276, 8, 240)} L{W + 240} {H} L-240 {H} Z" fill="#1a1236"/>'
+    f'<path d="{periodic_wave(276, 8, 240)}" fill="none" stroke="#f6ead6" stroke-width="2" opacity=".35"/></g>',
+    '.Q_boat{animation:Q_boat 5s ease-in-out infinite}@keyframes Q_boat{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(5px) rotate(3deg)}}'
+    '.Q_w1{animation:Q_w1 9s linear infinite}@keyframes Q_w1{to{transform:translateX(240px)}}'
+    '.Q_w2{animation:Q_w2 7s linear infinite}@keyframes Q_w2{to{transform:translateX(-160px)}}'
+    '.Q_w3{animation:Q_w3 12s linear infinite}@keyframes Q_w3{to{transform:translateX(200px)}}'
+    '.Q_c1{animation:Q_cl 26s ease-in-out infinite alternate}.Q_c2{animation:Q_cl 18s ease-in-out infinite alternate-reverse}'
+    '@keyframes Q_cl{from{transform:translateX(-30px)}to{transform:translateX(30px)}}',
+)
+
+# 18 Moss Image — a mossy forest floor: soft mounds, fronds swaying,
+# light shafts swinging slowly, glowing spores floating up.
+rnd = random.Random(77)
+def mound(x, y, r, c):
+    return f'<ellipse cx="{x}" cy="{y}" rx="{r}" ry="{r * .55:.0f}" fill="{c}"/>'
+spores = ''.join(
+    f'<circle class="Q_sp" cx="{rnd.uniform(20, W - 20):.0f}" cy="{rnd.uniform(200, 320):.0f}" r="{rnd.uniform(1.4, 3.2):.1f}" '
+    f'style="animation-delay:-{rnd.uniform(0, 10):.1f}s;animation-duration:{rnd.uniform(8, 13):.1f}s"/>' for _ in range(34))
+def frond(x, y, h, flip, delay):
+    s = -1 if flip else 1
+    leaves = ''.join(f'<path d="M{x} {y - k * h / 7:.0f} q{s * 22} {-10} {s * 30} {-2}" stroke="#7fd99a" stroke-width="3" fill="none" stroke-linecap="round"/>'
+                     f'<path d="M{x} {y - k * h / 7:.0f} q{-s * 18} {-10} {-s * 24} {-2}" stroke="#5fc283" stroke-width="3" fill="none" stroke-linecap="round"/>' for k in range(1, 7))
+    return (f'<g class="Q_fr" style="transform-origin:{x}px {y}px;animation-delay:-{delay}s">'
+            f'<path d="M{x} {y} L{x} {y - h}" stroke="#4fae70" stroke-width="3" stroke-linecap="round"/>{leaves}</g>')
+C['moss-image'] = svg(
+    lin('sky', [(0, '#06231c'), (.55, '#0d3b2c'), (1, '#1d5a3a')])
+    + '<linearGradient id="Q_ray" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8ffd0" stop-opacity=".5"/><stop offset="1" stop-color="#e8ffd0" stop-opacity="0"/></linearGradient>',
+    f'<rect width="{W}" height="{H}" fill="url(#Q_sky)"/>'
+    f'<g class="Q_rays" style="{origin(470, -40)}">'
+    + ''.join(f'<path d="M{430 + i * 34} -40 L{300 + i * 90} 320 L{360 + i * 90} 320 Z" fill="url(#Q_ray)" opacity="{[.5, .3, .45, .25][i]}"/>' for i in range(4))
+    + '</g>'
+    f'<circle class="Q_pulse" style="{origin(470, 60)}" cx="470" cy="60" r="140" fill="#c8ff9e" filter="url(#Q_b24)" opacity=".4"/>'
+    + frond(150, 260, 150, False, 0) + frond(690, 250, 130, True, 1.5) + frond(610, 270, 90, False, 3)
+    + '<g filter="url(#Q_b6)" opacity=".7">' + mound(120, 300, 160, '#1f6b3f') + mound(420, 320, 200, '#236f42') + mound(700, 300, 170, '#1d6640') + '</g>'
+    + mound(80, 330, 140, '#2f8a4f') + mound(330, 340, 160, '#3a9a58') + mound(600, 330, 180, '#2f8a4f') + mound(790, 340, 120, '#3a9a58')
+    + ''.join(f'<circle cx="{rnd.uniform(0, W):.0f}" cy="{rnd.uniform(296, 345):.0f}" r="{rnd.uniform(3, 7):.0f}" fill="{rnd.choice(["#5fc27a", "#7fd99a", "#48a865"])}"/>' for _ in range(60))
+    + spores,
+    '.Q_rays{animation:Q_rays 14s ease-in-out infinite alternate}@keyframes Q_rays{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}'
+    '.Q_fr{animation:Q_fr 6s ease-in-out infinite}@keyframes Q_fr{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}'
+    '.Q_sp{fill:#eaffb8;opacity:0;animation-name:Q_sp;animation-timing-function:ease-out;animation-iteration-count:infinite}'
+    '@keyframes Q_sp{0%{opacity:0;transform:translate(0,0)}20%{opacity:1}100%{opacity:0;transform:translate(18px,-200px)}}',
+)
+
+# 19 Muse Image — an endless loop on Meta-style blue: a glowing comet running
+# round an infinity curve, picture tiles floating around it.
+def lemniscate(cx, cy, a, n=160):
+    pts = []
+    for i in range(n + 1):
+        t = 2 * math.pi * i / n
+        d = 1 + math.sin(t) ** 2
+        pts.append(f'{cx + a * math.cos(t) / d:.1f} {cy + a * math.sin(t) * math.cos(t) / d:.1f}')
+    return 'M' + ' L'.join(pts) + ' Z'
+LEM = lemniscate(470, 140, 230)
+def tile(x, y, w, h, sky, hill, delay, rot):
+    return (f'<g class="Q_tile" style="transform-origin:{x + w / 2}px {y + h / 2}px;animation-delay:-{delay}s"><g transform="rotate({rot} {x + w / 2} {y + h / 2})">'
+            f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="10" fill="#fff"/>'
+            f'<rect x="{x + 6}" y="{y + 6}" width="{w - 12}" height="{h - 12}" rx="6" fill="{sky}"/>'
+            f'<path d="M{x + 6} {y + h - 6} L{x + w * .4} {y + h * .5} L{x + w * .6} {y + h * .68} L{x + w * .75} {y + h * .55} L{x + w - 6} {y + h - 6} Z" fill="{hill}"/>'
+            f'<circle cx="{x + w * .72}" cy="{y + h * .3}" r="{w * .08:.0f}" fill="#fff" opacity=".9"/></g></g>')
+C['muse-image'] = svg(
+    lin('sky', [(0, '#dbe9ff'), (.6, '#a9c8ff'), (1, '#6fa2ff')])
+    + '<linearGradient id="Q_loop" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0064e0"/><stop offset=".5" stop-color="#0a84ff"/><stop offset="1" stop-color="#2fb4ff"/></linearGradient>',
+    f'<rect width="{W}" height="{H}" fill="url(#Q_sky)"/>'
+    f'<circle class="Q_pulse" style="{origin(470, 140)}" cx="470" cy="140" r="180" fill="#fff" filter="url(#Q_b24)"/>'
+    + tile(70, 60, 120, 92, '#ffd6a8', '#f08a5d', 0, -8) + tile(640, 30, 110, 84, '#c9f0ff', '#3aa0c8', 2, 7) + tile(660, 170, 96, 74, '#e7dcff', '#8a6be0', 4, -5)
+    + f'<path d="{LEM}" fill="none" stroke="#fff" stroke-width="30" stroke-linejoin="round" opacity=".55"/>'
+    f'<path d="{LEM}" fill="none" stroke="url(#Q_loop)" stroke-width="18" stroke-linejoin="round"/>'
+    f'<path class="Q_run" d="{LEM}" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" pathLength="1000" stroke-dasharray="90 910" filter="url(#Q_b6)"/>'
+    f'<path class="Q_run" d="{LEM}" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" pathLength="1000" stroke-dasharray="60 940"/>'
+    + stars(9, 22, 300, '#ffffff', 1.8),
+    '.Q_run{animation:Q_run 5s linear infinite}@keyframes Q_run{to{stroke-dashoffset:-1000}}'
+    '.Q_tile{animation:Q_tile 7s ease-in-out infinite}@keyframes Q_tile{0%,100%{transform:translateY(-6px) rotate(-2deg)}50%{transform:translateY(8px) rotate(2deg)}}',
+)
+
+# 20 Qwen Image 2.1 Turbo — Qwen violet: a hexagonal star knot spinning, speed
+# streaks racing left, picture frames snapping in one after another.
+def hexagon(cx, cy, r, rot=0):
+    pts = ' '.join(f'{cx + r * math.cos(math.radians(rot + 60 * i)):.1f},{cy + r * math.sin(math.radians(rot + 60 * i)):.1f}' for i in range(6))
+    return f'<polygon points="{pts}"/>'
+HX, HY = 560, 140
+rnd = random.Random(55)
+streaks = ''.join(
+    f'<rect class="Q_st" x="{rnd.uniform(0, W):.0f}" y="{rnd.uniform(20, 300):.0f}" width="{rnd.uniform(60, 180):.0f}" height="{rnd.choice([2, 2, 3, 4])}" rx="2" '
+    f'fill="{rnd.choice(["#ffffff", "#c4b5ff", "#8ad8ff"])}" opacity="{rnd.uniform(.3, .8):.2f}" '
+    f'style="animation-delay:-{rnd.uniform(0, 1.6):.2f}s;animation-duration:{rnd.uniform(.9, 1.6):.2f}s"/>' for _ in range(22))
+frames = ''.join(
+    f'<g class="Q_fm" style="transform-origin:{x + 40}px {y + 30}px;animation-delay:{i * .6:.1f}s">'
+    f'<rect x="{x}" y="{y}" width="80" height="60" rx="8" fill="#fff" opacity=".95"/>'
+    f'<rect x="{x + 5}" y="{y + 5}" width="70" height="50" rx="5" fill="{c}"/>'
+    f'<path d="M{x + 5} {y + 55} L{x + 30} {y + 30} L{x + 48} {y + 46} L{x + 60} {y + 36} L{x + 75} {y + 55} Z" fill="#fff" opacity=".7"/></g>'
+    for i, (x, y, c) in enumerate([(120, 60, '#7c6cf0'), (220, 150, '#4cc3ff'), (90, 190, '#b07cff')]))
+C['qwen-image'] = svg(
+    lin('sky', [(0, '#1b1150'), (.55, '#4a35c9'), (1, '#7e63f5')], x2=1, y2=1)
+    + rad('core', [(0, '#ffffff', .9), (.4, '#b9a8ff', .6), (1, '#6d55f0', 0)]),
+    f'<rect width="{W}" height="{H}" fill="url(#Q_sky)"/>{streaks}'
+    f'<circle class="Q_pulse" style="{origin(HX, HY)}" cx="{HX}" cy="{HY}" r="160" fill="#9f88ff" filter="url(#Q_b24)"/>'
+    f'<circle cx="{HX}" cy="{HY}" r="70" fill="url(#Q_core)"/>'
+    + ''.join(f'<g class="Q_tun" style="{origin(HX, HY)};animation-delay:-{i * .6:.1f}s" fill="none" stroke="#e6deff" stroke-width="3" stroke-linejoin="round">{hexagon(HX, HY, 60, 30)}</g>' for i in range(5))
+    + f'<g class="Q_hex" style="{origin(HX, HY)}"><g fill="#fff" opacity=".95">{hexagon(HX, HY, 44, 30)}</g><g fill="#7e63f5">{hexagon(HX, HY, 22, 0)}</g></g>'
+    f'<g class="Q_hex2" style="{origin(HX, HY)}"><circle cx="{HX}" cy="{HY}" r="132" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="4 14" opacity=".6"/></g>'
+    + frames,
+    '.Q_hex{animation:Q_hex 3s cubic-bezier(.7,0,.3,1) infinite}@keyframes Q_hex{0%{transform:rotate(0)}50%,100%{transform:rotate(60deg)}}'
+    '.Q_tun{opacity:0;animation:Q_tun 3s cubic-bezier(.5,0,1,.6) infinite}@keyframes Q_tun{0%{opacity:0;transform:scale(.6) rotate(0)}20%{opacity:.9}100%{opacity:0;transform:scale(2.6) rotate(30deg)}}'
+    '.Q_hex2{animation:Q_hex2 18s linear infinite reverse}@keyframes Q_hex2{to{transform:rotate(360deg)}}'
+    '.Q_st{animation-name:Q_st;animation-timing-function:linear;animation-iteration-count:infinite}'
+    '@keyframes Q_st{from{transform:translateX(420px);opacity:0}20%{opacity:.8}to{transform:translateX(-520px);opacity:0}}'
+    '.Q_fm{opacity:0;animation:Q_fm 3.6s cubic-bezier(.2,.9,.3,1.2) infinite}'
+    '@keyframes Q_fm{0%{opacity:0;transform:translateX(60px) scale(.6)}12%{opacity:1;transform:none}70%{opacity:1;transform:none}85%,100%{opacity:0;transform:translateX(-40px)}}'
+    '@media (prefers-reduced-motion:reduce){.Q_fm{opacity:1}}',
 )
 
 
