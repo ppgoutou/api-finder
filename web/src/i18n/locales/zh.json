@@ -9377,6 +9377,15 @@
     "New-user bonus {{amount}}": "首充加赠 {{amount}}",
     "New-user first top-up bonus {{percent}}%": "新人首充加赠 {{percent}}%",
     "Total credited": "到账合计",
-    "USDT bonus {{percent}}%": "USDT 充值赠金 {{percent}}%"
+    "USDT bonus {{percent}}%": "USDT 充值赠金 {{percent}}%",
+    "New users only · first top-up only": "新人专享 · 仅限首充",
+    "First top-up bonus": "首充加赠",
+    "Up to {{max}} extra": "最多送 {{max}}",
+    "Hrs": "时",
+    "Mins": "分",
+    "Secs": "秒",
+    "until the offer ends": "后结束",
+    "Pay {{paid}}": "充 {{paid}}",
+    "Get {{credited}}": "到账 {{credited}}"
   }
 }

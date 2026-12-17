@@ -9377,6 +9377,15 @@
     "New-user bonus {{amount}}": "New-user bonus {{amount}}",
     "New-user first top-up bonus {{percent}}%": "New-user first top-up bonus {{percent}}%",
     "Total credited": "Total credited",
-    "USDT bonus {{percent}}%": "USDT bonus {{percent}}%"
+    "USDT bonus {{percent}}%": "USDT bonus {{percent}}%",
+    "New users only · first top-up only": "New users only · first top-up only",
+    "First top-up bonus": "First top-up bonus",
+    "Up to {{max}} extra": "Up to {{max}} extra",
+    "Hrs": "Hrs",
+    "Mins": "Mins",
+    "Secs": "Secs",
+    "until the offer ends": "until the offer ends",
+    "Pay {{paid}}": "Pay {{paid}}",
+    "Get {{credited}}": "Get {{credited}}"
   }
 }

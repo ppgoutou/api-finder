@@ -21,7 +21,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { NewUserBonusDialog } from '../components/new-user-bonus-popup'
-import { formatCountdown } from '../lib/new-user-bonus'
+import { countdownParts, formatCountdown } from '../lib/new-user-bonus'
 
 vi.mock('@/lib/currency', () => ({
   formatBillingCurrencyFromUSD: (usd: number) => `$${usd}`,
@@ -47,12 +47,14 @@ describe('NewUserBonusDialog', () => {
       />
     )
 
-    expect(screen.getByText('First top-up +10% credit')).toBeTruthy()
-    expect(
-      screen.getByText('Up to $20 extra on your first top-up.')
-    ).toBeTruthy()
-    expect(screen.getByText('Pay $100, get $110 of credit')).toBeTruthy()
-    expect(screen.getByText(/^01:01:0[01]$/)).toBeTruthy()
+    expect(screen.getByRole('heading').textContent).toBe(
+      'First top-up bonus 10%'
+    )
+    expect(screen.getByText('Up to $20 extra')).toBeTruthy()
+    expect(screen.getByText('Pay $100')).toBeTruthy()
+    expect(screen.getByText('Get $110')).toBeTruthy()
+    const timer = screen.getByRole('timer')
+    expect(timer.textContent).toMatch(/^01Hrs:01Mins:0[01]Secs$/)
 
     await userEvent.click(
       screen.getByRole('button', { name: 'Top up now and claim it' })
@@ -74,7 +76,7 @@ describe('NewUserBonusDialog', () => {
       />
     )
 
-    expect(screen.getByText('Pay $50, get $60 of credit')).toBeTruthy()
+    expect(screen.getByText('Get $60')).toBeTruthy()
   })
 })
 
@@ -82,5 +84,10 @@ describe('formatCountdown', () => {
   it('pads hours, minutes and seconds and stops at zero', () => {
     expect(formatCountdown(23 * 3600 + 5 * 60 + 9)).toBe('23:05:09')
     expect(formatCountdown(-5)).toBe('00:00:00')
+    expect(countdownParts(22 * 3600 + 13 * 60 + 7)).toEqual({
+      hours: 22,
+      minutes: 13,
+      seconds: 7,
+    })
   })
 })

@@ -16,7 +16,11 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { GiftIcon } from '@hugeicons/core-free-icons'
+import {
+  ArrowRight02Icon,
+  Cancel01Icon,
+  GiftIcon,
+} from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
@@ -26,6 +30,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogTitle,
@@ -37,12 +42,13 @@ import {
 import { trackEvent } from '@/lib/analytics'
 import { formatBillingCurrencyFromUSD } from '@/lib/currency'
 import { requireServerSuccess } from '@/lib/server-error-message'
+import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
 
 import { getTopupInfo } from '../api'
 import {
   NEW_USER_BONUS_OFFER_QUERY_KEY,
-  formatCountdown,
+  countdownParts,
   newUserBonusPopupArea,
 } from '../lib/new-user-bonus'
 import type { NewUserBonusInfo } from '../types'
@@ -161,48 +167,96 @@ export function NewUserBonusDialog(props: {
   // or $100 when there is no cap.
   const examplePaid = maxUSD > 0 ? Math.min(100, (maxUSD * 100) / percent) : 100
   const exampleBonus = (examplePaid * percent) / 100
+  const left = countdownParts(props.offer.ends_at - now)
+  const tiles = [
+    { key: 'h', value: left.hours, unit: t('Hrs') },
+    { key: 'm', value: left.minutes, unit: t('Mins') },
+    { key: 's', value: left.seconds, unit: t('Secs') },
+  ]
 
   return (
     <Dialog open={props.open} onOpenChange={(open) => !open && props.onClose()}>
-      <DialogContent className='overflow-hidden p-0 sm:max-w-md'>
-        <div className='from-brand to-vip-to bg-gradient-to-br px-6 pt-7 pb-6 text-center text-white'>
+      <DialogContent
+        showCloseButton={false}
+        className='overflow-hidden rounded-3xl p-0 sm:max-w-sm'
+      >
+        {/* The dark class gives the header its night-stage colours. */}
+        <div className='dark bg-vip-deep relative px-6 pt-7 pb-6 text-center text-white'>
+          <DialogClose
+            render={
+              <Button
+                variant='ghost'
+                size='icon-sm'
+                className='absolute top-3 right-3 text-white/70 hover:bg-white/10 hover:text-white'
+              />
+            }
+          >
+            <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />
+            <span className='sr-only'>{t('Close')}</span>
+          </DialogClose>
           <HugeiconsIcon
             icon={GiftIcon}
-            className='mx-auto size-10 animate-bounce'
+            className='text-accent-night mx-auto size-8'
             aria-hidden
           />
-          <p className='mt-2 text-sm font-semibold tracking-wide uppercase opacity-90'>
-            {t('New users only')}
+          <p className='text-accent-night mt-2 text-xs'>
+            {t('New users only · first top-up only')}
           </p>
-          <DialogTitle className='mt-1 text-3xl font-extrabold text-white'>
-            {t('First top-up +{{percent}}% credit', { percent })}
+          <DialogTitle className='mt-1 text-3xl font-bold text-white'>
+            {t('First top-up bonus')}{' '}
+            <span className='text-highlight tabular-nums'>{percent}%</span>
           </DialogTitle>
-          <DialogDescription className='mt-2 text-sm text-white/90'>
+          <DialogDescription className='mt-1 text-sm text-white/70'>
             {maxUSD > 0
-              ? t('Up to {{max}} extra on your first top-up.', {
-                  max: money(maxUSD),
-                })
+              ? t('Up to {{max}} extra', { max: money(maxUSD) })
               : t('Extra credit on your first top-up, with no limit.')}
           </DialogDescription>
-        </div>
-        <div className='flex flex-col gap-4 px-6 pt-5 pb-6'>
-          <div className='text-center'>
-            <p className='text-muted-foreground text-xs'>
-              {t('Offer ends in')}
-            </p>
-            <p
-              className='text-destructive font-mono text-4xl font-bold tabular-nums'
-              aria-live='off'
-            >
-              {formatCountdown(props.offer.ends_at - now)}
-            </p>
+          <div
+            className='mt-5 flex items-start justify-center gap-1.5'
+            role='timer'
+            aria-label={t('Offer ends in')}
+          >
+            {tiles.map((tile, index) => (
+              <div key={tile.key} className='flex items-start gap-1.5'>
+                {index > 0 && (
+                  <span className='text-accent-night pt-1.5 text-xl font-semibold'>
+                    :
+                  </span>
+                )}
+                <div className='min-w-12 rounded-xl bg-black/30 px-2 pt-1.5 pb-1 ring-1 ring-white/10'>
+                  <span
+                    className={cn(
+                      'block text-2xl leading-tight font-semibold tabular-nums',
+                      tile.key === 's' && 'text-highlight'
+                    )}
+                  >
+                    {String(tile.value).padStart(2, '0')}
+                  </span>
+                  <span className='text-micro block text-white/60'>
+                    {tile.unit}
+                  </span>
+                </div>
+              </div>
+            ))}
           </div>
-          <p className='bg-success/10 text-success rounded-lg px-3 py-2 text-center text-sm font-medium'>
-            {t('Pay {{paid}}, get {{credited}} of credit', {
-              paid: money(examplePaid),
-              credited: money(examplePaid + exampleBonus),
-            })}
+          <p className='mt-2 text-xs text-white/50'>
+            {t('until the offer ends')}
           </p>
+        </div>
+        <div className='flex flex-col gap-3 px-6 pt-5 pb-5'>
+          <div className='bg-success/10 text-success flex items-center justify-between rounded-xl px-4 py-2.5 text-sm'>
+            <span>{t('Pay {{paid}}', { paid: money(examplePaid) })}</span>
+            <HugeiconsIcon
+              icon={ArrowRight02Icon}
+              className='size-4'
+              aria-hidden
+            />
+            <span className='font-semibold'>
+              {t('Get {{credited}}', {
+                credited: money(examplePaid + exampleBonus),
+              })}
+            </span>
+          </div>
           <Button size='xl' className='w-full' onClick={props.onTopUp}>
             {t('Top up now and claim it')}
           </Button>

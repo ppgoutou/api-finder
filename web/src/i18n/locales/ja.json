@@ -9377,6 +9377,15 @@
     "New-user bonus {{amount}}": "初回特典 {{amount}}",
     "New-user first top-up bonus {{percent}}%": "新規初回チャージ特典 {{percent}}%",
     "Total credited": "合計付与額",
-    "USDT bonus {{percent}}%": "USDT 特典 {{percent}}%"
+    "USDT bonus {{percent}}%": "USDT 特典 {{percent}}%",
+    "New users only · first top-up only": "新規限定 · 初回チャージのみ",
+    "First top-up bonus": "初回チャージ特典",
+    "Up to {{max}} extra": "最大 {{max}} 上乗せ",
+    "Hrs": "時間",
+    "Mins": "分",
+    "Secs": "秒",
+    "until the offer ends": "で終了",
+    "Pay {{paid}}": "{{paid}} チャージ",
+    "Get {{credited}}": "{{credited}} 付与"
   }
 }

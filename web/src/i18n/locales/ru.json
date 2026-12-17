@@ -9377,6 +9377,15 @@
     "New-user bonus {{amount}}": "Бонус новичка {{amount}}",
     "New-user first top-up bonus {{percent}}%": "Бонус на первое пополнение {{percent}}%",
     "Total credited": "Всего зачислено",
-    "USDT bonus {{percent}}%": "Бонус USDT {{percent}}%"
+    "USDT bonus {{percent}}%": "Бонус USDT {{percent}}%",
+    "New users only · first top-up only": "Только для новых · первое пополнение",
+    "First top-up bonus": "Бонус к первому пополнению",
+    "Up to {{max}} extra": "До {{max}} сверху",
+    "Hrs": "ч",
+    "Mins": "мин",
+    "Secs": "с",
+    "until the offer ends": "до конца акции",
+    "Pay {{paid}}": "Платите {{paid}}",
+    "Get {{credited}}": "Получаете {{credited}}"
   }
 }
