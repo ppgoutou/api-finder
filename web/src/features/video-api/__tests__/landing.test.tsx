@@ -55,7 +55,12 @@ vi.mock('@/features/errors/not-found-error', () => ({
 
 // Prices have not loaded, so the page links each model's pricing page.
 vi.mock('@/features/pricing/hooks', () => ({
-  usePricingData: () => ({ models: [], priceRate: 1, usdExchangeRate: 1 }),
+  usePricingData: () => ({
+    models: [],
+    categories: [],
+    priceRate: 1,
+    usdExchangeRate: 1,
+  }),
   useCardPerformance: () => new Map(),
 }))
 vi.mock('@/features/pricing/hooks/use-vip-price-context', () => ({

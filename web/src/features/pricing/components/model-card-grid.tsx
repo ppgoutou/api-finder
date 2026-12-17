@@ -43,6 +43,8 @@ export interface ModelCardGridProps {
   vip?: VipPriceContext
   /** Administrator-chosen card badges keyed by model name. */
   badges?: Map<string, PricingModelBadge[]>
+  /** Category cover image URLs keyed by model name. */
+  covers?: Map<string, string>
   /** Recent performance keyed by model name; cards show it when set. */
   performance?: Map<string, CardPerformance>
   /** Series average time for models without requests, keyed by model name. */
@@ -82,6 +84,7 @@ export const ModelCardGrid = memo(function ModelCardGrid(
             selectedGroup={props.selectedGroup}
             vip={props.vip}
             badges={props.badges?.get(model.model_name || '')}
+            cover={props.covers?.get(model.model_name || '')}
             showPerformance={props.performance !== undefined}
             performance={props.performance?.get(model.model_name || '')}
             seriesLatencyMs={props.seriesLatency?.get(model.model_name || '')}

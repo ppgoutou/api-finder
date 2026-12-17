@@ -53,6 +53,7 @@ import { useCardPerformance } from './hooks/use-card-performance'
 import { useFilters } from './hooks/use-filters'
 import { usePricingData } from './hooks/use-pricing-data'
 import { useVipPriceContext } from './hooks/use-vip-price-context'
+import { modelCoversByName } from './lib/card-covers'
 import { seriesLatencyByModel } from './lib/card-performance'
 import {
   categoryNavItems,
@@ -209,6 +210,7 @@ export function Pricing() {
   }, [models, categories, modelTypeFilter, setModelTypeFilter])
 
   const modelBadges = useMemo(() => modelBadgesByName(categories), [categories])
+  const modelCovers = useMemo(() => modelCoversByName(categories), [categories])
   const kindLogos = useMemo(
     () => kindLogoIcons(models || [], categories),
     [models, categories]
@@ -253,6 +255,7 @@ export function Pricing() {
           selectedGroup={groupFilter}
           vip={vipPrice}
           badges={modelBadges}
+          covers={modelCovers}
           performance={cardPerformance}
           seriesLatency={seriesLatency}
         />

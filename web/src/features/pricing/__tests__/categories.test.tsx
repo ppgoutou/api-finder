@@ -1,3 +1,6 @@
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
+
 /*
 Copyright (C) 2023-2026 QuantumNous
 
@@ -25,6 +28,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { api } from '@/lib/api'
 
 import { usePricingData } from '../hooks/use-pricing-data'
+import { CATEGORY_COVERS, modelCoversByName } from '../lib/card-covers'
 import {
   categoryNavItems,
   comparisonForModels,
@@ -325,5 +329,28 @@ describe('kind logos', () => {
       image: ['Gemini.Color', 'OpenAI'],
       chat: ['DeepSeek.Color'],
     })
+  })
+})
+
+describe('card covers', () => {
+  it('maps each model to its first category cover, matching names case-insensitively', () => {
+    const covers = modelCoversByName([
+      { id: 'a', name: ' seedance 2.0 ', models: ['seedance-2.0', 'shared'] },
+      { id: 'b', name: 'Kling 4.5', models: ['shared', 'kling-4.5'] },
+      { id: 'c', name: 'Brand new series', models: ['new-model'] },
+    ])
+
+    expect(Object.fromEntries(covers)).toEqual({
+      'seedance-2.0': '/pricing-covers/seedance-2-0.svg',
+      shared: '/pricing-covers/seedance-2-0.svg',
+      'kling-4.5': '/pricing-covers/kling.svg',
+    })
+  })
+
+  it('ships an image file for every mapped category cover', () => {
+    for (const key of Object.values(CATEGORY_COVERS)) {
+      const file = join(process.cwd(), 'public', 'pricing-covers', `${key}.svg`)
+      expect(existsSync(file), key).toBe(true)
+    }
   })
 })

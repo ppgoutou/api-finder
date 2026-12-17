@@ -123,6 +123,8 @@ export interface ModelCardProps {
   /** VIP pricing for the viewer; adds the VIP price to the card. */
   vip?: VipPriceContext
   badges?: PricingModelBadge[]
+  /** Atmosphere art of the model's category, shown across the card top. */
+  cover?: string
   /** Shows the recent performance strip under the prices. */
   showPerformance?: boolean
   /** Recent metrics; absent while loading or without recent requests. */
@@ -606,7 +608,7 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
       ref={cardRef}
       data-stable={stable || undefined}
       className={cn(
-        'hover:border-brand/40 h-full min-w-0 gap-3',
+        'hover:border-brand/40 h-full min-w-0 gap-3 pt-0',
         stable && 'border-success/40 hover:border-success/60 relative'
       )}
     >
@@ -617,14 +619,99 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
           className='auto-group-flow-border stable-card-flow-border pointer-events-none absolute inset-0 z-10'
         />
       )}
-      <CardHeader className='flex flex-row items-center gap-3'>
+      <div data-slot='card-cover' className='relative h-32 shrink-0'>
+        {props.cover ? (
+          <img
+            src={props.cover}
+            alt=''
+            aria-hidden
+            loading='lazy'
+            decoding='async'
+            className={cn(
+              'absolute inset-0 size-full object-cover',
+              unavailable && 'grayscale'
+            )}
+          />
+        ) : (
+          <div
+            aria-hidden
+            data-cover-fallback='true'
+            className={cn(
+              'absolute inset-0 overflow-hidden bg-linear-to-br',
+              stable ? 'from-success/20 to-card' : 'from-brand-soft to-card'
+            )}
+          >
+            <span className='absolute -top-3 -right-3 opacity-15 [&>*]:size-28'>
+              {modelIconKey ? getLobeIcon(modelIconKey, 112) : null}
+            </span>
+          </div>
+        )}
+        <div
+          aria-hidden
+          className='from-card/0 via-card/75 to-card absolute inset-x-0 bottom-0 h-24 bg-linear-to-b'
+        />
+        <div className='absolute top-3 right-3 left-3 flex justify-end'>
+          {unavailable && (
+            <span className='bg-card text-warning text-micro flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 shadow-sm'>
+              <CirclePause aria-hidden className='size-3' />
+              {t('Under maintenance')}
+            </span>
+          )}
+          {!unavailable && headerBadges.length > 0 && (
+            <ul
+              aria-label={t('Highlights')}
+              className='flex flex-wrap justify-end gap-1'
+            >
+              {headerBadges.map((badge) =>
+                badge === 'recommended' || badge === 'hot' ? (
+                  // An icon reads the same in every language; the label stays
+                  // available to screen readers and as a tooltip.
+                  <li
+                    key={badge}
+                    aria-label={modelBadgeLabel(badge, t)}
+                    title={modelBadgeLabel(badge, t)}
+                    className={cn(
+                      'flex size-5 items-center justify-center rounded-md shadow-sm',
+                      MODEL_BADGE_CLASSES[badge]
+                    )}
+                  >
+                    {badge === 'hot' ? (
+                      <Flame aria-hidden='true' className='size-3.5' />
+                    ) : (
+                      <ThumbsUp
+                        aria-hidden='true'
+                        className='recommended-badge-pop size-3.5 fill-current'
+                      />
+                    )}
+                  </li>
+                ) : (
+                  <li
+                    key={badge}
+                    className={cn(
+                      'flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-micro shadow-sm',
+                      MODEL_BADGE_CLASSES[badge]
+                    )}
+                  >
+                    {badge === 'beta' && (
+                      <FlaskConical aria-hidden='true' className='size-3' />
+                    )}
+                    {modelBadgeLabel(badge, t)}
+                  </li>
+                )
+              )}
+            </ul>
+          )}
+        </div>
+      </div>
+      <CardHeader className='relative -mt-12 flex flex-row items-end gap-3'>
         <div
           aria-hidden
           className={cn(
             'flex size-11 shrink-0 items-center justify-center rounded-lg',
+            'bg-card shadow-sm',
             stable
-              ? 'bg-success/10 text-success stable-card-icon-breath relative'
-              : 'bg-brand-soft text-brand-hover dark:text-brand-on-dark',
+              ? 'text-success stable-card-icon-breath relative'
+              : 'text-brand-hover dark:text-brand-on-dark',
             unavailable && 'opacity-50 grayscale'
           )}
         >
@@ -668,56 +755,6 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
             </p>
           )}
         </div>
-        {unavailable && (
-          <span className='bg-warning/15 text-warning text-micro flex shrink-0 items-center gap-1 self-start rounded-md px-1.5 py-0.5'>
-            <CirclePause aria-hidden className='size-3' />
-            {t('Under maintenance')}
-          </span>
-        )}
-        {!unavailable && headerBadges.length > 0 && (
-          <ul
-            aria-label={t('Highlights')}
-            className='flex shrink-0 flex-wrap justify-end gap-1 self-start'
-          >
-            {headerBadges.map((badge) =>
-              badge === 'recommended' || badge === 'hot' ? (
-                // An icon reads the same in every language; the label stays
-                // available to screen readers and as a tooltip.
-                <li
-                  key={badge}
-                  aria-label={modelBadgeLabel(badge, t)}
-                  title={modelBadgeLabel(badge, t)}
-                  className={cn(
-                    'flex size-5 items-center justify-center rounded-md',
-                    MODEL_BADGE_CLASSES[badge]
-                  )}
-                >
-                  {badge === 'hot' ? (
-                    <Flame aria-hidden='true' className='size-3.5' />
-                  ) : (
-                    <ThumbsUp
-                      aria-hidden='true'
-                      className='recommended-badge-pop size-3.5 fill-current'
-                    />
-                  )}
-                </li>
-              ) : (
-                <li
-                  key={badge}
-                  className={cn(
-                    'flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-micro',
-                    MODEL_BADGE_CLASSES[badge]
-                  )}
-                >
-                  {badge === 'beta' && (
-                    <FlaskConical aria-hidden='true' className='size-3' />
-                  )}
-                  {modelBadgeLabel(badge, t)}
-                </li>
-              )
-            )}
-          </ul>
-        )}
       </CardHeader>
       <CardContent className='flex flex-1 flex-col gap-3'>
         <div className='flex min-w-0 flex-col gap-1.5'>
