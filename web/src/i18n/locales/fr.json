@@ -9432,6 +9432,16 @@
     "Reference videos are billed by the second, on top of the length you generate.": "Les vidéos de référence sont facturées à la seconde, en plus de la durée générée.",
     "Orders with a reference video are priced separately; see the details page.": "Les commandes avec une vidéo de référence ont un tarif à part ; voir la page de détails.",
     "Who can win test credit": "Qui peut gagner du crédit d'essai",
-    "Accounts that miss a rule below still open the box, but only draw VIP days.": "Les comptes qui ne remplissent pas une règle ci-dessous ouvrent quand même la boîte, mais ne tirent que des jours VIP."
+    "Accounts that miss a rule below still open the box, but only draw VIP days.": "Les comptes qui ne remplissent pas une règle ci-dessous ouvrent quand même la boîte, mais ne tirent que des jours VIP.",
+    "The supplier changed its billing expression": "Le fournisseur a modifié son expression de facturation",
+    "Hide expressions": "Masquer les expressions",
+    "Show expressions": "Afficher les expressions",
+    "Newly charged: {{field}}": "Nouvellement facturé : {{field}}",
+    "Already in the current price": "Déjà inclus dans le prix actuel",
+    "Not in the current price": "Absent du prix actuel",
+    "No longer charged: {{field}}": "N'est plus facturé : {{field}}",
+    "The charged usage stays the same. Compare the expressions for the other changes.": "L'usage facturé reste le même. Comparez les expressions pour les autres changements.",
+    "Before change": "Avant le changement",
+    "After change": "Après le changement"
   }
 }

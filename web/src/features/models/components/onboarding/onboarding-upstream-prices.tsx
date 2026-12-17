@@ -1,4 +1,3 @@
-import type { TFunction } from 'i18next'
 /*
 Copyright (C) 2023-2026 QuantumNous
 
@@ -35,7 +34,11 @@ import { TitledCard } from '@/components/ui/titled-card'
 import { formatTimestamp } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
-import { formatUpstreamPriceValue } from '../../lib/onboarding'
+import {
+  formatUpstreamPriceValue,
+  UPSTREAM_EXPRESSION_FIELDS,
+  upstreamFieldLabel,
+} from '../../lib/onboarding'
 import type {
   UpstreamPriceChange,
   UpstreamPriceChannel,
@@ -47,25 +50,6 @@ export type AcknowledgeRequest = {
   channel_id?: number
   model_names?: string[]
   group_ratio?: boolean
-}
-
-function upstreamFieldLabel(field: string, t: TFunction): string {
-  const labels: Record<string, string> = {
-    quota_type: t('Billing type'),
-    model_ratio: t('Input ratio'),
-    completion_ratio: t('Completion ratio'),
-    model_price: t('Price per request'),
-    cache_ratio: t('Cache ratio'),
-    create_cache_ratio: t('Cache write ratio'),
-    image_ratio: t('Image ratio'),
-    audio_ratio: t('Audio ratio'),
-    audio_completion_ratio: t('Audio completion ratio'),
-    billing_mode: t('Billing mode'),
-    billing_expr: t('Billing expression'),
-    billing_plugin_variants: t('Plugin billing'),
-    key_group_ratio: t('Key group ratio'),
-  }
-  return labels[field] ?? field
 }
 
 function ChangeKindBadge(props: { kind: UpstreamPriceChange['kind'] }) {
@@ -87,17 +71,16 @@ function ChangeKindBadge(props: { kind: UpstreamPriceChange['kind'] }) {
   return <StatusBadge size='sm' variant='warning' label={t('Price changed')} />
 }
 
-// Expressions are unreadable as raw text: a model's details show them as
-// price tables instead.
-const EXPRESSION_FIELDS = new Set(['billing_expr', 'billing_plugin_variants'])
-
 export function ChangeFields(props: {
   change: UpstreamPriceChange
+  /** Expressions are unreadable as raw text: the dialog reads them instead. */
   hideExpressions?: boolean
 }) {
   const { t } = useTranslation()
   const fields = props.hideExpressions
-    ? props.change.fields.filter((field) => !EXPRESSION_FIELDS.has(field.field))
+    ? props.change.fields.filter(
+        (field) => !UPSTREAM_EXPRESSION_FIELDS.has(field.field)
+      )
     : props.change.fields
   if (fields.length === 0) return null
   return (
