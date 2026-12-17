@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { newUserBonusAmount } from './new-user-bonus'
+import { newUserBonusAmount, newUserBonusPopupArea } from './new-user-bonus'
 
 const offer = { percent: 10, max_bonus_usd: 20, ends_at: 2000 }
 
@@ -23,5 +23,14 @@ describe('newUserBonusAmount', () => {
     expect(
       newUserBonusAmount({ ...offer, max_bonus_usd: 0 }, 500, 500, 1000)
     ).toBe(50)
+  })
+})
+
+describe('newUserBonusPopupArea', () => {
+  it('tells the studio and the wallet apart from the rest of the site', () => {
+    expect(newUserBonusPopupArea('/video-studio')).toBe('studio')
+    expect(newUserBonusPopupArea('/video-studio/image')).toBe('studio')
+    expect(newUserBonusPopupArea('/wallet')).toBe('wallet')
+    expect(newUserBonusPopupArea('/dashboard')).toBe('site')
   })
 })

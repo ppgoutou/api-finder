@@ -43,18 +43,22 @@ import { getTopupInfo } from '../api'
 import {
   NEW_USER_BONUS_OFFER_QUERY_KEY,
   formatCountdown,
+  newUserBonusPopupArea,
 } from '../lib/new-user-bonus'
 import type { NewUserBonusInfo } from '../types'
 
-/** sessionStorage key: the popup already showed in this browser session. */
-function shownKey(userId: number): string {
-  return `new-user-bonus-popup:${userId}`
+/**
+ * sessionStorage key: the popup already showed in this area of the site in
+ * this browser session.
+ */
+function shownKey(userId: number, area: string): string {
+  return `new-user-bonus-popup:${userId}:${area}`
 }
 
 /**
- * Tells a new user, once per visit, that their first top-up still earns a
- * bonus, with a live countdown. It waits while the welcome gift box is up and
- * stays out of the wallet, which shows the offer itself.
+ * Tells a new user that their first top-up still earns a bonus, with a live
+ * countdown: once per visit on the AI studio, once on the wallet and once on
+ * any other page. It waits while the welcome gift box is up.
  */
 export function NewUserBonusPopup() {
   const userId = useAuthStore((state) => state.auth.user?.id ?? 0)
@@ -82,7 +86,7 @@ export function NewUserBonusPopup() {
   })
 
   const bonus = offer.data
-  const onWallet = pathname.startsWith('/wallet')
+  const area = newUserBonusPopupArea(pathname)
   let giftPending = gift.isPending || gift.data?.eligible === true
   if (gift.data?.eligible === true) {
     try {
@@ -95,17 +99,20 @@ export function NewUserBonusPopup() {
   }
 
   useEffect(() => {
-    if (!bonus || onWallet || giftPending || userId <= 0) return
+    if (!bonus || giftPending || userId <= 0) return
     if (bonus.ends_at <= Math.floor(Date.now() / 1000)) return
     try {
-      if (window.sessionStorage.getItem(shownKey(userId))) return
-      window.sessionStorage.setItem(shownKey(userId), '1')
+      if (window.sessionStorage.getItem(shownKey(userId, area))) return
+      window.sessionStorage.setItem(shownKey(userId, area), '1')
     } catch {
       // Without storage it may show again on the next page load.
     }
-    trackEvent('new_user_bonus_popup_shown', { percent: bonus.percent })
+    trackEvent('new_user_bonus_popup_shown', {
+      percent: bonus.percent,
+      placement: area,
+    })
     setOpen(true)
-  }, [bonus, onWallet, giftPending, userId])
+  }, [bonus, area, giftPending, userId])
 
   if (!bonus) return null
   return (
@@ -114,9 +121,13 @@ export function NewUserBonusPopup() {
       offer={bonus}
       onClose={() => setOpen(false)}
       onTopUp={() => {
-        trackEvent('new_user_bonus_popup_click', { percent: bonus.percent })
+        trackEvent('new_user_bonus_popup_click', {
+          percent: bonus.percent,
+          placement: area,
+        })
         setOpen(false)
-        void navigate({ to: '/wallet' })
+        // On the wallet the top-up form is already on the page.
+        if (area !== 'wallet') void navigate({ to: '/wallet' })
       }}
     />
   )
