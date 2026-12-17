@@ -309,6 +309,7 @@
     "Test credit used": "Tiền thử nghiệm đã dùng",
     "The end date cannot be before the start date": "Ngày kết thúc không được trước ngày bắt đầu",
     "The task plugin does not declare these usage fields yet: {{fields}}. Update the plugin first.": "Plugin tác vụ chưa khai báo các trường sử dụng này: {{fields}}. Hãy cập nhật plugin trước.",
+    "The saved price adjustments are for tiers this supplier price does not have: {{tiers}}. It cannot be applied as it is; set the price by hand or clear the adjustments first.": "Các điều chỉnh giá đã lưu dành cho các bậc mà giá nhà cung cấp này không có: {{tiers}}. Không thể áp dụng nguyên trạng; hãy đặt giá thủ công hoặc xóa các điều chỉnh trước.",
     "_copy": "_bản sao",
     "The time range cannot exceed 366 days": "Khoảng thời gian không được quá 366 ngày",
     "This channel has no refund flow": "Kênh này chưa có quy trình hoàn tiền",

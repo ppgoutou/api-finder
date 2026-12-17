@@ -62,6 +62,40 @@ func (markup onboardingMarkup) fixed() bool {
 	return markup.BasePrice > 0
 }
 
+// How well a supplier pricing draft suits a saved markup.
+const (
+	markupFits    = 1 // the markup can be added to it
+	markupBuiltOn = 2 // it is the price the markup was added to
+)
+
+// fit rates a supplier pricing draft for this markup: built on it, fitting
+// it (a fixed markup needs a fixed price, tier markups every tier), or 0.
+func (markup onboardingMarkup) fit(pricing model.PricingValues) int {
+	if markup.fixed() {
+		price := supplierFixedPrice(pricing)
+		if price == 0 {
+			return 0
+		}
+		if price == markup.BasePrice {
+			return markupBuiltOn
+		}
+		return markupFits
+	}
+	expression, _ := pricing["billing_setting.billing_expr"].(string)
+	if strings.TrimSpace(expression) == "" {
+		return 0
+	}
+	builtOn := expression == markup.BaseExpr
+	markup.BaseExpr = expression
+	if _, err := composeMarkupExpr(markup, markupPriceFactor()); err != nil {
+		return 0
+	}
+	if builtOn {
+		return markupBuiltOn
+	}
+	return markupFits
+}
+
 func (markup onboardingMarkup) empty() bool {
 	return len(markup.Tiers) == 0 && markup.PerRequest == 0
 }

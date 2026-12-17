@@ -377,6 +377,26 @@ export function officialSecondPrice(
  * One tier before and after taking the supplier's latest price, in USD per
  * second, image or request. A side is absent when that price lacks the tier.
  */
+/**
+ * Tiers of the saved price adjustments that the supplier's latest price does
+ * not have. Applying that price with those adjustments fails, such as when a
+ * model's price was set from another supplier serving it.
+ */
+export function markupTiersMissing(
+  markup: OnboardingMarkup | undefined,
+  latest: Record<string, unknown>
+): string[] {
+  const tiers = Object.keys(markup?.tiers ?? {})
+  if (tiers.length === 0) return []
+  const expression = latest['billing_setting.billing_expr']
+  const present = new Set(
+    typeof expression === 'string'
+      ? [...expression.matchAll(/\btier\(\s*"([^"]*)"/g)].map((m) => m[1])
+      : []
+  )
+  return tiers.filter((tier) => !present.has(tier))
+}
+
 export type PriceComparisonRow = {
   row: MarkupRow
   currentSupply?: number

@@ -309,6 +309,7 @@
     "Test credit used": "テストクレジット利用額",
     "The end date cannot be before the start date": "終了日を開始日より前にすることはできません",
     "The task plugin does not declare these usage fields yet: {{fields}}. Update the plugin first.": "タスクプラグインはこれらの使用量フィールドをまだ宣言していません：{{fields}}。先にプラグインを更新してください。",
+    "The saved price adjustments are for tiers this supplier price does not have: {{tiers}}. It cannot be applied as it is; set the price by hand or clear the adjustments first.": "保存済みの価格調整が使う段階が、この仕入れ価格にありません：{{tiers}}。そのままでは適用できません。手動で価格を設定するか、先に価格調整を消去してください。",
     "_copy": "_copy",
     "The time range cannot exceed 366 days": "期間は 366 日以内にしてください",
     "This channel has no refund flow": "このチャネルには返金フローがありません",

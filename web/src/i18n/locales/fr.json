@@ -309,6 +309,7 @@
     "Test credit used": "Crédit de test utilisé",
     "The end date cannot be before the start date": "La date de fin ne peut pas précéder la date de début",
     "The task plugin does not declare these usage fields yet: {{fields}}. Update the plugin first.": "Le plugin de tâche ne déclare pas encore ces champs d'utilisation : {{fields}}. Mettez d'abord le plugin à jour.",
+    "The saved price adjustments are for tiers this supplier price does not have: {{tiers}}. It cannot be applied as it is; set the price by hand or clear the adjustments first.": "Les ajustements de prix enregistrés portent sur des paliers absents de ce prix fournisseur : {{tiers}}. Il ne peut pas être appliqué tel quel ; fixez le prix à la main ou effacez d'abord les ajustements.",
     "_copy": "_copie",
     "The time range cannot exceed 366 days": "La période ne peut pas dépasser 366 jours",
     "This channel has no refund flow": "Ce canal n’a pas de remboursement",

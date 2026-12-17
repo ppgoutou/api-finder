@@ -126,6 +126,60 @@ func TestSnapshotChangesSkipsModelsTheChannelNoLongerOffers(t *testing.T) {
 	}, kinds, "a model moved to another channel or never served here is not reported, new listings still are")
 }
 
+func TestUpstreamModelPricesPicksTheSupplierTheMarkupWasBuiltOn(t *testing.T) {
+	common.OptionMapRWMutex.Lock()
+	previous := common.OptionMap
+	common.OptionMap = map[string]string{}
+	common.OptionMapRWMutex.Unlock()
+	t.Cleanup(func() {
+		common.OptionMapRWMutex.Lock()
+		common.OptionMap = previous
+		common.OptionMapRWMutex.Unlock()
+	})
+	snapshot := func(expression string) upstreamPriceSnapshot {
+		return upstreamPriceSnapshot{
+			LatestTime:     1,
+			Latest:         map[string]map[string]any{"shared": {"billing_mode": "tiered_expr", "billing_expr": expression}},
+			LatestCurrency: &upstreamCurrency{DisplayType: "USD"},
+			LatestKeyGroup: &upstreamKeyGroup{Name: "default", Ratio: 1},
+		}
+	}
+	const primary = `tier("default", u("videos") * 1.3)`
+	const backup = `tier("720p", u("videos") * 2)`
+	const markup = `{"shared":{"base_expr":"tier(\"720p\", u(\"videos\") * 2)","tiers":{"720p":{"field":"videos","per_second":0.2}}}}`
+	cases := []struct {
+		name         string
+		markups      string
+		backupLatest string
+		backupOnly   bool
+		want         int
+	}{
+		{name: "no markup keeps the lowest-id channel", markups: "", backupLatest: backup, want: 13},
+		{name: "the supplier the markup was built on", markups: markup, backupLatest: backup, want: 14},
+		{name: "a repriced supplier the markup still fits", markups: markup, backupLatest: `tier("720p", u("videos") * 2.5)`, want: 14},
+		{name: "a markup no supplier fits keeps the lowest-id channel", markups: markup, backupLatest: `tier("1080p", u("videos") * 2)`, want: 13},
+		{name: "a serving channel wins over one only offering it", markups: markup, backupLatest: backup, backupOnly: true, want: 13},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			common.OptionMapRWMutex.Lock()
+			common.OptionMap[onboardingMarkupOption] = tc.markups
+			common.OptionMapRWMutex.Unlock()
+			second := upstreamPriceChannel{ID: 14, Name: "backup", models: []string{"shared"}}
+			if tc.backupOnly {
+				second = upstreamPriceChannel{ID: 14, Name: "backup", pendingModels: []string{"shared"}}
+			}
+			rows := []upstreamPriceChannel{{ID: 13, Name: "primary", models: []string{"shared"}}, second}
+			snapshots := map[string]upstreamPriceSnapshot{"13": snapshot(primary), "14": snapshot(tc.backupLatest)}
+
+			price := upstreamModelPrices(rows, snapshots)["shared"]
+
+			assert.Equal(t, tc.want, price.ChannelID)
+			require.NotNil(t, price.Pricing)
+		})
+	}
+}
+
 func TestUpstreamModelPricing(t *testing.T) {
 	expr := "tier(\"base\", p * 2 + c * 8)"
 	tests := []struct {

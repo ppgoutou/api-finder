@@ -309,6 +309,7 @@
     "Test credit used": "測試金已用",
     "The end date cannot be before the start date": "結束日期不能早於開始日期",
     "The task plugin does not declare these usage fields yet: {{fields}}. Update the plugin first.": "任務外掛尚未宣告這些用量欄位：{{fields}}。請先更新外掛。",
+    "The saved price adjustments are for tiers this supplier price does not have: {{tiers}}. It cannot be applied as it is; set the price by hand or clear the adjustments first.": "已儲存的價格調整用到的檔位，這個上游價格裡沒有：{{tiers}}。無法直接套用，請手動定價或先清除價格調整。",
     "_copy": "_複製",
     "The time range cannot exceed 366 days": "時間範圍不能超過 366 天",
     "This channel has no refund flow": "該通路暫無退款流程",
