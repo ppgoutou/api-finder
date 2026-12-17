@@ -9434,6 +9434,8 @@
     "The first {{number}} reference images are free; each one after that costs extra.": "The first {{number}} reference images are free; each one after that costs extra.",
     "Reference videos are billed by the second too: their length is added to the length you generate, at the price of the chosen resolution. For example, 10 s generated + a 5 s reference = 15 s billed.": "Reference videos are billed by the second too: their length is added to the length you generate, at the price of the chosen resolution. For example, 10 s generated + a 5 s reference = 15 s billed.",
     "Reference videos are billed by the second, on top of the length you generate.": "Reference videos are billed by the second, on top of the length you generate.",
-    "Orders with a reference video are priced separately; see the details page.": "Orders with a reference video are priced separately; see the details page."
+    "Orders with a reference video are priced separately; see the details page.": "Orders with a reference video are priced separately; see the details page.",
+    "Who can win test credit": "Who can win test credit",
+    "Accounts that miss a rule below still open the box, but only draw VIP days.": "Accounts that miss a rule below still open the box, but only draw VIP days."
   }
 }

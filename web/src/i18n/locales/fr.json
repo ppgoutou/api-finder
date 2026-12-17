@@ -9434,6 +9434,8 @@
     "The first {{number}} reference images are free; each one after that costs extra.": "Les {{number}} premières images de référence sont gratuites ; chacune au-delà est facturée en plus.",
     "Reference videos are billed by the second too: their length is added to the length you generate, at the price of the chosen resolution. For example, 10 s generated + a 5 s reference = 15 s billed.": "Les vidéos de référence sont aussi facturées à la seconde : leur durée s’ajoute à celle générée, au prix de la résolution choisie. Par exemple, 10 s générées + 5 s de référence = 15 s facturées.",
     "Reference videos are billed by the second, on top of the length you generate.": "Les vidéos de référence sont facturées à la seconde, en plus de la durée générée.",
-    "Orders with a reference video are priced separately; see the details page.": "Les commandes avec une vidéo de référence ont un tarif à part ; voir la page de détails."
+    "Orders with a reference video are priced separately; see the details page.": "Les commandes avec une vidéo de référence ont un tarif à part ; voir la page de détails.",
+    "Who can win test credit": "Qui peut gagner du crédit d'essai",
+    "Accounts that miss a rule below still open the box, but only draw VIP days.": "Les comptes qui ne remplissent pas une règle ci-dessous ouvrent quand même la boîte, mais ne tirent que des jours VIP."
   }
 }

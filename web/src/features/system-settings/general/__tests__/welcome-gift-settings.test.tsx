@@ -52,6 +52,9 @@ function Fixture(props: {
             startTime: props.startTime,
             endTime: 0,
             prizes: props.prizes,
+            creditEmailDomains: 'gmail.com,qq.com',
+            creditIPDays: 30,
+            creditDailyCNY: 200,
           }}
         />
       </SettingsPageProvider>
@@ -167,4 +170,30 @@ test('removing a prize saves the remaining prizes as JSON', async () => {
     { kind: 'credit', vip_days: 0, credit_cny: 5, percent: 30 },
   ])
   expect(savedValue('welcome_gift_setting.enabled')).toBeUndefined()
+})
+
+test('the credit rules sit in the gift section and save only what changed', async () => {
+  const user = userEvent.setup()
+  await renderSettings(true, 1_700_000_000)
+
+  expect(screen.getByText('Who can win test credit')).toBeInTheDocument()
+  const domains = screen.getByRole('textbox', {
+    name: 'Email domains that can win credit',
+  })
+  await user.clear(domains)
+  await user.type(domains, 'gmail.com')
+  const cap = screen.getByRole('spinbutton', {
+    name: 'Credit handed out in 24 hours, at most (CNY)',
+  })
+  await user.clear(cap)
+  await user.type(cap, '100')
+  await user.click(
+    screen.getByRole('button', { name: 'Save welcome gift settings' })
+  )
+
+  await waitFor(() => expect(api.put).toHaveBeenCalledTimes(2))
+  expect(savedValue('welcome_gift_setting.credit_email_domains')).toBe(
+    'gmail.com'
+  )
+  expect(savedValue('welcome_gift_setting.credit_daily_cny')).toBe('100')
 })

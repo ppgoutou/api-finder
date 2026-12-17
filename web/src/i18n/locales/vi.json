@@ -9434,6 +9434,8 @@
     "The first {{number}} reference images are free; each one after that costs extra.": "{{number}} ảnh tham chiếu đầu tiên miễn phí; mỗi ảnh sau đó được tính phí thêm.",
     "Reference videos are billed by the second too: their length is added to the length you generate, at the price of the chosen resolution. For example, 10 s generated + a 5 s reference = 15 s billed.": "Video tham chiếu cũng tính phí theo giây: thời lượng của nó được cộng vào thời lượng tạo, theo đơn giá của độ phân giải đã chọn. Ví dụ: tạo 10 giây + tham chiếu 5 giây = tính phí 15 giây.",
     "Reference videos are billed by the second, on top of the length you generate.": "Video tham chiếu được tính phí theo giây, ngoài thời lượng tạo.",
-    "Orders with a reference video are priced separately; see the details page.": "Đơn có video tham chiếu được định giá riêng; xem trang chi tiết."
+    "Orders with a reference video are priced separately; see the details page.": "Đơn có video tham chiếu được định giá riêng; xem trang chi tiết.",
+    "Who can win test credit": "Ai có thể trúng tín dụng dùng thử",
+    "Accounts that miss a rule below still open the box, but only draw VIP days.": "Tài khoản không đạt một điều kiện dưới đây vẫn mở được hộp quà, nhưng chỉ trúng ngày VIP."
   }
 }

@@ -9434,6 +9434,8 @@
     "The first {{number}} reference images are free; each one after that costs extra.": "参照画像は最初の {{number}} 枚まで無料、それを超える分は 1 枚ごとに追加料金がかかります。",
     "Reference videos are billed by the second too: their length is added to the length you generate, at the price of the chosen resolution. For example, 10 s generated + a 5 s reference = 15 s billed.": "参照動画も秒単位で課金されます。参照動画の長さを生成する長さに足し、選んだ解像度の単価で計算します。例：生成 10 秒 + 参照 5 秒 = 15 秒分の料金。",
     "Reference videos are billed by the second, on top of the length you generate.": "参照動画は、生成する長さとは別に秒単位で課金されます。",
-    "Orders with a reference video are priced separately; see the details page.": "参照動画付きの注文は別料金です。詳細ページをご覧ください。"
+    "Orders with a reference video are priced separately; see the details page.": "参照動画付きの注文は別料金です。詳細ページをご覧ください。",
+    "Who can win test credit": "お試しクレジットの当選対象",
+    "Accounts that miss a rule below still open the box, but only draw VIP days.": "下記の条件を満たさないアカウントもギフトは開けますが、当たるのは VIP 日数のみです。"
   }
 }

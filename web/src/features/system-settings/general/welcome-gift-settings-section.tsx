@@ -44,6 +44,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
+import { Textarea } from '@/components/ui/textarea'
 import { toIntlLocale } from '@/i18n/languages'
 import { formatNumber } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -76,6 +77,10 @@ const schema = z
     startTime: z.number().int().min(0),
     endTime: z.number().int().min(0),
     prizes: z.array(prizeSchema),
+    // Who may win a credit prize; the rest draw VIP days only.
+    creditEmailDomains: z.string().trim(),
+    creditIPDays: z.coerce.number().int().min(0),
+    creditDailyCNY: z.coerce.number().min(0),
   })
   .refine((values) => totalChance(values.prizes) <= 100, {
     message: 'The chances add up to more than 100%',
@@ -138,6 +143,9 @@ export function WelcomeGiftSettingsSection(props: {
     startTime: number
     endTime: number
     prizes: string
+    creditEmailDomains: string
+    creditIPDays: number
+    creditDailyCNY: number
   }
 }) {
   const { t, i18n } = useTranslation()
@@ -147,6 +155,9 @@ export function WelcomeGiftSettingsSection(props: {
     startTime: Number(props.defaultValues.startTime) || 0,
     endTime: Number(props.defaultValues.endTime) || 0,
     prizes: parseWelcomeGiftPrizes(props.defaultValues.prizes),
+    creditEmailDomains: props.defaultValues.creditEmailDomains ?? '',
+    creditIPDays: Number(props.defaultValues.creditIPDays) || 0,
+    creditDailyCNY: Number(props.defaultValues.creditDailyCNY) || 0,
   }
   const form = useForm<Values>({
     resolver: zodResolver(schema) as unknown as Resolver<Values>,
@@ -181,6 +192,16 @@ export function WelcomeGiftSettingsSection(props: {
     const prizesJson = serializePrizes(values.prizes)
     if (prizesJson !== serializePrizes(defaultValues.prizes)) {
       updates.push(['welcome_gift_setting.prizes', prizesJson])
+    }
+    const guardKeys = [
+      ['creditEmailDomains', 'welcome_gift_setting.credit_email_domains'],
+      ['creditIPDays', 'welcome_gift_setting.credit_ip_days'],
+      ['creditDailyCNY', 'welcome_gift_setting.credit_daily_cny'],
+    ] as const
+    for (const [name, key] of guardKeys) {
+      if (values[name] !== defaultValues[name]) {
+        updates.push([key, String(values[name])])
+      }
     }
     if (updates.length === 0) {
       toast.info(t('No changes to save'))
@@ -419,6 +440,77 @@ export function WelcomeGiftSettingsSection(props: {
                   <HugeiconsIcon icon={Add01Icon} strokeWidth={2} />
                   {t('Add prize')}
                 </Button>
+              </div>
+
+              <div className='space-y-4 border-t pt-6'>
+                <div>
+                  <p className='text-sm font-medium'>
+                    {t('Who can win test credit')}
+                  </p>
+                  <p className='text-muted-foreground text-sm'>
+                    {t(
+                      'Accounts that miss a rule below still open the box, but only draw VIP days.'
+                    )}
+                  </p>
+                </div>
+                <FormField
+                  control={form.control}
+                  name='creditEmailDomains'
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>
+                        {t('Email domains that can win credit')}
+                      </FormLabel>
+                      <FormControl>
+                        <Textarea rows={3} {...field} />
+                      </FormControl>
+                      <FormDescription>
+                        {t(
+                          'Comma-separated. Accounts on other domains still open the box but only draw VIP days, which cost nothing. Accounts signed up with Google or another OAuth login can win credit on any domain. Leave empty to allow every domain.'
+                        )}
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <div className='grid gap-6 sm:grid-cols-2'>
+                  <FormField
+                    control={form.control}
+                    name='creditIPDays'
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>
+                          {t('One credit prize per IP address in (days)')}
+                        </FormLabel>
+                        <FormControl>
+                          <Input type='number' min={0} step={1} {...field} />
+                        </FormControl>
+                        <FormDescription>
+                          {t('0 turns this check off')}
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name='creditDailyCNY'
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>
+                          {t('Credit handed out in 24 hours, at most (CNY)')}
+                        </FormLabel>
+                        <FormControl>
+                          <Input type='number' min={0} step='0.01' {...field} />
+                        </FormControl>
+                        <FormDescription>
+                          {t('0 means no limit')}
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
               </div>
             </>
           )}
