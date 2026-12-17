@@ -45,6 +45,7 @@ import type { Model } from '../types'
 import { ModelMutateDrawer } from './drawers/model-mutate-drawer'
 import { ModelAvailabilityToggle } from './model-availability-toggle'
 import { ModelConnections } from './model-connections'
+import { ModelMergeCard } from './model-merge-card'
 import { ModelRoutesSection } from './model-routes-section'
 import { ModelSquareStatus } from './model-square-status'
 import { PricesSection } from './prices-section'
@@ -246,6 +247,7 @@ function ModelOverview(props: {
           </div>
         </dl>
       </TitledCard>
+      <ModelMergeCard modelName={model.model_name} />
       <TitledCard title={t('Channels and groups')}>
         <ModelConnections model={model} />
       </TitledCard>

@@ -24,7 +24,7 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -32,7 +32,7 @@ import { api } from '@/lib/api'
 import { useAuthStore } from '@/stores/auth-store'
 
 import { ModelDetail } from '../components/model-detail'
-import type { Model, ModelRouteView } from '../types'
+import type { Model, ModelMerge, ModelRouteView } from '../types'
 
 vi.mock('@visactor/react-vchart', () => ({ VChart: () => null }))
 vi.mock('@visactor/vchart', () => ({
@@ -76,7 +76,11 @@ function route(name: string): ModelRouteView {
   }
 }
 
-async function renderDetail(url: string, routes: ModelRouteView[] = []) {
+async function renderDetail(
+  url: string,
+  routes: ModelRouteView[] = [],
+  merges: Record<string, ModelMerge> = {}
+) {
   useAuthStore
     .getState()
     .auth.setUser({ id: 1, username: 'administrator', role: 100 })
@@ -94,6 +98,9 @@ async function renderDetail(url: string, routes: ModelRouteView[] = []) {
     }
     if (path === '/api/models/routes') {
       return { data: { success: true, data: routes } }
+    }
+    if (path === '/api/models/merges') {
+      return { data: { success: true, data: merges } }
     }
     return { data: { success: true, data: {} } }
   })
@@ -162,5 +169,46 @@ describe('ModelDetail', () => {
     expect(
       await screen.findByText('This model has only one supplier line')
     ).toBeTruthy()
+  })
+
+  it('lists the old names of a merged model and splits it after confirming', async () => {
+    await renderDetail('/models/detail/video', [], {
+      video: {
+        sources: ['video-YH', 'video-MF'],
+        channels: [1, 2],
+        created_at: 1,
+      },
+    })
+    const post = vi
+      .spyOn(api, 'post')
+      .mockResolvedValue({ data: { success: true, data: {} } })
+    const user = userEvent.setup()
+
+    expect(
+      await screen.findByRole('link', { name: 'video-YH' })
+    ).toHaveAttribute('href', '/models/detail/video-YH')
+    expect(screen.getByRole('link', { name: 'video-MF' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Split' }))
+    expect(post).not.toHaveBeenCalled()
+    const dialog = await screen.findByRole('alertdialog')
+    await user.click(within(dialog).getByRole('button', { name: 'Split' }))
+
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith('/api/models/merges/split', {
+        target: 'video',
+      })
+    )
+  })
+
+  it('points an old name at the merged model it belongs to', async () => {
+    await renderDetail('/models/detail/video', [], {
+      'video-all': { sources: ['video'], channels: [1], created_at: 1 },
+    })
+
+    expect(
+      await screen.findByRole('link', { name: 'video-all' })
+    ).toHaveAttribute('href', '/models/detail/video-all')
+    expect(screen.queryByRole('button', { name: 'Split' })).toBeNull()
   })
 })

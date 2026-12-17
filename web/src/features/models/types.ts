@@ -681,3 +681,57 @@ export type ModelRouteView = {
    */
   orders: { group: string; order: number[][] }[]
 }
+
+/** One merged model name and what the merge changed. */
+export type ModelMerge = {
+  sources: string[]
+  channels: number[]
+  hidden?: string[]
+  price_from?: string
+  created_metadata?: boolean
+  created_at: number
+}
+
+export type ModelMergeLine = {
+  channel_id: number
+  channel_name: string
+  enabled: boolean
+  /** The selected models this channel serves. */
+  sources: string[]
+  /** Names of the supplier plugins that run them on this channel. */
+  plugins: string[]
+  /** The channel already lists the merged name. */
+  serves: boolean
+  /** The channel can serve the merged name. */
+  ready: boolean
+  /** Why a line is not ready. */
+  reason?: 'plugin' | 'not_plugin'
+}
+
+export type ModelMergeSource = {
+  model_name: string
+  display_name?: string
+  has_metadata: boolean
+  /** The model has one price of its own to copy. */
+  priced: boolean
+  /** Ready suppliers that price does not work for. */
+  misfit: string[]
+}
+
+export type ModelMergePreview = {
+  target: string
+  target_error?: 'empty' | 'invalid' | 'source'
+  target_priced: boolean
+  target_has_metadata: boolean
+  sources: ModelMergeSource[]
+  lines: ModelMergeLine[]
+  missing_plugins: string[]
+}
+
+export type ModelMergeRequest = {
+  target: string
+  sources: string[]
+  price_from?: string
+  metadata_from?: string
+  hide_sources?: boolean
+}
