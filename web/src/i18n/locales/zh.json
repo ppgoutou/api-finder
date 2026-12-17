@@ -3821,6 +3821,7 @@
     "Invitee Reward": "受邀者奖励",
     "Invitees": "邀请明细",
     "Inviter": "邀请人",
+    "Inviter: {{name}}": "邀请人：{{name}}",
     "Inviter ID: {{id}}": "邀请人 ID：{{id}}",
     "Inviter Reward": "邀请者奖励",
     "Invites": "邀请",

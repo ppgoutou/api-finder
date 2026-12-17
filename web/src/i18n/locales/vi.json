@@ -3821,6 +3821,7 @@
     "Invitee Reward": "Referral reward",
     "Invitees": "Người được mời",
     "Inviter": "Người mời",
+    "Inviter: {{name}}": "Người mời: {{name}}",
     "Inviter ID: {{id}}": "ID người mời: {{id}}",
     "Inviter Reward": "Phần thưởng người mời",
     "Invites": "Mời",

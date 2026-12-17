@@ -125,7 +125,8 @@ type User struct {
 	AffQuota             int                        `json:"aff_quota" gorm:"type:int;default:0;column:aff_quota"`           // 邀请剩余额度
 	AffHistoryQuota      int                        `json:"aff_history_quota" gorm:"type:int;default:0;column:aff_history"` // 邀请历史额度
 	InviterId            int                        `json:"inviter_id" gorm:"type:int;column:inviter_id;index"`
-	InviteCount          int64                      `json:"invite_count" gorm:"-"` // users whose inviter_id is this user; filled by the admin list
+	InviteCount          int64                      `json:"invite_count" gorm:"-"`               // users whose inviter_id is this user; filled by the admin list
+	InviterUsername      string                     `json:"inviter_username,omitempty" gorm:"-"` // username of inviter_id; filled by the admin list
 	DeletedAt            gorm.DeletedAt             `gorm:"index"`
 	LinuxDOId            string                     `json:"linux_do_id" gorm:"column:linux_do_id;index"`
 	Setting              string                     `json:"setting" gorm:"type:text;column:setting"`
@@ -517,7 +518,7 @@ func GetAllUsers(pageInfo *common.PageInfo, sortOptions ...UserSortOptions) (use
 		return nil, 0, err
 	}
 
-	if err = fillInviteCounts(users); err != nil {
+	if err = fillInviteInfo(users); err != nil {
 		return nil, 0, err
 	}
 	return users, total, nil
@@ -589,14 +590,15 @@ func SearchUsers(keyword string, group string, role *int, status *int, startIdx 
 		return nil, 0, err
 	}
 
-	if err = fillInviteCounts(users); err != nil {
+	if err = fillInviteInfo(users); err != nil {
 		return nil, 0, err
 	}
 	return users, total, nil
 }
 
-// fillInviteCounts sets InviteCount on each user from the users that name it as inviter.
-func fillInviteCounts(users []*User) error {
+// fillInviteInfo sets InviteCount on each user from the users that name it as
+// inviter, and InviterUsername from the user named by inviter_id.
+func fillInviteInfo(users []*User) error {
 	if len(users) == 0 {
 		return nil
 	}
@@ -620,8 +622,33 @@ func fillInviteCounts(users []*User) error {
 	for _, row := range rows {
 		counts[row.InviterId] = row.Count
 	}
+	inviterIds := make([]int, 0, len(users))
 	for _, user := range users {
 		user.InviteCount = counts[user.Id]
+		if user.InviterId > 0 {
+			inviterIds = append(inviterIds, user.InviterId)
+		}
+	}
+	if len(inviterIds) == 0 {
+		return nil
+	}
+	var inviters []struct {
+		Id       int
+		Username string
+	}
+	err = DB.Unscoped().Model(&User{}).
+		Select("id, username").
+		Where("id IN ?", inviterIds).
+		Scan(&inviters).Error
+	if err != nil {
+		return err
+	}
+	usernames := make(map[int]string, len(inviters))
+	for _, inviter := range inviters {
+		usernames[inviter.Id] = inviter.Username
+	}
+	for _, user := range users {
+		user.InviterUsername = usernames[user.InviterId]
 	}
 	return nil
 }

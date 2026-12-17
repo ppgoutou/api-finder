@@ -3821,6 +3821,7 @@
     "Invitee Reward": "招待された側の報酬",
     "Invitees": "招待した人",
     "Inviter": "招待者",
+    "Inviter: {{name}}": "招待者：{{name}}",
     "Inviter ID: {{id}}": "招待者 ID：{{id}}",
     "Inviter Reward": "招待した側の報酬",
     "Invites": "招待",
