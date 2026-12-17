@@ -42,7 +42,7 @@ func manageUserQuota(c *gin.Context, req ManageRequest) {
 			// Failed requests have no committed balance changes to render.
 			content = "Failed user quota adjustment"
 		}
-		model.RecordOperationAuditLog(c.GetInt("id"), c.GetInt("role"), content, c.ClientIP(), action, params,
+		model.RecordOperationAuditLog(c.GetInt("id"), c.GetInt("role"), content, common.RealClientIP(c), action, params,
 			auditOperatorInfo(c), &model.AuditRequestInfo{
 				Method: c.Request.Method, Route: c.FullPath(), Status: c.Writer.Status(), Success: success,
 			}, c)

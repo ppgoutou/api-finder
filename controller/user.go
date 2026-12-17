@@ -128,7 +128,7 @@ func loginMethodFromContext(c *gin.Context) string {
 // recordLoginAudit 记录登录成功审计日志（对所有用户启用，仅记录成功，不记录失败）。
 func recordLoginAudit(user *model.User, c *gin.Context) {
 	method := loginMethodFromContext(c)
-	ip := c.ClientIP()
+	ip := common.RealClientIP(c)
 	extra := model.AuditOther{
 		LoginMethod: method,
 		UserAgent:   c.Request.UserAgent(),
@@ -177,14 +177,14 @@ func setupLoginAtAuthVersion(user *model.User, expectedAuthVersion int64, c *gin
 			user.Id,
 			expectedAuthVersion,
 			loginMethodFromContext(c),
-			c.ClientIP(),
+			common.RealClientIP(c),
 			c.Request.UserAgent(),
 		)
 	} else {
 		bundle, err = service.CreateLoginSession(
 			user.Id,
 			loginMethodFromContext(c),
-			c.ClientIP(),
+			common.RealClientIP(c),
 			c.Request.UserAgent(),
 		)
 	}
@@ -1462,7 +1462,7 @@ func TopUp(c *gin.Context) {
 		common.ApiError(c, err)
 		return
 	}
-	quota, err := model.Redeem(req.Key, id, c.ClientIP())
+	quota, err := model.Redeem(req.Key, id, common.RealClientIP(c))
 	if err != nil {
 		// 不向用户暴露兑换失败的细分原因，避免攻击者根据错误类型判断兑换码状态。
 		common.ApiErrorT(c, "Redemption failed, please try again later")
