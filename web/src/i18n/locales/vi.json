@@ -9342,6 +9342,10 @@
     "Offer ends in": "Ưu đãi kết thúc sau",
     "Pay {{paid}}, get {{credited}} of credit": "Nạp {{paid}}, nhận {{credited}}",
     "Top up now and claim it": "Nạp ngay để nhận",
-    "Maybe later": "Để sau"
+    "Maybe later": "Để sau",
+    "New-user bonus {{amount}}": "Thưởng người mới {{amount}}",
+    "New-user first top-up bonus {{percent}}%": "Thưởng nạp lần đầu {{percent}}%",
+    "Total credited": "Tổng được cộng",
+    "USDT bonus {{percent}}%": "Thưởng USDT {{percent}}%"
   }
 }

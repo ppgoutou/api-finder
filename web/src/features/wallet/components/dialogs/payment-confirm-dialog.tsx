@@ -1,3 +1,5 @@
+import { GiftIcon } from '@hugeicons/core-free-icons'
+import { HugeiconsIcon } from '@hugeicons/react'
 /*
 Copyright (C) 2023-2026 QuantumNous
 
@@ -17,6 +19,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { Loader2 } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -44,7 +47,8 @@ import {
   isUSDTPayment,
   type UsdtBonusTier,
 } from '../../lib'
-import type { PaymentMethod } from '../../types'
+import { newUserBonusAmount } from '../../lib/new-user-bonus'
+import type { NewUserBonusInfo, PaymentMethod } from '../../types'
 
 interface PaymentConfirmDialogProps {
   open: boolean
@@ -59,6 +63,10 @@ interface PaymentConfirmDialogProps {
   usdExchangeRate?: number
   usdtActiveOrderExpiresAt?: number
   usdtBonusTiers?: UsdtBonusTier[]
+  /** The viewer's running new-user bonus, if any. */
+  newUserBonus?: NewUserBonusInfo | null
+  /** Turns topupAmount into USD, for the bonus cap. */
+  toUSD?: (amount: number) => number
 }
 
 export function PaymentConfirmDialog({
@@ -74,8 +82,11 @@ export function PaymentConfirmDialog({
   usdExchangeRate = 1,
   usdtActiveOrderExpiresAt,
   usdtBonusTiers = [],
+  newUserBonus,
+  toUSD = (amount) => amount,
 }: PaymentConfirmDialogProps) {
   const { t } = useTranslation()
+  const [now] = useState(() => Math.floor(Date.now() / 1000))
   const opensActiveUsdtOrder =
     isUSDTPayment(paymentMethod?.type ?? '') &&
     usdtActiveOrderExpiresAt !== undefined
@@ -87,6 +98,21 @@ export function PaymentConfirmDialog({
     isUSDTPayment(paymentMethod?.type ?? '') && paymentAmount > 0
       ? getUsdtBonusForAmount(usdtBonusTiers, paymentAmount)
       : {}
+  const firstTopupBonus = newUserBonusAmount(
+    newUserBonus,
+    topupAmount,
+    toUSD(topupAmount),
+    now
+  )
+  const usdtBonusAmount = usdtBonus.reached
+    ? (topupAmount * usdtBonus.reached.percent) / 100
+    : 0
+  const formatCredit = (amount: number) =>
+    formatLocalCurrencyAmount(amount * usdExchangeRate, {
+      digitsLarge: 2,
+      digitsSmall: 2,
+      abbreviate: false,
+    })
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
@@ -113,6 +139,48 @@ export function PaymentConfirmDialog({
               })}
             </span>
           </div>
+
+          {firstTopupBonus > 0 && (
+            <>
+              <div className='flex items-center justify-between text-sm'>
+                <span className='text-success flex items-center gap-1.5 font-medium'>
+                  <HugeiconsIcon
+                    icon={GiftIcon}
+                    className='size-4'
+                    aria-hidden
+                  />
+                  {t('New-user first top-up bonus {{percent}}%', {
+                    percent: newUserBonus?.percent ?? 0,
+                  })}
+                </span>
+                <span className='text-success font-semibold'>
+                  +{formatCredit(firstTopupBonus)}
+                </span>
+              </div>
+              {usdtBonusAmount > 0 && usdtBonus.reached && (
+                <div className='flex items-center justify-between text-sm'>
+                  <span className='text-success font-medium'>
+                    {t('USDT bonus {{percent}}%', {
+                      percent: usdtBonus.reached.percent,
+                    })}
+                  </span>
+                  <span className='text-success font-semibold'>
+                    +{formatCredit(usdtBonusAmount)}
+                  </span>
+                </div>
+              )}
+              <div className='flex items-center justify-between border-t pt-3'>
+                <span className='text-muted-foreground text-sm'>
+                  {t('Total credited')}
+                </span>
+                <span className='text-base font-semibold'>
+                  {formatCredit(
+                    topupAmount + firstTopupBonus + usdtBonusAmount
+                  )}
+                </span>
+              </div>
+            </>
+          )}
 
           <div className='flex items-center justify-between'>
             <span className='text-muted-foreground text-sm'>
@@ -163,19 +231,24 @@ export function PaymentConfirmDialog({
 
           {usdtBonus.reached && !calculating && (
             <div className='bg-muted/50 space-y-1 rounded-lg p-3'>
-              <div className='flex items-center justify-between text-sm'>
-                <span className='text-muted-foreground'>{t('USDT bonus')}</span>
-                <span className='text-success font-semibold'>
-                  {t('+{{amount}} ({{percent}}%)', {
-                    amount: formatLocalCurrencyAmount(
-                      ((topupAmount * usdtBonus.reached.percent) / 100) *
-                        usdExchangeRate,
-                      { digitsLarge: 2, digitsSmall: 2, abbreviate: false }
-                    ),
-                    percent: usdtBonus.reached.percent,
-                  })}
-                </span>
-              </div>
+              {/* With the new-user bonus the USDT bonus is listed above. */}
+              {firstTopupBonus <= 0 && (
+                <div className='flex items-center justify-between text-sm'>
+                  <span className='text-muted-foreground'>
+                    {t('USDT bonus')}
+                  </span>
+                  <span className='text-success font-semibold'>
+                    {t('+{{amount}} ({{percent}}%)', {
+                      amount: formatLocalCurrencyAmount(
+                        ((topupAmount * usdtBonus.reached.percent) / 100) *
+                          usdExchangeRate,
+                        { digitsLarge: 2, digitsSmall: 2, abbreviate: false }
+                      ),
+                      percent: usdtBonus.reached.percent,
+                    })}
+                  </span>
+                </div>
+              )}
               <p className='text-muted-foreground text-xs'>
                 {t(
                   'Added once this order has received at least {{min}} USDT. If less arrives, the bonus drops to the tier the amount received reaches.',

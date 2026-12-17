@@ -9342,6 +9342,10 @@
     "Offer ends in": "Offer ends in",
     "Pay {{paid}}, get {{credited}} of credit": "Pay {{paid}}, get {{credited}} of credit",
     "Top up now and claim it": "Top up now and claim it",
-    "Maybe later": "Maybe later"
+    "Maybe later": "Maybe later",
+    "New-user bonus {{amount}}": "New-user bonus {{amount}}",
+    "New-user first top-up bonus {{percent}}%": "New-user first top-up bonus {{percent}}%",
+    "Total credited": "Total credited",
+    "USDT bonus {{percent}}%": "USDT bonus {{percent}}%"
   }
 }

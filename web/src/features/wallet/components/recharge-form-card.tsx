@@ -52,6 +52,7 @@ import {
   getUsdtBonusTiers,
   isUSDTPayment,
 } from '../lib'
+import { newUserBonusAmount } from '../lib/new-user-bonus'
 import type {
   PaymentMethod,
   PresetAmount,
@@ -61,6 +62,7 @@ import type {
 } from '../types'
 import { CreemProductsSection } from './creem-products-section'
 import { NewUserBonusOffer } from './new-user-bonus-offer'
+import { NewUserBonusPill } from './new-user-bonus-pill'
 import { StripeAcceptedMethods } from './stripe-accepted-methods'
 import { UsdtTopupOffer } from './usdt-topup-offer'
 
@@ -176,6 +178,8 @@ export function RechargeFormCard({
   ).reached
   const selectedBonusPercent = selectedBonus?.percent ?? 0
   const visiblePresets = presetAmounts.slice(0, 6)
+  // Read once per render; the offer only appears or ends with a reload.
+  const [bonusNow] = useState(() => Math.floor(Date.now() / 1000))
   const primaryMethod = topupInfo?.pay_methods?.find((item) => !item.paused)
   const stripeMethodIndex =
     topupInfo?.pay_methods?.findIndex(
@@ -321,6 +325,12 @@ export function RechargeFormCard({
                       1.0
                     const hasDiscount = discount < 1
                     const presetUsd = toUSD(preset.value)
+                    const newUserBonus = newUserBonusAmount(
+                      topupInfo?.new_user_bonus,
+                      preset.value,
+                      presetUsd,
+                      bonusNow
+                    )
                     const usdtBonus = showUsdtBonus
                       ? getUsdtBonusForAmount(usdtBonusTiers, presetUsd).reached
                       : undefined
@@ -367,6 +377,14 @@ export function RechargeFormCard({
                             <div className='text-lg font-semibold tabular-nums sm:text-xl'>
                               {formatCredit(preset.value)}
                             </div>
+                            {newUserBonus > 0 && (
+                              <NewUserBonusPill
+                                amount={formatCredit(newUserBonus)}
+                                label={t('New-user bonus {{amount}}', {
+                                  amount: formatCredit(newUserBonus),
+                                })}
+                              />
+                            )}
                             {hasDiscount && (
                               <div className='text-success text-xs font-medium'>
                                 {getDiscountLabel(discount, t)}

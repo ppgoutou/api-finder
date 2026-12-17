@@ -9342,6 +9342,10 @@
     "Offer ends in": "До конца предложения",
     "Pay {{paid}}, get {{credited}} of credit": "Платите {{paid}} — получаете {{credited}}",
     "Top up now and claim it": "Пополнить и получить",
-    "Maybe later": "Позже"
+    "Maybe later": "Позже",
+    "New-user bonus {{amount}}": "Бонус новичка {{amount}}",
+    "New-user first top-up bonus {{percent}}%": "Бонус на первое пополнение {{percent}}%",
+    "Total credited": "Всего зачислено",
+    "USDT bonus {{percent}}%": "Бонус USDT {{percent}}%"
   }
 }

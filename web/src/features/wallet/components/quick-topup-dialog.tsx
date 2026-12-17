@@ -31,9 +31,11 @@ import { useTopupAmountNote } from '../hooks/use-topup-amount-note'
 import { useTopupInfo } from '../hooks/use-topup-info'
 import { useTopupUnits } from '../hooks/use-topup-units'
 import { getMinTopupAmount, getUsdtBonusTiers } from '../lib'
+import { newUserBonusAmount } from '../lib/new-user-bonus'
 import type { PaymentMethod } from '../types'
 import { PaymentConfirmDialog } from './dialogs/payment-confirm-dialog'
 import { NewUserBonusOffer } from './new-user-bonus-offer'
+import { NewUserBonusPill } from './new-user-bonus-pill'
 
 /**
  * Tops up the wallet without leaving the page: pick an amount and a method,
@@ -65,6 +67,7 @@ export function QuickTopupDialog(props: {
   )
   const chosen = amount ?? covering?.value ?? presetAmounts[0]?.value ?? null
   const chosenMethod = method ?? methods[0]
+  const [bonusNow] = useState(() => Math.floor(Date.now() / 1000))
   const formatCredit = (value: number) =>
     formatLocalCurrencyAmount(value * units.creditExchangeRate, {
       digitsLarge: 2,
@@ -111,6 +114,12 @@ export function QuickTopupDialog(props: {
               {presetAmounts.slice(0, 6).map((preset) => {
                 const selected = preset.value === chosen
                 const note = noteFor(preset.value)
+                const newUserBonus = newUserBonusAmount(
+                  topupInfo?.new_user_bonus,
+                  preset.value,
+                  units.toUSD(preset.value),
+                  bonusNow
+                )
                 return (
                   <Button
                     key={preset.value}
@@ -126,8 +135,18 @@ export function QuickTopupDialog(props: {
                     )}
                     onClick={() => setAmount(preset.value)}
                   >
-                    <span className='text-lg font-semibold tabular-nums'>
-                      {formatCredit(preset.value)}
+                    <span className='flex items-center gap-1.5'>
+                      <span className='text-lg font-semibold tabular-nums'>
+                        {formatCredit(preset.value)}
+                      </span>
+                      {newUserBonus > 0 && (
+                        <NewUserBonusPill
+                          amount={formatCredit(newUserBonus)}
+                          label={t('New-user bonus {{amount}}', {
+                            amount: formatCredit(newUserBonus),
+                          })}
+                        />
+                      )}
                     </span>
                     {note && (
                       <span className='text-muted-foreground text-caption font-normal'>
@@ -211,6 +230,8 @@ export function QuickTopupDialog(props: {
         usdExchangeRate={units.creditExchangeRate}
         usdtActiveOrderExpiresAt={payment.usdtActiveOrderExpiresAt}
         usdtBonusTiers={getUsdtBonusTiers(topupInfo)}
+        newUserBonus={topupInfo?.new_user_bonus}
+        toUSD={units.toUSD}
       />
     </>
   )
