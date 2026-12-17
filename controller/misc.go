@@ -269,6 +269,11 @@ func SendEmailVerification(c *gin.Context) {
 		i18n.T(c, i18n.MsgEmailVerificationGreeting, systemName),
 		i18n.T(c, i18n.MsgEmailVerificationCode, map[string]any{"Code": code}),
 		i18n.T(c, i18n.MsgEmailVerificationValidity, map[string]any{"Minutes": common.VerificationValidMinutes}))
+	// Only the sign-up form asks for the offers; binding an email to an
+	// existing account sends the code alone.
+	if c.Query("purpose") == "register" {
+		content += signupEmailPromos(i18n.StatedLang(c), common.GetTimestamp())
+	}
 	err = common.SendEmail(subject, email, content)
 	if err != nil {
 		common.ApiError(c, err)
