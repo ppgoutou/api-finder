@@ -27,7 +27,7 @@ func GetWelcomeGift(c *gin.Context) {
 
 // DrawWelcomeGift runs the user's one draw and returns the prize.
 func DrawWelcomeGift(c *gin.Context) {
-	draw, err := model.DrawWelcomeGift(c.GetInt("id"))
+	draw, err := model.DrawWelcomeGift(c.GetInt("id"), common.VisitorIP(c))
 	switch {
 	case errors.Is(err, model.ErrWelcomeGiftDrawn):
 		common.ApiErrorT(c, "You have already opened your welcome gift")

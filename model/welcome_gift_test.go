@@ -82,7 +82,7 @@ func TestWelcomeGiftCreditPrizeIsGrantedOnce(t *testing.T) {
 	setupWelcomeGiftTest(t, fiveYuanTC)
 	insertWelcomeGiftUser(t, 530, "default", welcomeGiftStart+10)
 
-	draw, err := DrawWelcomeGift(530)
+	draw, err := DrawWelcomeGift(530, "")
 	require.NoError(t, err)
 	// 5 yuan at 5 yuan per dollar is one dollar of quota.
 	assert.Equal(t, operation_setting.WelcomeGiftPrizeCredit, draw.Kind)
@@ -95,7 +95,7 @@ func TestWelcomeGiftCreditPrizeIsGrantedOnce(t *testing.T) {
 	require.NoError(t, DB.Model(&TestCredit{}).Where("user_id = ?", 530).Count(&credits).Error)
 	assert.Equal(t, int64(1), credits)
 
-	_, err = DrawWelcomeGift(530)
+	_, err = DrawWelcomeGift(530, "")
 	assert.ErrorIs(t, err, ErrWelcomeGiftDrawn)
 	require.NoError(t, DB.First(&user, 530).Error)
 	assert.Equal(t, int(common.QuotaPerUnit), user.Quota)
@@ -105,7 +105,7 @@ func TestWelcomeGiftVipPrizeMovesUserToVip(t *testing.T) {
 	setupWelcomeGiftTest(t, oneDayVip)
 	insertWelcomeGiftUser(t, 540, "overseas", welcomeGiftStart+10)
 
-	draw, err := DrawWelcomeGift(540)
+	draw, err := DrawWelcomeGift(540, "")
 	require.NoError(t, err)
 	assert.Equal(t, 1, draw.VipDays)
 	assert.Equal(t, draw.CreatedAt+24*3600, draw.VipEndTime)
@@ -117,7 +117,7 @@ func TestWelcomeGiftDrawClosedReturnsUnavailable(t *testing.T) {
 	operation_setting.GetWelcomeGiftSetting().EndTime = welcomeGiftStart + 1
 	insertWelcomeGiftUser(t, 545, "default", welcomeGiftStart)
 
-	_, err := DrawWelcomeGift(545)
+	_, err := DrawWelcomeGift(545, "")
 	assert.ErrorIs(t, err, ErrWelcomeGiftUnavailable)
 	assert.Equal(t, "default", membershipGroup(t, 545))
 }
@@ -140,7 +140,7 @@ func TestEndDueWelcomeGiftVip(t *testing.T) {
 			setupWelcomeGiftTest(t, oneDayVip)
 			userId := 550 + i
 			insertWelcomeGiftUser(t, userId, "default", welcomeGiftStart+10)
-			_, err := DrawWelcomeGift(userId)
+			_, err := DrawWelcomeGift(userId, "")
 			require.NoError(t, err)
 			require.NoError(t, DB.Model(&WelcomeGiftDraw{}).Where("user_id = ?", userId).Update("vip_end_time", 1).Error)
 			require.NoError(t, DB.Model(&User{}).Where("id = ?", userId).Update("group", tc.groupNow).Error)
@@ -174,14 +174,14 @@ func TestWelcomeGiftRollPastEveryPrizeWinsNothing(t *testing.T) {
 	t.Cleanup(func() { welcomeGiftRoll = originalRoll })
 	user := insertWelcomeGiftUser(t, 580, "default", welcomeGiftStart+10)
 
-	draw, err := DrawWelcomeGift(580)
+	draw, err := DrawWelcomeGift(580, "")
 	require.NoError(t, err)
 	assert.Equal(t, operation_setting.WelcomeGiftPrizeNone, draw.Kind)
 	require.NoError(t, DB.First(user, 580).Error)
 	assert.Equal(t, 0, user.Quota)
 	assert.Equal(t, "default", membershipGroup(t, 580))
 
-	_, err = DrawWelcomeGift(580)
+	_, err = DrawWelcomeGift(580, "")
 	assert.ErrorIs(t, err, ErrWelcomeGiftDrawn)
 }
 
@@ -209,6 +209,64 @@ func TestPickWelcomeGiftPrizeFollowsChances(t *testing.T) {
 			prize, won := pickWelcomeGiftPrize(tc.prizes, tc.roll)
 			assert.Equal(t, tc.won, won)
 			assert.Equal(t, tc.vipDays, prize.VipDays)
+		})
+	}
+}
+
+func TestWelcomeGiftCreditOnlyForHardToMassRegisterAccounts(t *testing.T) {
+	setupWelcomeGiftTest(t,
+		operation_setting.WelcomeGiftPrize{Kind: operation_setting.WelcomeGiftPrizeVip, VipDays: 1, Percent: 20},
+		operation_setting.WelcomeGiftPrize{Kind: operation_setting.WelcomeGiftPrizeCredit, CreditCNY: 5, Percent: 80})
+	require.NoError(t, DB.AutoMigrate(&UserOAuthBinding{}))
+	t.Cleanup(func() { DB.Exec("DELETE FROM user_oauth_bindings") })
+	setting := operation_setting.GetWelcomeGiftSetting()
+	setting.CreditEmailDomains = "gmail.com,qq.com"
+	setting.CreditIPDays = 30
+	setting.CreditDailyCNY = 200
+	originalRoll := welcomeGiftRoll
+	// 50 lands on the credit prize whenever credit is allowed.
+	welcomeGiftRoll = func() float64 { return 50 }
+	t.Cleanup(func() { welcomeGiftRoll = originalRoll })
+	now := common.GetTimestamp()
+
+	cases := []struct {
+		name   string
+		email  string
+		ip     string
+		oauth  bool
+		before []WelcomeGiftDraw
+		want   string
+	}{
+		{name: "listed domain wins credit", email: "a@gmail.com", ip: "1.1.1.1", want: operation_setting.WelcomeGiftPrizeCredit},
+		{name: "throwaway domain draws VIP instead", email: "a@yopmail.com", ip: "1.1.1.2", want: operation_setting.WelcomeGiftPrizeVip},
+		{name: "OAuth account wins credit on any domain", email: "a@company.com", ip: "1.1.1.3", oauth: true, want: operation_setting.WelcomeGiftPrizeCredit},
+		{name: "IP that won credit this month draws VIP", email: "b@gmail.com", ip: "2.2.2.2",
+			before: []WelcomeGiftDraw{{UserId: 9001, Kind: operation_setting.WelcomeGiftPrizeCredit, CreditCNY: 5, IP: "2.2.2.2", CreatedAt: now - 29*24*3600}},
+			want:   operation_setting.WelcomeGiftPrizeVip},
+		{name: "IP that won credit long ago wins credit", email: "c@gmail.com", ip: "3.3.3.3",
+			before: []WelcomeGiftDraw{{UserId: 9002, Kind: operation_setting.WelcomeGiftPrizeCredit, CreditCNY: 5, IP: "3.3.3.3", CreatedAt: now - 31*24*3600}},
+			want:   operation_setting.WelcomeGiftPrizeCredit},
+		{name: "daily cap reached draws VIP", email: "d@gmail.com", ip: "4.4.4.4",
+			before: []WelcomeGiftDraw{{UserId: 9003, Kind: operation_setting.WelcomeGiftPrizeCredit, CreditCNY: 200, IP: "9.9.9.9", CreatedAt: now - 3600}},
+			want:   operation_setting.WelcomeGiftPrizeVip},
+	}
+	for i, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			DB.Exec("DELETE FROM welcome_gift_draws")
+			for _, draw := range tc.before {
+				require.NoError(t, DB.Create(&draw).Error)
+			}
+			userId := 600 + i
+			user := insertWelcomeGiftUser(t, userId, "default", welcomeGiftStart+10)
+			require.NoError(t, DB.Model(user).Update("email", tc.email).Error)
+			if tc.oauth {
+				require.NoError(t, DB.Create(&UserOAuthBinding{UserId: userId, ProviderId: 1, ProviderUserId: fmt.Sprint(userId)}).Error)
+			}
+
+			draw, err := DrawWelcomeGift(userId, tc.ip)
+			require.NoError(t, err)
+			assert.Equal(t, tc.want, draw.Kind)
+			assert.Equal(t, tc.ip, draw.IP)
 		})
 	}
 }

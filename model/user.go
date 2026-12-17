@@ -339,11 +339,44 @@ func NormalizeEmail(email string) string {
 	return strings.ToLower(strings.TrimSpace(email))
 }
 
+// emailQuery finds the accounts that already hold an address. For Gmail it
+// also finds the spellings that reach the same inbox: dots in the name and a
+// "+tag" are ignored there, and googlemail.com is gmail.com.
 func emailQuery(tx *gorm.DB, email string) *gorm.DB {
 	if tx == nil {
 		tx = DB
 	}
-	return tx.Unscoped().Model(&User{}).Where("LOWER(email) = ?", NormalizeEmail(email))
+	email = NormalizeEmail(email)
+	query := tx.Unscoped().Model(&User{})
+	inbox := gmailInbox(email)
+	if inbox == "" {
+		return query.Where("LOWER(email) = ?", email)
+	}
+	// The stored address, with googlemail.com read as gmail.com and every dot
+	// removed: "a.b+x@gmail.com" becomes "ab+x@gmailcom".
+	stripped := "REPLACE(REPLACE(LOWER(email), '@googlemail.com', '@gmail.com'), '.', '')"
+	return query.Where("LOWER(email) = ? OR "+stripped+" = ? OR "+stripped+" LIKE ?",
+		email, inbox+"@gmailcom", inbox+"+%@gmailcom")
+}
+
+// gmailInbox returns the name Gmail delivers an address to, without dots or a
+// "+tag", or "" when the address is not a plain Gmail address.
+func gmailInbox(email string) string {
+	name, domain, found := strings.Cut(email, "@")
+	if !found || (domain != "gmail.com" && domain != "googlemail.com") {
+		return ""
+	}
+	name, _, _ = strings.Cut(name, "+")
+	name = strings.ReplaceAll(name, ".", "")
+	if name == "" {
+		return ""
+	}
+	for _, r := range name {
+		if (r < 'a' || r > 'z') && (r < '0' || r > '9') {
+			return ""
+		}
+	}
+	return name
 }
 
 func CountUsersByEmail(email string) (int64, error) {

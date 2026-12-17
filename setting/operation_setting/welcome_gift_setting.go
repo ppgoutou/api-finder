@@ -1,6 +1,10 @@
 package operation_setting
 
-import "github.com/QuantumNous/new-api/setting/config"
+import (
+	"strings"
+
+	"github.com/QuantumNous/new-api/setting/config"
+)
 
 const (
 	WelcomeGiftPrizeVip    = "vip"
@@ -40,7 +44,23 @@ type WelcomeGiftSetting struct {
 	StartTime int64              `json:"start_time"`
 	EndTime   int64              `json:"end_time"`
 	Prizes    []WelcomeGiftPrize `json:"prizes"`
+	// The credit prizes cost money, so they go only to accounts that are
+	// hard to mass-register; everyone else draws among the VIP prizes.
+	// CreditEmailDomains lists the email domains, comma-separated, whose
+	// accounts may win credit; empty allows every domain. An account signed
+	// up through an OAuth provider may win credit whatever its domain.
+	CreditEmailDomains string `json:"credit_email_domains"`
+	// CreditIPDays keeps credit to one account per IP address in that many
+	// days; 0 turns the check off.
+	CreditIPDays int `json:"credit_ip_days"`
+	// CreditDailyCNY caps the credit handed out in any 24 hours; 0 leaves it
+	// uncapped.
+	CreditDailyCNY float64 `json:"credit_daily_cny"`
 }
+
+// DefaultWelcomeGiftCreditEmailDomains are the mail providers that need a
+// phone number or real identity to open an account.
+const DefaultWelcomeGiftCreditEmailDomains = "gmail.com,googlemail.com,qq.com,foxmail.com,163.com,126.com,yeah.net,sina.com,outlook.com,hotmail.com,live.com,msn.com,icloud.com,me.com,yahoo.com"
 
 // The default odds favour credit: a VIP prize leaves a new wallet empty, so
 // it lets nobody try a model, and the credit covers about two short videos.
@@ -50,6 +70,9 @@ var welcomeGiftSetting = WelcomeGiftSetting{
 		{Kind: WelcomeGiftPrizeVip, VipDays: 7, Percent: 5},
 		{Kind: WelcomeGiftPrizeCredit, CreditCNY: 10, Percent: 80},
 	},
+	CreditEmailDomains: DefaultWelcomeGiftCreditEmailDomains,
+	CreditIPDays:       30,
+	CreditDailyCNY:     200,
 }
 
 func init() {
@@ -88,4 +111,23 @@ func (s *WelcomeGiftSetting) DrawablePrizes(vipAvailable bool) []WelcomeGiftPriz
 		}
 	}
 	return prizes
+}
+
+// CreditEmailAllowed reports whether an account with this email may win a
+// credit prize by its domain.
+func (s *WelcomeGiftSetting) CreditEmailAllowed(email string) bool {
+	domains := strings.TrimSpace(s.CreditEmailDomains)
+	if domains == "" {
+		return true
+	}
+	_, domain, found := strings.Cut(strings.ToLower(strings.TrimSpace(email)), "@")
+	if !found || domain == "" {
+		return false
+	}
+	for allowed := range strings.SplitSeq(domains, ",") {
+		if strings.EqualFold(strings.TrimSpace(allowed), domain) {
+			return true
+		}
+	}
+	return false
 }
