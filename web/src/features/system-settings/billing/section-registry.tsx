@@ -24,7 +24,6 @@ import { MembershipSettingsSection } from '../general/membership-settings-sectio
 import { NewUserBonusSettingsSection } from '../general/new-user-bonus-settings-section'
 import { PricingSection } from '../general/pricing-section'
 import { QuotaSettingsSection } from '../general/quota-settings-section'
-import { WelcomeGiftGuardSettingsSection } from '../general/welcome-gift-guard-settings-section'
 import { WelcomeGiftSettingsSection } from '../general/welcome-gift-settings-section'
 import { PaymentSettingsSection } from '../integrations/payment-settings-section'
 import { RatioSettingsCard } from '../models/ratio-settings-card'
@@ -252,16 +251,6 @@ const BILLING_SECTIONS = [
           startTime: settings['welcome_gift_setting.start_time'],
           endTime: settings['welcome_gift_setting.end_time'],
           prizes: settings['welcome_gift_setting.prizes'],
-        }}
-      />
-    ),
-  },
-  {
-    id: 'welcome-gift-guard',
-    titleKey: 'Welcome gift: who can win credit',
-    build: (settings: BillingSettings) => (
-      <WelcomeGiftGuardSettingsSection
-        defaultValues={{
           creditEmailDomains:
             settings['welcome_gift_setting.credit_email_domains'],
           creditIPDays: settings['welcome_gift_setting.credit_ip_days'],

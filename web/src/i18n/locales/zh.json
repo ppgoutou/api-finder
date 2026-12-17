@@ -9416,6 +9416,8 @@
     "The first {{number}} reference images are free; each one after that costs extra.": "前 {{number}} 张参考图免费，超出的每张另外计费。",
     "Reference videos are billed by the second too: their length is added to the length you generate, at the price of the chosen resolution. For example, 10 s generated + a 5 s reference = 15 s billed.": "参考视频也按秒计费：参考视频时长和生成时长相加，按所选分辨率的单价计算。例：生成 10 秒 + 参考 5 秒 = 按 15 秒计费。",
     "Reference videos are billed by the second, on top of the length you generate.": "参考视频按秒另外计费，在生成时长之外单独收取。",
-    "Orders with a reference video are priced separately; see the details page.": "带参考视频的订单单独定价，详见详情页。"
+    "Orders with a reference video are priced separately; see the details page.": "带参考视频的订单单独定价，详见详情页。",
+    "Who can win test credit": "谁能抽到测试金",
+    "Accounts that miss a rule below still open the box, but only draw VIP days.": "不满足下面任一条件的账号照样能开礼盒，但只会抽到 VIP 天数。"
   }
 }

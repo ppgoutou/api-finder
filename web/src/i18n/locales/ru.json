@@ -9416,6 +9416,8 @@
     "The first {{number}} reference images are free; each one after that costs extra.": "Первые {{number}} референсных изображений бесплатны, каждое следующее оплачивается отдельно.",
     "Reference videos are billed by the second too: their length is added to the length you generate, at the price of the chosen resolution. For example, 10 s generated + a 5 s reference = 15 s billed.": "Референсные видео тоже оплачиваются посекундно: их длительность прибавляется к длительности генерации по цене выбранного разрешения. Например, 10 с генерации + 5 с референса = 15 с к оплате.",
     "Reference videos are billed by the second, on top of the length you generate.": "Референсные видео оплачиваются посекундно сверх длительности генерации.",
-    "Orders with a reference video are priced separately; see the details page.": "Заказы с референсным видео оцениваются отдельно; подробности на странице модели."
+    "Orders with a reference video are priced separately; see the details page.": "Заказы с референсным видео оцениваются отдельно; подробности на странице модели.",
+    "Who can win test credit": "Кто может выиграть тестовый кредит",
+    "Accounts that miss a rule below still open the box, but only draw VIP days.": "Аккаунты, не прошедшие правило ниже, всё равно открывают коробку, но выигрывают только дни VIP."
   }
 }
