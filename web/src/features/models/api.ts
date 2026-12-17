@@ -44,6 +44,9 @@ import type {
   ListDeploymentsResponse,
   ModelRoute,
   ModelRouteView,
+  ModelMerge,
+  ModelMergePreview,
+  ModelMergeRequest,
 } from './types'
 
 // ============================================================================
@@ -304,6 +307,50 @@ export async function setModelRoute(
   request: ModelRoute & { model_name: string }
 ): Promise<{ success: boolean; message?: string }> {
   const res = await api.put('/api/models/routes', request)
+  return res.data
+}
+
+/**
+ * Every merged model name with the models it took over
+ */
+export async function getModelMerges(): Promise<{
+  success: boolean
+  message?: string
+  data?: Record<string, ModelMerge>
+}> {
+  const res = await api.get('/api/models/merges')
+  return res.data
+}
+
+/**
+ * Which supplier lines can serve a merged name, without changing anything
+ */
+export async function previewModelMerge(request: ModelMergeRequest): Promise<{
+  success: boolean
+  message?: string
+  data?: ModelMergePreview
+}> {
+  const res = await api.post('/api/models/merges/preview', request)
+  return res.data
+}
+
+/**
+ * Put one model name on the supplier lines of the selected models
+ */
+export async function mergeModels(
+  request: ModelMergeRequest
+): Promise<{ success: boolean; message?: string; data?: ModelMerge }> {
+  const res = await api.post('/api/models/merges', request)
+  return res.data
+}
+
+/**
+ * Undo a merge: the name leaves its lines and the old names are listed again
+ */
+export async function splitModel(
+  target: string
+): Promise<{ success: boolean; message?: string }> {
+  const res = await api.post('/api/models/merges/split', { target })
   return res.data
 }
 

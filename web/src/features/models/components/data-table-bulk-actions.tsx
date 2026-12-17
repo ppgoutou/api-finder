@@ -18,7 +18,15 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useQueryClient } from '@tanstack/react-query'
 import type { Table } from '@tanstack/react-table'
-import { Eye, EyeOff, Trash2, Copy, Building2, Unlink } from 'lucide-react'
+import {
+  Eye,
+  EyeOff,
+  Trash2,
+  Copy,
+  Building2,
+  Merge,
+  Unlink,
+} from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -36,6 +44,7 @@ import { handleBatchEnableModels, handleBatchDisableModels } from '../lib'
 import type { Model } from '../types'
 import type { VendorOperation } from '../vendor-api'
 import { ModelDeleteDialog } from './dialogs/model-delete-dialog'
+import { ModelMergeDialog } from './dialogs/model-merge-dialog'
 import { VendorOperationDialog } from './dialogs/vendor-operation-dialog'
 
 interface DataTableBulkActionsProps<TData> {
@@ -50,6 +59,7 @@ export function DataTableBulkActions<TData>({
   const [vendorOperation, setVendorOperation] =
     useState<VendorOperation | null>(null)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
+  const [showMerge, setShowMerge] = useState(false)
 
   const selectedRows = table.getFilteredSelectedRowModel().rows
   const selectedIds = selectedRows.reduce<number[]>((ids, row) => {
@@ -67,6 +77,8 @@ export function DataTableBulkActions<TData>({
   )
 
   const selectedModels = selectedRows.map((row) => row.original as Model)
+  // A rule that matches many names is not one model a merge can take over.
+  const hasNameRule = selectedModels.some((model) => model.name_rule !== 0)
 
   const handleClearSelection = () => {
     table.resetRowSelection()
@@ -224,6 +236,32 @@ export function DataTableBulkActions<TData>({
               <Button
                 variant='outline'
                 size='icon'
+                disabled={hasNameRule}
+                onClick={() => setShowMerge(true)}
+                className='size-8'
+                aria-label={t('Merge into one model')}
+              />
+            }
+          >
+            <Merge />
+          </TooltipTrigger>
+          <TooltipContent>
+            <p>
+              {t(
+                hasNameRule
+                  ? 'Only models with an exact name can be merged.'
+                  : 'Merge into one model'
+              )}
+            </p>
+          </TooltipContent>
+        </Tooltip>
+
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                variant='outline'
+                size='icon'
                 onClick={handleCopyNames}
                 className='size-8'
                 aria-label={t('Copy model names')}
@@ -267,6 +305,14 @@ export function DataTableBulkActions<TData>({
           </TooltipContent>
         </Tooltip>
       </BulkActionsToolbar>
+
+      {showMerge && (
+        <ModelMergeDialog
+          models={selectedModels.map((model) => model.model_name)}
+          onClose={() => setShowMerge(false)}
+          onSuccess={handleClearSelection}
+        />
+      )}
 
       {showDeleteConfirm && (
         <ModelDeleteDialog

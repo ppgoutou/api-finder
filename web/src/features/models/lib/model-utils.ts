@@ -233,3 +233,16 @@ export function getModelChannelState(model: Model) {
       'Listing also depends on metadata visibility and the user’s group access.',
   }
 }
+
+/**
+ * The name the selected models share once their supplier suffix (-YH, -MF)
+ * is dropped, or nothing when they do not share one.
+ */
+export function suggestMergedName(names: string[]): string {
+  const stripped = new Set(
+    names.map((name) => name.replace(/-[A-Z]{2,3}$/, ''))
+  )
+  const [only] = stripped
+  if (stripped.size !== 1 || names.includes(only)) return ''
+  return only
+}
