@@ -9400,6 +9400,22 @@
     "until the offer ends": "后结束",
     "Pay {{paid}}": "充 {{paid}}",
     "Get {{credited}}": "到账 {{credited}}",
-    "Country": "国家/地区"
+    "Country": "国家/地区",
+    "{{seconds}} s": "{{seconds}} 秒",
+    "{{min}}–{{max}} s": "{{min}}–{{max}} 秒",
+    "{{number}} ratios": "{{number}} 种比例",
+    "All ratios": "全比例",
+    "Text to image": "文生图",
+    "Image to image": "图生图",
+    "Model specs": "模型参数",
+    "Costs extra": "另外收费",
+    "Ref images {{number}}": "参考图 {{number}}",
+    "Ref videos {{number}}": "参考视频 {{number}}",
+    "Ref audio {{number}}": "参考音频 {{number}}",
+    "Each reference image costs extra.": "每张参考图另外计费。",
+    "The first {{number}} reference images are free; each one after that costs extra.": "前 {{number}} 张参考图免费，超出的每张另外计费。",
+    "Reference videos are billed by the second too: their length is added to the length you generate, at the price of the chosen resolution. For example, 10 s generated + a 5 s reference = 15 s billed.": "参考视频也按秒计费：参考视频时长和生成时长相加，按所选分辨率的单价计算。例：生成 10 秒 + 参考 5 秒 = 按 15 秒计费。",
+    "Reference videos are billed by the second, on top of the length you generate.": "参考视频按秒另外计费，在生成时长之外单独收取。",
+    "Orders with a reference video are priced separately; see the details page.": "带参考视频的订单单独定价，详见详情页。"
   }
 }

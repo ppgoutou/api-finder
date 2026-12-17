@@ -96,13 +96,15 @@ afterEach(() => {
 })
 
 describe('card VIP price', () => {
-  it('shows a standard user standard prices and a VIP switch', () => {
+  it('shows a standard user standard prices, the VIP price beside them and a VIP switch', () => {
     render(
       <ModelCard model={videoModel()} vip={visitorVip} onClick={vi.fn()} />
     )
 
     expect(screen.getAllByText('$0.04').length).toBeGreaterThan(0)
-    expect(screen.queryByText('$0.036')).not.toBeInTheDocument()
+    // The VIP price of the headline option sits beside it, without a saving.
+    expect(screen.getByText('$0.036')).toBeInTheDocument()
+    expect(screen.queryByText('Save 10%')).not.toBeInTheDocument()
     expect(screen.getByRole('group', { name: 'Price view' })).toBeVisible()
     expect(screen.getByRole('button', { name: 'Standard' })).toHaveAttribute(
       'aria-pressed',
@@ -189,7 +191,7 @@ describe('card VIP price', () => {
     expect(usePricingPreferencesStore.getState().vipPriceView).toBe('vip')
   })
 
-  it('offers VIP membership under VIP prices to a standard user', async () => {
+  it('turns the saving into the way to join VIP for a standard user', async () => {
     const user = userEvent.setup()
     render(
       <ModelCard model={videoModel()} vip={visitorVip} onClick={vi.fn()} />
@@ -197,13 +199,14 @@ describe('card VIP price', () => {
 
     await user.click(screen.getByRole('button', { name: 'VIP' }))
 
-    expect(
-      screen.getByRole('link', { name: 'Join VIP to get this price' })
-    ).toHaveAttribute('href', '/vip')
-    expect(screen.queryByText('Your price')).not.toBeInTheDocument()
+    const join = screen.getByRole('link', {
+      name: /Join VIP to get this price/,
+    })
+    expect(join).toHaveAttribute('href', '/vip')
+    expect(join).toHaveTextContent('Save 10%')
   })
 
-  it('tells a VIP user that the VIP price is theirs', () => {
+  it('shows a VIP user the saving with no way to join', () => {
     render(
       <ModelCard
         model={videoModel()}
@@ -212,9 +215,9 @@ describe('card VIP price', () => {
       />
     )
 
-    expect(screen.getByText('Your price')).toBeInTheDocument()
+    expect(screen.getByText('Save 10%')).toBeInTheDocument()
     expect(
-      screen.queryByRole('link', { name: 'Join VIP to get this price' })
+      screen.queryByRole('link', { name: /Join VIP to get this price/ })
     ).not.toBeInTheDocument()
   })
 
