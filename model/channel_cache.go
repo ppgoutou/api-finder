@@ -141,6 +141,26 @@ func GetRandomSatisfiedChannel(
 		return nil, nil
 	}
 
+	routeModel := model
+	if _, routed := lookupModelRoute(routeModel); !routed {
+		routeModel = ratio_setting.RoutingMatchModelName(model)
+	}
+	if tiers, routed := modelRouteTiers(routeModel, channels, func(id int) int64 {
+		if channel, ok := channelsIDM[id]; ok {
+			return channel.GetPriority()
+		}
+		return 0
+	}); routed {
+		if len(tiers) == 0 {
+			return nil, nil
+		}
+		id := pickRouteChoice(tiers, retry)
+		if channel, ok := channelsIDM[id]; ok {
+			return channel, nil
+		}
+		return nil, fmt.Errorf("database consistency error: channel #%d does not exist, please contact the administrator", id)
+	}
+
 	if len(channels) == 1 {
 		if channel, ok := channelsIDM[channels[0]]; ok {
 			return channel, nil

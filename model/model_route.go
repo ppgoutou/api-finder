@@ -1,0 +1,318 @@
+package model
+
+import (
+	"cmp"
+	"fmt"
+	"maps"
+	"math/rand"
+	"slices"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/QuantumNous/new-api/common"
+)
+
+// Option keys of per-model routing. ModelRoutes is the admin's choice;
+// ModelRouteCosts is each serving line's reference supply cost, rewritten by
+// the supplier price check, so every node ranks lines the same way.
+const (
+	ModelRoutesOption     = "ModelRoutes"
+	ModelRouteCostsOption = "ModelRouteCosts"
+)
+
+// Route modes. A model without a route, or with the default mode, follows
+// its channels' priority and weight as before.
+const (
+	RouteModeDefault  = ""
+	RouteModeFailover = "failover"
+	RouteModeWeighted = "weighted"
+	RouteModeCost     = "cost"
+	RouteModeSuccess  = "success"
+)
+
+var routeModes = []string{RouteModeDefault, RouteModeFailover, RouteModeWeighted, RouteModeCost, RouteModeSuccess}
+
+// ModelRouteLine is one supplier line of a model's route. Lines are kept in
+// the admin's order, which is the failover order and the tie-break of the
+// ranked modes. An off line never serves the model.
+type ModelRouteLine struct {
+	ChannelID int  `json:"channel_id"`
+	Weight    int  `json:"weight,omitempty"`
+	Off       bool `json:"off,omitempty"`
+}
+
+type ModelRoute struct {
+	Mode  string           `json:"mode"`
+	Lines []ModelRouteLine `json:"lines"`
+}
+
+var (
+	modelRoutes     atomic.Pointer[map[string]ModelRoute]
+	modelRouteCosts atomic.Pointer[map[string]map[int]float64]
+)
+
+// LoadModelRoutes replaces the routes in use with the stored option value.
+func LoadModelRoutes(raw string) error {
+	routes := map[string]ModelRoute{}
+	if strings.TrimSpace(raw) != "" {
+		if err := common.UnmarshalJsonStr(raw, &routes); err != nil {
+			return err
+		}
+	}
+	if err := ValidateModelRoutes(routes); err != nil {
+		return err
+	}
+	modelRoutes.Store(&routes)
+	return nil
+}
+
+// LoadModelRouteCosts replaces the line costs used by cost-first routes.
+func LoadModelRouteCosts(raw string) error {
+	costs := map[string]map[int]float64{}
+	if strings.TrimSpace(raw) != "" {
+		if err := common.UnmarshalJsonStr(raw, &costs); err != nil {
+			return err
+		}
+	}
+	modelRouteCosts.Store(&costs)
+	return nil
+}
+
+func ValidateModelRoutes(routes map[string]ModelRoute) error {
+	for name, route := range routes {
+		if strings.TrimSpace(name) == "" {
+			return fmt.Errorf("route model name is empty")
+		}
+		if !slices.Contains(routeModes, route.Mode) {
+			return fmt.Errorf("model %s: unknown route mode %q", name, route.Mode)
+		}
+		seen := make(map[int]bool, len(route.Lines))
+		for _, line := range route.Lines {
+			if line.ChannelID <= 0 || seen[line.ChannelID] {
+				return fmt.Errorf("model %s: invalid or repeated channel %d", name, line.ChannelID)
+			}
+			if line.Weight < 0 {
+				return fmt.Errorf("model %s: channel %d has a negative weight", name, line.ChannelID)
+			}
+			seen[line.ChannelID] = true
+		}
+	}
+	return nil
+}
+
+func GetModelRoutes() map[string]ModelRoute {
+	if routes := modelRoutes.Load(); routes != nil {
+		return maps.Clone(*routes)
+	}
+	return map[string]ModelRoute{}
+}
+
+func GetModelRouteCosts() map[string]map[int]float64 {
+	if costs := modelRouteCosts.Load(); costs != nil {
+		return maps.Clone(*costs)
+	}
+	return map[string]map[int]float64{}
+}
+
+func lookupModelRoute(modelName string) (ModelRoute, bool) {
+	routes := modelRoutes.Load()
+	if routes == nil {
+		return ModelRoute{}, false
+	}
+	route, ok := (*routes)[modelName]
+	if !ok || route.Mode == RouteModeDefault {
+		return ModelRoute{}, false
+	}
+	return route, true
+}
+
+type routeChoice struct {
+	channelID int
+	weight    int
+}
+
+// modelRouteTiers orders the candidate channels of a model by its stored
+// route; ok is false when the model has none.
+func modelRouteTiers(modelName string, candidates []int, priority func(int) int64) (tiers [][]routeChoice, ok bool) {
+	route, ok := lookupModelRoute(modelName)
+	if !ok {
+		return nil, false
+	}
+	return routeTiers(route, modelName, candidates, priority), true
+}
+
+// ModelRouteOrder is the channel order a route gives the candidates now: one
+// group of channel ids per retry.
+func ModelRouteOrder(route ModelRoute, modelName string, candidates []int, priority func(int) int64) [][]int {
+	tiers := routeTiers(route, modelName, candidates, priority)
+	order := make([][]int, 0, len(tiers))
+	for _, tier := range tiers {
+		ids := make([]int, 0, len(tier))
+		for _, choice := range tier {
+			ids = append(ids, choice.channelID)
+		}
+		order = append(order, ids)
+	}
+	return order
+}
+
+// routeTiers orders the candidate channels of a model by a route. The n-th
+// retry uses the n-th tier, as it uses the n-th priority level without a
+// route. Lines the route lists come first in the mode's order; a candidate it
+// does not list yet, such as a channel added later, follows by its channel
+// priority; an off line is dropped.
+func routeTiers(route ModelRoute, modelName string, candidates []int, priority func(int) int64) (tiers [][]routeChoice) {
+	listed := make([]ModelRouteLine, 0, len(route.Lines))
+	known := make(map[int]bool, len(route.Lines))
+	for _, line := range route.Lines {
+		known[line.ChannelID] = true
+		if !line.Off && slices.Contains(candidates, line.ChannelID) {
+			listed = append(listed, line)
+		}
+	}
+	unlisted := make([]int, 0)
+	for _, id := range candidates {
+		if !known[id] {
+			unlisted = append(unlisted, id)
+		}
+	}
+	slices.SortStableFunc(unlisted, func(a, b int) int {
+		return cmp.Or(cmp.Compare(priority(b), priority(a)), cmp.Compare(a, b))
+	})
+
+	switch route.Mode {
+	case RouteModeCost:
+		costs := GetModelRouteCosts()[modelName]
+		slices.SortStableFunc(listed, func(a, b ModelRouteLine) int {
+			costA, knownA := costs[a.ChannelID]
+			costB, knownB := costs[b.ChannelID]
+			if knownA != knownB {
+				if knownA {
+					return -1
+				}
+				return 1
+			}
+			return cmp.Compare(costA, costB)
+		})
+	case RouteModeSuccess:
+		slices.SortStableFunc(listed, func(a, b ModelRouteLine) int {
+			return cmp.Compare(ModelRouteSuccess(b.ChannelID, modelName).Score(), ModelRouteSuccess(a.ChannelID, modelName).Score())
+		})
+	}
+
+	if route.Mode == RouteModeWeighted && len(listed) > 0 {
+		tier := make([]routeChoice, 0, len(listed))
+		for _, line := range listed {
+			tier = append(tier, routeChoice{channelID: line.ChannelID, weight: line.Weight})
+		}
+		tiers = append(tiers, tier)
+	} else {
+		for _, line := range listed {
+			tiers = append(tiers, []routeChoice{{channelID: line.ChannelID}})
+		}
+	}
+	for _, id := range unlisted {
+		tiers = append(tiers, []routeChoice{{channelID: id}})
+	}
+	return tiers
+}
+
+// pickRouteChoice draws a channel of the retry's tier by weight; a tier whose
+// weights are all zero is drawn evenly.
+func pickRouteChoice(tiers [][]routeChoice, retry int) int {
+	tier := tiers[min(retry, len(tiers)-1)]
+	total := 0
+	for _, choice := range tier {
+		total += choice.weight
+	}
+	if total == 0 {
+		return tier[rand.Intn(len(tier))].channelID
+	}
+	draw := rand.Intn(total)
+	for _, choice := range tier {
+		draw -= choice.weight
+		if draw < 0 {
+			return choice.channelID
+		}
+	}
+	return tier[len(tier)-1].channelID
+}
+
+// Success-first routes rank lines by their outcomes on this node over the
+// last hour, kept in six ten-minute buckets.
+const (
+	routeStatBucketSeconds = 600
+	routeStatBuckets       = 6
+)
+
+type routeStatKey struct {
+	channelID int
+	model     string
+}
+
+type routeStatBucket struct {
+	start     int64
+	successes int
+	total     int
+}
+
+type routeStat struct {
+	mu      sync.Mutex
+	buckets [routeStatBuckets]routeStatBucket
+}
+
+var routeStats sync.Map
+
+// RouteSuccess is one line's recent outcome count.
+type RouteSuccess struct {
+	Successes int `json:"successes"`
+	Total     int `json:"total"`
+}
+
+// Score is the success rate with one success and one failure added, so a
+// line with few results ranks near the middle rather than at either end.
+func (s RouteSuccess) Score() float64 {
+	return float64(s.Successes+1) / float64(s.Total+2)
+}
+
+// RecordModelRouteOutcome counts one finished attempt of a model on a channel.
+func RecordModelRouteOutcome(channelID int, modelName string, success bool) {
+	if channelID <= 0 || modelName == "" {
+		return
+	}
+	value, _ := routeStats.LoadOrStore(routeStatKey{channelID: channelID, model: modelName}, &routeStat{})
+	stat := value.(*routeStat)
+	start := time.Now().Unix() / routeStatBucketSeconds
+	stat.mu.Lock()
+	defer stat.mu.Unlock()
+	bucket := &stat.buckets[start%routeStatBuckets]
+	if bucket.start != start {
+		*bucket = routeStatBucket{start: start}
+	}
+	bucket.total++
+	if success {
+		bucket.successes++
+	}
+}
+
+// ModelRouteSuccess sums a line's outcomes over the last hour.
+func ModelRouteSuccess(channelID int, modelName string) RouteSuccess {
+	value, ok := routeStats.Load(routeStatKey{channelID: channelID, model: modelName})
+	if !ok {
+		return RouteSuccess{}
+	}
+	stat := value.(*routeStat)
+	oldest := time.Now().Unix()/routeStatBucketSeconds - routeStatBuckets + 1
+	var result RouteSuccess
+	stat.mu.Lock()
+	defer stat.mu.Unlock()
+	for _, bucket := range stat.buckets {
+		if bucket.start >= oldest {
+			result.Successes += bucket.successes
+			result.Total += bucket.total
+		}
+	}
+	return result
+}

@@ -625,6 +625,11 @@ func RecordTaskGenerationTime(ctx context.Context, task *model.Task) {
 // finalizeTerminalTask 终态统一收尾（状态 CAS 赢家调用，恰好一次）：采样 + 结算 + 失败兜底退款。
 func finalizeTerminalTask(ctx context.Context, adaptor TaskPollingAdaptor, task *model.Task, taskResult *relaycommon.TaskInfo) {
 	perfmetrics.RecordTaskResult(task, taskResult)
+	routeModel := task.Properties.OriginModelName
+	if bc := task.PrivateData.BillingContext; bc != nil && bc.OriginModelName != "" {
+		routeModel = bc.OriginModelName
+	}
+	model.RecordModelRouteOutcome(task.ChannelId, routeModel, task.Status == model.TaskStatusSuccess)
 	RecordTaskGenerationTime(ctx, task)
 	billingSettled := settleTaskBillingOnComplete(ctx, adaptor, task, taskResult)
 	if task.Status == model.TaskStatusFailure && !billingSettled && task.Quota != 0 {

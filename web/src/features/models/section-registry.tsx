@@ -38,6 +38,11 @@ const MODELS_SECTIONS = [
     build: () => null,
   },
   {
+    id: 'routes',
+    titleKey: 'Routes',
+    build: () => null,
+  },
+  {
     id: 'vendors',
     titleKey: 'Vendors',
     build: () => null,

@@ -1,0 +1,127 @@
+package controller
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/service"
+
+	"github.com/gin-gonic/gin"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// TestModelRoutesPickChannelsByTheChosenMode saves each route mode for one
+// model served by three suppliers and checks the channel every attempt gets,
+// with and without the channel memory cache.
+func TestModelRoutesPickChannelsByTheChosenMode(t *testing.T) {
+	modelManagementDB(t, "sqlite", "")
+	service.InitHttpClient()
+	t.Cleanup(func() {
+		_ = model.LoadModelRoutes("")
+		_ = model.LoadModelRouteCosts("")
+	})
+	supplier := func(price string) string {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			switch r.URL.Path {
+			case "/api/status":
+				_, _ = w.Write([]byte(`{"success":true,"data":{"quota_display_type":"USD"}}`))
+			case "/api/token/search":
+				_, _ = w.Write([]byte(`{"success":true,"data":{"items":[{"group":"default"}]}}`))
+			default:
+				_, _ = w.Write([]byte(`{"success":true,"group_ratio":{"default":1},"data":[
+					{"model_name":"video","quota_type":1,"model_price":` + price + `}]}`))
+			}
+		}))
+		t.Cleanup(server.Close)
+		return server.URL
+	}
+	priority := func(value int64) *int64 { return &value }
+	urls := []string{supplier("0.5"), supplier("0.2"), supplier("0.3")}
+	for i, url := range urls {
+		channel := &model.Channel{Id: i + 1, Type: 1, Key: "k", Status: common.ChannelStatusEnabled,
+			Name: string(rune('a' + i)), Group: "default", Models: "video", BaseURL: &url, Priority: priority(int64(10 - i))}
+		require.NoError(t, model.DB.Create(channel).Error)
+		require.NoError(t, channel.AddAbilities(nil))
+	}
+	require.NoError(t, writeOnboardingOption(onboardingPricingTokenOption, map[string]string{"1": "t", "2": "t", "3": "t"}))
+
+	call := func(handler gin.HandlerFunc, method, body string) (bool, any) {
+		t.Helper()
+		recorder := httptest.NewRecorder()
+		context, _ := gin.CreateTestContext(recorder)
+		context.Request = httptest.NewRequest(method, "/", strings.NewReader(body))
+		handler(context)
+		var response struct {
+			Success bool `json:"success"`
+			Data    any  `json:"data"`
+		}
+		require.NoError(t, common.Unmarshal(recorder.Body.Bytes(), &response))
+		return response.Success, response.Data
+	}
+	ok, _ := call(CheckOnboardingUpstreamPrices, http.MethodPost, "")
+	require.True(t, ok)
+	assert.Equal(t, map[int]float64{1: 0.5, 2: 0.2, 3: 0.3}, model.GetModelRouteCosts()["video"], "the price check stores each line's cost")
+
+	attempts := func() []int {
+		t.Helper()
+		picked := make([]int, 0, 3)
+		for retry := range 3 {
+			channel, err := model.GetRandomSatisfiedChannel("default", "video", retry, nil)
+			require.NoError(t, err)
+			require.NotNil(t, channel)
+			picked = append(picked, channel.Id)
+		}
+		return picked
+	}
+	save := func(body string) {
+		t.Helper()
+		ok, data := call(SetModelRoute, http.MethodPut, body)
+		require.True(t, ok, data)
+	}
+
+	for _, cached := range []bool{false, true} {
+		common.MemoryCacheEnabled = cached
+		model.InitChannelCache()
+
+		save(`{"model_name":"video","mode":""}`)
+		assert.Equal(t, []int{1, 2, 3}, attempts(), "no route follows channel priority")
+
+		save(`{"model_name":"video","mode":"failover","lines":[{"channel_id":3},{"channel_id":1},{"channel_id":2,"off":true}]}`)
+		assert.Equal(t, []int{3, 1, 1}, attempts(), "failover keeps the admin's order and drops an off line")
+
+		save(`{"model_name":"video","mode":"cost","lines":[{"channel_id":1},{"channel_id":3}]}`)
+		assert.Equal(t, []int{3, 1, 2}, attempts(), "cost first ranks the listed lines by supply cost; an unlisted line comes after them")
+
+		model.RecordModelRouteOutcome(3, "video", false)
+		model.RecordModelRouteOutcome(3, "video", false)
+		model.RecordModelRouteOutcome(1, "video", true)
+		save(`{"model_name":"video","mode":"success","lines":[{"channel_id":3},{"channel_id":2},{"channel_id":1}]}`)
+		assert.Equal(t, []int{1, 2, 3}, attempts(), "success first ranks by recent results; no results sits in the middle")
+
+		save(`{"model_name":"video","mode":"weighted","lines":[{"channel_id":1,"weight":1},{"channel_id":2},{"channel_id":3,"off":true}]}`)
+		for range 20 {
+			channel, err := model.GetRandomSatisfiedChannel("default", "video", 1, nil)
+			require.NoError(t, err)
+			assert.Equal(t, 1, channel.Id, "weighted shares one attempt group by weight; a zero weight gets none")
+		}
+	}
+
+	ok, data := call(GetModelRoutes, http.MethodGet, "")
+	require.True(t, ok)
+	views := data.([]any)
+	require.Len(t, views, 1)
+	view := views[0].(map[string]any)
+	assert.Equal(t, "video", view["model_name"])
+	assert.Equal(t, []any{[]any{1.0, 2.0}}, view["order"])
+	assert.Len(t, view["lines"], 3)
+
+	ok, _ = call(SetModelRoute, http.MethodPut, `{"model_name":"video","mode":"failover","lines":[{"channel_id":9}]}`)
+	assert.False(t, ok, "a channel that does not serve the model is refused")
+	ok, _ = call(SetModelRoute, http.MethodPut, `{"model_name":"video","mode":"fastest"}`)
+	assert.False(t, ok, "an unknown mode is refused")
+}

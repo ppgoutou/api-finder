@@ -206,6 +206,7 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 
 		if newAPIError == nil {
 			service.RecordModelBreakerOutcome(channel.Id, relayInfo.OriginModelName, relayInfo.UserId, service.ModelBreakerSuccess)
+			model.RecordModelRouteOutcome(channel.Id, relayInfo.OriginModelName, true)
 			service.MarkRequestPolicySuccess(c, relayInfo.StreamStatus)
 			relayInfo.LastError = nil
 			return
@@ -214,6 +215,11 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 		newAPIError = service.NormalizeViolationFeeError(newAPIError)
 		relayInfo.LastError = newAPIError
 		service.RecordModelBreakerOutcome(channel.Id, relayInfo.OriginModelName, relayInfo.UserId, service.ClassifyModelBreakerOutcome(newAPIError.Error(), false))
+		// A route counts only failures on the supplier's side, not requests
+		// the client got wrong.
+		if newAPIError.StatusCode >= http.StatusInternalServerError || newAPIError.StatusCode == http.StatusTooManyRequests {
+			model.RecordModelRouteOutcome(channel.Id, relayInfo.OriginModelName, false)
+		}
 
 		decision := service.DecideRelayRetry(c, newAPIError, common.RetryTimes-retryParam.GetRetry())
 		service.RecordPolicyFailure(c, channel.Id, newAPIError, decision)
@@ -629,6 +635,9 @@ func executeTaskSubmissionWith(
 			break
 		}
 		service.RecordModelBreakerOutcome(channel.Id, relayInfo.OriginModelName, relayInfo.UserId, service.ClassifyModelBreakerOutcome(taskErr.Message, taskErr.LocalError))
+		if !taskErr.LocalError {
+			model.RecordModelRouteOutcome(channel.Id, relayInfo.OriginModelName, false)
+		}
 
 		taskAPIError := taskSubmissionAPIError(taskErr)
 		relayInfo.LastError = taskAPIError

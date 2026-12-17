@@ -42,6 +42,8 @@ import type {
   MetadataSyncRequest,
   DeploymentSettingsResponse,
   ListDeploymentsResponse,
+  ModelRoute,
+  ModelRouteView,
 } from './types'
 
 // ============================================================================
@@ -280,6 +282,28 @@ export async function setOnboardingIgnored(request: {
   ignored: boolean
 }): Promise<{ success: boolean; message?: string }> {
   const res = await api.post('/api/models/onboarding/ignore', request)
+  return res.data
+}
+
+/**
+ * Every model served by two or more channels, with its route and lines
+ */
+export async function getModelRoutes(): Promise<{
+  success: boolean
+  message?: string
+  data?: ModelRouteView[]
+}> {
+  const res = await api.get('/api/models/routes')
+  return res.data
+}
+
+/**
+ * Save one model's route; the default mode removes it
+ */
+export async function setModelRoute(
+  request: ModelRoute & { model_name: string }
+): Promise<{ success: boolean; message?: string }> {
+  const res = await api.put('/api/models/routes', request)
   return res.data
 }
 

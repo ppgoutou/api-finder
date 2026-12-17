@@ -1138,6 +1138,7 @@ func checkUpstreamPricesOf(ctx context.Context, only []string) (upstreamPriceChe
 	if err := writeOnboardingOption(onboardingPriceSnapshotOption, snapshots); err != nil {
 		return upstreamPriceCheckResult{}, err
 	}
+	refreshModelRouteCosts(rows, snapshots)
 	return upstreamPriceCheckResult{Rows: rows, Applied: applied, Adapted: adapted, Waiting: waiting}, nil
 }
 
