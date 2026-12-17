@@ -9484,6 +9484,11 @@
     "Route saved": "路由已保存",
     "With a route": "已设置路由",
     "Channel {{id}} does not serve this model": "渠道 {{id}} 不提供这个模型",
-    "Invalid route settings": "路由设置无效"
+    "Invalid route settings": "路由设置无效",
+    "Price and supplier lines": "价格与线路",
+    "Monitoring": "监控",
+    "Availability": "可用状态",
+    "This model has no supplier price to adjust": "这个模型没有可调整的供货价格",
+    "This model has only one supplier line": "这个模型只有一条供应商线路，无需设置路由"
   }
 }

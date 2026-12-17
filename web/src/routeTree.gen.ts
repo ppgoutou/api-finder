@@ -75,6 +75,7 @@ import { Route as JaImageApiSlugRouteImport } from './routes/ja/image-api/$slug'
 import { Route as JaVideoApiIndexRouteImport } from './routes/ja/video-api/index'
 import { Route as JaVideoApiSlugRouteImport } from './routes/ja/video-api/$slug'
 import { Route as PricingModelIdIndexRouteImport } from './routes/pricing/$modelId/index'
+import { Route as AuthenticatedModelsDetailModelNameRouteImport } from './routes/_authenticated/models/detail/$modelName'
 import { Route as AuthenticatedSystemSettingsAuthIndexRouteImport } from './routes/_authenticated/system-settings/auth/index'
 import { Route as AuthenticatedSystemSettingsAuthSectionRouteImport } from './routes/_authenticated/system-settings/auth/$section'
 import { Route as AuthenticatedSystemSettingsBillingIndexRouteImport } from './routes/_authenticated/system-settings/billing/index'
@@ -442,6 +443,12 @@ const PricingModelIdIndexRoute = PricingModelIdIndexRouteImport.update({
   path: '/pricing/$modelId/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedModelsDetailModelNameRoute =
+  AuthenticatedModelsDetailModelNameRouteImport.update({
+    id: '/models/detail/$modelName',
+    path: '/models/detail/$modelName',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedSystemSettingsAuthIndexRoute =
   AuthenticatedSystemSettingsAuthIndexRouteImport.update({
     id: '/auth/',
@@ -604,6 +611,7 @@ export interface FileRoutesByFullPath {
   '/ja/image-api/': typeof JaImageApiIndexRoute
   '/ja/video-api/': typeof JaVideoApiIndexRoute
   '/pricing/$modelId/': typeof PricingModelIdIndexRoute
+  '/models/detail/$modelName': typeof AuthenticatedModelsDetailModelNameRoute
   '/system-settings/auth/$section': typeof AuthenticatedSystemSettingsAuthSectionRoute
   '/system-settings/billing/$section': typeof AuthenticatedSystemSettingsBillingSectionRoute
   '/system-settings/content/$section': typeof AuthenticatedSystemSettingsContentSectionRoute
@@ -685,6 +693,7 @@ export interface FileRoutesByTo {
   '/ja/image-api': typeof JaImageApiIndexRoute
   '/ja/video-api': typeof JaVideoApiIndexRoute
   '/pricing/$modelId': typeof PricingModelIdIndexRoute
+  '/models/detail/$modelName': typeof AuthenticatedModelsDetailModelNameRoute
   '/system-settings/auth/$section': typeof AuthenticatedSystemSettingsAuthSectionRoute
   '/system-settings/billing/$section': typeof AuthenticatedSystemSettingsBillingSectionRoute
   '/system-settings/content/$section': typeof AuthenticatedSystemSettingsContentSectionRoute
@@ -770,6 +779,7 @@ export interface FileRoutesById {
   '/ja/image-api/': typeof JaImageApiIndexRoute
   '/ja/video-api/': typeof JaVideoApiIndexRoute
   '/pricing/$modelId/': typeof PricingModelIdIndexRoute
+  '/_authenticated/models/detail/$modelName': typeof AuthenticatedModelsDetailModelNameRoute
   '/_authenticated/system-settings/auth/$section': typeof AuthenticatedSystemSettingsAuthSectionRoute
   '/_authenticated/system-settings/billing/$section': typeof AuthenticatedSystemSettingsBillingSectionRoute
   '/_authenticated/system-settings/content/$section': typeof AuthenticatedSystemSettingsContentSectionRoute
@@ -854,6 +864,7 @@ export interface FileRouteTypes {
     | '/ja/image-api/'
     | '/ja/video-api/'
     | '/pricing/$modelId/'
+    | '/models/detail/$modelName'
     | '/system-settings/auth/$section'
     | '/system-settings/billing/$section'
     | '/system-settings/content/$section'
@@ -935,6 +946,7 @@ export interface FileRouteTypes {
     | '/ja/image-api'
     | '/ja/video-api'
     | '/pricing/$modelId'
+    | '/models/detail/$modelName'
     | '/system-settings/auth/$section'
     | '/system-settings/billing/$section'
     | '/system-settings/content/$section'
@@ -1019,6 +1031,7 @@ export interface FileRouteTypes {
     | '/ja/image-api/'
     | '/ja/video-api/'
     | '/pricing/$modelId/'
+    | '/_authenticated/models/detail/$modelName'
     | '/_authenticated/system-settings/auth/$section'
     | '/_authenticated/system-settings/billing/$section'
     | '/_authenticated/system-settings/content/$section'
@@ -1536,6 +1549,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PricingModelIdIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/models/detail/$modelName': {
+      id: '/_authenticated/models/detail/$modelName'
+      path: '/models/detail/$modelName'
+      fullPath: '/models/detail/$modelName'
+      preLoaderRoute: typeof AuthenticatedModelsDetailModelNameRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/system-settings/auth/': {
       id: '/_authenticated/system-settings/auth/'
       path: '/auth'
@@ -1766,6 +1786,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedUsersIndexRoute: typeof AuthenticatedUsersIndexRoute
   AuthenticatedVideoStudioIndexRoute: typeof AuthenticatedVideoStudioIndexRoute
   AuthenticatedWalletIndexRoute: typeof AuthenticatedWalletIndexRoute
+  AuthenticatedModelsDetailModelNameRoute: typeof AuthenticatedModelsDetailModelNameRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -1796,6 +1817,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedUsersIndexRoute: AuthenticatedUsersIndexRoute,
   AuthenticatedVideoStudioIndexRoute: AuthenticatedVideoStudioIndexRoute,
   AuthenticatedWalletIndexRoute: AuthenticatedWalletIndexRoute,
+  AuthenticatedModelsDetailModelNameRoute:
+    AuthenticatedModelsDetailModelNameRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

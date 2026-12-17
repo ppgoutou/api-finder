@@ -9484,6 +9484,11 @@
     "Route saved": "Routage enregistré",
     "With a route": "Avec un routage",
     "Channel {{id}} does not serve this model": "Le canal {{id}} ne sert pas ce modèle",
-    "Invalid route settings": "Paramètres de routage invalides"
+    "Invalid route settings": "Paramètres de routage invalides",
+    "Price and supplier lines": "Prix et lignes fournisseurs",
+    "Monitoring": "Surveillance",
+    "Availability": "Disponibilité",
+    "This model has no supplier price to adjust": "Ce modèle n'a aucun prix fournisseur à ajuster",
+    "This model has only one supplier line": "Ce modèle n'a qu'une ligne fournisseur"
   }
 }

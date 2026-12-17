@@ -196,3 +196,9 @@ export function getSyncSourceOptions(t: TFunction) {
     },
   ] as const
 }
+
+/** Every model with its channel groups, channel-only models included. */
+export const SERVED_MODELS_PARAMS = {
+  page_size: 1000,
+  include_channel_models: true,
+}

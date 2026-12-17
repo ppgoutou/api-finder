@@ -9484,6 +9484,11 @@
     "Route saved": "Đã lưu định tuyến",
     "With a route": "Đã đặt định tuyến",
     "Channel {{id}} does not serve this model": "Kênh {{id}} không cung cấp mô hình này",
-    "Invalid route settings": "Cài đặt định tuyến không hợp lệ"
+    "Invalid route settings": "Cài đặt định tuyến không hợp lệ",
+    "Price and supplier lines": "Giá và tuyến nhà cung cấp",
+    "Monitoring": "Giám sát",
+    "Availability": "Tình trạng khả dụng",
+    "This model has no supplier price to adjust": "Mô hình này không có giá nhà cung cấp để điều chỉnh",
+    "This model has only one supplier line": "Mô hình này chỉ có một tuyến nhà cung cấp"
   }
 }

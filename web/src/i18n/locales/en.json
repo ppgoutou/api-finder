@@ -9484,6 +9484,11 @@
     "Route saved": "Route saved",
     "With a route": "With a route",
     "Channel {{id}} does not serve this model": "Channel {{id}} does not serve this model",
-    "Invalid route settings": "Invalid route settings"
+    "Invalid route settings": "Invalid route settings",
+    "Price and supplier lines": "Price and supplier lines",
+    "Monitoring": "Monitoring",
+    "Availability": "Availability",
+    "This model has no supplier price to adjust": "This model has no supplier price to adjust",
+    "This model has only one supplier line": "This model has only one supplier line"
   }
 }

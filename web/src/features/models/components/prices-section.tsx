@@ -50,6 +50,7 @@ import {
   getModels,
   getUpstreamPrices,
 } from '../api'
+import { SERVED_MODELS_PARAMS } from '../constants'
 import { modelsQueryKeys } from '../lib'
 import { entryMarkupRows, parseGroupRatios } from '../lib/onboarding-markup'
 import {
@@ -118,9 +119,6 @@ function FilterSelect(props: FilterSelectProps) {
   )
 }
 
-/** Every model with its channel groups, channel-only models included. */
-const GROUP_SOURCE_PARAMS = { page_size: 1000, include_channel_models: true }
-
 /** The name rule of a model matched by its exact name. */
 const NAME_RULE_EXACT = 0
 
@@ -140,7 +138,10 @@ const NAME_RULE_EXACT = 0
  * line is applied or marked handled from here.
  * Admin only: it shows supply prices.
  */
-export function PricesSection() {
+export function PricesSection(props: {
+  /** Shows only this model, without the filter bar. */
+  modelName?: string
+}) {
   const { t } = useTranslation()
   const canEdit = useCanEditModelPricing()
   const [group, setGroup] = useState(ALL)
@@ -165,9 +166,9 @@ export function PricesSection() {
   // channels. The public pricing list is no source: it keeps only the groups
   // the viewer may use. Channel models without metadata come as exact names.
   const served = useQuery({
-    queryKey: modelsQueryKeys.list(GROUP_SOURCE_PARAMS),
+    queryKey: modelsQueryKeys.list(SERVED_MODELS_PARAMS),
     queryFn: async () =>
-      requireServerSuccess(await getModels(GROUP_SOURCE_PARAMS)).data,
+      requireServerSuccess(await getModels(SERVED_MODELS_PARAMS)).data,
     enabled: canEdit,
   })
   const options = useSystemOptions()
@@ -305,14 +306,16 @@ export function PricesSection() {
   const groups = Object.keys(groupRatios).sort()
   const keyword = search.trim().toLowerCase()
   const lines = report.data.lines ?? {}
-  const shown = priced.filter(
-    (model) =>
-      (sale === ALL || model.sale === sale) &&
-      (upstream === ALL || hasUpstreamChange(lines[model.entry.model_name])) &&
-      (group === ALL || model.groups.includes(group)) &&
-      (channel === ALL || model.channels.includes(channel)) &&
-      (kind === ALL || model.kind === kind) &&
-      (!keyword || model.shownName.toLowerCase().includes(keyword))
+  const shown = priced.filter((model) =>
+    props.modelName
+      ? model.entry.model_name === props.modelName
+      : (sale === ALL || model.sale === sale) &&
+        (upstream === ALL ||
+          hasUpstreamChange(lines[model.entry.model_name])) &&
+        (group === ALL || model.groups.includes(group)) &&
+        (channel === ALL || model.channels.includes(channel)) &&
+        (kind === ALL || model.kind === kind) &&
+        (!keyword || model.shownName.toLowerCase().includes(keyword))
   )
   const groupItems = [
     { value: ALL, label: t('All models') },
@@ -352,7 +355,12 @@ export function PricesSection() {
 
   return (
     <div className='flex h-full min-h-0 flex-col gap-4'>
-      <div className='flex flex-wrap items-center gap-2'>
+      <div
+        className={cn(
+          'flex flex-wrap items-center gap-2',
+          props.modelName && 'hidden'
+        )}
+      >
         <FilterSelect
           label={t('Sale status')}
           value={sale}
@@ -419,7 +427,14 @@ export function PricesSection() {
         </Button>
       </div>
       {shown.length === 0 ? (
-        <EmptyState title={t('No models found')} bordered />
+        <EmptyState
+          title={
+            props.modelName
+              ? t('This model has no supplier price to adjust')
+              : t('No models found')
+          }
+          bordered
+        />
       ) : (
         <div className='min-h-0 flex-1 space-y-4 overflow-y-auto pb-4'>
           {shown.map(({ entry, shownName }) => (
