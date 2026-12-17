@@ -898,6 +898,46 @@ describe('model cards', () => {
     expect(screen.getByRole('heading', { name: 'model-1' })).toBeVisible()
   })
 
+  it('shows the category cover across the card top when the grid has one for the model', () => {
+    const { container } = render(
+      <QueryClientProvider client={queryClient}>
+        <ModelCardGrid
+          models={[
+            pricingModel(),
+            pricingModel({ id: 2, model_name: 'plain' }),
+          ]}
+          covers={new Map([['example-model', '/pricing-covers/kling.svg']])}
+          onModelClick={vi.fn()}
+        />
+      </QueryClientProvider>
+    )
+
+    const covered = screen
+      .getByRole('heading', { name: 'example-model' })
+      .closest('[data-slot="card"]')
+    const cover = covered?.querySelector('[data-slot="card-cover"] img')
+    expect(cover).toHaveAttribute('src', '/pricing-covers/kling.svg')
+    expect(cover).toHaveAttribute('alt', '')
+    expect(
+      container.querySelectorAll('img[src^="/pricing-covers/"]')
+    ).toHaveLength(1)
+  })
+
+  it('falls back to a generated gradient cover when the model has no category cover', () => {
+    render(
+      <QueryClientProvider client={queryClient}>
+        <ModelCard model={pricingModel()} onClick={vi.fn()} />
+      </QueryClientProvider>
+    )
+
+    const card = screen
+      .getByRole('heading', { name: 'example-model' })
+      .closest('[data-slot="card"]')
+    const cover = card?.querySelector('[data-slot="card-cover"]')
+    expect(cover?.querySelector('img')).toBeNull()
+    expect(cover?.querySelector('[data-cover-fallback="true"]')).not.toBeNull()
+  })
+
   it('switches the card grid to three columns at the xl breakpoint instead of 2xl', () => {
     render(
       <QueryClientProvider client={queryClient}>
