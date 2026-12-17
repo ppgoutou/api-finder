@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { ChevronDown, RotateCcw } from 'lucide-react'
+import { ChevronDown, LayoutGrid, RotateCcw } from 'lucide-react'
 import { memo, useMemo, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -27,9 +27,15 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@/components/ui/collapsible'
+import { getLobeIcon } from '@/lib/lobe-icon'
 import { cn } from '@/lib/utils'
 
-import { MODEL_TYPES, QUOTA_TYPES, getQuotaTypeLabels } from '../constants'
+import {
+  FILTER_ALL,
+  MODEL_TYPES,
+  QUOTA_TYPES,
+  getQuotaTypeLabels,
+} from '../constants'
 import { categoryNavItems } from '../lib/categories'
 import { getModelQuotaType } from '../lib/filters'
 import type { PricingCategory, PricingModel } from '../types'
@@ -239,7 +245,19 @@ export const PricingSidebar = memo(function PricingSidebar(
                         active && 'font-semibold'
                       )}
                     >
-                      <span className='truncate'>{item.label}</span>
+                      <span className='flex min-w-0 items-center gap-2'>
+                        <span
+                          aria-hidden='true'
+                          className='flex size-4 shrink-0 items-center justify-center'
+                        >
+                          {item.id === FILTER_ALL ? (
+                            <LayoutGrid className='text-muted-foreground size-3.5' />
+                          ) : (
+                            item.icon && getLobeIcon(item.icon, 16)
+                          )}
+                        </span>
+                        <span className='truncate'>{item.label}</span>
+                      </span>
                       <span className='text-muted-foreground text-caption tabular-nums'>
                         {item.count}
                       </span>
