@@ -52,3 +52,19 @@ func VisitorIP(c *gin.Context) string {
 	}
 	return addr.String()
 }
+
+// VisitorCountry returns the two-letter country Cloudflare places the visitor
+// in (CF-IPCountry), or "" when the request did not come through Cloudflare or
+// Cloudflare could not tell (XX). Tor exits come back as T1.
+func VisitorCountry(c *gin.Context) string {
+	country := strings.ToUpper(strings.TrimSpace(c.GetHeader("CF-IPCountry")))
+	if len(country) != 2 || country == "XX" {
+		return ""
+	}
+	for _, r := range country {
+		if (r < 'A' || r > 'Z') && (r < '0' || r > '9') {
+			return ""
+		}
+	}
+	return country
+}

@@ -283,11 +283,12 @@ func Register(c *gin.Context) {
 		return
 	}
 	cleanUser := model.User{
-		Username:    user.Username,
-		Password:    user.Password,
-		DisplayName: user.Username,
-		InviterId:   inviterId,
-		Role:        common.RoleCommonUser, // 明确设置角色为普通用户
+		Username:        user.Username,
+		Password:        user.Password,
+		DisplayName:     user.Username,
+		InviterId:       inviterId,
+		Role:            common.RoleCommonUser, // 明确设置角色为普通用户
+		RegisterCountry: common.VisitorCountry(c),
 	}
 	if common.EmailVerificationEnabled {
 		cleanUser.Email = user.Email

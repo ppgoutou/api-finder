@@ -9399,6 +9399,7 @@
     "Secs": "秒",
     "until the offer ends": "后结束",
     "Pay {{paid}}": "充 {{paid}}",
-    "Get {{credited}}": "到账 {{credited}}"
+    "Get {{credited}}": "到账 {{credited}}",
+    "Country": "国家/地区"
   }
 }

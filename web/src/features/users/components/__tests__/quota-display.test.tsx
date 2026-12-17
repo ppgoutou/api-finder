@@ -277,6 +277,7 @@ async function renderUsersList(emptyInvitation = false) {
             aff_history_quota: emptyInvitation ? 0 : 500000,
             inviter_id: emptyInvitation ? 0 : 42,
             inviter_username: emptyInvitation ? undefined : 'alice',
+            register_country: emptyInvitation ? null : 'JP',
           },
         ],
         total: 1,
@@ -375,8 +376,8 @@ it('combines creation and last login into one column with full dates visible dir
   const row = screen.getByRole('row', {
     name: /long-user-name-for-table-layout/,
   })
-  // No email and no last login: each empty cell shows a dash.
-  expect(within(row).getAllByText('—')).toHaveLength(2)
+  // No email, no invitation and no sign-up country: each empty cell shows a dash.
+  expect(within(row).getAllByText('—')).toHaveLength(3)
   const times = within(row).getAllByRole('time')
   expect(times).toHaveLength(2)
   expect(times[0]).toHaveTextContent(
@@ -394,6 +395,18 @@ it('combines creation and last login into one column with full dates visible dir
   expect(
     screen.queryByRole('columnheader', { name: /Time/ })
   ).not.toBeInTheDocument()
+})
+
+it('shows the sign-up country by name with its code', async () => {
+  await renderUsersList()
+  expect(
+    screen.getByRole('columnheader', { name: /Country/ })
+  ).toBeInTheDocument()
+  const row = screen.getByRole('row', {
+    name: /long-user-name-for-table-layout/,
+  })
+  expect(within(row).getByText('Japan')).toBeInTheDocument()
+  expect(within(row).getByText('JP')).toBeInTheDocument()
 })
 
 it('updates the header unit and converted amounts together when currency settings change', () => {

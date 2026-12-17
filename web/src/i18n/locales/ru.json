@@ -9399,6 +9399,7 @@
     "Secs": "с",
     "until the offer ends": "до конца акции",
     "Pay {{paid}}": "Платите {{paid}}",
-    "Get {{credited}}": "Получаете {{credited}}"
+    "Get {{credited}}": "Получаете {{credited}}",
+    "Country": "Страна"
   }
 }

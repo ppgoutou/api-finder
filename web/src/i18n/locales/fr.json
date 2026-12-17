@@ -9399,6 +9399,7 @@
     "Secs": "s",
     "until the offer ends": "avant la fin de l'offre",
     "Pay {{paid}}": "Payez {{paid}}",
-    "Get {{credited}}": "Recevez {{credited}}"
+    "Get {{credited}}": "Recevez {{credited}}",
+    "Country": "Pays"
   }
 }

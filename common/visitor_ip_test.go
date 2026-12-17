@@ -34,3 +34,16 @@ func TestVisitorIPReadsCloudflareHeaderOnlyFromCloudflare(t *testing.T) {
 		})
 	}
 }
+
+func TestVisitorCountryAcceptsOnlyCloudflareCountryCodes(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	cases := map[string]string{"JP": "JP", " us ": "US", "T1": "T1", "XX": "", "": "", "USA": "", "J-": ""}
+	for header, want := range cases {
+		c, _ := gin.CreateTestContext(httptest.NewRecorder())
+		c.Request = httptest.NewRequest(http.MethodGet, "/", nil)
+		if header != "" {
+			c.Request.Header.Set("CF-IPCountry", header)
+		}
+		assert.Equal(t, want, VisitorCountry(c), "header %q", header)
+	}
+}
