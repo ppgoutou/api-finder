@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -99,7 +100,19 @@ func Distribute() func(c *gin.Context) {
 		}
 		if shouldSelectChannel && modelRequest.Model != "" {
 			// Refuse before a channel is picked or quota is reserved.
-			if reason, unavailable := model.GetModelUnavailability(modelRequest.Model); unavailable {
+			refused, retryAfter, probe := service.AdmitModelBreaker(c, modelRequest.Model)
+			if refused {
+				// The supplier is out of stock everywhere this model is
+				// served; the Retry-After keeps a script from retrying
+				// every few seconds.
+				c.Header("Retry-After", strconv.Itoa(int(retryAfter/time.Second)))
+				message := i18n.T(c, i18n.MsgDistributorModelUnavailableReason, map[string]any{"Model": modelRequest.Model, "Reason": service.ModelBreakerReason})
+				abortAndRecordRejection(c, http.StatusServiceUnavailable, message, modelRequest.Model, types.ErrorCode("model_paused"))
+				return
+			}
+			// A breaker test goes to the supplier even though the catalog
+			// marks the model unavailable.
+			if reason, unavailable := model.GetModelUnavailability(modelRequest.Model); unavailable && !probe {
 				message := i18n.T(c, i18n.MsgDistributorModelUnavailable, map[string]any{"Model": modelRequest.Model})
 				if reason = strings.TrimSpace(reason); reason != "" {
 					message = i18n.T(c, i18n.MsgDistributorModelUnavailableReason, map[string]any{"Model": modelRequest.Model, "Reason": reason})

@@ -39,6 +39,9 @@ const (
 	FilterRequestPath        ChannelFilterKind = "request_path"
 	FilterTaskPluginIdentity ChannelFilterKind = "task_plugin_identity"
 	FilterResponsesWebSocket ChannelFilterKind = "responses_websocket"
+	// FilterModelBreaker keeps a request off the channels where its model is
+	// paused for being out of stock upstream.
+	FilterModelBreaker ChannelFilterKind = "model_breaker"
 )
 
 type ChannelFilter struct {
@@ -47,6 +50,7 @@ type ChannelFilter struct {
 	TaskPluginKey          string
 	TaskPluginKeys         []string
 	TaskPluginChannelTypes []int
+	ExcludedChannelIds     []int
 }
 
 type ChannelConstraints struct {

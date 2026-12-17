@@ -216,3 +216,16 @@ func TestChannelSatisfiesFilters(t *testing.T) {
 	assert.False(t, ok)
 	assert.Equal(t, dto.FilterRequestPath, kind)
 }
+
+func TestModelBreakerFilterSkipsOnlyExcludedChannels(t *testing.T) {
+	paused := &Channel{Id: 14, Type: constant.ChannelTypeOpenAI}
+	serving := &Channel{Id: 11, Type: constant.ChannelTypeOpenAI}
+	filters := []dto.ChannelFilter{{Kind: dto.FilterModelBreaker, ExcludedChannelIds: []int{14}}}
+
+	ok, kind := ChannelSatisfiesFilters(paused, "nanobanana-2-MF", filters)
+	assert.False(t, ok)
+	assert.Equal(t, dto.FilterModelBreaker, kind)
+
+	ok, _ = ChannelSatisfiesFilters(serving, "nanobanana-2-MF", filters)
+	assert.True(t, ok)
+}

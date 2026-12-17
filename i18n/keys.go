@@ -116,9 +116,14 @@ const (
 // Their level, category and source labels are task_error_alert.level.<severity>,
 // task_error_alert.category.<category> and task_error_alert.source.<source>.
 const (
-	MsgTaskErrorAlertSingle         = "task_error_alert.single"
-	MsgTaskErrorAlertBatchCount     = "task_error_alert.batch_count"
-	MsgTaskErrorAlertMerged         = "task_error_alert.merged"
+	MsgTaskErrorAlertSingle     = "task_error_alert.single"
+	MsgTaskErrorAlertBatchCount = "task_error_alert.batch_count"
+	MsgTaskErrorAlertMerged     = "task_error_alert.merged"
+	// Model breaker notices: a model paused or served again.
+	MsgModelBreakerPaused           = "model_breaker.paused"
+	MsgModelBreakerChannelPaused    = "model_breaker.channel_paused"
+	MsgModelBreakerRecovered        = "model_breaker.recovered"
+	MsgModelBreakerChannelRecovered = "model_breaker.channel_recovered"
 	MsgTaskErrorAlertSummary        = "task_error_alert.summary"
 	MsgTaskSubmitGuardAlert         = "task_submit_guard.alert"
 	MsgTaskSubmitGuardActionEnforce = "task_submit_guard.action_enforce"

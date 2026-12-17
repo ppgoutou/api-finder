@@ -564,3 +564,37 @@ func parseModelSyncFilter(syncOfficial string) (value int, ok bool) {
 		return n, true
 	}
 }
+
+// SetModelOutOfStock marks a listed model unavailable with reason, for a
+// supplier that has no stock. A model that is hidden, disabled or already
+// unavailable is left alone, so an administrator's own setting is kept.
+func SetModelOutOfStock(modelName string, reason string) error {
+	result := DB.Model(&Model{}).
+		Where("model_name = ? AND status = ?", modelName, ModelStatusEnabled).
+		Select("status", "unavailable_reason").
+		Updates(&Model{Status: ModelStatusUnavailable, UnavailableReason: reason})
+	if result.Error != nil {
+		return result.Error
+	}
+	if result.RowsAffected > 0 {
+		RefreshPricing()
+	}
+	return nil
+}
+
+// ClearModelOutOfStock lists the model again when it is still unavailable
+// with reason, the text SetModelOutOfStock wrote; any other reason means an
+// administrator took over and the mark stays.
+func ClearModelOutOfStock(modelName string, reason string) error {
+	result := DB.Model(&Model{}).
+		Where("model_name = ? AND status = ? AND unavailable_reason = ?", modelName, ModelStatusUnavailable, reason).
+		Select("status", "unavailable_reason").
+		Updates(map[string]any{"status": ModelStatusEnabled, "unavailable_reason": ""})
+	if result.Error != nil {
+		return result.Error
+	}
+	if result.RowsAffected > 0 {
+		RefreshPricing()
+	}
+	return nil
+}

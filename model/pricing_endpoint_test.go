@@ -2,6 +2,7 @@ package model
 
 import (
 	"fmt"
+	"os"
 	"testing"
 
 	"github.com/QuantumNous/new-api/common"
@@ -9,6 +10,9 @@ import (
 	"github.com/QuantumNous/new-api/relaykit/dto"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"gorm.io/driver/mysql"
+	"gorm.io/driver/postgres"
+	"gorm.io/gorm"
 )
 
 func resetPricingEndpointTestTables(t *testing.T) {
@@ -324,4 +328,55 @@ func TestPricingListsUnavailableModelAndHidesDisabledModel(t *testing.T) {
 	assert.Equal(t, "supplier out of stock", reason)
 	_, unavailable = GetModelUnavailability("model-live")
 	assert.False(t, unavailable)
+}
+
+func TestModelOutOfStockMarkKeepsAdministratorStatus(t *testing.T) {
+	for _, dialect := range []string{"sqlite", "mysql", "postgres"} {
+		t.Run(dialect, func(t *testing.T) {
+			if dialect != "sqlite" {
+				env := map[string]string{"mysql": "TEST_MYSQL_DSN", "postgres": "TEST_POSTGRES_DSN"}[dialect]
+				dsn := os.Getenv(env)
+				if dsn == "" {
+					t.Skip(env + " is not configured")
+				}
+				driver := mysql.Open(dsn)
+				if dialect == "postgres" {
+					driver = postgres.Open(dsn)
+				}
+				db, err := gorm.Open(driver, &gorm.Config{})
+				require.NoError(t, err)
+				original := DB
+				DB = db
+				t.Cleanup(func() {
+					DB = original
+					if sqlDB, err := db.DB(); err == nil {
+						_ = sqlDB.Close()
+					}
+				})
+			}
+			resetPricingEndpointTestTables(t)
+			const reason = "out of stock upstream"
+			require.NoError(t, DB.Create(&Model{ModelName: "model-live", Status: ModelStatusEnabled, NameRule: NameRuleExact}).Error)
+			require.NoError(t, DB.Create(&Model{ModelName: "model-manual", Status: ModelStatusUnavailable, UnavailableReason: "maintenance", NameRule: NameRuleExact}).Error)
+
+			require.NoError(t, SetModelOutOfStock("model-live", reason))
+			require.NoError(t, SetModelOutOfStock("model-manual", reason))
+
+			var live, manual Model
+			require.NoError(t, DB.First(&live, "model_name = ?", "model-live").Error)
+			require.NoError(t, DB.First(&manual, "model_name = ?", "model-manual").Error)
+			assert.Equal(t, ModelStatusUnavailable, live.Status)
+			assert.Equal(t, reason, live.UnavailableReason)
+			assert.Equal(t, "maintenance", manual.UnavailableReason, "an administrator's reason is not overwritten")
+
+			require.NoError(t, ClearModelOutOfStock("model-live", reason))
+			require.NoError(t, ClearModelOutOfStock("model-manual", reason))
+
+			require.NoError(t, DB.First(&live, "model_name = ?", "model-live").Error)
+			require.NoError(t, DB.First(&manual, "model_name = ?", "model-manual").Error)
+			assert.Equal(t, ModelStatusEnabled, live.Status)
+			assert.Empty(t, live.UnavailableReason)
+			assert.Equal(t, ModelStatusUnavailable, manual.Status, "only the breaker's own mark is cleared")
+		})
+	}
 }

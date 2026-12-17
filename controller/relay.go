@@ -205,6 +205,7 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 		}
 
 		if newAPIError == nil {
+			service.RecordModelBreakerOutcome(channel.Id, relayInfo.OriginModelName, relayInfo.UserId, service.ModelBreakerSuccess)
 			service.MarkRequestPolicySuccess(c, relayInfo.StreamStatus)
 			relayInfo.LastError = nil
 			return
@@ -212,6 +213,7 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 
 		newAPIError = service.NormalizeViolationFeeError(newAPIError)
 		relayInfo.LastError = newAPIError
+		service.RecordModelBreakerOutcome(channel.Id, relayInfo.OriginModelName, relayInfo.UserId, service.ClassifyModelBreakerOutcome(newAPIError.Error(), false))
 
 		decision := service.DecideRelayRetry(c, newAPIError, common.RetryTimes-retryParam.GetRetry())
 		service.RecordPolicyFailure(c, channel.Id, newAPIError, decision)
@@ -622,9 +624,11 @@ func executeTaskSubmissionWith(
 			break
 		}
 		if taskErr == nil {
+			service.RecordModelBreakerOutcome(channel.Id, relayInfo.OriginModelName, relayInfo.UserId, service.ModelBreakerSuccess)
 			diagnostics.attemptSucceeded(retryParam.GetRetry()+1, result)
 			break
 		}
+		service.RecordModelBreakerOutcome(channel.Id, relayInfo.OriginModelName, relayInfo.UserId, service.ClassifyModelBreakerOutcome(taskErr.Message, taskErr.LocalError))
 
 		taskAPIError := taskSubmissionAPIError(taskErr)
 		relayInfo.LastError = taskAPIError
