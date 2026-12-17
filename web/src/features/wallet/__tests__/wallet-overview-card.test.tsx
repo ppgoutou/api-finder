@@ -19,6 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { createInstance } from 'i18next'
+import type { ReactNode } from 'react'
 import { I18nextProvider, initReactI18next } from 'react-i18next'
 import { beforeEach, expect, it, vi } from 'vitest'
 
@@ -27,6 +28,29 @@ import zh from '@/i18n/locales/zh.json'
 
 import { WalletOverviewCard } from '../components/wallet-overview-card'
 import type { UserWalletData } from '../types'
+
+vi.mock('@tanstack/react-router', () => ({
+  Link: (props: { to: string; className?: string; children: ReactNode }) => (
+    <a href={props.to} className={props.className}>
+      {props.children}
+    </a>
+  ),
+}))
+
+vi.mock('@/features/video-studio/hooks/use-typical-video-cost', () => ({
+  useTypicalVideoCost: () => ({ costUSD: 0.2, resolution: '720P' }),
+}))
+
+vi.mock('@/lib/currency', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/currency')>()
+  return {
+    ...actual,
+    getCurrencyDisplay: () => ({
+      ...actual.getCurrencyDisplay(),
+      config: { ...actual.getCurrencyDisplay().config, quotaPerUnit: 500_000 },
+    }),
+  }
+})
 
 const i18n = createInstance()
 
@@ -63,7 +87,7 @@ function renderCard(
   const props = {
     user: {
       quota: 5_000_000,
-      used_quota: 0,
+      used_quota: 1_000_000,
       request_count: 3,
     } as UserWalletData,
     membership: standard,
@@ -127,4 +151,69 @@ it('gives a VIP member the VIP stage with the money VIP prices saved', () => {
   expect(screen.getByText('您的 VIP 权益')).toBeInTheDocument()
   expect(screen.getByText(/VIP 价已为你节省/)).toBeInTheDocument()
   expect(screen.queryByText('两种方式成为 VIP')).toBeNull()
+})
+
+it('walks a first-time user with no credit to getting credit first', () => {
+  const props = renderCard({
+    user: { quota: 0, used_quota: 0, request_count: 0 } as UserWalletData,
+    spendTotalQuota: 0,
+    spendAverageQuota: 0,
+    minTopupUSD: 10,
+    minTopupLabel: '$10',
+  })
+  expect(screen.getByText('余额为 0，充值后即可使用。')).toBeInTheDocument()
+  const steps = screen.getAllByRole('listitem')
+  expect(steps[0]).toHaveAttribute('aria-current', 'step')
+  expect(steps[0]).toHaveTextContent('获取额度')
+  expect(steps[1]).toHaveTextContent('$10 约可生成 50 条 720P 视频')
+  expect(steps[1]).toHaveTextContent('充值后可用')
+  expect(screen.getByRole('link', { name: /新建/ })).toHaveAttribute(
+    'href',
+    '/keys'
+  )
+  fireEvent.click(screen.getByRole('button', { name: '兑换码' }))
+  expect(props.onRedeem).toHaveBeenCalled()
+  expect(screen.queryByText('余额不足')).toBeNull()
+})
+
+it('sends a first-time user with trial credit to the first video', () => {
+  renderCard({
+    user: {
+      quota: 1_500_000,
+      used_quota: 0,
+      request_count: 0,
+    } as UserWalletData,
+    spendTotalQuota: 0,
+    spendAverageQuota: 0,
+  })
+  const steps = screen.getAllByRole('listitem')
+  expect(steps[0]).not.toHaveAttribute('aria-current')
+  expect(steps[1]).toHaveAttribute('aria-current', 'step')
+  expect(steps[1]).toHaveTextContent('约可生成 15 条 720P 视频')
+  expect(screen.getByRole('link', { name: '开始创作' })).toHaveAttribute(
+    'href',
+    '/video-studio'
+  )
+})
+
+it('flags a used-up balance and suggests a month of top-up instead of the list', () => {
+  renderCard({
+    user: {
+      quota: 0,
+      used_quota: 9_000_000,
+      request_count: 40,
+    } as UserWalletData,
+  })
+  expect(screen.getByText('余额不足')).toBeInTheDocument()
+  expect(
+    screen.getByText(/按近 30 天用量，充 .* 约够用 30 天/)
+  ).toBeInTheDocument()
+  expect(screen.queryByText('开始使用')).toBeNull()
+  expect(screen.getByRole('table')).toBeInTheDocument()
+})
+
+it('shows neither the list nor the warning once the user has spent and has credit', () => {
+  renderCard()
+  expect(screen.queryByText('开始使用')).toBeNull()
+  expect(screen.queryByText('余额不足')).toBeNull()
 })

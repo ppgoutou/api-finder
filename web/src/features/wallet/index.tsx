@@ -24,7 +24,7 @@ import { SectionPageLayout } from '@/components/layout'
 import { CardStaggerContainer } from '@/components/page-transition'
 import { MEMBERSHIP_QUERY_KEY, useMembership } from '@/features/membership'
 import { getSelf } from '@/lib/api'
-import { getCurrencyDisplay } from '@/lib/currency'
+import { formatLocalCurrencyAmount, getCurrencyDisplay } from '@/lib/currency'
 import { cn } from '@/lib/utils'
 
 import { AffiliateActivityTabs } from './components/affiliate-activity-tabs'
@@ -367,6 +367,20 @@ export function Wallet(props: WalletProps) {
               }
               onRedeem={() => showPurchase('code')}
               onBecomeVip={showRechargeCard ? handleBecomeVip : undefined}
+              minTopupUSD={
+                showRechargeCard
+                  ? units.toUSD(getMinTopupAmount(topupInfo))
+                  : undefined
+              }
+              minTopupLabel={
+                showRechargeCard
+                  ? formatLocalCurrencyAmount(
+                      getMinTopupAmount(topupInfo) * creditExchangeRate,
+                      { digitsLarge: 2, digitsSmall: 0, abbreviate: false }
+                    )
+                  : undefined
+              }
+              newUserBonus={topupInfo?.new_user_bonus}
             />
 
             <PurchaseCard

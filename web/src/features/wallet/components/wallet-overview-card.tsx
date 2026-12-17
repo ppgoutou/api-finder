@@ -23,6 +23,7 @@ import {
   TicketStarIcon,
 } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
@@ -42,14 +43,17 @@ import {
   VIP_NIGHT_STAGE,
   VIP_NIGHT_TEXT,
 } from '@/features/membership/lib/vip-style'
+import { useTypicalVideoCost } from '@/features/video-studio/hooks/use-typical-video-cost'
 import { toIntlLocale } from '@/i18n/languages'
+import { getCurrencyDisplay } from '@/lib/currency'
 import { formatNumber, formatQuota } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { useSystemConfigStore } from '@/stores/system-config-store'
 
 import { WALLET_SURFACE_CLASS } from '../constants'
 import type { DailySpend, VipSavings } from '../lib/spend'
-import type { UserWalletData } from '../types'
+import type { NewUserBonusInfo, UserWalletData } from '../types'
+import { GettingStartedChecklist } from './getting-started-checklist'
 import { SpendChart } from './spend-chart'
 
 interface WalletOverviewCardProps {
@@ -66,6 +70,10 @@ interface WalletOverviewCardProps {
   onRedeem: () => void
   /** Picks the amount that makes a standard member VIP in one payment. */
   onBecomeVip?: () => void
+  /** The smallest online top-up in USD and as shown, for first-time users. */
+  minTopupUSD?: number
+  minTopupLabel?: string
+  newUserBonus?: NewUserBonusInfo | null
 }
 
 /**
@@ -109,6 +117,56 @@ function BalanceBlock(props: WalletOverviewCardProps & { night?: boolean }) {
       ? Math.floor(balance / props.spendAverageQuota)
       : 0
   const muted = night ? 'text-white/60' : 'text-muted-foreground'
+  const strong = night ? 'text-white' : 'text-foreground'
+  const video = useTypicalVideoCost()
+  const videosFor = (usd: number) =>
+    video && usd > 0 ? Math.floor(usd / video.costUSD) : 0
+  const balanceVideos = videosFor(
+    balance / getCurrencyDisplay().config.quotaPerUnit
+  )
+  // Nothing spent yet: a first-steps list takes the chart's place.
+  const neverSpent = (props.user?.used_quota ?? 0) <= 0
+  const ranOut = !neverSpent && balance <= 0
+
+  let summary: ReactNode = (
+    <>
+      {runwayDays > 0 && (
+        <span>
+          {t('About {{days}} days left at your 30-day pace', {
+            days: formatNumber(runwayDays, toIntlLocale(i18n.language)),
+          })}
+        </span>
+      )}
+      <span>
+        {t('Total Usage')}{' '}
+        <b className={cn('font-semibold', strong)}>
+          {formatQuota(props.user?.used_quota ?? 0)}
+        </b>
+      </span>
+      <span>
+        {t('API Requests')}{' '}
+        <b className={cn('font-semibold', strong)}>
+          {formatNumber(
+            props.user?.request_count ?? 0,
+            toIntlLocale(i18n.language)
+          )}
+        </b>
+      </span>
+    </>
+  )
+  if (neverSpent && balance <= 0) {
+    summary = <span>{t('Your balance is 0. Top up to get started.')}</span>
+  } else if (neverSpent) {
+    summary =
+      balanceVideos > 0 && video ? (
+        <span>
+          {t('About {{count}} {{resolution}} videos', {
+            count: balanceVideos,
+            resolution: video.resolution,
+          })}
+        </span>
+      ) : null
+  }
 
   return (
     <div className='min-w-0'>
@@ -121,42 +179,16 @@ function BalanceBlock(props: WalletOverviewCardProps & { night?: boolean }) {
         )}
       >
         {formatQuota(balance)}
-      </p>
-      <p className={cn('mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm', muted)}>
-        {runwayDays > 0 && (
-          <span>
-            {t('About {{days}} days left at your 30-day pace', {
-              days: formatNumber(runwayDays, toIntlLocale(i18n.language)),
-            })}
+        {ranOut && (
+          <span className='border-destructive/30 bg-destructive/10 text-destructive ms-3 inline-block rounded-full border px-2.5 py-0.5 align-middle font-sans text-xs font-semibold tracking-normal'>
+            {t('Balance too low')}
           </span>
         )}
-        <span>
-          {t('Total Usage')}{' '}
-          <b
-            className={cn(
-              'font-semibold',
-              night ? 'text-white' : 'text-foreground'
-            )}
-          >
-            {formatQuota(props.user?.used_quota ?? 0)}
-          </b>
-        </span>
-        <span>
-          {t('API Requests')}{' '}
-          <b
-            className={cn(
-              'font-semibold',
-              night ? 'text-white' : 'text-foreground'
-            )}
-          >
-            {formatNumber(
-              props.user?.request_count ?? 0,
-              toIntlLocale(i18n.language)
-            )}
-          </b>
-        </span>
       </p>
-      <div className='mt-5 flex flex-wrap gap-2.5'>
+      <p className={cn('mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm', muted)}>
+        {summary}
+      </p>
+      <div className='mt-5 flex flex-wrap items-center gap-2.5'>
         {props.onTopUp && (
           <Button
             size='xl'
@@ -193,7 +225,26 @@ function BalanceBlock(props: WalletOverviewCardProps & { night?: boolean }) {
           />
           {t('Top up with a code')}
         </Button>
+        {ranOut && props.spendAverageQuota > 0 && (
+          <span className={cn('text-xs', muted)}>
+            {t('At your 30-day pace, {{amount}} lasts about 30 days', {
+              amount: formatQuota(props.spendAverageQuota * 30),
+            })}
+          </span>
+        )}
       </div>
+      {neverSpent && !night && (
+        <GettingStartedChecklist
+          balanceLabel={balance > 0 ? formatQuota(balance) : undefined}
+          balanceVideos={balanceVideos}
+          minTopupLabel={props.minTopupLabel}
+          minTopupVideos={videosFor(props.minTopupUSD ?? 0)}
+          videoResolution={video?.resolution}
+          newUserBonus={props.newUserBonus}
+          onTopUp={props.onTopUp}
+          onRedeem={props.onRedeem}
+        />
+      )}
       {props.spendDays && props.spendTotalQuota > 0 && (
         <SpendChart
           days={props.spendDays}
