@@ -309,6 +309,7 @@
     "Test credit used": "Использовано тестового баланса",
     "The end date cannot be before the start date": "Дата окончания не может быть раньше даты начала",
     "The task plugin does not declare these usage fields yet: {{fields}}. Update the plugin first.": "Плагин задач ещё не объявляет эти поля использования: {{fields}}. Сначала обновите плагин.",
+    "The saved price adjustments are for tiers this supplier price does not have: {{tiers}}. It cannot be applied as it is; set the price by hand or clear the adjustments first.": "Сохранённые корректировки цены относятся к уровням, которых нет в этой цене поставщика: {{tiers}}. Применить её как есть нельзя; задайте цену вручную или сначала удалите корректировки.",
     "_copy": "_копировать",
     "The time range cannot exceed 366 days": "Период не может превышать 366 дней",
     "This channel has no refund flow": "В этом канале нет возвратов",

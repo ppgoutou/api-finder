@@ -309,6 +309,7 @@
     "Test credit used": "Test credit used",
     "The end date cannot be before the start date": "The end date cannot be before the start date",
     "The task plugin does not declare these usage fields yet: {{fields}}. Update the plugin first.": "The task plugin does not declare these usage fields yet: {{fields}}. Update the plugin first.",
+    "The saved price adjustments are for tiers this supplier price does not have: {{tiers}}. It cannot be applied as it is; set the price by hand or clear the adjustments first.": "The saved price adjustments are for tiers this supplier price does not have: {{tiers}}. It cannot be applied as it is; set the price by hand or clear the adjustments first.",
     "_copy": "_copy",
     "The time range cannot exceed 366 days": "The time range cannot exceed 366 days",
     "This channel has no refund flow": "This channel has no refund flow",

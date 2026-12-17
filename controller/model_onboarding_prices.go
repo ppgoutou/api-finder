@@ -423,11 +423,17 @@ func chargedModelPricing(configured model.PricingValues) model.PricingValues {
 }
 
 // upstreamModelPrices maps each model a watched channel serves or is offered
-// to its latest supplier price, taken from the lowest-id channel that lists it.
-// A channel serving the model wins over one that only has it pending.
+// to its latest supplier price. A channel serving the model wins over one that
+// only has it pending. Among those, the price comes from the supplier the
+// model's saved markup was built on, then from one the markup fits, then from
+// the lowest-id channel that lists it: a model with a backup supplier is not
+// priced from a list its markup was never made for.
 func upstreamModelPrices(rows []upstreamPriceChannel, snapshots map[string]upstreamPriceSnapshot) map[string]upstreamModelPrice {
 	prices := make(map[string]upstreamModelPrice)
+	markups := readOnboardingOption[map[string]onboardingMarkup](onboardingMarkupOption)
+	fits := make(map[string]int)
 	for _, pending := range []bool{false, true} {
+		pass := make(map[string]bool)
 		for _, row := range rows {
 			snapshot := snapshots[strconv.Itoa(row.ID)]
 			latest := snapshot.Latest
@@ -439,7 +445,8 @@ func upstreamModelPrices(rows []upstreamPriceChannel, snapshots map[string]upstr
 			for _, name := range names {
 				name = strings.TrimSpace(name)
 				fields, ok := latest[name]
-				if _, seen := prices[name]; seen || !ok {
+				_, seen := prices[name]
+				if !ok || (seen && !pass[name]) || (seen && fits[name] == markupBuiltOn) {
 					continue
 				}
 				price := upstreamModelPrice{ChannelID: row.ID, ChannelName: row.Name, pending: pending}
@@ -452,7 +459,15 @@ func upstreamModelPrices(rows []upstreamPriceChannel, snapshots map[string]upstr
 				} else {
 					price.Pricing = pricing
 				}
-				prices[name] = price
+				markup, hasMarkup := markups[name]
+				fit := 0
+				if hasMarkup && price.Pricing != nil {
+					fit = markup.fit(price.Pricing)
+				}
+				if seen && fit <= fits[name] {
+					continue
+				}
+				prices[name], fits[name], pass[name] = price, fit, true
 			}
 		}
 	}

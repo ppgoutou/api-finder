@@ -487,7 +487,10 @@ describe('keepSalePriceMarkup', () => {
 })
 
 describe('UpstreamPriceDialog', () => {
-  function renderDialog(onApply: (markup?: unknown) => void) {
+  function renderDialog(
+    onApply: (markup?: unknown) => void,
+    latestExpr = secondExpr.replace('* 0.1)', '* 0.2)')
+  ) {
     render(
       <UpstreamPriceDialog
         open
@@ -503,10 +506,7 @@ describe('UpstreamPriceDialog', () => {
           in_sync: false,
           pricing: {
             'billing_setting.billing_mode': 'tiered_expr',
-            'billing_setting.billing_expr': secondExpr.replace(
-              '* 0.1)',
-              '* 0.2)'
-            ),
+            'billing_setting.billing_expr': latestExpr,
           },
         }}
         change={undefined}
@@ -552,6 +552,20 @@ describe('UpstreamPriceDialog', () => {
     expect(onApply).toHaveBeenCalledWith({
       tiers: { '480p': { field: 'seconds', per_second: -0.07 } },
     })
+  })
+
+  it('refuses a supplier price without the tiers of the saved adjustments', () => {
+    renderDialog(vi.fn(), 'tier("default", u("seconds") * 0.2)')
+
+    expect(screen.getByRole('alert').textContent).toContain(
+      'tiers this supplier price does not have: 480p'
+    )
+    expect(
+      screen.queryByRole('button', { name: 'Apply upstream price' })
+    ).toBeNull()
+    expect(
+      screen.getByRole('button', { name: 'Keep current price' })
+    ).toBeTruthy()
   })
 })
 

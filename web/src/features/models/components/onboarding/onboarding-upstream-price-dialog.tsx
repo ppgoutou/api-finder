@@ -48,6 +48,7 @@ import {
   comparePriceRows,
   keepSalePriceMarkup,
   markupRowCondition,
+  markupTiersMissing,
   type PriceComparisonRow,
 } from '../../lib/onboarding-markup'
 import type {
@@ -86,7 +87,7 @@ export function UpstreamPriceDialog(props: {
     latest?.['billing_setting.billing_expr'],
     props.entry?.usage_schema
   )
-  const canApply = latest !== undefined && undeclared.length === 0
+  const missingTiers = latest ? markupTiersMissing(props.markup, latest) : []
   // A schema that lacks the price's fields would misread its tiers.
   const schema = undeclared.length ? undefined : props.entry?.usage_schema
   const rows =
@@ -117,6 +118,12 @@ export function UpstreamPriceDialog(props: {
           props.markup?.base_expr,
         ])
       : []
+  // The saved adjustments only go on a price with their tiers; keeping the
+  // sale price replaces them.
+  const canApply =
+    latest !== undefined &&
+    undeclared.length === 0 &&
+    (missingTiers.length === 0 || keepSalePrice)
 
   return (
     <Dialog
@@ -182,7 +189,15 @@ export function UpstreamPriceDialog(props: {
             )}
           </p>
         )}
-        {canApply && canKeepSalePrice && (
+        {latest && undeclared.length === 0 && missingTiers.length > 0 && (
+          <p role='alert' className='text-destructive text-sm'>
+            {t(
+              'The saved price adjustments are for tiers this supplier price does not have: {{tiers}}. It cannot be applied as it is; set the price by hand or clear the adjustments first.',
+              { tiers: missingTiers.join(', ') }
+            )}
+          </p>
+        )}
+        {latest && undeclared.length === 0 && canKeepSalePrice && (
           <RadioGroup
             aria-label={t('How to apply')}
             value={mode}
