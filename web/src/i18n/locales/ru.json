@@ -9432,6 +9432,16 @@
     "Reference videos are billed by the second, on top of the length you generate.": "Референсные видео оплачиваются посекундно сверх длительности генерации.",
     "Orders with a reference video are priced separately; see the details page.": "Заказы с референсным видео оцениваются отдельно; подробности на странице модели.",
     "Who can win test credit": "Кто может выиграть тестовый кредит",
-    "Accounts that miss a rule below still open the box, but only draw VIP days.": "Аккаунты, не прошедшие правило ниже, всё равно открывают коробку, но выигрывают только дни VIP."
+    "Accounts that miss a rule below still open the box, but only draw VIP days.": "Аккаунты, не прошедшие правило ниже, всё равно открывают коробку, но выигрывают только дни VIP.",
+    "The supplier changed its billing expression": "Поставщик изменил выражение тарификации",
+    "Hide expressions": "Скрыть выражения",
+    "Show expressions": "Показать выражения",
+    "Newly charged: {{field}}": "Теперь тарифицируется: {{field}}",
+    "Already in the current price": "Уже входит в текущую цену",
+    "Not in the current price": "Не входит в текущую цену",
+    "No longer charged: {{field}}": "Больше не тарифицируется: {{field}}",
+    "The charged usage stays the same. Compare the expressions for the other changes.": "Тарифицируемое использование не изменилось. Сравните выражения, чтобы увидеть другие изменения.",
+    "Before change": "До изменения",
+    "After change": "После изменения"
   }
 }

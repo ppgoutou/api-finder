@@ -39,7 +39,10 @@ import { formatPercent } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { useSystemConfigStore } from '@/stores/system-config-store'
 
-import { undeclaredUsageKeys } from '../../lib/onboarding'
+import {
+  undeclaredUsageKeys,
+  upstreamExpressionChanges,
+} from '../../lib/onboarding'
 import {
   appliedFinalPrice,
   comparePriceRows,
@@ -53,6 +56,7 @@ import type {
   UpstreamModelPrice,
   UpstreamPriceChange,
 } from '../../types'
+import { UpstreamExpressionChanges } from './onboarding-upstream-expression-change'
 import { ChangeFields } from './onboarding-upstream-prices'
 
 /**
@@ -106,6 +110,13 @@ export function UpstreamPriceDialog(props: {
     if (props.open) setMode('follow')
   }
   const keepSalePrice = canKeepSalePrice && mode === 'keep_sale'
+  const expressionChanges =
+    props.change && props.change.channel_id === props.upstream?.channel_id
+      ? upstreamExpressionChanges(props.change, [
+          props.entry?.configured,
+          props.markup?.base_expr,
+        ])
+      : []
 
   return (
     <Dialog
@@ -158,6 +169,10 @@ export function UpstreamPriceDialog(props: {
           change={props.change}
           priced={props.priced}
           watched
+        />
+        <UpstreamExpressionChanges
+          changes={expressionChanges}
+          usageSchema={props.entry?.usage_schema}
         />
         {latest && undeclared.length > 0 && (
           <p role='alert' className='text-destructive text-sm'>

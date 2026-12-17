@@ -9432,6 +9432,16 @@
     "Reference videos are billed by the second, on top of the length you generate.": "Reference videos are billed by the second, on top of the length you generate.",
     "Orders with a reference video are priced separately; see the details page.": "Orders with a reference video are priced separately; see the details page.",
     "Who can win test credit": "Who can win test credit",
-    "Accounts that miss a rule below still open the box, but only draw VIP days.": "Accounts that miss a rule below still open the box, but only draw VIP days."
+    "Accounts that miss a rule below still open the box, but only draw VIP days.": "Accounts that miss a rule below still open the box, but only draw VIP days.",
+    "The supplier changed its billing expression": "The supplier changed its billing expression",
+    "Hide expressions": "Hide expressions",
+    "Show expressions": "Show expressions",
+    "Newly charged: {{field}}": "Newly charged: {{field}}",
+    "Already in the current price": "Already in the current price",
+    "Not in the current price": "Not in the current price",
+    "No longer charged: {{field}}": "No longer charged: {{field}}",
+    "The charged usage stays the same. Compare the expressions for the other changes.": "The charged usage stays the same. Compare the expressions for the other changes.",
+    "Before change": "Before change",
+    "After change": "After change"
   }
 }

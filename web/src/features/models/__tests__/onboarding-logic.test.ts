@@ -24,6 +24,7 @@ import {
   assignModelCategory,
   hasEffectivePricing,
   undeclaredUsageKeys,
+  upstreamExpressionChanges,
   joinDescriptions,
   matchesOnboardingFilter,
   officialMetadataValues,
@@ -148,6 +149,72 @@ describe('undeclaredUsageKeys', () => {
   it('skips models without a schema or an expression', () => {
     expect(undeclaredUsageKeys(expression, undefined)).toEqual([])
     expect(undeclaredUsageKeys(undefined, { tokens: {} })).toEqual([])
+  })
+})
+
+describe('upstreamExpressionChanges', () => {
+  const before =
+    'u("resolution") == "480p" ? tier("480p", u("seconds") * 0.1) : tier("720p", u("seconds") * 0.2)'
+  const after =
+    'u("resolution") == "480p" ? tier("480p", u("seconds") * 0.1 + u("input_video_seconds") * 0.1) : tier("720p", u("seconds") * 0.2 + u("input_video_seconds") * 0.2)'
+  const change = (previous: unknown, current: unknown) => ({
+    channel_id: 1,
+    channel_name: 'alpha',
+    model_name: 'video-a',
+    kind: 'changed' as const,
+    fields: [
+      { field: 'key_group_ratio', previous: 1, current: 0.9 },
+      { field: 'billing_expr', previous, current },
+    ],
+  })
+
+  it('names a newly charged usage field and whether the local price has it', () => {
+    const local = {
+      'billing_setting.billing_expr':
+        'tier("480p", (u("seconds") + u("input_video_seconds")) * 0.02)',
+    }
+    expect(upstreamExpressionChanges(change(before, after), local)).toEqual([
+      {
+        field: 'billing_expr',
+        previous: before,
+        current: after,
+        added: [{ key: 'input_video_seconds', charged: true }],
+        removed: [],
+      },
+    ])
+    expect(
+      upstreamExpressionChanges(change(before, after), {
+        'billing_setting.billing_expr': before,
+      })[0].added
+    ).toEqual([{ key: 'input_video_seconds', charged: false }])
+  })
+
+  it('reads plugin prices and dropped fields', () => {
+    const [result] = upstreamExpressionChanges(
+      {
+        ...change(undefined, undefined),
+        fields: [
+          {
+            field: 'billing_plugin_variants',
+            previous: { p: { billing_expr: after } },
+            current: { p: { billing_expr: before } },
+          },
+        ],
+      },
+      undefined
+    )
+    expect(result.added).toEqual([])
+    expect(result.removed).toEqual(['input_video_seconds'])
+  })
+
+  it('ignores changes without expression fields', () => {
+    expect(upstreamExpressionChanges(undefined, {})).toEqual([])
+    expect(
+      upstreamExpressionChanges(
+        { ...change(before, after), fields: [change(1, 2).fields[0]] },
+        {}
+      )
+    ).toEqual([])
   })
 })
 

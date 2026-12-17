@@ -9432,6 +9432,16 @@
     "Reference videos are billed by the second, on top of the length you generate.": "Video tham chiếu được tính phí theo giây, ngoài thời lượng tạo.",
     "Orders with a reference video are priced separately; see the details page.": "Đơn có video tham chiếu được định giá riêng; xem trang chi tiết.",
     "Who can win test credit": "Ai có thể trúng tín dụng dùng thử",
-    "Accounts that miss a rule below still open the box, but only draw VIP days.": "Tài khoản không đạt một điều kiện dưới đây vẫn mở được hộp quà, nhưng chỉ trúng ngày VIP."
+    "Accounts that miss a rule below still open the box, but only draw VIP days.": "Tài khoản không đạt một điều kiện dưới đây vẫn mở được hộp quà, nhưng chỉ trúng ngày VIP.",
+    "The supplier changed its billing expression": "Nhà cung cấp đã thay đổi biểu thức tính phí",
+    "Hide expressions": "Ẩn biểu thức",
+    "Show expressions": "Xem biểu thức",
+    "Newly charged: {{field}}": "Mới tính phí: {{field}}",
+    "Already in the current price": "Đã có trong giá hiện tại",
+    "Not in the current price": "Chưa có trong giá hiện tại",
+    "No longer charged: {{field}}": "Không còn tính phí: {{field}}",
+    "The charged usage stays the same. Compare the expressions for the other changes.": "Mục tính phí không đổi. Hãy so sánh biểu thức để xem các thay đổi khác.",
+    "Before change": "Trước khi thay đổi",
+    "After change": "Sau khi thay đổi"
   }
 }

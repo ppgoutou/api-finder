@@ -9432,6 +9432,16 @@
     "Reference videos are billed by the second, on top of the length you generate.": "參考影片按秒另外計費，在生成時長之外單獨收取。",
     "Orders with a reference video are priced separately; see the details page.": "帶參考影片的訂單單獨定價，詳見詳情頁。",
     "Who can win test credit": "誰能抽到測試金",
-    "Accounts that miss a rule below still open the box, but only draw VIP days.": "不符合下方任一條件的帳號照樣能開禮盒，但只會抽到 VIP 天數。"
+    "Accounts that miss a rule below still open the box, but only draw VIP days.": "不符合下方任一條件的帳號照樣能開禮盒，但只會抽到 VIP 天數。",
+    "The supplier changed its billing expression": "上游計費公式有變動",
+    "Hide expressions": "收起公式",
+    "Show expressions": "查看公式",
+    "Newly charged: {{field}}": "新增計費項：{{field}}",
+    "Already in the current price": "本站價格已包含",
+    "Not in the current price": "本站價格未包含",
+    "No longer charged: {{field}}": "不再計費：{{field}}",
+    "The charged usage stays the same. Compare the expressions for the other changes.": "計費項沒變，其他變動請對照公式。",
+    "Before change": "變動前",
+    "After change": "變動後"
   }
 }

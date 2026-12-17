@@ -9432,6 +9432,16 @@
     "Reference videos are billed by the second, on top of the length you generate.": "参照動画は、生成する長さとは別に秒単位で課金されます。",
     "Orders with a reference video are priced separately; see the details page.": "参照動画付きの注文は別料金です。詳細ページをご覧ください。",
     "Who can win test credit": "お試しクレジットの当選対象",
-    "Accounts that miss a rule below still open the box, but only draw VIP days.": "下記の条件を満たさないアカウントもギフトは開けますが、当たるのは VIP 日数のみです。"
+    "Accounts that miss a rule below still open the box, but only draw VIP days.": "下記の条件を満たさないアカウントもギフトは開けますが、当たるのは VIP 日数のみです。",
+    "The supplier changed its billing expression": "仕入先が課金式を変更しました",
+    "Hide expressions": "式を隠す",
+    "Show expressions": "式を表示",
+    "Newly charged: {{field}}": "新たに課金：{{field}}",
+    "Already in the current price": "現在の価格に含まれています",
+    "Not in the current price": "現在の価格に含まれていません",
+    "No longer charged: {{field}}": "課金対象外に：{{field}}",
+    "The charged usage stays the same. Compare the expressions for the other changes.": "課金項目は変わりません。その他の変更は式を比較してください。",
+    "Before change": "変更前",
+    "After change": "変更後"
   }
 }
