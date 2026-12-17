@@ -31,6 +31,9 @@ export const WALLET_CARD_HEADER_CLASS = 'border-b-0 p-4 !pb-0 sm:p-6 sm:!pb-0'
 export const WALLET_HEADER_ACTION_CLASS =
   'text-muted-foreground hover:text-foreground h-auto px-0 py-0.5 font-normal hover:bg-transparent'
 
+/** Query key of the wallet's recent top-ups, refreshed after a payment. */
+export const RECENT_TOPUPS_QUERY_KEY = ['wallet', 'recent-topups']
+
 /**
  * Default preset amount multipliers
  * Used to generate quick select amounts based on minimum topup

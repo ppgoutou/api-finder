@@ -142,3 +142,24 @@ it('shows only a skeleton, without the title, while top-up info loads', () => {
   expect(screen.queryByText('兑换码充值')).not.toBeInTheDocument()
   expect(screen.queryByLabelText('输入兑换码')).not.toBeInTheDocument()
 })
+
+it('lays out the shop steps beside the code field when embedded', () => {
+  const props = renderCard({
+    embedded: true,
+    topupLink: 'https://shop.example/store',
+    redemptionCode: 'ABC-123',
+  })
+  expect(screen.queryByText('兑换码充值')).toBeNull()
+  expect(screen.getByText('还没有兑换码？3 步买到')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: /购买兑换码/ })).toHaveAttribute(
+    'href',
+    'https://shop.example/store'
+  )
+  fireEvent.click(screen.getByRole('button', { name: '兑换额度' }))
+  expect(props.onRedeem).toHaveBeenCalled()
+})
+
+it('keeps the embedded redeem button off until a code is entered', () => {
+  renderCard({ embedded: true })
+  expect(screen.getByRole('button', { name: '兑换额度' })).toBeDisabled()
+})

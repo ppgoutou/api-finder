@@ -124,6 +124,9 @@ For commercial licensing, please contact support@quantumnous.com
   --color-night-raised: #141833;
   --color-telegram: #229ed9;
   --color-telegram-hover: #1a8bc2;
+  /* Payment brands named on the wallet's redemption-code option. */
+  --color-wechat: #07c160;
+  --color-alipay: #1677ff;
   /* Hourly success bars on pricing cards, as in the approved card design:
    * up (95% and more), degraded (80% and more) and down. */
   --color-uptime-up: #16a34a;

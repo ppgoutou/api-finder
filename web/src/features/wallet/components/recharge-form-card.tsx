@@ -94,6 +94,8 @@ interface RechargeFormCardProps {
   waffoPayMethods?: WaffoPayMethod[]
   onWaffoMethodSelect?: (method: WaffoPayMethod, index: number) => void
   enableWaffoPancakeTopup?: boolean
+  /** Renders the form alone, for the purchase card that holds it. */
+  embedded?: boolean
 }
 
 export function RechargeFormCard({
@@ -119,6 +121,7 @@ export function RechargeFormCard({
   waffoPayMethods,
   onWaffoMethodSelect,
   enableWaffoPancakeTopup,
+  embedded,
 }: RechargeFormCardProps) {
   const { t } = useTranslation()
   const [localAmount, setLocalAmount] = useState(topupAmount.toString())
@@ -247,28 +250,8 @@ export function RechargeFormCard({
     )
   }
 
-  return (
-    <TitledCard
-      title={t('Online Top-up')}
-      description={t('Pay online and the credit arrives right away')}
-      disableHoverEffect
-      className={cn('h-full', WALLET_SURFACE_CLASS)}
-      headerClassName={WALLET_CARD_HEADER_CLASS}
-      inlineAction
-      action={
-        onOpenBilling ? (
-          <Button
-            variant='ghost'
-            size='sm'
-            onClick={onOpenBilling}
-            className={WALLET_HEADER_ACTION_CLASS}
-          >
-            {t('Order History')}
-          </Button>
-        ) : null
-      }
-      contentClassName='flex flex-1 flex-col gap-4 p-4 sm:gap-5 sm:p-6'
-    >
+  const body = (
+    <>
       {/* Online Topup Section */}
       {hasAnyTopup ? (
         <div className='flex flex-1 flex-col gap-4 sm:gap-6'>
@@ -698,6 +681,36 @@ export function RechargeFormCard({
             />
           </div>
         )}
+    </>
+  )
+
+  if (embedded) {
+    return <div className='flex flex-col gap-4 sm:gap-5'>{body}</div>
+  }
+
+  return (
+    <TitledCard
+      title={t('Online Top-up')}
+      description={t('Pay online and the credit arrives right away')}
+      disableHoverEffect
+      className={cn('h-full', WALLET_SURFACE_CLASS)}
+      headerClassName={WALLET_CARD_HEADER_CLASS}
+      inlineAction
+      action={
+        onOpenBilling ? (
+          <Button
+            variant='ghost'
+            size='sm'
+            onClick={onOpenBilling}
+            className={WALLET_HEADER_ACTION_CLASS}
+          >
+            {t('Order History')}
+          </Button>
+        ) : null
+      }
+      contentClassName='flex flex-1 flex-col gap-4 p-4 sm:gap-5 sm:p-6'
+    >
+      {body}
     </TitledCard>
   )
 }

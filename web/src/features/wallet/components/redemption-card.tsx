@@ -47,6 +47,8 @@ interface RedemptionCardProps {
   loading?: boolean
   /** Set while the recharge card, which normally has this entry, is hidden. */
   onOpenBilling?: () => void
+  /** Renders the shop steps and code field alone, for the purchase card. */
+  embedded?: boolean
 }
 
 export function RedemptionCard(props: RedemptionCardProps) {
@@ -87,6 +89,101 @@ export function RedemptionCard(props: RedemptionCardProps) {
           <Skeleton className='h-28 w-full rounded-lg' />
         </CardContent>
       </Card>
+    )
+  }
+
+  if (props.embedded) {
+    return (
+      <div
+        className={cn(
+          'grid gap-4',
+          props.topupLink && 'md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]'
+        )}
+      >
+        {props.topupLink && (
+          <div className='border-warning/30 bg-warning/8 rounded-card flex flex-col gap-4 border p-4 sm:p-5'>
+            <p className='text-sm font-semibold'>
+              {t('No code yet? Get one in 3 steps')}
+            </p>
+            <ol className='grid gap-3'>
+              {purchaseSteps.map((step, index) => (
+                <li key={step.title} className='flex gap-3'>
+                  <span className='bg-warning text-warning-foreground flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums'>
+                    {index + 1}
+                  </span>
+                  <span className='flex min-w-0 flex-col'>
+                    <span className='text-sm font-semibold'>{step.title}</span>
+                    <span className='text-muted-foreground text-body-sm'>
+                      {step.detail}
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+            <a
+              href={props.topupLink}
+              target='_blank'
+              rel='noopener noreferrer'
+              className={cn(
+                buttonVariants(),
+                'bg-foreground text-background hover:bg-foreground/90 rounded-control mt-auto h-12 gap-2 text-base font-semibold'
+              )}
+            >
+              {t('Buy redemption code')}
+              <ExternalLink className='h-3.5 w-3.5' aria-hidden='true' />
+            </a>
+          </div>
+        )}
+        <div className='flex flex-col gap-3'>
+          <div className='flex items-center justify-between gap-3'>
+            <p className='text-sm font-semibold'>{t('Already have a code?')}</p>
+            <a
+              href={REDEMPTION_ORDERS_URL}
+              target='_blank'
+              rel='noopener noreferrer'
+              className={cn(
+                buttonVariants({ variant: 'ghost', size: 'sm' }),
+                WALLET_HEADER_ACTION_CLASS
+              )}
+            >
+              {t('Redemption Records')}
+            </a>
+          </div>
+          {props.redemptionEnabled ? (
+            <>
+              <Input
+                id='redemption-code'
+                aria-label={t('Enter redemption code')}
+                value={props.redemptionCode}
+                onChange={(e) => props.onRedemptionCodeChange(e.target.value)}
+                placeholder={t('Paste your redemption code')}
+                className='bg-muted rounded-control h-14 min-w-0 border-0 px-4 font-mono text-base tracking-wider'
+              />
+              <Button
+                onClick={props.onRedeem}
+                disabled={props.redeeming || !props.redemptionCode.trim()}
+                className='bg-brand hover:bg-brand-hover rounded-control h-12 text-base font-semibold text-white'
+              >
+                {props.redeeming && (
+                  <Loader2 className='mr-2 h-4 w-4 animate-spin' />
+                )}
+                {t('Redeem')}
+              </Button>
+              <p className='text-muted-foreground text-body-sm'>
+                {t('Credit is added right away and never expires.')}
+              </p>
+            </>
+          ) : (
+            <Alert>
+              <AlertDescription>
+                {t(
+                  'Redemption codes are disabled until the administrator confirms compliance terms.'
+                )}
+              </AlertDescription>
+            </Alert>
+          )}
+        </div>
+      </div>
     )
   }
 

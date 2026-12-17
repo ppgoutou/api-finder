@@ -26,6 +26,7 @@ import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AffiliatePromoNote } from '@/features/affiliate/components/promo-rules'
 import { formatQuota } from '@/lib/format'
+import { cn } from '@/lib/utils'
 
 import type { AffiliateSummary, UserWalletData } from '../types'
 
@@ -42,13 +43,17 @@ interface AffiliateRewardsCardProps {
   onWithdraw: () => void
   complianceConfirmed?: boolean
   loading?: boolean
+  className?: string
 }
 
 export function AffiliateRewardsCard(props: AffiliateRewardsCardProps) {
   const { t } = useTranslation()
   if (props.loading) {
     return (
-      <Card data-card-hover='false' className={AFFILIATE_SURFACE_CLASS}>
+      <Card
+        data-card-hover='false'
+        className={cn(AFFILIATE_SURFACE_CLASS, props.className)}
+      >
         <CardContent className='grid gap-4 p-4 sm:p-7 lg:grid-cols-[1.2fr_1fr] lg:items-center lg:gap-14'>
           <div>
             <Skeleton className='h-7 w-56' />
@@ -112,7 +117,10 @@ export function AffiliateRewardsCard(props: AffiliateRewardsCardProps) {
   }
 
   return (
-    <Card data-card-hover='false' className={AFFILIATE_SURFACE_CLASS}>
+    <Card
+      data-card-hover='false'
+      className={cn(AFFILIATE_SURFACE_CLASS, props.className)}
+    >
       <CardContent className='grid gap-5 p-4 sm:p-7'>
         <div className='grid gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:items-center lg:gap-x-14 lg:gap-y-4'>
           <div className='min-w-0'>
