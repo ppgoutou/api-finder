@@ -24,6 +24,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { QuickTopupDialog } from '@/features/wallet/components/quick-topup-dialog'
 import { toIntlLocale } from '@/i18n/languages'
+import { trackEvent } from '@/lib/analytics'
 import { formatNumber } from '@/lib/format'
 import { getLobeIcon } from '@/lib/lobe-icon'
 import { useAuthStore } from '@/stores/auth-store'
@@ -155,6 +156,7 @@ export function ImageComposer(props: ImageComposerProps) {
     }
     if (justSubmitted) return
     if (insufficient) {
+      trackEvent('insufficient_balance', { kind: 'image' })
       setTopupOpen(true)
       return
     }

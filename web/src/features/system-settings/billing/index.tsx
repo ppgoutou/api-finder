@@ -140,7 +140,7 @@ const defaultBillingSettings: BillingSettings = {
   'welcome_gift_setting.start_time': 0,
   'welcome_gift_setting.end_time': 0,
   'welcome_gift_setting.prizes':
-    '[{"kind":"vip","vip_days":1,"percent":60},{"kind":"vip","vip_days":7,"percent":10},{"kind":"credit","credit_cny":5,"percent":30}]',
+    '[{"kind":"vip","vip_days":1,"percent":15},{"kind":"vip","vip_days":7,"percent":5},{"kind":"credit","credit_cny":10,"percent":80}]',
 }
 
 export function BillingSettings() {

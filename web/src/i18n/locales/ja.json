@@ -9307,6 +9307,12 @@
     "No result came back. Check your works and usage logs before trying again, as this request may already be charged.": "結果を受け取れませんでした。再試行の前に作品と利用履歴を確認してください。このリクエストはすでに課金されている可能性があります。",
     "Connection dropped; still generating.": "接続が切れました。生成を続けています。",
     "Success rate (short)": "成功率",
-    "7d": "7日間"
+    "7d": "7日間",
+    "Not now": "今はしない",
+    "Like the result? Make the next one": "気に入りましたか？次の作品を作りましょう",
+    "Another one like it costs about {{cost}}, and your balance is {{balance}}.": "同じものをもう一本作ると約 {{cost}}、残高は {{balance}} です。",
+    "From {{price}} per second.": "1 秒あたり {{price}} から。",
+    "Sign up and open your welcome gift": "登録してウェルカムギフトを開ける",
+    "VIP from {{price}} per second.": "VIP 価格は 1 秒あたり {{price}} から。"
   }
 }

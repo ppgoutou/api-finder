@@ -42,11 +42,13 @@ type WelcomeGiftSetting struct {
 	Prizes    []WelcomeGiftPrize `json:"prizes"`
 }
 
+// The default odds favour credit: a VIP prize leaves a new wallet empty, so
+// it lets nobody try a model, and the credit covers about two short videos.
 var welcomeGiftSetting = WelcomeGiftSetting{
 	Prizes: []WelcomeGiftPrize{
-		{Kind: WelcomeGiftPrizeVip, VipDays: 1, Percent: 60},
-		{Kind: WelcomeGiftPrizeVip, VipDays: 7, Percent: 10},
-		{Kind: WelcomeGiftPrizeCredit, CreditCNY: 5, Percent: 30},
+		{Kind: WelcomeGiftPrizeVip, VipDays: 1, Percent: 15},
+		{Kind: WelcomeGiftPrizeVip, VipDays: 7, Percent: 5},
+		{Kind: WelcomeGiftPrizeCredit, CreditCNY: 10, Percent: 80},
 	},
 }
 

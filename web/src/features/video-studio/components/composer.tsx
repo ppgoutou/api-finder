@@ -36,6 +36,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { QuickTopupDialog } from '@/features/wallet/components/quick-topup-dialog'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { toIntlLocale } from '@/i18n/languages'
+import { trackEvent } from '@/lib/analytics'
 import { formatNumber } from '@/lib/format'
 import { getLobeIcon } from '@/lib/lobe-icon'
 import { useAuthStore } from '@/stores/auth-store'
@@ -180,6 +181,7 @@ export function Composer(props: ComposerProps) {
       return
     }
     if (insufficient) {
+      trackEvent('insufficient_balance', { kind: 'video' })
       setTopupOpen(true)
       return
     }

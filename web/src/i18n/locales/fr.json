@@ -9307,6 +9307,12 @@
     "No result came back. Check your works and usage logs before trying again, as this request may already be charged.": "Aucun résultat reçu. Vérifiez vos créations et votre historique de consommation avant de réessayer : cette requête a peut-être déjà été facturée.",
     "Connection dropped; still generating.": "Connexion interrompue ; génération en cours.",
     "Success rate (short)": "Réussite",
-    "7d": "7 j"
+    "7d": "7 j",
+    "Not now": "Pas maintenant",
+    "Like the result? Make the next one": "Le résultat vous plaît ? Créez le suivant",
+    "Another one like it costs about {{cost}}, and your balance is {{balance}}.": "Un autre du même type coûte environ {{cost}}, et votre solde est de {{balance}}.",
+    "From {{price}} per second.": "À partir de {{price}} par seconde.",
+    "Sign up and open your welcome gift": "Inscrivez-vous et ouvrez votre cadeau de bienvenue",
+    "VIP from {{price}} per second.": "VIP à partir de {{price}} par seconde."
   }
 }

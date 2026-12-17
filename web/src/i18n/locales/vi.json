@@ -9307,6 +9307,12 @@
     "No result came back. Check your works and usage logs before trying again, as this request may already be charged.": "Chưa nhận được kết quả. Hãy kiểm tra tác phẩm và lịch sử sử dụng trước khi thử lại, vì yêu cầu này có thể đã bị tính phí.",
     "Connection dropped; still generating.": "Kết nối bị gián đoạn; vẫn đang tạo.",
     "Success rate (short)": "Thành công",
-    "7d": "7 ngày"
+    "7d": "7 ngày",
+    "Not now": "Để sau",
+    "Like the result? Make the next one": "Ưng ý kết quả? Làm tiếp cái tiếp theo",
+    "Another one like it costs about {{cost}}, and your balance is {{balance}}.": "Làm thêm một cái tương tự khoảng {{cost}}, số dư của bạn còn {{balance}}.",
+    "From {{price}} per second.": "Chỉ từ {{price}} mỗi giây.",
+    "Sign up and open your welcome gift": "Đăng ký và mở quà chào mừng",
+    "VIP from {{price}} per second.": "Giá VIP chỉ từ {{price}} mỗi giây."
   }
 }

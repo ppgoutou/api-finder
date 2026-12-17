@@ -143,6 +143,8 @@ export interface SystemStatus {
   version?: string
   /** The `HolidayTheme` option, a JSON string; see lib/holiday-theme. */
   holiday_theme?: string
+  /** Whether an account made now gets a welcome gift draw. */
+  welcome_gift_open?: boolean
   system_name?: string
   logo?: string
   github_oauth?: boolean

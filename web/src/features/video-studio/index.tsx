@@ -35,6 +35,7 @@ import { Composer } from './components/composer'
 import { GalleryList } from './components/gallery-list'
 import { ImageComposer } from './components/image-composer'
 import { ImageWorksList } from './components/image-works-list'
+import { NextOrderOffer } from './components/next-order-offer'
 import { NotifyOffer } from './components/notify-offer'
 import { StudioChat } from './components/studio-chat'
 import { WorksList } from './components/works-list'
@@ -214,6 +215,7 @@ export function VideoStudio() {
           </section>
           {!isChat && (
             <section ref={worksRef} className='flex scroll-mt-4 flex-col gap-4'>
+              <NextOrderOffer />
               <NotifyOffer />
               {kind === 'image' ? (
                 <>
