@@ -17,7 +17,7 @@ const (
 func redisEmailVerificationRateLimiter(c *gin.Context) {
 	allowed, _, ttlSeconds, err := redisFixedWindowTake(
 		c.Request.Context(),
-		redisIPRateLimitKey(EmailVerificationRateLimitMark, c.ClientIP()),
+		redisIPRateLimitKey(EmailVerificationRateLimitMark, common.VisitorIP(c)),
 		EmailVerificationMaxRequests,
 		EmailVerificationDuration,
 	)
@@ -40,7 +40,7 @@ func redisEmailVerificationRateLimiter(c *gin.Context) {
 }
 
 func memoryEmailVerificationRateLimiter(c *gin.Context) {
-	key := EmailVerificationRateLimitMark + ":" + c.ClientIP()
+	key := EmailVerificationRateLimitMark + ":" + common.VisitorIP(c)
 
 	if !inMemoryRateLimiter.Request(key, EmailVerificationMaxRequests, EmailVerificationDuration) {
 		common.ApiErrorStatus(c, http.StatusTooManyRequests, common.NewMessage("Please wait before requesting another verification code."))

@@ -4,6 +4,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/service"
 
@@ -32,7 +33,7 @@ func reportXSignUp(c *gin.Context, userId int, email string) {
 		ConversionID: "signup-" + strconv.Itoa(userId),
 		ClickID:      clickID,
 		Email:        email,
-		IPAddress:    c.ClientIP(),
+		IPAddress:    common.RealClientIP(c),
 		UserAgent:    c.Request.UserAgent(),
 	})
 }

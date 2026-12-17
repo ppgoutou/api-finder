@@ -25,12 +25,13 @@ var cloudflareRanges = func() []netip.Prefix {
 	return prefixes
 }()
 
-// VisitorIP returns the address a visitor connects from, for limits that
-// count people rather than connections. Behind Cloudflare, gin sees a
-// Cloudflare edge address, so a request that came from one uses the
-// CF-Connecting-IP header Cloudflare sets instead. An IPv6 address is cut to
-// its /64, the block one subscriber usually gets.
-func VisitorIP(c *gin.Context) string {
+// RealClientIP returns the full address the visitor connects from, for audit
+// logs, sessions and anything that records who made a request. Behind
+// Cloudflare, gin sees a Cloudflare edge address, so a request whose peer is
+// a Cloudflare range uses the CF-Connecting-IP header Cloudflare sets
+// instead. The header is ignored from any other peer, so a direct caller
+// cannot spoof it.
+func RealClientIP(c *gin.Context) string {
 	ip := c.ClientIP()
 	addr, err := netip.ParseAddr(ip)
 	if err != nil {
@@ -46,11 +47,20 @@ func VisitorIP(c *gin.Context) string {
 		}
 		break
 	}
-	if addr.Is6() {
-		block, _ := addr.Prefix(64)
-		return block.String()
-	}
 	return addr.String()
+}
+
+// VisitorIP returns RealClientIP for limits that count people rather than
+// connections: an IPv6 address is cut to its /64, the block one subscriber
+// usually gets.
+func VisitorIP(c *gin.Context) string {
+	ip := RealClientIP(c)
+	addr, err := netip.ParseAddr(ip)
+	if err != nil || !addr.Is6() {
+		return ip
+	}
+	block, _ := addr.Prefix(64)
+	return block.String()
 }
 
 // VisitorCountry returns the two-letter country Cloudflare places the visitor

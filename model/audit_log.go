@@ -76,7 +76,7 @@ func RecordAuditLog(c *gin.Context, entry AuditLog) {
 	if c != nil && c.Request != nil {
 		ctx = c.Request.Context()
 		entry.RequestId = c.GetString(common.RequestIdKey)
-		entry.Ip = c.ClientIP()
+		entry.Ip = common.RealClientIP(c)
 		entry.UserAgent = c.Request.UserAgent()
 		entry.Method = c.Request.Method
 		entry.Route = c.FullPath()
