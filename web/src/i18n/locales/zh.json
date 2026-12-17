@@ -9313,6 +9313,20 @@
     "Another one like it costs about {{cost}}, and your balance is {{balance}}.": "再做一条同款约 {{cost}}，你的余额还剩 {{balance}}。",
     "From {{price}} per second.": "低至每秒 {{price}}。",
     "Sign up and open your welcome gift": "注册领取新人礼盒",
-    "VIP from {{price}} per second.": "VIP 价低至每秒 {{price}}。"
+    "VIP from {{price}} per second.": "VIP 价低至每秒 {{price}}。",
+    "New-user top-up bonus": "新用户首充加赠",
+    "Save new-user bonus settings": "保存首充加赠设置",
+    "Enable the new-user top-up bonus": "开启新用户首充加赠",
+    "A user's first paid top-up, ordered within the hours below after signing up, gets extra credit. Redemption codes do not count. A refund or dispute takes the bonus back.": "用户注册后在下面设置的小时数内下单的第一笔付费充值，额外加赠额度。兑换码不算。退款或拒付时加赠一并扣回。",
+    "Hours after sign-up": "注册后小时数",
+    "Bonus (%)": "加赠比例（%）",
+    "Largest bonus (USD)": "加赠上限（美元）",
+    "0 means no limit": "0 表示不设上限",
+    "{{hours}} h {{minutes}} min left": "还剩 {{hours}} 小时 {{minutes}} 分",
+    "Your first top-up gets {{percent}}% extra credit, up to {{max}}": "首次充值加赠 {{percent}}% 额度，最多 {{max}}",
+    "Your first top-up gets {{percent}}% extra credit": "首次充值加赠 {{percent}}% 额度",
+    "New-user bonus": "新人首充加赠",
+    "New-user top-up bonus added: {{quota}} ({{percent}}%)": "新用户首充加赠已到账：{{quota}}（{{percent}}%）",
+    "New-user top-up bonus taken back with its refunded payment: {{quota}}": "充值已退款，新用户首充加赠一并扣回：{{quota}}"
   }
 }

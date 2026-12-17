@@ -9313,6 +9313,20 @@
     "Another one like it costs about {{cost}}, and your balance is {{balance}}.": "同じものをもう一本作ると約 {{cost}}、残高は {{balance}} です。",
     "From {{price}} per second.": "1 秒あたり {{price}} から。",
     "Sign up and open your welcome gift": "登録してウェルカムギフトを開ける",
-    "VIP from {{price}} per second.": "VIP 価格は 1 秒あたり {{price}} から。"
+    "VIP from {{price}} per second.": "VIP 価格は 1 秒あたり {{price}} から。",
+    "New-user top-up bonus": "新規ユーザー初回チャージ特典",
+    "Save new-user bonus settings": "初回チャージ特典の設定を保存",
+    "Enable the new-user top-up bonus": "初回チャージ特典を有効にする",
+    "A user's first paid top-up, ordered within the hours below after signing up, gets extra credit. Redemption codes do not count. A refund or dispute takes the bonus back.": "登録後、下記の時間内に注文された最初の有料チャージに追加クレジットを付与します。引き換えコードは対象外です。返金・チャージバック時は特典も差し引かれます。",
+    "Hours after sign-up": "登録後の時間数",
+    "Bonus (%)": "特典率（%）",
+    "Largest bonus (USD)": "特典の上限（USD）",
+    "0 means no limit": "0 は上限なし",
+    "{{hours}} h {{minutes}} min left": "残り {{hours}} 時間 {{minutes}} 分",
+    "Your first top-up gets {{percent}}% extra credit, up to {{max}}": "初回チャージで {{percent}}% 増額（最大 {{max}}）",
+    "Your first top-up gets {{percent}}% extra credit": "初回チャージで {{percent}}% 増額",
+    "New-user bonus": "新規特典",
+    "New-user top-up bonus added: {{quota}} ({{percent}}%)": "初回チャージ特典を付与しました：{{quota}}（{{percent}}%）",
+    "New-user top-up bonus taken back with its refunded payment: {{quota}}": "返金に伴い初回チャージ特典を差し引きました：{{quota}}"
   }
 }

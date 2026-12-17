@@ -358,6 +358,7 @@ func migrateDB() error {
 		&AffWithdrawal{},
 		&TestCredit{},
 		&WelcomeGiftDraw{},
+		&NewUserTopupBonus{},
 		&USDTOrder{},
 		&USDTReceipt{},
 		&QuotaData{},

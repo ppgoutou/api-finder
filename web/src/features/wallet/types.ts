@@ -133,6 +133,15 @@ export interface WaffoPayMethod {
 /**
  * Topup configuration information
  */
+/** A new user's first top-up bonus that is still on offer. */
+export interface NewUserBonusInfo {
+  percent: number
+  /** Largest bonus in USD; 0 for no limit. */
+  max_bonus_usd: number
+  /** Unix seconds when the offer ends. */
+  ends_at: number
+}
+
 export interface TopupInfo {
   /** Whether online topup is enabled */
   enable_online_topup: boolean
@@ -150,6 +159,8 @@ export interface TopupInfo {
   discount: Record<number, number>
   /** USDT top-up bonus in force, or null when there is none */
   usdt_bonus?: UsdtBonusInfo | null
+  /** The bonus the viewer's first top-up still earns, when offered */
+  new_user_bonus?: NewUserBonusInfo | null
   /** Optional topup link for purchasing codes */
   topup_link?: string
   /** Whether Creem topup is enabled */
