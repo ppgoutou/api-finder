@@ -8198,6 +8198,8 @@
     "Invite friends, earn {{percent}}% back": "友だちを招待して {{percent}}% 還元",
     "Friends who sign up with your code or link earn you a rebate on every top-up and redemption code they use.": "あなたのコードまたはリンクで登録した友だちがチャージや引き換えコードを利用するたびに、還元を受け取れます。",
     "{{percentOff}}% off": "{{percentOff}}%オフ",
+    "{{count}} price options": "{{count}} 種類の価格",
+    "Lowest": "最安",
     "+{{bonus}} free": "{{bonus}} 進呈",
     "Add card": "カードを追加",
     "At most 16 characters": "最大 16 文字",

@@ -17,7 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -156,6 +156,50 @@ describe('promo popup live prices', () => {
     expect(await screen.findByText(/Seedance 2\.5/)).toBeInTheDocument()
     expect(screen.queryByText(/stored price/)).not.toBeInTheDocument()
     expect(screen.getByText('$3')).toBeInTheDocument()
+  })
+})
+
+describe('promo popup single-model deals', () => {
+  it('names a deals card for one model once and tabs it by that model', async () => {
+    mockSettings(
+      JSON.stringify({
+        enabled: true,
+        cards: [
+          {
+            kind: 'list',
+            title: 'PixVerse V7 is live',
+            deals: [
+              {
+                model_name: 'PixVerse V7',
+                sale_price: '¥0.16',
+                unit: '/s · 480p',
+              },
+              {
+                model_name: 'PixVerse V7',
+                sale_price: '¥0.21',
+                unit: '/s · 720p',
+              },
+            ],
+          },
+          { kind: 'recharge', tiers: [{ pay: '¥100', bonus: '¥10' }] },
+        ],
+      })
+    )
+    renderPopup()
+
+    const dialog = await screen.findByRole('dialog')
+    const names = within(dialog).getAllByText('PixVerse V7', {
+      selector: 'span',
+    })
+    // Once in the card, once on its tab.
+    expect(names).toHaveLength(2)
+    expect(screen.getByRole('button', { name: 'PixVerse V7' })).toHaveAttribute(
+      'aria-current',
+      'true'
+    )
+    expect(screen.getByText('480p')).toBeVisible()
+    expect(screen.getByText('720p')).toBeVisible()
+    expect(screen.getByText('Lowest')).toBeVisible()
   })
 })
 

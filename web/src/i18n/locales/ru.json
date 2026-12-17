@@ -8198,6 +8198,8 @@
     "Invite friends, earn {{percent}}% back": "Приглашайте друзей и получайте {{percent}}% бонуса",
     "Friends who sign up with your code or link earn you a rebate on every top-up and redemption code they use.": "За друзей, зарегистрировавшихся по вашему коду или ссылке, вы получаете бонус с каждого пополнения и использованного кода.",
     "{{percentOff}}% off": "-{{percentOff}}%",
+    "{{count}} price options": "Вариантов цены: {{count}}",
+    "Lowest": "Дешевле всего",
     "+{{bonus}} free": "+{{bonus}} в подарок",
     "Add card": "Добавить карточку",
     "At most 16 characters": "Не более 16 символов",

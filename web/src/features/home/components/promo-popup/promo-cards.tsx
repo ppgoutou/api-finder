@@ -48,8 +48,10 @@ import {
   getPromoBonusShare,
   getPromoDescriptionSize,
   getPromoPriceRatio,
+  getPromoSingleModel,
   PROMO_DEFAULT_HREF,
   type PromoCard,
+  type PromoSingleModel,
   type PromoTextSize,
 } from '../../lib/promo-popup'
 import { getPriceDiscount } from '../../lib/video-home'
@@ -297,14 +299,94 @@ function RechargePromoCard(props: PromoCardProps) {
   )
 }
 
+/** The deals of one model: the model once, then a tile per price option. */
+function SingleModelDeals(props: {
+  model: PromoSingleModel
+  href: string
+  onNavigate?: MouseEventHandler<HTMLAnchorElement>
+}) {
+  const { t } = useTranslation()
+  const displayName = useModelDisplayName()
+  const model = props.model
+  return (
+    <div className='flex min-h-0 flex-1 flex-col gap-2'>
+      <div className='bg-surface-muted dark:bg-muted flex min-w-0 shrink-0 items-center gap-3 rounded-xl px-4 py-3 max-sm:px-3 max-sm:py-2'>
+        {model.icon && (
+          <span className='shrink-0' aria-hidden>
+            {getLobeIcon(model.icon, 28)}
+          </span>
+        )}
+        <span className='min-w-0 flex-1 truncate font-mono text-base font-semibold'>
+          {displayName(model.modelName)}
+        </span>
+        <span className='text-muted-foreground shrink-0 text-xs'>
+          {t('{{count}} price options', { count: model.tiles.length })}
+        </span>
+      </div>
+      <ul className='grid min-h-0 flex-1 auto-rows-fr grid-cols-2 gap-2'>
+        {model.tiles.map((tile) => {
+          const ratio = getPromoPriceRatio(tile.salePrice, tile.originalPrice)
+          return (
+            <li
+              key={`${tile.label}:${tile.unit}:${tile.salePrice}`}
+              className='flex min-h-0'
+            >
+              <a
+                href={props.href}
+                onClick={props.onNavigate}
+                className={cn(
+                  'bg-surface-muted dark:bg-muted hover:ring-brand/40 relative flex min-w-0 flex-1 flex-col justify-center rounded-xl px-4 ring-1 ring-transparent transition-shadow max-sm:px-3',
+                  tile.lowest && 'ring-2 ring-amber-400 hover:ring-amber-400'
+                )}
+              >
+                {tile.lowest && (
+                  <span className='text-ink absolute top-2 right-2 rounded-md bg-amber-400 px-1.5 text-[11px] font-bold'>
+                    {t('Lowest')}
+                  </span>
+                )}
+                {tile.label && (
+                  <span className='text-muted-foreground text-body-sm truncate font-semibold'>
+                    {tile.label}
+                  </span>
+                )}
+                <span className='flex min-w-0 items-baseline gap-1 whitespace-nowrap'>
+                  <span
+                    className={cn(
+                      'text-[30px] leading-[38px] font-bold max-sm:text-2xl max-sm:leading-8',
+                      SALE_TEXT_CLASS
+                    )}
+                  >
+                    {tile.salePrice}
+                  </span>
+                  {tile.unit && (
+                    <span className='text-muted-foreground text-body-sm'>
+                      {tile.unit}
+                    </span>
+                  )}
+                </span>
+                {ratio !== null && (
+                  <span className='text-muted-foreground truncate text-xs line-through'>
+                    {tile.originalPrice}
+                  </span>
+                )}
+              </a>
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+}
+
 function ListPromoCard(props: PromoCardProps) {
   const { t } = useTranslation()
   const displayName = useModelDisplayName()
   const card = props.card
   const endLabel = useEndDateLabel(card.endsAt)
   const href = card.href || PROMO_DEFAULT_HREF.list
+  const single = getPromoSingleModel(card)
   // Up to two models get large price tiles; more share the height in slim rows.
-  const roomy = card.deals.length <= 2
+  const roomy = single !== null || card.deals.length <= 2
   return (
     <article className={CARD_CLASS}>
       <div className={cn(MEDIA_CLASS, 'bg-ink py-5 max-sm:py-4')}>
@@ -334,89 +416,100 @@ function ListPromoCard(props: PromoCardProps) {
         )}
       </div>
       <div className='flex min-h-0 flex-1 flex-col gap-3 px-8 pt-4 pb-6 max-sm:gap-2 max-sm:px-4 max-sm:pt-3 max-sm:pb-4'>
-        <ul className='flex min-h-0 flex-1 flex-col gap-2'>
-          {card.deals.map((deal) => {
-            const ratio = getPromoPriceRatio(deal.salePrice, deal.originalPrice)
-            const discount = ratio === null ? null : getPriceDiscount(ratio)
-            return (
-              <li
-                key={`${deal.modelName}:${deal.priceOption}`}
-                className='flex max-h-40 min-h-0 flex-1'
-              >
-                <a
-                  href={href}
-                  onClick={props.onNavigate}
-                  className='bg-surface-muted dark:bg-muted hover:ring-brand/40 flex min-w-0 flex-1 items-center gap-3 rounded-xl px-4 ring-1 ring-transparent transition-shadow max-sm:px-3'
+        {single ? (
+          <SingleModelDeals
+            model={single}
+            href={href}
+            onNavigate={props.onNavigate}
+          />
+        ) : (
+          <ul className='flex min-h-0 flex-1 flex-col gap-2'>
+            {card.deals.map((deal) => {
+              const ratio = getPromoPriceRatio(
+                deal.salePrice,
+                deal.originalPrice
+              )
+              const discount = ratio === null ? null : getPriceDiscount(ratio)
+              return (
+                <li
+                  key={`${deal.modelName}:${deal.priceOption}`}
+                  className='flex max-h-40 min-h-0 flex-1'
                 >
-                  {deal.icon && (
-                    <span className='shrink-0' aria-hidden>
-                      {getLobeIcon(deal.icon, roomy ? 32 : 20)}
-                    </span>
-                  )}
-                  <span className='min-w-0 flex-1'>
-                    <span
-                      className={cn(
-                        'block truncate font-mono font-semibold',
-                        roomy ? 'text-base max-sm:text-sm' : 'text-sm'
-                      )}
-                    >
-                      {displayName(deal.modelName)}
-                    </span>
-                    {(discount || ratio !== null) && (
-                      <span
-                        className={cn(
-                          'flex items-center gap-2',
-                          roomy ? 'mt-2' : 'mt-0.5'
-                        )}
-                      >
-                        {discount && (
-                          <span
-                            className={cn(
-                              'text-ink rounded-md bg-amber-400 font-bold whitespace-nowrap',
-                              roomy
-                                ? 'px-2 py-0.5 text-sm'
-                                : 'px-1.5 text-[11px]'
-                            )}
-                          >
-                            {t('{{percentOff}}% off', discount)}
-                          </span>
-                        )}
-                        {ratio !== null && (
-                          <span className='text-muted-foreground truncate text-xs line-through'>
-                            {deal.originalPrice}
-                          </span>
-                        )}
+                  <a
+                    href={href}
+                    onClick={props.onNavigate}
+                    className='bg-surface-muted dark:bg-muted hover:ring-brand/40 flex min-w-0 flex-1 items-center gap-3 rounded-xl px-4 ring-1 ring-transparent transition-shadow max-sm:px-3'
+                  >
+                    {deal.icon && (
+                      <span className='shrink-0' aria-hidden>
+                        {getLobeIcon(deal.icon, roomy ? 32 : 20)}
                       </span>
                     )}
-                  </span>
-                  <span className='shrink-0 text-right'>
-                    <span
-                      className={cn(
-                        'block font-bold whitespace-nowrap',
-                        SALE_TEXT_CLASS,
-                        roomy
-                          ? 'text-[32px] leading-10 max-sm:text-2xl max-sm:leading-8'
-                          : 'text-lg leading-6'
-                      )}
-                    >
-                      {deal.salePrice}
-                    </span>
-                    {deal.unit && (
+                    <span className='min-w-0 flex-1'>
                       <span
                         className={cn(
-                          'text-muted-foreground block whitespace-nowrap',
-                          roomy ? 'text-xs' : 'text-[11px]'
+                          'block truncate font-mono font-semibold',
+                          roomy ? 'text-base max-sm:text-sm' : 'text-sm'
                         )}
                       >
-                        {deal.unit}
+                        {displayName(deal.modelName)}
                       </span>
-                    )}
-                  </span>
-                </a>
-              </li>
-            )
-          })}
-        </ul>
+                      {(discount || ratio !== null) && (
+                        <span
+                          className={cn(
+                            'flex items-center gap-2',
+                            roomy ? 'mt-2' : 'mt-0.5'
+                          )}
+                        >
+                          {discount && (
+                            <span
+                              className={cn(
+                                'text-ink rounded-md bg-amber-400 font-bold whitespace-nowrap',
+                                roomy
+                                  ? 'px-2 py-0.5 text-sm'
+                                  : 'px-1.5 text-[11px]'
+                              )}
+                            >
+                              {t('{{percentOff}}% off', discount)}
+                            </span>
+                          )}
+                          {ratio !== null && (
+                            <span className='text-muted-foreground truncate text-xs line-through'>
+                              {deal.originalPrice}
+                            </span>
+                          )}
+                        </span>
+                      )}
+                    </span>
+                    <span className='shrink-0 text-right'>
+                      <span
+                        className={cn(
+                          'block font-bold whitespace-nowrap',
+                          SALE_TEXT_CLASS,
+                          roomy
+                            ? 'text-[32px] leading-10 max-sm:text-2xl max-sm:leading-8'
+                            : 'text-lg leading-6'
+                        )}
+                      >
+                        {deal.salePrice}
+                      </span>
+                      {deal.unit && (
+                        <span
+                          className={cn(
+                            'text-muted-foreground block whitespace-nowrap',
+                            roomy ? 'text-xs' : 'text-[11px]'
+                          )}
+                        >
+                          {deal.unit}
+                        </span>
+                      )}
+                    </span>
+                  </a>
+                </li>
+              )
+            })}
+          </ul>
+        )}
         <div className='flex shrink-0'>
           <PromoLink href={href} onNavigate={props.onNavigate}>
             {t('View all deals')}

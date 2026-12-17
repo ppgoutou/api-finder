@@ -8198,6 +8198,8 @@
     "Invite friends, earn {{percent}}% back": "Invitez vos amis, gagnez {{percent}} % de remise",
     "Friends who sign up with your code or link earn you a rebate on every top-up and redemption code they use.": "Vos amis inscrits avec votre code ou lien vous rapportent une remise à chaque recharge et code d’échange utilisé.",
     "{{percentOff}}% off": "-{{percentOff}} %",
+    "{{count}} price options": "{{count}} tarifs",
+    "Lowest": "Le moins cher",
     "+{{bonus}} free": "+{{bonus}} offerts",
     "Add card": "Ajouter une carte",
     "At most 16 characters": "16 caractères maximum",

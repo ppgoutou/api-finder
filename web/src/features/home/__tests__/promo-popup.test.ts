@@ -24,6 +24,7 @@ import {
   emptyPromoCard,
   getPromoDescriptionSize,
   getPromoPriceRatio,
+  getPromoSingleModel,
   parsePromoPopup,
   type PromoCard,
   selectPromoAnnouncements,
@@ -293,6 +294,69 @@ describe('promo price ratio', () => {
 
   it('compares an unmarked original price with a marked sale price', () => {
     expect(getPromoPriceRatio('$0.10', '0.20')).toBe(0.5)
+  })
+})
+
+describe('promo single-model deals', () => {
+  function dealsCard(deals: Partial<PromoCard['deals'][number]>[]): PromoCard {
+    return {
+      ...emptyPromoCard('list'),
+      deals: deals.map((deal) => ({
+        modelName: 'PixVerse V7',
+        salePrice: '',
+        originalPrice: '',
+        unit: '',
+        autoPrice: false,
+        priceOption: '',
+        icon: '',
+        ...deal,
+      })),
+    }
+  }
+
+  it('names the model once and moves each option from the unit into its tile', () => {
+    const single = getPromoSingleModel(
+      dealsCard([
+        { salePrice: '¥0.21', unit: '/second · 720p', priceOption: '720p' },
+        { salePrice: '¥0.16', unit: '/second · 480p', icon: 'PixVerse' },
+      ])
+    )
+
+    expect(single).toEqual({
+      modelName: 'PixVerse V7',
+      icon: 'PixVerse',
+      tiles: [
+        {
+          label: '720p',
+          salePrice: '¥0.21',
+          originalPrice: '',
+          unit: '/second',
+          lowest: false,
+        },
+        {
+          label: '480p',
+          salePrice: '¥0.16',
+          originalPrice: '',
+          unit: '/second',
+          lowest: true,
+        },
+      ],
+    })
+  })
+
+  it('marks no tile as lowest when the options cost the same', () => {
+    const single = getPromoSingleModel(
+      dealsCard([{ salePrice: '¥0.20' }, { salePrice: '¥0.20' }])
+    )
+
+    expect(single?.tiles.map((tile) => tile.lowest)).toEqual([false, false])
+  })
+
+  it('keeps the list layout for a single deal or deals of different models', () => {
+    expect(getPromoSingleModel(dealsCard([{}]))).toBeNull()
+    expect(
+      getPromoSingleModel(dealsCard([{}, { modelName: 'Wan 3.0' }]))
+    ).toBeNull()
   })
 })
 
