@@ -77,7 +77,6 @@ describe('onboarding status', () => {
     expect(matchesOnboardingFilter(status, 'todo')).toBe(false)
     expect(matchesOnboardingFilter(status, 'pending')).toBe(false)
     expect(matchesOnboardingFilter(status, 'removed')).toBe(false)
-    expect(matchesOnboardingFilter(status, 'priced')).toBe(false)
   })
 
   it('leaves a model that is not ignored out of the ignored filter', () => {

@@ -960,6 +960,88 @@ func TestUpstreamPriceCheckPricesNewModelsAndTracksSupplierChanges(t *testing.T)
 	assert.Equal(t, model.PricingValues{"ModelPrice": 0.5}, pricing("priced-model"), "handling a removal keeps the charged price")
 }
 
+func TestUpstreamPriceLinesCheckApplyAndHandleOneLine(t *testing.T) {
+	modelManagementDB(t, "sqlite", "")
+	service.InitHttpClient()
+	prices := map[string]string{"a": "0.3", "b": "0.4"}
+	fetches := map[string]int{}
+	supplier := func(name string) string {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			switch r.URL.Path {
+			case "/api/status":
+				_, _ = w.Write([]byte(`{"success":true,"data":{"quota_display_type":"USD"}}`))
+			case "/api/token/search":
+				_, _ = w.Write([]byte(`{"success":true,"data":{"items":[{"group":"default"}]}}`))
+			default:
+				fetches[name]++
+				_, _ = w.Write([]byte(`{"success":true,"group_ratio":{"default":1},"data":[
+					{"model_name":"shared","quota_type":1,"model_price":` + prices[name] + `},
+					{"model_name":"only-` + name + `","quota_type":1,"model_price":1}]}`))
+			}
+		}))
+		t.Cleanup(server.Close)
+		return server.URL
+	}
+	urlA, urlB := supplier("a"), supplier("b")
+	require.NoError(t, model.DB.Create(&model.Channel{Id: 1, Type: 1, Key: "k1", Status: common.ChannelStatusEnabled, Name: "a", Group: "default", Models: "shared,only-a", BaseURL: &urlA}).Error)
+	require.NoError(t, model.DB.Create(&model.Channel{Id: 2, Type: 1, Key: "k2", Status: common.ChannelStatusEnabled, Name: "b", Group: "default", Models: "shared", BaseURL: &urlB}).Error)
+	require.NoError(t, writeOnboardingOption(onboardingPricingTokenOption, map[string]string{"1": "t1", "2": "t2"}))
+	require.NoError(t, model.UpdateModelPricing([]model.ModelPricingChange{{
+		ModelName: "shared", ExpectedVersion: model.ModelPricingVersion(model.PricingValues{}),
+		Pricing: model.PricingValues{"ModelPrice": 0.6},
+	}}))
+	call := func(handler gin.HandlerFunc, body string) map[string]any {
+		t.Helper()
+		recorder := httptest.NewRecorder()
+		context, _ := gin.CreateTestContext(recorder)
+		context.Request = httptest.NewRequest(http.MethodPost, "/", strings.NewReader(body))
+		handler(context)
+		var response struct {
+			Success bool           `json:"success"`
+			Message string         `json:"message"`
+			Data    map[string]any `json:"data"`
+		}
+		require.NoError(t, common.Unmarshal(recorder.Body.Bytes(), &response))
+		require.True(t, response.Success, response.Message)
+		return response.Data
+	}
+	lines := func(report map[string]any) map[float64]map[string]any {
+		t.Helper()
+		byChannel := map[float64]map[string]any{}
+		for _, line := range report["lines"].(map[string]any)["shared"].([]any) {
+			entry := line.(map[string]any)
+			byChannel[entry["channel_id"].(float64)] = entry
+		}
+		return byChannel
+	}
+
+	call(CheckOnboardingUpstreamPrices, "")
+	prices["a"], prices["b"] = "0.35", "0.45"
+	report := call(CheckOnboardingUpstreamPrices, `{"model_names":["only-a"]}`)
+
+	assert.Equal(t, map[string]int{"a": 2, "b": 1}, fetches, "a model's check reads only its own channels")
+	byChannel := lines(report)
+	assert.Equal(t, map[string]any{"ModelPrice": 0.3}, byChannel[1]["baseline"])
+	assert.Equal(t, map[string]any{"ModelPrice": 0.35}, byChannel[1]["latest"])
+	assert.Equal(t, true, byChannel[1]["changed"])
+	assert.Equal(t, map[string]any{"ModelPrice": 0.4}, byChannel[2]["latest"], "an unchecked line keeps its last snapshot")
+	assert.Equal(t, false, byChannel[2]["changed"])
+
+	report = call(CheckOnboardingUpstreamPrices, `{"model_names":["shared"]}`)
+	require.NoError(t, writeOnboardingOption(onboardingMarkupOption, map[string]onboardingMarkup{"shared": {BasePrice: 0.3, PerRequest: 0.2}}))
+	report = call(ApplyOnboardingUpstreamPrice, `{"model_name":"shared","channel_id":2}`)
+
+	snapshot, err := model.GetModelPricingSnapshot([]string{"shared"})
+	require.NoError(t, err)
+	assert.InDelta(t, 0.65, snapshot.Entries[0].Configured["ModelPrice"], 1e-9, "line b's cost plus the markup")
+	assert.Equal(t, 2, readOnboardingOption[map[string]onboardingMarkup](onboardingMarkupOption)["shared"].ChannelID)
+	byChannel = lines(report)
+	assert.Equal(t, false, byChannel[2]["changed"], "the applied line is handled")
+	assert.Equal(t, true, byChannel[1]["changed"], "another line's change still waits for review")
+	assert.Equal(t, float64(2), report["models"].(map[string]any)["shared"].(map[string]any)["channel_id"],
+		"the line the price was applied from becomes the one the model is compared with")
+}
+
 func TestSetModelOnboardingIgnoredMovesModelsAside(t *testing.T) {
 	modelManagementDB(t, "sqlite", "")
 	require.NoError(t, model.DB.Create(&model.Channel{

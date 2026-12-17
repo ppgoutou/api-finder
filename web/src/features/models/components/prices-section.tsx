@@ -16,14 +16,16 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useQuery } from '@tanstack/react-query'
-import { Search } from 'lucide-react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { RefreshCw, Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 
 import { EmptyState } from '@/components/empty-state'
 import { ErrorState } from '@/components/error-state'
 import { LoadingState } from '@/components/loading-state'
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
   Select,
@@ -39,15 +41,29 @@ import {
 } from '@/features/model-pricing/api'
 import { useSystemOptions } from '@/features/system-settings/hooks/use-system-options'
 import { requireServerSuccess } from '@/lib/server-error-message'
+import { cn } from '@/lib/utils'
 
-import { getModels, getUpstreamPrices } from '../api'
+import {
+  acknowledgeUpstreamPrices,
+  applyUpstreamPrice,
+  checkUpstreamPrices,
+  getModels,
+  getUpstreamPrices,
+} from '../api'
 import { modelsQueryKeys } from '../lib'
 import { entryMarkupRows, parseGroupRatios } from '../lib/onboarding-markup'
 import {
   parsePricingCategories,
   PRICING_CATEGORIES_OPTION_KEY,
 } from '../lib/pricing-categories'
+import type {
+  UpstreamApplyMarkup,
+  UpstreamModelLine,
+  UpstreamPriceReport,
+} from '../types'
 import { OnboardingMarkupTable } from './onboarding/onboarding-markup-table'
+import { UpstreamPriceDialog } from './onboarding/onboarding-upstream-price-dialog'
+import { PriceUpstreamLines } from './price-upstream-lines'
 
 /** The filter value that lists every priced model. */
 const ALL = '__all__'
@@ -58,6 +74,16 @@ type SaleStatus = 'on' | 'off'
 
 /** The sale status picker starts on models visitors can buy now. */
 const ON_SALE: SaleStatus = 'on'
+
+/** The upstream picker value that lists models with a line to review. */
+const REPRICED = 'repriced'
+
+/** Whether a serving supplier line of the model waits for review. */
+function hasUpstreamChange(lines: UpstreamModelLine[] | undefined): boolean {
+  return (lines ?? []).some(
+    (line) => line.serving && (line.changed || line.gone)
+  )
+}
 
 type FilterItem = { value: string; label: string }
 
@@ -108,7 +134,10 @@ const NAME_RULE_EXACT = 0
  * image models. The sale status picker starts on the models the public model
  * square lists, so prices kept for models taken off sale stay out of the
  * way until asked for. Each card is titled with the name visitors see, the API
- * name under it; search and sorting use the visitor name.
+ * name under it; search and sorting use the visitor name. Under each price
+ * table, every supplier line shows its cost then and now and its margin; the
+ * latest supplier prices are fetched for one model or for all, and a changed
+ * line is applied or marked handled from here.
  * Admin only: it shows supply prices.
  */
 export function PricesSection() {
@@ -119,6 +148,12 @@ export function PricesSection() {
   const [kind, setKind] = useState(ALL)
   const [sale, setSale] = useState<string>(ON_SALE)
   const [search, setSearch] = useState('')
+  const [upstream, setUpstream] = useState(ALL)
+  const [review, setReview] = useState<{
+    modelName: string
+    channelId: number
+  } | null>(null)
+  const queryClient = useQueryClient()
 
   const pricing = useModelPricing([], canEdit)
   const report = useQuery({
@@ -136,6 +171,70 @@ export function PricesSection() {
     enabled: canEdit,
   })
   const options = useSystemOptions()
+
+  const storeReport = (next: UpstreamPriceReport | undefined) =>
+    queryClient.setQueryData(modelsQueryKeys.upstreamPrices(), next)
+  const fetchLatest = useMutation({
+    mutationFn: async (modelNames: string[] | undefined) =>
+      requireServerSuccess(await checkUpstreamPrices(modelNames)).data,
+    onSuccess: async (next, modelNames) => {
+      storeReport(next)
+      await queryClient.invalidateQueries({
+        queryKey: ['model-pricing-config'],
+      })
+      const lines = next?.lines ?? {}
+      const names = modelNames ?? Object.keys(lines)
+      const changed = names.filter((name) => hasUpstreamChange(lines[name]))
+      const failed = (next?.channels ?? []).filter(
+        (channel) => channel.status === 'error'
+      )
+      if (failed.length > 0) {
+        toast.error(
+          t('Could not read the prices of {{names}}', {
+            names: failed.map((channel) => channel.name).join(', '),
+          })
+        )
+      }
+      toast.success(
+        changed.length > 0
+          ? t('{{count}} models have supplier price changes', {
+              count: changed.length,
+            })
+          : t('Supplier prices unchanged')
+      )
+    },
+  })
+  const applyPrice = useMutation({
+    mutationFn: async (request: {
+      model_name: string
+      channel_id: number
+      markup?: UpstreamApplyMarkup
+    }) => requireServerSuccess(await applyUpstreamPrice(request)).data,
+    onSuccess: async (next) => {
+      storeReport(next)
+      setReview(null)
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['model-pricing-config'] }),
+        queryClient.invalidateQueries({ queryKey: ['pricing'] }),
+      ])
+      toast.success(t('Model pricing saved'))
+    },
+  })
+  const acknowledge = useMutation({
+    mutationFn: async (request: { channel_id: number; model_name: string }) =>
+      requireServerSuccess(
+        await acknowledgeUpstreamPrices({
+          channel_id: request.channel_id,
+          model_names: [request.model_name],
+        })
+      ).data,
+    onSuccess: (next) => {
+      storeReport(next)
+      setReview(null)
+    },
+  })
+  const busy =
+    fetchLatest.isPending || applyPrice.isPending || acknowledge.isPending
 
   const groupRatios = useMemo(
     () =>
@@ -205,9 +304,11 @@ export function PricesSection() {
 
   const groups = Object.keys(groupRatios).sort()
   const keyword = search.trim().toLowerCase()
+  const lines = report.data.lines ?? {}
   const shown = priced.filter(
     (model) =>
       (sale === ALL || model.sale === sale) &&
+      (upstream === ALL || hasUpstreamChange(lines[model.entry.model_name])) &&
       (group === ALL || model.groups.includes(group)) &&
       (channel === ALL || model.channels.includes(channel)) &&
       (kind === ALL || model.kind === kind) &&
@@ -231,6 +332,18 @@ export function PricesSection() {
     { value: 'on', label: t('On sale') },
     { value: 'off', label: t('Off sale') },
   ]
+  const upstreamItems = [
+    { value: ALL, label: t('All supplier prices') },
+    { value: REPRICED, label: t('Supplier price changed') },
+  ]
+  const reviewEntry = review
+    ? priced.find((model) => model.entry.model_name === review.modelName)?.entry
+    : undefined
+  const reviewLine = review
+    ? lines[review.modelName]?.find(
+        (line) => line.channel_id === review.channelId
+      )
+    : undefined
   const kindItems = [
     { value: ALL, label: t('All Types') },
     { value: 'video', label: t('Video') },
@@ -264,6 +377,12 @@ export function PricesSection() {
           items={kindItems}
           onChange={setKind}
         />
+        <FilterSelect
+          label={t('Supplier price')}
+          value={upstream}
+          items={upstreamItems}
+          onChange={setUpstream}
+        />
         <div className='relative w-full sm:w-64'>
           <Search
             aria-hidden
@@ -280,6 +399,24 @@ export function PricesSection() {
         <span className='text-muted-foreground text-sm'>
           {t('{{count}} models', { count: shown.length })}
         </span>
+        <Button
+          variant='outline'
+          size='sm'
+          className='ml-auto'
+          disabled={busy}
+          onClick={() => fetchLatest.mutate(undefined)}
+        >
+          <RefreshCw
+            aria-hidden
+            className={cn(
+              'size-4',
+              fetchLatest.isPending &&
+                fetchLatest.variables === undefined &&
+                'animate-spin'
+            )}
+          />
+          {t('Fetch all latest prices')}
+        </Button>
       </div>
       {shown.length === 0 ? (
         <EmptyState title={t('No models found')} bordered />
@@ -293,6 +430,25 @@ export function PricesSection() {
                 shownName === entry.model_name ? undefined : entry.model_name
               }
               descriptionClassName='font-mono'
+              action={
+                <Button
+                  variant='outline'
+                  size='sm'
+                  disabled={busy}
+                  onClick={() => fetchLatest.mutate([entry.model_name])}
+                >
+                  <RefreshCw
+                    aria-hidden
+                    className={cn(
+                      'size-4',
+                      fetchLatest.isPending &&
+                        fetchLatest.variables?.[0] === entry.model_name &&
+                        'animate-spin'
+                    )}
+                  />
+                  {t('Fetch latest price')}
+                </Button>
+              }
             >
               <OnboardingMarkupTable
                 entry={entry}
@@ -303,9 +459,70 @@ export function PricesSection() {
                 // An unknown group shows the base group's prices.
                 group={group === ALL ? '' : group}
               />
+              {(lines[entry.model_name]?.length ?? 0) > 0 && (
+                <PriceUpstreamLines
+                  entry={entry}
+                  markup={markups?.[entry.model_name]}
+                  lines={lines[entry.model_name]}
+                  comparedChannelId={
+                    report.data?.models?.[entry.model_name]?.channel_id
+                  }
+                  priceFactor={report.data?.price_factor ?? 1}
+                  busy={busy}
+                  onReview={(line) =>
+                    setReview({
+                      modelName: entry.model_name,
+                      channelId: line.channel_id,
+                    })
+                  }
+                />
+              )}
             </TitledCard>
           ))}
         </div>
+      )}
+      {review && reviewLine && (
+        <UpstreamPriceDialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setReview(null)
+          }}
+          modelName={review.modelName}
+          entry={reviewEntry}
+          priced
+          upstream={{
+            channel_id: reviewLine.channel_id,
+            channel_name: reviewLine.channel_name,
+            pricing: reviewLine.latest,
+            error: reviewLine.error,
+            in_sync: !reviewLine.changed,
+          }}
+          change={report.data.changes.find(
+            (change) =>
+              change.channel_id === reviewLine.channel_id &&
+              change.model_name === review.modelName
+          )}
+          markup={markups?.[review.modelName]}
+          priceFactor={report.data.price_factor ?? 1}
+          busy={busy}
+          applying={applyPrice.isPending}
+          onApply={(markup) =>
+            applyPrice.mutate({
+              model_name: review.modelName,
+              channel_id: reviewLine.channel_id,
+              markup,
+            })
+          }
+          onAcknowledge={
+            reviewLine.changed
+              ? () =>
+                  acknowledge.mutate({
+                    channel_id: reviewLine.channel_id,
+                    model_name: review.modelName,
+                  })
+              : undefined
+          }
+        />
       )}
     </div>
   )

@@ -38,6 +38,7 @@ import type {
   OnboardingMarkup,
   TierMarkup,
   UpstreamApplyMarkup,
+  UpstreamModelLine,
 } from '../types'
 
 /**
@@ -503,4 +504,61 @@ export function keepSalePriceMarkup(
     return { per_request: amounts[FIXED_PRICE_ROW] ?? 0 }
   }
   return { tiers: tierMarkups(latestRows, amounts) }
+}
+
+/** One tier of a supplier line: its cost then and now, and the sale price. */
+export type LineCostRow = {
+  row: MarkupRow
+  /** Cost when the line was last handled. */
+  baseline?: number
+  /** Cost from the latest check. */
+  latest?: number
+  /** What the default group pays for this tier now. */
+  sale?: number
+}
+
+/**
+ * Each tier of one supplier line next to the model's sale price, so every
+ * line's margin shows even when the price was built on another line. A tier
+ * one side lacks stays blank there; a line with no comparable tiers returns
+ * none.
+ */
+export function lineCostRows(
+  entry: ModelPricingEntry,
+  markup: OnboardingMarkup | undefined,
+  line: UpstreamModelLine,
+  priceFactor: number
+): LineCostRow[] {
+  const examples =
+    entry.usage_examples ?? entry.plugin_variants?.[0]?.usage_examples
+  const rowsOf = (pricing: Record<string, unknown> | undefined) => {
+    if (!pricing) return []
+    const expression = pricing['billing_setting.billing_expr']
+    const tiers = markupRows(
+      typeof expression === 'string' ? expression : undefined,
+      entry.usage_schema,
+      examples
+    )
+    return tiers.length > 0 ? tiers : fixedPriceRows(pricing, undefined)
+  }
+  const sale = new Map(
+    entryMarkupRows(entry, markup).map((row) => [
+      row.tier,
+      row.supply * priceFactor +
+        ((row.source
+          ? markup?.tiers?.[row.tier]?.per_second
+          : markup?.per_request) ?? 0),
+    ])
+  )
+  const rows = new Map<string, LineCostRow>()
+  for (const row of rowsOf(line.latest)) {
+    rows.set(row.tier, { row, latest: row.supply })
+  }
+  for (const row of rowsOf(line.baseline)) {
+    const known = rows.get(row.tier)
+    if (known) known.baseline = row.supply
+    else rows.set(row.tier, { row, baseline: row.supply })
+  }
+  for (const [tier, item] of rows) item.sale = sale.get(tier)
+  return [...rows.values()]
 }

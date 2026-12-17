@@ -472,76 +472,6 @@ describe('model onboarding workbench', () => {
     ).toBeDisabled()
   })
 
-  it('confirms the upstream price only after fetching it and listing both prices', async () => {
-    signInAsRoot()
-    const user = userEvent.setup()
-    const { post } = mockApi()
-    post.mockResolvedValue({ data: { success: true, data: upstreamReport } })
-    renderSection()
-
-    await user.click(
-      await screen.findByRole('tab', { name: /Upstream repriced \(1\)/ })
-    )
-    await user.click(screen.getByRole('button', { name: /gpt-done/ }))
-    await screen.findByText('Upstream price of alpha changed')
-    expect(screen.getByText('1 → 1.5')).toBeVisible()
-    expect(screen.queryByRole('dialog')).toBeNull()
-
-    await user.click(
-      screen.getByRole('button', { name: 'Fetch latest upstream price' })
-    )
-
-    expect(post).toHaveBeenCalledWith(
-      '/api/models/onboarding/upstream_prices/check'
-    )
-    const dialog = await screen.findByRole('dialog')
-    expect(within(dialog).getByText('Current price')).toBeVisible()
-    expect(
-      within(dialog).getByRole('button', { name: 'Keep current price' })
-    ).toBeVisible()
-    expect(post).not.toHaveBeenCalledWith(
-      '/api/models/onboarding/upstream_prices/apply',
-      expect.anything()
-    )
-
-    await user.click(
-      within(dialog).getByRole('button', { name: 'Apply upstream price' })
-    )
-
-    await waitFor(() =>
-      expect(post).toHaveBeenCalledWith(
-        '/api/models/onboarding/upstream_prices/apply',
-        { model_name: 'gpt-done' }
-      )
-    )
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-  })
-
-  it('keeps the current price when the fetched price is declined', async () => {
-    signInAsRoot()
-    const user = userEvent.setup()
-    const { post } = mockApi()
-    post.mockResolvedValue({ data: { success: true, data: upstreamReport } })
-    renderSection()
-
-    await user.click(
-      await screen.findByRole('tab', { name: /Upstream repriced \(1\)/ })
-    )
-    await user.click(screen.getByRole('button', { name: /gpt-done/ }))
-    await user.click(
-      await screen.findByRole('button', { name: 'Fetch latest upstream price' })
-    )
-    await user.click(
-      await screen.findByRole('button', { name: 'Keep current price' })
-    )
-
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(post).not.toHaveBeenCalledWith(
-      '/api/models/onboarding/upstream_prices/apply',
-      expect.anything()
-    )
-  })
-
   it('explains a model gone from the supplier price list and lets it be marked handled', async () => {
     signInAsRoot()
     const user = userEvent.setup()
@@ -563,28 +493,17 @@ describe('model onboarding workbench', () => {
     renderSection()
 
     await user.click(
-      await screen.findByRole('tab', { name: /Upstream repriced \(1\)/ })
-    )
-    await user.click(
-      screen.getByRole('button', { name: /gpt-done.*Gone from price list/ })
-    )
-    await user.click(
-      await screen.findByRole('button', { name: 'Fetch latest upstream price' })
+      await screen.findByRole('button', {
+        name: /gpt-done.*Gone from price list/,
+      })
     )
 
-    const dialog = await screen.findByRole('dialog')
     expect(
-      within(dialog).getByText(
+      await screen.findByText(
         /The price list of alpha no longer has this model/
       )
     ).toBeVisible()
-    expect(
-      within(dialog).queryByRole('button', { name: 'Apply upstream price' })
-    ).toBeNull()
-
-    await user.click(
-      within(dialog).getByRole('button', { name: 'Mark handled' })
-    )
+    await user.click(screen.getByRole('button', { name: 'Mark handled' }))
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith(
         '/api/models/onboarding/upstream_prices/acknowledge',
@@ -593,62 +512,22 @@ describe('model onboarding workbench', () => {
     )
   })
 
-  it('disables fetching when no channel of the model has a supplier token', async () => {
+  it('sends a served model to the prices page to review supplier prices', async () => {
     signInAsRoot()
     const user = userEvent.setup()
-    mockApi({
-      ...upstreamReport,
-      channels: [{ ...upstreamReport.channels[0], has_token: false }],
-      changes: [],
-      models: {} as typeof upstreamReport.models,
-    })
+    mockApi()
     renderSection()
 
     await user.click(await screen.findByRole('tab', { name: /All/ }))
     await user.click(screen.getByRole('button', { name: /gpt-done/ }))
 
-    expect(await screen.findByText(/Add the supplier token/)).toBeVisible()
     expect(
-      screen.getByRole('button', { name: 'Fetch latest upstream price' })
-    ).toBeDisabled()
-  })
-
-  it('keeps confirmation locked when the supplier fetch fails', async () => {
-    signInAsRoot()
-    const user = userEvent.setup()
-    const { post } = mockApi()
-    post.mockResolvedValue({
-      data: {
-        success: true,
-        data: {
-          ...upstreamReport,
-          channels: upstreamReport.channels.map((channel) => ({
-            ...channel,
-            status: 'error',
-            error: 'pricing request returned HTTP 500',
-          })),
-        },
-      },
-    })
-    renderSection()
-
-    await user.click(
-      await screen.findByRole('tab', { name: /Upstream repriced \(1\)/ })
-    )
-    await user.click(screen.getByRole('button', { name: /gpt-done/ }))
-    await user.click(
-      await screen.findByRole('button', { name: 'Fetch latest upstream price' })
-    )
-
-    await waitFor(() =>
-      expect(post).toHaveBeenCalledWith(
-        '/api/models/onboarding/upstream_prices/check'
-      )
-    )
+      await screen.findByRole('button', { name: 'Review on prices page' })
+    ).toHaveAttribute('href', '/models/prices')
     expect(
-      await screen.findByRole('button', { name: 'Fetch latest upstream price' })
-    ).toBeEnabled()
-    expect(screen.queryByRole('dialog')).toBeNull()
+      screen.queryByRole('button', { name: 'Fetch latest upstream price' })
+    ).toBeNull()
+    expect(screen.queryByRole('tab', { name: /Upstream repriced/ })).toBeNull()
   })
 
   it('keeps supplier-level changes folded until the admin opens them', async () => {
@@ -662,9 +541,6 @@ describe('model onboarding workbench', () => {
     })
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByText('Group ratio changed')).toBeNull()
-    expect(
-      await screen.findByRole('tab', { name: /Upstream repriced/ })
-    ).toBeVisible()
 
     await user.click(toggle)
     expect(
@@ -692,9 +568,7 @@ describe('model onboarding workbench', () => {
     })
     renderSection()
 
-    await user.click(
-      await screen.findByRole('tab', { name: /Upstream repriced \(1\)/ })
-    )
+    await user.click(await screen.findByRole('tab', { name: /All/ }))
     await user.click(screen.getByRole('button', { name: /gpt-done/ }))
     const pricing = (
       await screen.findByText('Upstream price of alpha changed')
@@ -735,8 +609,8 @@ describe('model onboarding workbench', () => {
       await screen.findByText('Upstream price of alpha unchanged')
     ).toBeVisible()
     expect(
-      screen.getByRole('button', { name: 'Fetch latest upstream price' })
-    ).toBeEnabled()
+      screen.getByRole('button', { name: 'Review on prices page' })
+    ).toBeVisible()
     expect(
       screen.queryByRole('button', { name: 'Save model prices' })
     ).toBeNull()

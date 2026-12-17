@@ -9443,6 +9443,21 @@
     "No longer charged: {{field}}": "不再计费：{{field}}",
     "The charged usage stays the same. Compare the expressions for the other changes.": "计费项没变，其他变动请对照公式。",
     "Before change": "变动前",
-    "After change": "变动后"
+    "After change": "变动后",
+    "Supplier line": "供应商线路",
+    "Price basis": "定价依据",
+    "Margin": "毛利率",
+    "Review change": "处理变动",
+    "Supplier lines": "供应商线路",
+    "Listed upstream": "仅上游列出",
+    "Could not read the prices of {{names}}": "读取不到这些供应商的价格：{{names}}",
+    "{{count}} models have supplier price changes": "{{count}} 个模型的供应商价格有变动",
+    "Supplier prices unchanged": "供应商价格没有变动",
+    "All supplier prices": "全部供应商价格",
+    "Supplier price changed": "供应商价格有变动",
+    "Supplier price": "供应商价格",
+    "Fetch all latest prices": "获取全部最新价格",
+    "Fetch latest price": "获取最新价格",
+    "Review on prices page": "到价格页处理"
   }
 }

@@ -292,10 +292,16 @@ export async function getUpstreamPrices(): Promise<UpstreamPriceReportResponse> 
 }
 
 /**
- * Fetch every watched channel's upstream pricing and diff it with the baseline
+ * Fetch every watched channel's upstream pricing and diff it with the
+ * baseline; given models limit the fetch to the channels that carry them
  */
-export async function checkUpstreamPrices(): Promise<UpstreamPriceReportResponse> {
-  const res = await api.post('/api/models/onboarding/upstream_prices/check')
+export async function checkUpstreamPrices(
+  modelNames?: string[]
+): Promise<UpstreamPriceReportResponse> {
+  const res = await api.post(
+    '/api/models/onboarding/upstream_prices/check',
+    modelNames?.length ? { model_names: modelNames } : undefined
+  )
   return res.data
 }
 
@@ -321,6 +327,8 @@ export async function applyUpstreamPrice(request: {
   model_name: string
   /** Replaces the saved adjustments; absent keeps them. */
   markup?: UpstreamApplyMarkup
+  /** The supplier line to price from; absent takes the compared one. */
+  channel_id?: number
 }): Promise<UpstreamPriceReportResponse> {
   const res = await api.post(
     '/api/models/onboarding/upstream_prices/apply',

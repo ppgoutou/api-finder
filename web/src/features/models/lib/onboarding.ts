@@ -51,7 +51,6 @@ export type OnboardingFilter =
   | 'todo'
   | 'pending'
   | 'removed'
-  | 'priced'
   | 'ignored'
   | 'all'
 
@@ -173,12 +172,15 @@ export function delistedPriceModels(
   return names
 }
 
-/** Unfinished means it still waits on a channel, metadata, or a price, or its upstream dropped or repriced it. */
+/**
+ * Unfinished means it still waits on a channel, metadata, or a price, or its
+ * upstream dropped it. Supplier repricing is handled on the prices page.
+ */
 export function isOnboardingUnfinished(status: OnboardingStatus): boolean {
   return (
     status.pending ||
     status.removed ||
-    status.priceChanged ||
+    status.priceRemoved ||
     !status.onChannel ||
     !status.hasMetadata ||
     status.hasPrice === false
@@ -195,7 +197,6 @@ export function matchesOnboardingFilter(
   }
   if (filter === 'pending') return status.pending
   if (filter === 'removed') return status.removed
-  if (filter === 'priced') return status.priceChanged
   return isOnboardingUnfinished(status)
 }
 

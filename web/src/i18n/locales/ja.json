@@ -9443,6 +9443,21 @@
     "No longer charged: {{field}}": "課金対象外に：{{field}}",
     "The charged usage stays the same. Compare the expressions for the other changes.": "課金項目は変わりません。その他の変更は式を比較してください。",
     "Before change": "変更前",
-    "After change": "変更後"
+    "After change": "変更後",
+    "Supplier line": "仕入先ライン",
+    "Price basis": "価格の基準",
+    "Margin": "粗利率",
+    "Review change": "変更を確認",
+    "Supplier lines": "仕入先ライン",
+    "Listed upstream": "仕入先に掲載のみ",
+    "Could not read the prices of {{names}}": "次の仕入先の価格を取得できません：{{names}}",
+    "{{count}} models have supplier price changes": "{{count}} 件のモデルで仕入価格が変わりました",
+    "Supplier prices unchanged": "仕入価格に変更はありません",
+    "All supplier prices": "すべての仕入価格",
+    "Supplier price changed": "仕入価格に変更あり",
+    "Supplier price": "仕入価格",
+    "Fetch all latest prices": "すべての最新価格を取得",
+    "Fetch latest price": "最新価格を取得",
+    "Review on prices page": "価格ページで確認"
   }
 }
