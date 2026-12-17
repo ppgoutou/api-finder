@@ -129,6 +129,9 @@ func GetStatus(c *gin.Context) {
 		"checkin_enabled":               operation_setting.GetCheckinSetting().Enabled,
 		"log_export_enabled":            operation_setting.GetLogSetting().UserExportEnabled,
 		"log_max_range_days":            operation_setting.GetLogSetting().MaxRangeDays,
+		// Whether an account made now gets a welcome gift draw, so sign-up
+		// buttons can say so.
+		"welcome_gift_open": operation_setting.GetWelcomeGiftSetting().OpenAt(common.GetTimestamp(), common.GetTimestamp()),
 	}
 
 	// 根据启用状态注入可选内容

@@ -418,6 +418,60 @@ export function getPromoPriceRatio(
   return sale / original
 }
 
+/** One price option of a deals card that sells a single model. */
+export type PromoOptionTile = {
+  /** The price option, such as `720p`; empty when the deal names none. */
+  label: string
+  salePrice: string
+  originalPrice: string
+  /** The unit without the option, such as `/second`. */
+  unit: string
+  /** The cheapest option, marked when the options are priced differently. */
+  lowest: boolean
+}
+
+export type PromoSingleModel = {
+  modelName: string
+  icon: string
+  tiles: PromoOptionTile[]
+}
+
+/**
+ * The model of a deals card whose deals all sell the same model, with one
+ * tile per price option, so the card names the model once; null when the
+ * card has fewer than two deals or sells more than one model.
+ */
+export function getPromoSingleModel(card: PromoCard): PromoSingleModel | null {
+  const first = card.deals[0]
+  if (card.deals.length < 2 || !first?.modelName) return null
+  if (card.deals.some((deal) => deal.modelName !== first.modelName)) {
+    return null
+  }
+  // A followed unit reads `/second · 720p`; the option moves into the label.
+  const tiles = card.deals.map((deal) => {
+    const separator = deal.unit.indexOf(' · ')
+    const unit = separator < 0 ? deal.unit : deal.unit.slice(0, separator)
+    const option = separator < 0 ? '' : deal.unit.slice(separator + 3)
+    return {
+      label: deal.priceOption || option,
+      salePrice: deal.salePrice,
+      originalPrice: deal.originalPrice,
+      unit,
+      lowest: false,
+    }
+  })
+  const amounts = tiles.map((tile) => readPromoAmount(tile.salePrice))
+  const known = amounts.filter((amount) => amount !== null)
+  if (known.length === amounts.length && new Set(known).size > 1) {
+    tiles[amounts.indexOf(Math.min(...known))].lowest = true
+  }
+  return {
+    modelName: first.modelName,
+    icon: card.deals.find((deal) => deal.icon)?.icon ?? '',
+    tiles,
+  }
+}
+
 /** Bonus as a share of pay plus bonus; null when the text has no numbers. */
 export function getPromoBonusShare(tier: PromoTier): number | null {
   const pay = readPromoAmount(tier.pay)

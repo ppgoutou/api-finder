@@ -22,13 +22,20 @@ import { useTranslation } from 'react-i18next'
 
 import { HolidayLights, HolidaySnow } from '@/components/holiday-decor'
 import { Button } from '@/components/ui/button'
+import { usePricingData } from '@/features/pricing/hooks/use-pricing-data'
+import { useVipPriceContext } from '@/features/pricing/hooks/use-vip-price-context'
+import { formatTaskUsageUnitPrice } from '@/features/pricing/lib/dynamic-price'
+import { VIDEO_PRICE_FRACTION_DIGITS } from '@/features/pricing/lib/video-pricing'
 import { handoffFromPrompt } from '@/features/video-studio/lib/prompt-handoff'
 import { useHolidayTheme } from '@/hooks/use-holiday-theme'
+import { useStatus } from '@/hooks/use-status'
+import { trackEvent } from '@/lib/analytics'
 import { cn } from '@/lib/utils'
 import { useStudioHandoff } from '@/stores/studio-handoff-store'
 
 import { useHeroClip } from '../../hooks/use-hero-clip'
 import { useSeedancePricing } from '../../hooks/use-seedance-pricing'
+import { lowestHeroPrice } from '../../lib/hero-price'
 import { ShowcaseVideo } from '../showcase-video'
 
 interface VideoHeroProps {
@@ -41,12 +48,29 @@ export function VideoHero(props: VideoHeroProps) {
   // wide screens; other languages wrap onto two lines.
   const isCjk = /^(zh|ja)/i.test(i18n.resolvedLanguage || i18n.language || '')
   const { bestDiscount } = useSeedancePricing()
+  const pricing = usePricingData()
+  const vipPrices = useVipPriceContext()
+  const heroPrice = lowestHeroPrice(pricing.models, vipPrices)
+  const heroPriceText = heroPrice
+    ? formatTaskUsageUnitPrice(heroPrice.secondPrice, {
+        tokenUnit: 'M',
+        showRechargePrice: false,
+        priceRate: pricing.priceRate,
+        usdExchangeRate: pricing.usdExchangeRate,
+        fractionDigits: VIDEO_PRICE_FRACTION_DIGITS,
+      })
+    : null
+  const giftOpen = useStatus().status?.welcome_gift_open === true
   const hero = useHeroClip()
   const startTarget = props.isAuthenticated ? '/video-studio' : '/sign-up'
   // Guests sign up first and are then sent on to the page.
   const startSearch = props.isAuthenticated ? {} : { redirect: '/video-studio' }
   const setHandoff = useStudioHandoff((state) => state.set)
   const christmas = useHolidayTheme() === 'christmas'
+
+  let ctaLabel = t('Sign up free and start creating')
+  if (giftOpen) ctaLabel = t('Sign up and open your welcome gift')
+  if (props.isAuthenticated) ctaLabel = t('Open AI Studio')
 
   const facts = [
     t('Up to 4K resolution'),
@@ -137,6 +161,18 @@ export function VideoHero(props: VideoHeroProps) {
           {t(
             'AI video from a prompt, an image or a reference clip, billed by the second.'
           )}
+          {heroPrice && heroPriceText && (
+            <>
+              {' '}
+              <strong className='font-semibold text-white/85'>
+                {heroPrice.vip
+                  ? t('VIP from {{price}} per second.', {
+                      price: heroPriceText,
+                    })
+                  : t('From {{price}} per second.', { price: heroPriceText })}
+              </strong>
+            </>
+          )}
           {bestDiscount && (
             <>
               {' '}
@@ -155,11 +191,20 @@ export function VideoHero(props: VideoHeroProps) {
               'cinema-glow group h-[3em] rounded-[0.75em] px-[1.5em] text-[1em] font-semibold',
               christmas && 'holiday-glow'
             )}
-            render={<Link to={startTarget} search={startSearch} />}
+            render={
+              <Link
+                to={startTarget}
+                search={startSearch}
+                onClick={() =>
+                  trackEvent('home_cta_click', {
+                    placement: 'hero',
+                    signed_in: !!props.isAuthenticated,
+                  })
+                }
+              />
+            }
           >
-            {props.isAuthenticated
-              ? t('Open AI Studio')
-              : t('Sign up free and start creating')}
+            {ctaLabel}
             <ArrowRight
               className='ml-[0.375em] size-[1em] transition-transform duration-200 group-hover:translate-x-0.5'
               aria-hidden

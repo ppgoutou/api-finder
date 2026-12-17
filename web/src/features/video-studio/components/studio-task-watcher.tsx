@@ -21,6 +21,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { TASK_STATUS } from '@/features/usage-logs/constants'
+import { trackEvent } from '@/lib/analytics'
 import { setSiteTitleNote } from '@/lib/site-title'
 
 import { useRecentTasks } from '../hooks/use-expiring-works'
@@ -57,6 +58,9 @@ export function StudioTaskWatcher() {
     const openWorks = () => void navigate({ to: '/my-works' })
     for (const task of ended) {
       const succeeded = task.status === TASK_STATUS.SUCCESS
+      trackEvent(succeeded ? 'work_ready' : 'work_failed', {
+        model: task.properties?.origin_model_name ?? '',
+      })
       // Only a hidden tab needs telling; a visible one shows the works or
       // the tray.
       if (!document.hidden) continue

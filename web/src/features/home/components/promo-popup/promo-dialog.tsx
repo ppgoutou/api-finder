@@ -36,12 +36,13 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { useMembership } from '@/features/membership'
+import { useModelDisplayName } from '@/features/pricing/hooks'
 import { usePricingData } from '@/features/pricing/hooks/use-pricing-data'
 import { useVipPriceContext } from '@/features/pricing/hooks/use-vip-price-context'
 import { useStatus } from '@/hooks/use-status'
 import { cn } from '@/lib/utils'
 
-import type { PromoCard } from '../../lib/promo-popup'
+import { getPromoSingleModel, type PromoCard } from '../../lib/promo-popup'
 import {
   applyLivePromoPrices,
   promoCardsFollowPrices,
@@ -58,6 +59,7 @@ type PromoDialogProps = {
 
 export function PromoDialog(props: PromoDialogProps) {
   const { t } = useTranslation()
+  const displayName = useModelDisplayName()
   const [api, setApi] = useState<CarouselApi>()
   const [selected, setSelected] = useState(0)
   const [hideToday, setHideToday] = useState(false)
@@ -183,10 +185,14 @@ export function PromoDialog(props: PromoDialogProps) {
               <div className='flex min-w-0 flex-1 gap-2'>
                 {cards.map((card, cardIndex) => {
                   const active = cardIndex === index
-                  const label =
+                  // A deals card for one model is tabbed by that model too.
+                  const modelName =
                     card.kind === 'model'
                       ? card.modelName
-                      : cardLabels[card.kind]
+                      : getPromoSingleModel(card)?.modelName
+                  const label = modelName
+                    ? displayName(modelName)
+                    : cardLabels[card.kind]
                   return (
                     <button
                       key={JSON.stringify(card)}
