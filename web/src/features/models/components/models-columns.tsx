@@ -16,6 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { Link } from '@tanstack/react-router'
 import type { ColumnDef } from '@tanstack/react-table'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -120,10 +121,12 @@ export function useModelsColumns(
                     variant='link'
                     className='text-foreground h-auto min-w-0 shrink justify-start p-0 font-mono text-sm'
                     title={model.model_name}
-                    onClick={() => {
-                      setCurrentRow(model)
-                      setOpen('update-model')
-                    }}
+                    render={
+                      <Link
+                        to='/models/detail/$modelName'
+                        params={{ modelName: model.model_name }}
+                      />
+                    }
                   >
                     <span className='truncate'>{model.model_name}</span>
                   </Button>

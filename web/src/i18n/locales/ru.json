@@ -9484,6 +9484,11 @@
     "Route saved": "Маршрут сохранён",
     "With a route": "С маршрутом",
     "Channel {{id}} does not serve this model": "Канал {{id}} не обслуживает эту модель",
-    "Invalid route settings": "Неверные настройки маршрута"
+    "Invalid route settings": "Неверные настройки маршрута",
+    "Price and supplier lines": "Цена и линии поставщиков",
+    "Monitoring": "Мониторинг",
+    "Availability": "Доступность",
+    "This model has no supplier price to adjust": "У этой модели нет цены поставщика для настройки",
+    "This model has only one supplier line": "У этой модели только одна линия поставщика"
   }
 }

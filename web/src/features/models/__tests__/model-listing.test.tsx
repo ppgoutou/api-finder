@@ -250,7 +250,11 @@ it('requests channel models and distinguishes catalog policy from availability u
     ).not.toBeInTheDocument()
   )
   expect(trigger).toHaveFocus()
-  await user.click(screen.getByRole('button', { name: 'catalog-only' }))
+  expect(screen.getByRole('button', { name: 'catalog-only' })).toHaveAttribute(
+    'href',
+    '/models/detail/catalog-only'
+  )
+  await user.click(screen.getByRole('button', { name: 'Edit' }))
   await user.click(screen.getByRole('tab', { name: 'Channels and groups' }))
   expect(
     screen.getByText(
@@ -374,7 +378,11 @@ it('keeps prices and channel explanations readable in the mobile card and detail
     'whitespace-normal'
   )
   const user = userEvent.setup()
-  await user.click(screen.getByRole('button', { name: 'catalog-only' }))
+  expect(screen.getByRole('button', { name: 'catalog-only' })).toHaveAttribute(
+    'href',
+    '/models/detail/catalog-only'
+  )
+  await user.click(screen.getByRole('button', { name: 'Edit' }))
   await user.click(screen.getByRole('tab', { name: 'Channels and groups' }))
   expect(
     screen.getByText(

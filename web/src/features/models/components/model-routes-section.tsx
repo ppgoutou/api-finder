@@ -34,6 +34,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { requireServerSuccess } from '@/lib/server-error-message'
+import { cn } from '@/lib/utils'
 
 import { getModelRoutes, setModelRoute } from '../api'
 import type { ModelRoute } from '../types'
@@ -47,7 +48,10 @@ type RouteFilter = 'all' | 'routed' | 'default'
  * Per-model routing: every model two or more channels serve, each with the
  * mode the admin picks for choosing among its supplier lines.
  */
-export function ModelRoutesSection() {
+export function ModelRoutesSection(props: {
+  /** Shows only this model, without the filter bar. */
+  modelName?: string
+}) {
   const { t } = useTranslation()
   const client = useQueryClient()
   const [search, setSearch] = useState('')
@@ -73,6 +77,7 @@ export function ModelRoutesSection() {
 
   const keyword = search.trim().toLowerCase()
   const shown = (routes.data ?? []).filter((view) => {
+    if (props.modelName) return view.model_name === props.modelName
     if (keyword && !view.model_name.toLowerCase().includes(keyword)) {
       return false
     }
@@ -88,7 +93,12 @@ export function ModelRoutesSection() {
 
   return (
     <div className='flex h-full min-h-0 flex-col gap-4'>
-      <div className='flex flex-wrap items-center gap-2'>
+      <div
+        className={cn(
+          'flex flex-wrap items-center gap-2',
+          props.modelName && 'hidden'
+        )}
+      >
         <Select
           value={filter}
           items={filters}
@@ -125,7 +135,14 @@ export function ModelRoutesSection() {
         </span>
       </div>
       {shown.length === 0 ? (
-        <EmptyState title={t('No models found')} bordered />
+        <EmptyState
+          title={
+            props.modelName
+              ? t('This model has only one supplier line')
+              : t('No models found')
+          }
+          bordered
+        />
       ) : (
         <div className='min-h-0 flex-1 space-y-4 overflow-y-auto pb-4'>
           {shown.map((view) => (

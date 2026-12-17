@@ -9484,6 +9484,11 @@
     "Route saved": "ルーティングを保存しました",
     "With a route": "ルーティング設定あり",
     "Channel {{id}} does not serve this model": "チャネル {{id}} はこのモデルを提供していません",
-    "Invalid route settings": "ルーティング設定が無効です"
+    "Invalid route settings": "ルーティング設定が無効です",
+    "Price and supplier lines": "価格と仕入れ回線",
+    "Monitoring": "モニタリング",
+    "Availability": "提供状態",
+    "This model has no supplier price to adjust": "このモデルには調整できる仕入れ価格がありません",
+    "This model has only one supplier line": "このモデルの仕入れ回線は 1 本だけです"
   }
 }
