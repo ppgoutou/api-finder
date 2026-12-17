@@ -164,7 +164,6 @@ export function OnboardingSection() {
       todo: 0,
       pending: 0,
       removed: 0,
-      priced: 0,
       ignored: 0,
       all: 0,
     }

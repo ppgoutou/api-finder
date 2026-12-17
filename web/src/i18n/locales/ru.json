@@ -9443,6 +9443,21 @@
     "No longer charged: {{field}}": "Больше не тарифицируется: {{field}}",
     "The charged usage stays the same. Compare the expressions for the other changes.": "Тарифицируемое использование не изменилось. Сравните выражения, чтобы увидеть другие изменения.",
     "Before change": "До изменения",
-    "After change": "После изменения"
+    "After change": "После изменения",
+    "Supplier line": "Линия поставщика",
+    "Price basis": "Основа цены",
+    "Margin": "Маржа",
+    "Review change": "Проверить изменение",
+    "Supplier lines": "Линии поставщиков",
+    "Listed upstream": "Есть у поставщика",
+    "Could not read the prices of {{names}}": "Не удалось получить цены: {{names}}",
+    "{{count}} models have supplier price changes": "У {{count}} моделей изменились цены поставщиков",
+    "Supplier prices unchanged": "Цены поставщиков не изменились",
+    "All supplier prices": "Все цены поставщиков",
+    "Supplier price changed": "Цена поставщика изменилась",
+    "Supplier price": "Цена поставщика",
+    "Fetch all latest prices": "Получить все последние цены",
+    "Fetch latest price": "Получить последнюю цену",
+    "Review on prices page": "Проверить на странице цен"
   }
 }

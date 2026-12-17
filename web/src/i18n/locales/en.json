@@ -9443,6 +9443,21 @@
     "No longer charged: {{field}}": "No longer charged: {{field}}",
     "The charged usage stays the same. Compare the expressions for the other changes.": "The charged usage stays the same. Compare the expressions for the other changes.",
     "Before change": "Before change",
-    "After change": "After change"
+    "After change": "After change",
+    "Supplier line": "Supplier line",
+    "Price basis": "Price basis",
+    "Margin": "Margin",
+    "Review change": "Review change",
+    "Supplier lines": "Supplier lines",
+    "Listed upstream": "Listed upstream",
+    "Could not read the prices of {{names}}": "Could not read the prices of {{names}}",
+    "{{count}} models have supplier price changes": "{{count}} models have supplier price changes",
+    "Supplier prices unchanged": "Supplier prices unchanged",
+    "All supplier prices": "All supplier prices",
+    "Supplier price changed": "Supplier price changed",
+    "Supplier price": "Supplier price",
+    "Fetch all latest prices": "Fetch all latest prices",
+    "Fetch latest price": "Fetch latest price",
+    "Review on prices page": "Review on prices page"
   }
 }

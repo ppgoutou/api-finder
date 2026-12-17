@@ -77,9 +77,6 @@ export function OnboardingList(props: {
           <TabsTrigger value='removed'>
             {t('Delisted upstream')} ({props.counts.removed})
           </TabsTrigger>
-          <TabsTrigger value='priced'>
-            {t('Upstream repriced')} ({props.counts.priced})
-          </TabsTrigger>
           <TabsTrigger value='ignored'>
             {t('Ignored')} ({props.counts.ignored})
           </TabsTrigger>

@@ -60,7 +60,14 @@ function imageEntry(name: string, price: number) {
   }
 }
 
-function mockApi() {
+const emptyReport = {
+  channels: [],
+  changes: [],
+  markups: {},
+  price_factor: 1.2,
+}
+
+function mockApi(report: Record<string, unknown> = emptyReport) {
   vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
     if (url === '/api/option/model_pricing') {
       const ratio = { ModelRatio: 1 }
@@ -90,12 +97,7 @@ function mockApi() {
       }
     }
     if (url === '/api/models/onboarding/upstream_prices') {
-      return {
-        data: {
-          success: true,
-          data: { channels: [], changes: [], markups: {}, price_factor: 1.2 },
-        },
-      }
+      return { data: { success: true, data: report } }
     }
     if (url === '/api/models/') {
       return {
@@ -319,5 +321,152 @@ describe('PricesSection', () => {
         name: 'Save price adjustments',
       }).disabled
     ).toBe(true)
+  })
+
+  describe('supplier lines', () => {
+    const line = (channel: number, name: string, cost: number) => ({
+      channel_id: channel,
+      channel_name: name,
+      serving: true,
+      baseline: secondEntry('video-a', cost).configured,
+      latest: secondEntry('video-a', cost).configured,
+      changed: false,
+    })
+    const report = {
+      ...emptyReport,
+      channels: [
+        {
+          id: 1,
+          name: 'North',
+          has_token: true,
+          baseline_time: 1,
+          latest_time: 2,
+        },
+        {
+          id: 2,
+          name: 'Backup',
+          has_token: true,
+          baseline_time: 1,
+          latest_time: 2,
+        },
+      ],
+      models: {
+        'video-a': {
+          channel_id: 1,
+          channel_name: 'North',
+          pricing: secondEntry('video-a', 0.05).configured,
+          in_sync: true,
+        },
+      },
+      lines: {
+        'video-a': [
+          line(1, 'North', 0.05),
+          {
+            ...line(2, 'Backup', 0.06),
+            latest: secondEntry('video-a', 0.07).configured,
+            changed: true,
+          },
+        ],
+      },
+    }
+
+    it('shows each line next to the one sale price and marks the price basis', async () => {
+      mockApi(report)
+      renderSection()
+
+      const card = modelCard(await screen.findByText('Zeta Video'))
+      const north = within(card).getByRole('row', { name: /North/ })
+      expect(within(north).getByText('Price basis')).toBeTruthy()
+      expect(within(north).getByText('Unchanged')).toBeTruthy()
+      const backup = within(card).getByRole('row', { name: /Backup/ })
+      expect(within(backup).getByText('Price changed')).toBeTruthy()
+      expect(within(backup).queryByText('Price basis')).toBeNull()
+      // Sale 0.12/s at 480p for the default group; the backup now costs 0.07.
+      expect(within(backup).getAllByText('41.67%')).toHaveLength(2)
+    })
+
+    it('lists only models with a line to review when asked', async () => {
+      mockApi(report)
+      renderSection()
+      await screen.findByText('Zeta Video')
+
+      await userEvent.click(
+        screen.getByRole('combobox', { name: 'Supplier price' })
+      )
+      await userEvent.click(
+        await screen.findByRole('option', { name: 'Supplier price changed' })
+      )
+
+      expect(screen.getByText('Zeta Video')).toBeTruthy()
+      expect(screen.queryByText('video-b')).toBeNull()
+      expect(screen.getByText('1 models')).toBeTruthy()
+    })
+
+    it('fetches the latest prices of one model or of every model', async () => {
+      mockApi(report)
+      const post = vi
+        .spyOn(api, 'post')
+        .mockResolvedValue({ data: { success: true, data: report } })
+      renderSection()
+
+      const card = modelCard(await screen.findByText('Zeta Video'))
+      await userEvent.click(
+        within(card).getByRole('button', { name: 'Fetch latest price' })
+      )
+      await waitFor(() =>
+        expect(post).toHaveBeenCalledWith(
+          '/api/models/onboarding/upstream_prices/check',
+          { model_names: ['video-a'] }
+        )
+      )
+
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Fetch all latest prices' })
+      )
+      await waitFor(() =>
+        expect(post).toHaveBeenCalledWith(
+          '/api/models/onboarding/upstream_prices/check',
+          undefined
+        )
+      )
+    })
+
+    it('applies a changed line from that line, or marks only that line handled', async () => {
+      mockApi(report)
+      const post = vi
+        .spyOn(api, 'post')
+        .mockResolvedValue({ data: { success: true, data: report } })
+      renderSection()
+
+      const card = modelCard(await screen.findByText('Zeta Video'))
+      const backup = within(card).getByRole('row', { name: /Backup/ })
+      await userEvent.click(
+        within(backup).getByRole('button', { name: 'Review change' })
+      )
+      let dialog = await screen.findByRole('dialog')
+      await userEvent.click(
+        within(dialog).getByRole('button', { name: 'Apply upstream price' })
+      )
+      await waitFor(() =>
+        expect(post).toHaveBeenCalledWith(
+          '/api/models/onboarding/upstream_prices/apply',
+          { model_name: 'video-a', channel_id: 2 }
+        )
+      )
+
+      await userEvent.click(
+        within(backup).getByRole('button', { name: 'Review change' })
+      )
+      dialog = await screen.findByRole('dialog')
+      await userEvent.click(
+        within(dialog).getByRole('button', { name: 'Mark handled' })
+      )
+      await waitFor(() =>
+        expect(post).toHaveBeenCalledWith(
+          '/api/models/onboarding/upstream_prices/acknowledge',
+          { channel_id: 2, model_names: ['video-a'] }
+        )
+      )
+    })
   })
 })

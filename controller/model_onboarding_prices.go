@@ -427,7 +427,8 @@ func chargedModelPricing(configured model.PricingValues) model.PricingValues {
 // only has it pending. Among those, the price comes from the supplier the
 // model's saved markup was built on, then from one the markup fits, then from
 // the lowest-id channel that lists it: a model with a backup supplier is not
-// priced from a list its markup was never made for.
+// priced from a list its markup was never made for. The channel recorded on
+// the markup, the line the price was last applied from, beats all of them.
 func upstreamModelPrices(rows []upstreamPriceChannel, snapshots map[string]upstreamPriceSnapshot) map[string]upstreamModelPrice {
 	prices := make(map[string]upstreamModelPrice)
 	markups := readOnboardingOption[map[string]onboardingMarkup](onboardingMarkupOption)
@@ -446,7 +447,7 @@ func upstreamModelPrices(rows []upstreamPriceChannel, snapshots map[string]upstr
 				name = strings.TrimSpace(name)
 				fields, ok := latest[name]
 				_, seen := prices[name]
-				if !ok || (seen && !pass[name]) || (seen && fits[name] == markupBuiltOn) {
+				if !ok || (seen && !pass[name]) || (seen && fits[name] == markupBasis) {
 					continue
 				}
 				price := upstreamModelPrice{ChannelID: row.ID, ChannelName: row.Name, pending: pending}
@@ -463,6 +464,11 @@ func upstreamModelPrices(rows []upstreamPriceChannel, snapshots map[string]upstr
 				fit := 0
 				if hasMarkup && price.Pricing != nil {
 					fit = markup.fit(price.Pricing)
+					// The line the admin last applied the price from stays the
+					// basis while the markup still fits it.
+					if fit > 0 && markup.ChannelID == row.ID {
+						fit = markupBasis
+					}
 				}
 				if seen && fit <= fits[name] {
 					continue
@@ -472,6 +478,94 @@ func upstreamModelPrices(rows []upstreamPriceChannel, snapshots map[string]upstr
 		}
 	}
 	return prices
+}
+
+// upstreamModelLine is one supplier line of a model: the channel that serves
+// it (or only lists it), what the line cost when last handled and what it
+// costs now, both as local pricing drafts.
+type upstreamModelLine struct {
+	ChannelID   int    `json:"channel_id"`
+	ChannelName string `json:"channel_name"`
+	// Serving is false for a channel that only lists the model upstream.
+	Serving bool `json:"serving"`
+	// Baseline is the cost last handled; absent before the line was handled.
+	Baseline model.PricingValues `json:"baseline,omitempty"`
+	// Latest is the cost from the latest check; absent when the supplier's
+	// list no longer has the model or its row cannot become a draft.
+	Latest model.PricingValues `json:"latest,omitempty"`
+	Error  string              `json:"error,omitempty"`
+	// Changed reports a latest row that differs from the handled one.
+	Changed bool `json:"changed"`
+	// Gone reports a model the supplier's latest list dropped.
+	Gone bool `json:"gone,omitempty"`
+}
+
+// upstreamModelLines lists, per model, every watched channel that serves or
+// lists it, serving channels first, each in channel order.
+func upstreamModelLines(rows []upstreamPriceChannel, snapshots map[string]upstreamPriceSnapshot, changes []upstreamPriceChange) map[string][]upstreamModelLine {
+	changed := make(map[string]bool)
+	for _, change := range changes {
+		if change.Kind != "group_ratio" {
+			changed[strconv.Itoa(change.ChannelID)+"\x00"+change.ModelName] = true
+		}
+	}
+	lines := make(map[string][]upstreamModelLine)
+	for _, serving := range []bool{true, false} {
+		for _, row := range rows {
+			snapshot := snapshots[strconv.Itoa(row.ID)]
+			if snapshot.LatestTime == 0 {
+				continue
+			}
+			names := row.models
+			if !serving {
+				names = row.pendingModels
+			}
+			scale, scaleErr := snapshot.supplyScale()
+			for _, name := range names {
+				name = strings.TrimSpace(name)
+				latest, listed := snapshot.Latest[name]
+				baseline, handled := snapshot.Baseline[name]
+				if !listed && !handled {
+					continue
+				}
+				line := upstreamModelLine{
+					ChannelID: row.ID, ChannelName: row.Name, Serving: serving,
+					Changed: changed[strconv.Itoa(row.ID)+"\x00"+name], Gone: !listed,
+				}
+				if baseScale, err := snapshot.baselineScale(baseline); handled && err == nil {
+					line.Baseline, _ = upstreamModelPricing(baseline, baseScale)
+				}
+				if listed {
+					pricing, err := upstreamModelPricing(latest, scale)
+					if scaleErr != nil {
+						err = scaleErr
+					}
+					if err != nil {
+						line.Error = err.Error()
+					} else {
+						line.Latest = pricing
+					}
+				}
+				lines[name] = append(lines[name], line)
+			}
+		}
+	}
+	return lines
+}
+
+// baselineScale is the supply scale a handled row was priced at: today's
+// currency conversion times the key group ratio stamped on the row, or the
+// current ratio for a row from before ratios were stamped.
+func (snapshot upstreamPriceSnapshot) baselineScale(row map[string]any) (decimal.Decimal, error) {
+	ratio, ok := row[upstreamKeyGroupRatioField].(float64)
+	if !ok || ratio <= 0 {
+		return snapshot.supplyScale()
+	}
+	currency, err := snapshot.LatestCurrency.priceScale()
+	if err != nil {
+		return decimal.Zero, err
+	}
+	return currency.Mul(decimal.NewFromFloat(ratio)), nil
 }
 
 // applyUpstreamModelPrice replaces a model's charged price with the supplier
@@ -760,6 +854,7 @@ func upstreamPriceReport(rows []upstreamPriceChannel) (gin.H, error) {
 	}
 	return gin.H{
 		"channels": rows, "changes": changes, "models": prices,
+		"lines":        upstreamModelLines(rows, snapshots, changes),
 		"markups":      readOnboardingOption[map[string]onboardingMarkup](onboardingMarkupOption),
 		"price_factor": ratio_setting.PublicPriceFactor(),
 	}, nil
@@ -816,7 +911,23 @@ func SetOnboardingUpstreamPricingToken(c *gin.Context) {
 // CheckOnboardingUpstreamPrices runs one upstream price check and reports
 // what differs from the acknowledged baseline.
 func CheckOnboardingUpstreamPrices(c *gin.Context) {
-	result, err := checkUpstreamPrices(c.Request.Context())
+	// An optional body limits the check to the channels of some models.
+	var request struct {
+		ModelNames []string `json:"model_names"`
+	}
+	if c.Request.ContentLength > 0 {
+		if err := common.DecodeJson(c.Request.Body, &request); err != nil {
+			common.ApiErrorStatus(c, http.StatusBadRequest, common.NewMessage("Invalid request parameter format"))
+			return
+		}
+	}
+	only := make([]string, 0, len(request.ModelNames))
+	for _, name := range request.ModelNames {
+		if name = strings.TrimSpace(name); name != "" {
+			only = append(only, name)
+		}
+	}
+	result, err := checkUpstreamPricesOf(c.Request.Context(), only)
 	if err != nil {
 		common.ApiError(c, err)
 		return
@@ -855,11 +966,26 @@ type upstreamPriceCheckResult struct {
 // baseline. Served models without a charged price get the supplier's price;
 // their names are returned.
 func checkUpstreamPrices(ctx context.Context) (upstreamPriceCheckResult, error) {
+	return checkUpstreamPricesOf(ctx, nil)
+}
+
+// checkUpstreamPricesOf is checkUpstreamPrices limited to the channels that
+// serve or list one of the given models; none given checks every channel.
+// The other channels keep their last snapshot.
+func checkUpstreamPricesOf(ctx context.Context, only []string) (upstreamPriceCheckResult, error) {
 	channels, err := upstreamPriceChannels()
 	if err != nil {
 		return upstreamPriceCheckResult{}, err
 	}
 	rows := upstreamPriceChannelRows(channels)
+	skipped := make([]bool, len(rows))
+	if len(only) > 0 {
+		for i, row := range rows {
+			skipped[i] = !slices.ContainsFunc(slices.Concat(row.models, row.pendingModels), func(name string) bool {
+				return slices.Contains(only, strings.TrimSpace(name))
+			})
+		}
+	}
 	tokens := readOnboardingOption[map[string]string](onboardingPricingTokenOption)
 	type fetched struct {
 		models       map[string]map[string]any
@@ -874,7 +1000,7 @@ func checkUpstreamPrices(ctx context.Context) (upstreamPriceCheckResult, error) 
 	var wg sync.WaitGroup
 	for i, row := range rows {
 		token := strings.TrimSpace(tokens[strconv.Itoa(row.ID)])
-		if !row.HasToken {
+		if !row.HasToken || skipped[i] {
 			continue
 		}
 		if row.shishikeji {
@@ -955,7 +1081,7 @@ func checkUpstreamPrices(ctx context.Context) (upstreamPriceCheckResult, error) 
 	}
 	now := common.GetTimestamp()
 	for i := range rows {
-		if !rows[i].HasToken {
+		if !rows[i].HasToken || skipped[i] {
 			continue
 		}
 		if results[i].err != nil {
@@ -1055,6 +1181,9 @@ func ApplyOnboardingUpstreamPrice(c *gin.Context) {
 	var request struct {
 		ModelName string            `json:"model_name"`
 		Markup    *onboardingMarkup `json:"markup"`
+		// ChannelID picks the supplier line to price from; 0 takes the line
+		// the model is compared with.
+		ChannelID int `json:"channel_id"`
 	}
 	if err := common.DecodeJson(c.Request.Body, &request); err != nil || strings.TrimSpace(request.ModelName) == "" {
 		common.ApiErrorStatus(c, http.StatusBadRequest, common.NewMessage("Invalid request parameter format"))
@@ -1069,6 +1198,14 @@ func ApplyOnboardingUpstreamPrice(c *gin.Context) {
 	rows := upstreamPriceChannelRows(channels)
 	snapshots := readOnboardingOption[map[string]upstreamPriceSnapshot](onboardingPriceSnapshotOption)
 	price, ok := upstreamModelPrices(rows, snapshots)[name]
+	if request.ChannelID > 0 {
+		price, ok = upstreamModelPrice{}, false
+		for _, line := range upstreamModelLines(rows, snapshots, nil)[name] {
+			if line.ChannelID == request.ChannelID && line.Serving {
+				price, ok = upstreamModelPrice{ChannelID: line.ChannelID, ChannelName: line.ChannelName, Pricing: line.Latest}, true
+			}
+		}
+	}
 	if !ok || price.Pricing == nil {
 		common.ApiErrorStatus(c, http.StatusBadRequest, common.NewMessage("No usable upstream price for this model. Check upstream prices first."))
 		return
@@ -1088,12 +1225,24 @@ func ApplyOnboardingUpstreamPrice(c *gin.Context) {
 		return
 	}
 	if markup != nil {
+		markup.ChannelID = price.ChannelID
 		if err := saveOnboardingMarkup(name, markup); err != nil {
 			common.ApiError(c, err)
 			return
 		}
 	}
-	acceptUpstreamBaseline(snapshots, []string{name})
+	// A chosen line is handled on its own: the other lines' changes still
+	// move their costs and wait for review.
+	if request.ChannelID > 0 {
+		snapshot := snapshots[strconv.Itoa(request.ChannelID)]
+		if snapshot.Baseline == nil {
+			snapshot.Baseline = map[string]map[string]any{}
+		}
+		snapshot.Baseline[name] = snapshot.Latest[name]
+		snapshots[strconv.Itoa(request.ChannelID)] = snapshot
+	} else {
+		acceptUpstreamBaseline(snapshots, []string{name})
+	}
 	if err := writeOnboardingOption(onboardingPriceSnapshotOption, snapshots); err != nil {
 		common.ApiError(c, err)
 		return

@@ -216,7 +216,17 @@ export function OnboardingPriceCard(props: {
         'Prices follow the upstream. Customers pay the group ratio price plus any extra markup.'
       )}
       action={
-        canEdit && (
+        canEdit &&
+        (priced ? (
+          // Served prices are reviewed line by line on the prices page.
+          <Button
+            size='sm'
+            variant='outline'
+            render={<a href='/models/prices' />}
+          >
+            {t('Review on prices page')}
+          </Button>
+        ) : (
           <Button
             size='sm'
             variant='outline'
@@ -236,7 +246,7 @@ export function OnboardingPriceCard(props: {
               ? t('Fetching...')
               : t('Fetch latest upstream price')}
           </Button>
-        )
+        ))
       }
     >
       {body}

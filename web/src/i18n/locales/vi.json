@@ -9443,6 +9443,21 @@
     "No longer charged: {{field}}": "Không còn tính phí: {{field}}",
     "The charged usage stays the same. Compare the expressions for the other changes.": "Mục tính phí không đổi. Hãy so sánh biểu thức để xem các thay đổi khác.",
     "Before change": "Trước khi thay đổi",
-    "After change": "Sau khi thay đổi"
+    "After change": "Sau khi thay đổi",
+    "Supplier line": "Tuyến nhà cung cấp",
+    "Price basis": "Cơ sở giá",
+    "Margin": "Biên lợi nhuận",
+    "Review change": "Xem thay đổi",
+    "Supplier lines": "Các tuyến nhà cung cấp",
+    "Listed upstream": "Chỉ có ở nhà cung cấp",
+    "Could not read the prices of {{names}}": "Không đọc được giá của {{names}}",
+    "{{count}} models have supplier price changes": "{{count}} mô hình có thay đổi giá nhà cung cấp",
+    "Supplier prices unchanged": "Giá nhà cung cấp không đổi",
+    "All supplier prices": "Tất cả giá nhà cung cấp",
+    "Supplier price changed": "Giá nhà cung cấp đã đổi",
+    "Supplier price": "Giá nhà cung cấp",
+    "Fetch all latest prices": "Lấy tất cả giá mới nhất",
+    "Fetch latest price": "Lấy giá mới nhất",
+    "Review on prices page": "Xem ở trang giá"
   }
 }

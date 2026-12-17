@@ -392,6 +392,8 @@ export type OnboardingMarkup = {
   base_price?: number
   /** A fixed amount, in USD per request (per image), added after the ratio. */
   per_request?: number
+  /** The supplier line the price was last applied from. */
+  channel_id?: number
 }
 
 /** New adjustments sent with an applied upstream price, replacing the saved ones. */
@@ -400,10 +402,29 @@ export type UpstreamApplyMarkup = {
   per_request?: number
 }
 
+/**
+ * One supplier line of a model: what it cost when last handled and what it
+ * costs now, as local pricing drafts
+ */
+export type UpstreamModelLine = {
+  channel_id: number
+  channel_name: string
+  /** False for a channel that only lists the model upstream. */
+  serving: boolean
+  baseline?: PricingValues
+  latest?: PricingValues
+  error?: string
+  changed: boolean
+  /** The supplier's latest list no longer has the model. */
+  gone?: boolean
+}
+
 export type UpstreamPriceReport = {
   channels: UpstreamPriceChannel[]
   changes: UpstreamPriceChange[]
   models?: Record<string, UpstreamModelPrice>
+  /** Every watched supplier line of each model, serving lines first. */
+  lines?: Record<string, UpstreamModelLine[]>
   markups?: Record<string, OnboardingMarkup>
   /** The default group ratio customers pay. */
   price_factor?: number

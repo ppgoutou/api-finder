@@ -55,6 +55,9 @@ type onboardingMarkup struct {
 	// PerRequest is the fixed amount added to the group-ratio price of each
 	// request (each image); negative for a discount.
 	PerRequest float64 `json:"per_request,omitempty"`
+	// ChannelID is the supplier line whose price the base was applied from;
+	// 0 for a markup saved before lines were recorded.
+	ChannelID int `json:"channel_id,omitempty"`
 }
 
 // fixed reports whether the markup is on a fixed price rather than tiers.
@@ -66,6 +69,7 @@ func (markup onboardingMarkup) fixed() bool {
 const (
 	markupFits    = 1 // the markup can be added to it
 	markupBuiltOn = 2 // it is the price the markup was added to
+	markupBasis   = 3 // it comes from the line the price was last applied from
 )
 
 // fit rates a supplier pricing draft for this markup: built on it, fitting
@@ -184,7 +188,7 @@ func markedUpPricing(name string, pricing model.PricingValues, replace *onboardi
 	if replace != nil {
 		// The supplier price decides whether the new amounts sit on a fixed
 		// price or on tiers.
-		markup = onboardingMarkup{Tiers: replace.Tiers, PerRequest: replace.PerRequest, BasePrice: supplierFixedPrice(pricing)}
+		markup = onboardingMarkup{Tiers: replace.Tiers, PerRequest: replace.PerRequest, BasePrice: supplierFixedPrice(pricing), ChannelID: markup.ChannelID}
 		if (markup.fixed() && len(markup.Tiers) > 0) || (!markup.fixed() && markup.PerRequest != 0) {
 			return nil, nil, errors.New("the markup does not fit the supplier price")
 		}
