@@ -9327,6 +9327,13 @@
     "Your first top-up gets {{percent}}% extra credit": "Первое пополнение получает +{{percent}}% кредита",
     "New-user bonus": "Бонус новичка",
     "New-user top-up bonus added: {{quota}} ({{percent}}%)": "Начислен бонус на первое пополнение: {{quota}} ({{percent}}%)",
-    "New-user top-up bonus taken back with its refunded payment: {{quota}}": "Бонус на первое пополнение списан вместе с возвращённым платежом: {{quota}}"
+    "New-user top-up bonus taken back with its refunded payment: {{quota}}": "Бонус на первое пополнение списан вместе с возвращённым платежом: {{quota}}",
+    "Welcome gift: who can win credit": "Приветственный подарок: кто может выиграть кредит",
+    "Save welcome gift credit rules": "Сохранить правила кредита подарка",
+    "Email domains that can win credit": "Почтовые домены, которым доступен кредит",
+    "Comma-separated. Accounts on other domains still open the box but only draw VIP days, which cost nothing. Accounts signed up with Google or another OAuth login can win credit on any domain. Leave empty to allow every domain.": "Через запятую. Аккаунты с других доменов тоже открывают подарок, но получают только дни VIP, которые ничего не стоят. Аккаунты, созданные через Google или другой вход OAuth, могут выиграть кредит на любом домене. Оставьте пустым, чтобы разрешить все домены.",
+    "One credit prize per IP address in (days)": "Один кредит на IP-адрес за (дней)",
+    "0 turns this check off": "0 отключает проверку",
+    "Credit handed out in 24 hours, at most (CNY)": "Максимум кредита за 24 часа (CNY)"
   }
 }

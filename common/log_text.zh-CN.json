@@ -880,5 +880,6 @@
   "＄%.6f quota": "＄%.6f 额度",
   "new user top-up bonus for order %s skipped: wallet limit reached": "订单 %s 的新用户首充加赠未发放：钱包额度已达上限",
   "new user bonus reversal": "新用户首充加赠扣回",
-  "new user top-up bonus": "新用户首充加赠"
+  "new user top-up bonus": "新用户首充加赠",
+  "welcome gift for user %d drew without credit: %s": "用户 %d 的新人礼盒不发测试金：%s"
 }

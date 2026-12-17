@@ -261,6 +261,39 @@ func TestEnsureEmailAvailableRejectsExistingEmailCaseInsensitive(t *testing.T) {
 	require.NoError(t, EnsureEmailAvailable("taken@example.com", user.Id))
 }
 
+func TestEnsureEmailAvailableTreatsGmailSpellingsAsOneInbox(t *testing.T) {
+	setupUserUpdateTestState(t)
+	require.NoError(t, DB.Create(&User{
+		Username: "gmail_owner",
+		Password: "old-password",
+		Email:    "john.smith@gmail.com",
+		Status:   common.UserStatusEnabled,
+	}).Error)
+
+	cases := []struct {
+		email string
+		taken bool
+	}{
+		{email: "johnsmith@gmail.com", taken: true},
+		{email: "j.o.h.n.s.m.i.t.h@gmail.com", taken: true},
+		{email: "johnsmith+promo@gmail.com", taken: true},
+		{email: "John.Smith@googlemail.com", taken: true},
+		{email: "johnsmith2@gmail.com", taken: false},
+		{email: "johnsmith@outlook.com", taken: false},
+		{email: "john.smith@example.com", taken: false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.email, func(t *testing.T) {
+			err := EnsureEmailAvailable(tc.email, 0)
+			if tc.taken {
+				assert.ErrorIs(t, err, ErrEmailAlreadyTaken)
+			} else {
+				assert.NoError(t, err)
+			}
+		})
+	}
+}
+
 func TestInsertRejectsDuplicateEmailWithoutUniqueIndex(t *testing.T) {
 	setupUserUpdateTestState(t)
 
