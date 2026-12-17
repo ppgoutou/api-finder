@@ -81,6 +81,10 @@ func authHelper(c *gin.Context, minRole int) {
 	if lookup != nil {
 		setAccessTokenContext(c, lookup)
 	}
+	// Access tokens are used by servers, whose country is not the user's.
+	if !useAccessToken {
+		model.FillMissingRegisterCountry(user.Id, common.VisitorCountry(c))
+	}
 
 	// 管理/root 写操作审计兜底：内聚在鉴权链路里，保证任何经过 AdminAuth/RootAuth
 	// 的写接口都会自动留痕（无需在路由上单独挂审计中间件，避免漏挂）。

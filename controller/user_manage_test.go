@@ -707,6 +707,7 @@ func TestRegisterRejectsUnknownInvitationCodeAndAcceptsLowerCase(t *testing.T) {
 		c, _ := gin.CreateTestContext(recorder)
 		body := fmt.Sprintf(`{"username":%q,"password":"password123","aff_code":%q}`, username, affCode)
 		c.Request = httptest.NewRequest(http.MethodPost, "/api/user/register", strings.NewReader(body))
+		c.Request.Header.Set("CF-IPCountry", "jp")
 		Register(c)
 		var response map[string]any
 		require.NoError(t, common.Unmarshal(recorder.Body.Bytes(), &response))
@@ -726,6 +727,7 @@ func TestRegisterRejectsUnknownInvitationCodeAndAcceptsLowerCase(t *testing.T) {
 	require.NoError(t, db.Where("username = ?", "invited_user").First(&invited).Error)
 	assert.Equal(t, inviter.Id, invited.InviterId)
 	assert.Regexp(t, `^[A-HJ-NP-Z2-9]{8}$`, invited.AffCode)
+	assert.Equal(t, "JP", invited.RegisterCountry)
 }
 
 func TestGetAffInviteesMasksIdentityAndOnlyListsOwnInvitees(t *testing.T) {

@@ -738,38 +738,47 @@ func TestUsernameFromClaim(t *testing.T) {
 
 // The login response and /api/user/self carry created_at, which the web
 // client uses to count a new account's first login as its sign-up.
+// openUserTestDatabase points DB at a fresh users table on dialect, skipping
+// MySQL and PostgreSQL when their TEST_*_DSN is not set.
+func openUserTestDatabase(t *testing.T, dialect string) *gorm.DB {
+	t.Helper()
+	var driver gorm.Dialector
+	switch dialect {
+	case "sqlite":
+		driver = sqlite.Open(filepath.Join(t.TempDir(), "users.db"))
+	case "mysql":
+		dsn := os.Getenv("TEST_MYSQL_DSN")
+		if dsn == "" {
+			t.Skip("TEST_MYSQL_DSN is not configured")
+		}
+		driver = mysql.Open(dsn)
+	case "postgres":
+		dsn := os.Getenv("TEST_POSTGRES_DSN")
+		if dsn == "" {
+			t.Skip("TEST_POSTGRES_DSN is not configured")
+		}
+		driver = postgres.Open(dsn)
+	}
+	db, err := gorm.Open(driver, &gorm.Config{})
+	require.NoError(t, err)
+	sqlDB, err := db.DB()
+	require.NoError(t, err)
+	oldDB := DB
+	DB = db
+	t.Cleanup(func() {
+		DB = oldDB
+		require.NoError(t, db.Migrator().DropTable(&User{}))
+		require.NoError(t, sqlDB.Close())
+	})
+	require.NoError(t, db.Migrator().DropTable(&User{}))
+	require.NoError(t, db.AutoMigrate(&User{}))
+	return db
+}
+
 func TestGetSelfUserByIdReadsCreatedAtOnEveryDatabase(t *testing.T) {
 	for _, dialect := range []string{"sqlite", "mysql", "postgres"} {
 		t.Run(dialect, func(t *testing.T) {
-			var driver gorm.Dialector
-			switch dialect {
-			case "sqlite":
-				driver = sqlite.Open(filepath.Join(t.TempDir(), "self.db"))
-			case "mysql":
-				dsn := os.Getenv("TEST_MYSQL_DSN")
-				if dsn == "" {
-					t.Skip("TEST_MYSQL_DSN is not configured")
-				}
-				driver = mysql.Open(dsn)
-			case "postgres":
-				dsn := os.Getenv("TEST_POSTGRES_DSN")
-				if dsn == "" {
-					t.Skip("TEST_POSTGRES_DSN is not configured")
-				}
-				driver = postgres.Open(dsn)
-			}
-			db, err := gorm.Open(driver, &gorm.Config{})
-			require.NoError(t, err)
-			sqlDB, err := db.DB()
-			require.NoError(t, err)
-			oldDB := DB
-			DB = db
-			t.Cleanup(func() {
-				DB = oldDB
-				require.NoError(t, db.Migrator().DropTable(&User{}))
-				require.NoError(t, sqlDB.Close())
-			})
-			require.NoError(t, db.AutoMigrate(&User{}))
+			db := openUserTestDatabase(t, dialect)
 
 			user := User{
 				Id:       4242,
@@ -788,6 +797,58 @@ func TestGetSelfUserByIdReadsCreatedAtOnEveryDatabase(t *testing.T) {
 			assert.Equal(t, user.CreatedAt, self.CreatedAt)
 			assert.True(t, self.HasPassword)
 			assert.Empty(t, self.Password)
+		})
+	}
+}
+
+func TestFillMissingRegisterCountryOnlyFillsEmptyCountries(t *testing.T) {
+	for _, dialect := range []string{"sqlite", "mysql", "postgres"} {
+		t.Run(dialect, func(t *testing.T) {
+			db := openUserTestDatabase(t, dialect)
+			// Start from a users table of a release without the column.
+			require.NoError(t, db.Migrator().DropColumn(&User{}, "register_country"))
+			require.NoError(t, db.Exec("INSERT INTO users (id, username, password, aff_code) VALUES (5101, 'legacy-user', 'hash', 'LEGACY01')").Error)
+			require.NoError(t, db.AutoMigrate(&User{}))
+			require.NoError(t, db.AutoMigrate(&User{}))
+			require.True(t, db.Migrator().HasColumn(&User{}, "register_country"))
+
+			legacy := User{Id: 5101}
+			blank := User{Id: 5102, Username: "blank-user", Password: "hash", AffCode: "BLANK001"}
+			known := User{Id: 5103, Username: "known-user", Password: "hash", AffCode: "KNOWN001", RegisterCountry: "DE"}
+			require.NoError(t, db.Create(&blank).Error)
+			require.NoError(t, db.Create(&known).Error)
+			for _, id := range []int{legacy.Id, blank.Id, known.Id} {
+				registerCountryChecked.Delete(id)
+			}
+			t.Cleanup(func() {
+				for _, id := range []int{legacy.Id, blank.Id, known.Id} {
+					registerCountryChecked.Delete(id)
+				}
+			})
+
+			FillMissingRegisterCountry(legacy.Id, "JP")
+			FillMissingRegisterCountry(blank.Id, "US")
+			FillMissingRegisterCountry(known.Id, "FR")
+			countryOf := func(id int) string {
+				var user User
+				require.NoError(t, db.Select("register_country").First(&user, id).Error)
+				return user.RegisterCountry
+			}
+			require.Eventually(t, func() bool {
+				return countryOf(legacy.Id) == "JP" && countryOf(blank.Id) == "US"
+			}, 5*time.Second, 20*time.Millisecond)
+			assert.Equal(t, "DE", countryOf(known.Id))
+
+			// A later visit from elsewhere does not move a stored country.
+			registerCountryChecked.Delete(legacy.Id)
+			FillMissingRegisterCountry(legacy.Id, "US")
+			time.Sleep(100 * time.Millisecond)
+			assert.Equal(t, "JP", countryOf(legacy.Id))
+
+			// Profile updates cannot change it either.
+			update := User{Id: legacy.Id, DisplayName: "renamed", RegisterCountry: "CN"}
+			require.NoError(t, update.Update(false))
+			assert.Equal(t, "JP", countryOf(legacy.Id))
 		})
 	}
 }
