@@ -9342,6 +9342,10 @@
     "Offer ends in": "終了まで",
     "Pay {{paid}}, get {{credited}} of credit": "{{paid}} のチャージで {{credited}} 分",
     "Top up now and claim it": "今すぐチャージして受け取る",
-    "Maybe later": "あとで"
+    "Maybe later": "あとで",
+    "New-user bonus {{amount}}": "初回特典 {{amount}}",
+    "New-user first top-up bonus {{percent}}%": "新規初回チャージ特典 {{percent}}%",
+    "Total credited": "合計付与額",
+    "USDT bonus {{percent}}%": "USDT 特典 {{percent}}%"
   }
 }

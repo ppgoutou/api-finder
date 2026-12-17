@@ -392,3 +392,52 @@ it('shows only the bonus line to a VIP or below the VIP amount', () => {
   expect(screen.getByText(/用 USDT 付 \$500，再送 \$40 赠金/)).toBeVisible()
   expect(screen.queryByText('送 8% · 升 VIP')).not.toBeInTheDocument()
 })
+
+it('lists the new-user bonus, the USDT bonus and the total in the confirm dialog', () => {
+  render(
+    <I18nextProvider i18n={i18n}>
+      <PaymentConfirmDialog
+        open
+        onOpenChange={vi.fn()}
+        onConfirm={vi.fn()}
+        topupAmount={100}
+        paymentAmount={100}
+        paymentMethod={{ type: 'usdt', name: 'USDT (TRC-20)' }}
+        calculating={false}
+        processing={false}
+        usdtBonusTiers={[{ minUsdt: 100, percent: 5 }]}
+        newUserBonus={{
+          percent: 10,
+          max_bonus_usd: 20,
+          ends_at: Math.floor(Date.now() / 1000) + 3600,
+        }}
+      />
+    </I18nextProvider>
+  )
+
+  expect(screen.getByText('新人首充加赠 10%')).toBeVisible()
+  expect(screen.getByText('USDT 充值赠金 5%')).toBeVisible()
+  expect(screen.getByText('到账合计')).toBeVisible()
+  expect(screen.getByText(/^\+\D*10(\.00)?$/)).toBeVisible()
+  expect(screen.getByText(/^\D*115(\.00)?$/)).toBeVisible()
+})
+
+it('leaves the confirm dialog as it was when no new-user bonus runs', () => {
+  render(
+    <I18nextProvider i18n={i18n}>
+      <PaymentConfirmDialog
+        open
+        onOpenChange={vi.fn()}
+        onConfirm={vi.fn()}
+        topupAmount={10}
+        paymentAmount={10}
+        paymentMethod={{ type: 'stripe', name: 'Stripe' }}
+        calculating={false}
+        processing={false}
+        newUserBonus={{ percent: 10, max_bonus_usd: 20, ends_at: 1 }}
+      />
+    </I18nextProvider>
+  )
+
+  expect(screen.queryByText('到账合计')).not.toBeInTheDocument()
+})

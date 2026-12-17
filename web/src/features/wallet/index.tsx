@@ -470,6 +470,8 @@ export function Wallet(props: WalletProps) {
         usdExchangeRate={creditExchangeRate}
         usdtActiveOrderExpiresAt={usdtActiveOrderExpiresAt}
         usdtBonusTiers={usdtBonusTiers}
+        newUserBonus={topupInfo?.new_user_bonus}
+        toUSD={units.toUSD}
       />
 
       <TransferDialog
