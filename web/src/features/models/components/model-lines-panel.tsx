@@ -130,6 +130,16 @@ export function ModelLinesPanel(props: {
         />
       )
     }
+    if (!line.routable) {
+      return (
+        <StatusBadge
+          size='sm'
+          variant='neutral'
+          label={t('Not routed')}
+          copyable={false}
+        />
+      )
+    }
     return (
       <StatusBadge
         size='sm'
@@ -149,8 +159,9 @@ export function ModelLinesPanel(props: {
           <span className='font-medium'>{line.channel_name}</span>
           <span className='text-muted-foreground ml-2 text-xs'>
             {t('Channel {{id}}', { id: line.channel_id })}
-            {line.position === 1 && ` · ${t('Primary')}`}
-            {line.position > 1 &&
+            {line.routable && line.position === 1 && ` · ${t('Primary')}`}
+            {line.routable &&
+              line.position > 1 &&
               ` · ${t('Backup {{n}}', { n: line.position - 1 })}`}
           </span>
           <div className='text-muted-foreground text-xs'>
@@ -195,18 +206,25 @@ export function ModelLinesPanel(props: {
       header: t('Actions'),
       cell: (line) => (
         <div className='flex items-center gap-1'>
-          <Button
-            variant='ghost'
-            size='sm'
-            disabled={busy !== null}
-            onClick={() => {
-              if (line.paused) void setPaused(line, false)
-              else if (isLastServing(line)) setPending({ kind: 'pause', line })
-              else void setPaused(line, true)
-            }}
-          >
-            {line.paused ? t('Resume routing') : t('Pause routing')}
-          </Button>
+          {/* A line alone in its groups has no other line to pass to. */}
+          {(line.routable || line.paused) && (
+            <Button
+              variant='ghost'
+              size='sm'
+              disabled={busy !== null}
+              onClick={() => {
+                if (line.paused) {
+                  void setPaused(line, false)
+                } else if (isLastServing(line)) {
+                  setPending({ kind: 'pause', line })
+                } else {
+                  void setPaused(line, true)
+                }
+              }}
+            >
+              {line.paused ? t('Resume routing') : t('Pause routing')}
+            </Button>
+          )}
           <Button
             variant='ghost'
             size='sm'

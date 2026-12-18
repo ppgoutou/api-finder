@@ -9594,6 +9594,8 @@
     "This is a rewritten version for every language. Check it and edit it before saving.": "各言語向けに書き直した版です。保存前に確認し、必要なら編集してください。",
     "No rewrite was produced, so this is the current description. Remove the withdrawn options by hand.": "書き直しは生成されなかったため、現在の説明を表示しています。販売停止のオプションを手動で削除してください。",
     "This model has no catalog details yet": "このモデルにはまだ詳細情報がありません",
-    "Sync already stops selling a dropped tier: it leaves the model card and its requests are refused. To also remove it from what the plugin declares, copy the instruction below and send it to Claude.": "同期すると、削除された区分はすでに販売停止になります：モデルカードから消え、その区分のリクエストは拒否されます。プラグインの宣言からも外す場合は、下の指示をコピーして Claude に送ってください。"
+    "Sync already stops selling a dropped tier: it leaves the model card and its requests are refused. To also remove it from what the plugin declares, copy the instruction below and send it to Claude.": "同期すると、削除された区分はすでに販売停止になります：モデルカードから消え、その区分のリクエストは拒否されます。プラグインの宣言からも外す場合は、下の指示をコピーして Claude に送ってください。",
+    "Not routed": "ルーティング対象外",
+    "Each in its own group": "グループ別"
   }
 }

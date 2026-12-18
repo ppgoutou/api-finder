@@ -271,6 +271,8 @@ export function useModelsColumns(
             return <span className='text-muted-foreground'>—</span>
           }
           const paused = view?.lines.filter((line) => line.paused).length ?? 0
+          const routable =
+            view?.lines.filter((line) => line.routable).length ?? 0
           return (
             <div className='min-w-0 text-sm'>
               <span className='font-medium'>
@@ -279,7 +281,10 @@ export function useModelsColumns(
               {count > 1 && view && (
                 <span className='text-muted-foreground'>
                   {' · '}
-                  {t(routeModeLabel(view.mode))}
+                  {/* Lines in different groups never stand in for each other. */}
+                  {routable > 1
+                    ? t(routeModeLabel(view.mode))
+                    : t('Each in its own group')}
                 </span>
               )}
               {paused > 0 && (

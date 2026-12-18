@@ -34,6 +34,11 @@ type modelLineView struct {
 	// the user groups it serves; 0 for a line that does not serve: disabled
 	// or paused.
 	Position int `json:"position"`
+	// Routable tells whether a request of one of the line's groups can
+	// pick another enabled line instead. A line alone in every group it
+	// serves, such as a channel opened for one customer group, has no
+	// alternative: routing modes and pausing do not apply to it.
+	Routable bool `json:"routable"`
 }
 
 type modelLinesView struct {
@@ -114,6 +119,19 @@ func GetModelLines(c *gin.Context) {
 					byGroup[group] = append(byGroup[group], channel.Id)
 				}
 			}
+		}
+		enabledInGroup := map[string]int{}
+		for _, line := range view.Lines {
+			if !line.Enabled {
+				continue
+			}
+			for _, group := range line.Groups {
+				enabledInGroup[group]++
+			}
+		}
+		for i := range view.Lines {
+			line := &view.Lines[i]
+			line.Routable = line.Enabled && slices.ContainsFunc(line.Groups, func(group string) bool { return enabledInGroup[group] > 1 })
 		}
 		order := route
 		if order.Mode == model.RouteModeDefault {

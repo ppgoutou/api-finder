@@ -715,6 +715,12 @@ export type ModelLineView = {
   paused: boolean
   /** The attempt the line gets now inside its groups, from 1; 0 when it does not serve. */
   position: number
+  /**
+   * Whether a request of one of the line's groups can pick another enabled
+   * line instead. A line alone in its groups, such as a channel opened for
+   * one customer group, is not routed and cannot be paused.
+   */
+  routable: boolean
 }
 
 export type ModelLinesView = {

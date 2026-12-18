@@ -9594,6 +9594,8 @@
     "This is a rewritten version for every language. Check it and edit it before saving.": "This is a rewritten version for every language. Check it and edit it before saving.",
     "No rewrite was produced, so this is the current description. Remove the withdrawn options by hand.": "No rewrite was produced, so this is the current description. Remove the withdrawn options by hand.",
     "This model has no catalog details yet": "This model has no catalog details yet",
-    "Sync already stops selling a dropped tier: it leaves the model card and its requests are refused. To also remove it from what the plugin declares, copy the instruction below and send it to Claude.": "Sync already stops selling a dropped tier: it leaves the model card and its requests are refused. To also remove it from what the plugin declares, copy the instruction below and send it to Claude."
+    "Sync already stops selling a dropped tier: it leaves the model card and its requests are refused. To also remove it from what the plugin declares, copy the instruction below and send it to Claude.": "Sync already stops selling a dropped tier: it leaves the model card and its requests are refused. To also remove it from what the plugin declares, copy the instruction below and send it to Claude.",
+    "Not routed": "Not routed",
+    "Each in its own group": "Each in its own group"
   }
 }

@@ -9594,6 +9594,8 @@
     "This is a rewritten version for every language. Check it and edit it before saving.": "Đây là bản viết lại cho mọi ngôn ngữ. Hãy kiểm tra và chỉnh sửa trước khi lưu.",
     "No rewrite was produced, so this is the current description. Remove the withdrawn options by hand.": "Không tạo được bản viết lại, đây là mô tả hiện tại. Hãy tự gỡ các tùy chọn đã ngừng bán.",
     "This model has no catalog details yet": "Mô hình này chưa có thông tin chi tiết",
-    "Sync already stops selling a dropped tier: it leaves the model card and its requests are refused. To also remove it from what the plugin declares, copy the instruction below and send it to Claude.": "Đồng bộ đã ngừng bán bậc bị gỡ: nó rời thẻ mô hình và yêu cầu cho bậc đó bị từ chối. Để gỡ nó khỏi khai báo của plugin, hãy sao chép chỉ dẫn bên dưới và gửi cho Claude."
+    "Sync already stops selling a dropped tier: it leaves the model card and its requests are refused. To also remove it from what the plugin declares, copy the instruction below and send it to Claude.": "Đồng bộ đã ngừng bán bậc bị gỡ: nó rời thẻ mô hình và yêu cầu cho bậc đó bị từ chối. Để gỡ nó khỏi khai báo của plugin, hãy sao chép chỉ dẫn bên dưới và gửi cho Claude.",
+    "Not routed": "Không định tuyến",
+    "Each in its own group": "Mỗi nhóm một tuyến"
   }
 }

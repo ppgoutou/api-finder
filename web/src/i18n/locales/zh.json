@@ -9594,6 +9594,8 @@
     "This is a rewritten version for every language. Check it and edit it before saving.": "这是为每种语言改写后的版本。保存前请检查，可以直接修改。",
     "No rewrite was produced, so this is the current description. Remove the withdrawn options by hand.": "没有生成改写版本，下面是当前介绍。请手动去掉已停售的选项。",
     "This model has no catalog details yet": "这个模型还没有填写资料",
-    "Sync already stops selling a dropped tier: it leaves the model card and its requests are refused. To also remove it from what the plugin declares, copy the instruction below and send it to Claude.": "「同步」已经会停售上游去掉的档位：卡片不再显示，提交该档位的请求会被拒绝。如果还想把它从插件声明里去掉，复制下面的指令发给 Claude。"
+    "Sync already stops selling a dropped tier: it leaves the model card and its requests are refused. To also remove it from what the plugin declares, copy the instruction below and send it to Claude.": "「同步」已经会停售上游去掉的档位：卡片不再显示，提交该档位的请求会被拒绝。如果还想把它从插件声明里去掉，复制下面的指令发给 Claude。",
+    "Not routed": "不参与路由",
+    "Each in its own group": "分属不同分组"
   }
 }
