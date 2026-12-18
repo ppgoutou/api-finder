@@ -9556,7 +9556,6 @@
     "If another supplier line still serves this model, it only leaves this line and stays on sale. Otherwise the model is disabled: it leaves the price page and new requests are refused without charge. Both can be undone.": "ほかの仕入れ回線がこのモデルを提供している場合は、この回線から外れるだけで販売は続きます。そうでなければモデルは無効になり、価格ページから消え、新しいリクエストは課金なしで拒否されます。どちらも元に戻せます。",
     "Update the plugin first": "先にプラグインを更新してください",
     "The new upstream price charges usage the plugin does not report yet, so it cannot be synced from here. Copy the instruction below and send it to Claude to update the plugin.": "新しい上流価格はプラグインがまだ報告していない使用量に課金するため、ここからは同期できません。下の指示をコピーして Claude に送り、プラグインを更新してください。",
-    "Customers can request a tier as long as the plugin declares it, so taking a tier down needs a plugin update. Copy the instruction below and send it to Claude to update the plugin.": "プラグインが宣言している限り、顧客はその区分をリクエストできるため、区分の販売停止にはプラグインの更新が必要です。下の指示をコピーして Claude に送り、プラグインを更新してください。",
     "Copy instruction": "指示をコピー",
     "Instruction for Claude": "Claude への指示",
     "Supplier channel {{channel}} now charges model {{model}} by usage fields its task plugin does not declare: {{fields}}. Please update the task plugin this channel uses: declare these fields in the usage schema of this model and report them at settlement, raise the plugin version, then upload and activate it. Do not change other models.": "仕入れチャネル {{channel}} は、モデル {{model}} をタスクプラグインが宣言していない使用量フィールドで課金するようになりました：{{fields}}。このチャネルのタスクプラグインを更新してください：このモデルの usageSchema にこれらのフィールドを宣言して精算時に報告し、プラグインのバージョンを上げてアップロード・有効化します。ほかのモデルは変更しないでください。",
@@ -9572,6 +9571,17 @@
     "Count resets after (minutes)": "カウントのリセット（分）",
     "When no failure comes for this long, the count starts over.": "この間に失敗がなければ、カウントは最初からになります。",
     "Recent success": "最近の成功率",
-    "The line with the best recent success rate goes first; a failed attempt moves to the next.": "最近の成功率が最も高いラインを優先し、失敗したら次へ移ります。"
+    "The line with the best recent success rate goes first; a failed attempt moves to the next.": "最近の成功率が最も高いラインを優先し、失敗したら次へ移ります。",
+    "Syncing also stops selling these options: {{options}}. They leave the model card, requests for them are refused without charge, and you are asked to confirm an updated description.": "同期すると、これらのオプションも販売停止になります：{{options}}。モデルカードから消え、リクエストは課金なしで拒否され、その後更新した説明の確認を求められます。",
+    "Update the description": "説明を更新",
+    "{{model}} no longer sells: {{options}}. The model card and requests already follow; check that the description does too.": "{{model}} は次を販売停止にしました：{{options}}。モデルカードとリクエストは反映済みです。説明も合っているか確認してください。",
+    "Keep the current description": "現在の説明のままにする",
+    "Save description": "説明を保存",
+    "Description saved": "説明を保存しました",
+    "Rewriting the description...": "説明を書き直しています...",
+    "This is a rewritten version for every language. Check it and edit it before saving.": "各言語向けに書き直した版です。保存前に確認し、必要なら編集してください。",
+    "No rewrite was produced, so this is the current description. Remove the withdrawn options by hand.": "書き直しは生成されなかったため、現在の説明を表示しています。販売停止のオプションを手動で削除してください。",
+    "This model has no catalog details yet": "このモデルにはまだ詳細情報がありません",
+    "Sync already stops selling a dropped tier: it leaves the model card and its requests are refused. To also remove it from what the plugin declares, copy the instruction below and send it to Claude.": "同期すると、削除された区分はすでに販売停止になります：モデルカードから消え、その区分のリクエストは拒否されます。プラグインの宣言からも外す場合は、下の指示をコピーして Claude に送ってください。"
   }
 }

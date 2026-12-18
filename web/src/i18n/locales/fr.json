@@ -9556,7 +9556,6 @@
     "If another supplier line still serves this model, it only leaves this line and stays on sale. Otherwise the model is disabled: it leaves the price page and new requests are refused without charge. Both can be undone.": "Si une autre ligne fournisseur sert encore ce modèle, il quitte seulement cette ligne et reste en vente. Sinon le modèle est désactivé : il quitte la page des prix et les nouvelles requêtes sont refusées sans frais. Les deux sont réversibles.",
     "Update the plugin first": "Mettez d'abord le plugin à jour",
     "The new upstream price charges usage the plugin does not report yet, so it cannot be synced from here. Copy the instruction below and send it to Claude to update the plugin.": "Le nouveau prix amont facture un usage que le plugin ne déclare pas encore ; il ne peut donc pas être synchronisé ici. Copiez l'instruction ci-dessous et envoyez-la à Claude pour mettre le plugin à jour.",
-    "Customers can request a tier as long as the plugin declares it, so taking a tier down needs a plugin update. Copy the instruction below and send it to Claude to update the plugin.": "Les clients peuvent demander un palier tant que le plugin le déclare ; retirer un palier demande donc une mise à jour du plugin. Copiez l'instruction ci-dessous et envoyez-la à Claude pour mettre le plugin à jour.",
     "Copy instruction": "Copier l'instruction",
     "Instruction for Claude": "Instruction pour Claude",
     "Supplier channel {{channel}} now charges model {{model}} by usage fields its task plugin does not declare: {{fields}}. Please update the task plugin this channel uses: declare these fields in the usage schema of this model and report them at settlement, raise the plugin version, then upload and activate it. Do not change other models.": "Le canal fournisseur {{channel}} facture désormais le modèle {{model}} selon des champs d'usage que son plugin de tâche ne déclare pas : {{fields}}. Merci de mettre à jour le plugin de tâche utilisé par ce canal : déclarer ces champs dans le schéma d'usage de ce modèle et les rapporter au règlement, augmenter la version du plugin, puis le téléverser et l'activer. Ne pas modifier les autres modèles.",
@@ -9572,6 +9571,17 @@
     "Count resets after (minutes)": "Remise à zéro après (minutes)",
     "When no failure comes for this long, the count starts over.": "Sans nouvel échec pendant ce délai, le compte repart de zéro.",
     "Recent success": "Réussite récente",
-    "The line with the best recent success rate goes first; a failed attempt moves to the next.": "La ligne au meilleur taux de réussite récent passe en premier ; un échec passe à la suivante."
+    "The line with the best recent success rate goes first; a failed attempt moves to the next.": "La ligne au meilleur taux de réussite récent passe en premier ; un échec passe à la suivante.",
+    "Syncing also stops selling these options: {{options}}. They leave the model card, requests for them are refused without charge, and you are asked to confirm an updated description.": "La synchronisation retire aussi de la vente ces options : {{options}}. Elles quittent la carte du modèle, leurs requêtes sont refusées sans frais, et une description mise à jour vous est proposée pour confirmation.",
+    "Update the description": "Mettre à jour la description",
+    "{{model}} no longer sells: {{options}}. The model card and requests already follow; check that the description does too.": "{{model}} ne vend plus : {{options}}. La carte du modèle et les requêtes suivent déjà ; vérifiez que la description aussi.",
+    "Keep the current description": "Garder la description actuelle",
+    "Save description": "Enregistrer la description",
+    "Description saved": "Description enregistrée",
+    "Rewriting the description...": "Réécriture de la description...",
+    "This is a rewritten version for every language. Check it and edit it before saving.": "Voici une version réécrite pour chaque langue. Vérifiez-la et modifiez-la avant d'enregistrer.",
+    "No rewrite was produced, so this is the current description. Remove the withdrawn options by hand.": "Aucune réécriture n'a été produite ; voici la description actuelle. Retirez à la main les options retirées de la vente.",
+    "This model has no catalog details yet": "Ce modèle n'a pas encore de fiche",
+    "Sync already stops selling a dropped tier: it leaves the model card and its requests are refused. To also remove it from what the plugin declares, copy the instruction below and send it to Claude.": "La synchronisation retire déjà de la vente un palier supprimé : il quitte la carte du modèle et ses requêtes sont refusées. Pour le retirer aussi de ce que le plugin déclare, copiez l'instruction ci-dessous et envoyez-la à Claude."
   }
 }

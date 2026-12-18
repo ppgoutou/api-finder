@@ -288,6 +288,14 @@ func RelayTaskSubmit(c *gin.Context, info *relaycommon.RelayInfo) (*TaskSubmitRe
 		} else {
 			facts = provider.ExtractUsageFacts(c, info)
 		}
+		// An option the supplier dropped is refused here, before any charge,
+		// whether the client asked for it or the plugin defaulted to it.
+		if pinnedPlugin.Plugin != nil {
+			schema, _ := pinnedPlugin.Plugin.Meta.UsageForModels(info.UpstreamModelName, modelName)
+			if err := model.WithdrawnOptionError(modelName, facts, schema); err != nil {
+				return nil, service.TaskErrorWrapperLocal(err, "invalid_size", http.StatusBadRequest)
+			}
+		}
 		cost, trace, runErr := billingexpr.RunExprWithRequest(exprStr, billingexpr.TokenParams{}, billingexpr.RequestInput{Usage: facts})
 		if runErr != nil || cost < 0 {
 			if runErr == nil {

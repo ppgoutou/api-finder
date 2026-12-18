@@ -9556,7 +9556,6 @@
     "If another supplier line still serves this model, it only leaves this line and stays on sale. Otherwise the model is disabled: it leaves the price page and new requests are refused without charge. Both can be undone.": "如果還有其他線路提供這個模型，只會把它從這條線路移除，模型繼續銷售。否則模型會被停用：不再出現在價格頁，新請求會被拒絕且不扣費。兩種情況都可以復原。",
     "Update the plugin first": "需要先更新外掛",
     "The new upstream price charges usage the plugin does not report yet, so it cannot be synced from here. Copy the instruction below and send it to Claude to update the plugin.": "上游新價格用到了外掛還沒有回報的計費項，所以不能在這裡直接同步。複製下面的指令發給 Claude，讓它更新外掛。",
-    "Customers can request a tier as long as the plugin declares it, so taking a tier down needs a plugin update. Copy the instruction below and send it to Claude to update the plugin.": "只要外掛還宣告這個檔位，客戶就能繼續提交，所以下架檔位需要更新外掛。複製下面的指令發給 Claude，讓它更新外掛。",
     "Copy instruction": "複製指令",
     "Instruction for Claude": "發給 Claude 的指令",
     "Supplier channel {{channel}} now charges model {{model}} by usage fields its task plugin does not declare: {{fields}}. Please update the task plugin this channel uses: declare these fields in the usage schema of this model and report them at settlement, raise the plugin version, then upload and activate it. Do not change other models.": "上游渠道 {{channel}} 對模型 {{model}} 的計費新增了任務外掛還沒有宣告的計費項：{{fields}}。請更新這個渠道使用的任務外掛：在該模型的 usageSchema 裡宣告這些欄位，並在結算時回報它們；提升外掛版本號，然後上傳並啟用。不要改動其他模型。",
@@ -9572,6 +9571,17 @@
     "Count resets after (minutes)": "計數清零間隔（分鐘）",
     "When no failure comes for this long, the count starts over.": "這段時間內沒有新的失敗，連續失敗計數就從零開始。",
     "Recent success": "近期成功率",
-    "The line with the best recent success rate goes first; a failed attempt moves to the next.": "近期成功率最高的線路優先；失敗後換下一條。"
+    "The line with the best recent success rate goes first; a failed attempt moves to the next.": "近期成功率最高的線路優先；失敗後換下一條。",
+    "Syncing also stops selling these options: {{options}}. They leave the model card, requests for them are refused without charge, and you are asked to confirm an updated description.": "同步後還會停售這些選項：{{options}}。卡片不再顯示它們，提交這些選項的請求會被拒絕且不扣費，之後會請你確認更新後的介紹。",
+    "Update the description": "更新介紹",
+    "{{model}} no longer sells: {{options}}. The model card and requests already follow; check that the description does too.": "{{model}} 已停售：{{options}}。卡片和請求已經跟著改了，請確認介紹也改對。",
+    "Keep the current description": "保留目前介紹",
+    "Save description": "儲存介紹",
+    "Description saved": "介紹已儲存",
+    "Rewriting the description...": "正在改寫介紹...",
+    "This is a rewritten version for every language. Check it and edit it before saving.": "這是為每種語言改寫後的版本。儲存前請檢查，可以直接修改。",
+    "No rewrite was produced, so this is the current description. Remove the withdrawn options by hand.": "沒有產生改寫版本，下面是目前介紹。請手動移除已停售的選項。",
+    "This model has no catalog details yet": "這個模型還沒有填寫資料",
+    "Sync already stops selling a dropped tier: it leaves the model card and its requests are refused. To also remove it from what the plugin declares, copy the instruction below and send it to Claude.": "「同步」已經會停售上游移除的檔位：卡片不再顯示，提交該檔位的請求會被拒絕。如果還想把它從外掛宣告裡移除，複製下面的指令發給 Claude。"
   }
 }

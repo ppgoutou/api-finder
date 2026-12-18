@@ -95,7 +95,8 @@ func TestPricingAliasCarriesPluginUsageSchemaAndTailExpr(t *testing.T) {
 	resetPricingEndpointTestTables(t)
 	const pluginKey = "pricing-usage-probe"
 	source := pricingUsagePluginSource("1.0.0", `{
-  seconds: {type: "number", unit: "second", description: "Estimated duration."}
+  seconds: {type: "number", unit: "second", description: "Estimated duration."},
+  resolution: {enum: ["480p", "1080p"]}
 }`)
 	_, err := jsplugin.DefaultRegistry.Register(source, jsplugin.Options{})
 	require.NoError(t, err)
@@ -158,6 +159,20 @@ func TestPricingAliasCarriesPluginUsageSchemaAndTailExpr(t *testing.T) {
 	refreshed := pricingByModel(GetPricing())
 	assert.Equal(t, `u("seconds") * 2`, refreshed["alias-own-expr"].BillingExpr)
 	assert.Equal(t, "second", refreshed["alias-own-expr"].BillingUsageSchema["seconds"].Unit)
+
+	// An option the supplier dropped leaves the model's public schema and is
+	// refused when a request resolves to it; other models keep it.
+	require.NoError(t, LoadModelWithdrawnOptions(`{"pricing-usage-model":{"resolution":["1080p"]}}`))
+	t.Cleanup(func() { require.NoError(t, LoadModelWithdrawnOptions("")) })
+	InvalidatePricingCache()
+	withdrawn := pricingByModel(GetPricing())
+	assert.Equal(t, []string{"480p"}, withdrawn["pricing-usage-model"].BillingUsageSchema["resolution"].Enum)
+	assert.Equal(t, []string{"480p", "1080p"}, withdrawn["alias-model"].BillingUsageSchema["resolution"].Enum)
+	declared := map[string]jsplugin.UsageFieldSchema{"resolution": {Enum: []string{"480p", "1080p"}}}
+	assert.EqualError(t, WithdrawnOptionError("pricing-usage-model", map[string]any{"resolution": "1080p"}, declared),
+		"resolution 1080p is not offered for model pricing-usage-model; set resolution to one of: 480p")
+	assert.NoError(t, WithdrawnOptionError("pricing-usage-model", map[string]any{"resolution": "480p"}, declared))
+	assert.NoError(t, WithdrawnOptionError("alias-model", map[string]any{"resolution": "1080p"}, declared))
 }
 
 func pricingByModel(pricings []Pricing) map[string]Pricing {

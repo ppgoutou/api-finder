@@ -9556,7 +9556,6 @@
     "If another supplier line still serves this model, it only leaves this line and stays on sale. Otherwise the model is disabled: it leaves the price page and new requests are refused without charge. Both can be undone.": "如果还有其他线路提供这个模型，只会把它从这条线路移除，模型继续销售。否则模型会被停用：不再出现在价格页，新请求会被拒绝且不扣费。两种情况都可以恢复。",
     "Update the plugin first": "需要先更新插件",
     "The new upstream price charges usage the plugin does not report yet, so it cannot be synced from here. Copy the instruction below and send it to Claude to update the plugin.": "上游新价格用到了插件还没有上报的计费项，所以不能在这里直接同步。复制下面的指令发给 Claude，让它更新插件。",
-    "Customers can request a tier as long as the plugin declares it, so taking a tier down needs a plugin update. Copy the instruction below and send it to Claude to update the plugin.": "只要插件还声明这个档位，客户就能继续提交，所以下架档位需要更新插件。复制下面的指令发给 Claude，让它更新插件。",
     "Copy instruction": "复制指令",
     "Instruction for Claude": "发给 Claude 的指令",
     "Supplier channel {{channel}} now charges model {{model}} by usage fields its task plugin does not declare: {{fields}}. Please update the task plugin this channel uses: declare these fields in the usage schema of this model and report them at settlement, raise the plugin version, then upload and activate it. Do not change other models.": "上游渠道 {{channel}} 对模型 {{model}} 的计费新增了任务插件还没有声明的计费项：{{fields}}。请更新这个渠道使用的任务插件：在该模型的 usageSchema 里声明这些字段，并在结算时上报它们；提升插件版本号，然后上传并启用。不要改动其他模型。",
@@ -9572,6 +9571,17 @@
     "Count resets after (minutes)": "计数清零间隔（分钟）",
     "When no failure comes for this long, the count starts over.": "这段时间内没有新的失败，连续失败计数就从零开始。",
     "Recent success": "近期成功率",
-    "The line with the best recent success rate goes first; a failed attempt moves to the next.": "近期成功率最高的线路优先；失败后换下一条。"
+    "The line with the best recent success rate goes first; a failed attempt moves to the next.": "近期成功率最高的线路优先；失败后换下一条。",
+    "Syncing also stops selling these options: {{options}}. They leave the model card, requests for them are refused without charge, and you are asked to confirm an updated description.": "同步后还会停售这些选项：{{options}}。卡片不再显示它们，提交这些选项的请求会被拒绝且不扣费，之后会请你确认更新后的介绍。",
+    "Update the description": "更新介绍",
+    "{{model}} no longer sells: {{options}}. The model card and requests already follow; check that the description does too.": "{{model}} 已停售：{{options}}。卡片和请求已经跟着改了，请确认介绍也改对。",
+    "Keep the current description": "保留当前介绍",
+    "Save description": "保存介绍",
+    "Description saved": "介绍已保存",
+    "Rewriting the description...": "正在改写介绍...",
+    "This is a rewritten version for every language. Check it and edit it before saving.": "这是为每种语言改写后的版本。保存前请检查，可以直接修改。",
+    "No rewrite was produced, so this is the current description. Remove the withdrawn options by hand.": "没有生成改写版本，下面是当前介绍。请手动去掉已停售的选项。",
+    "This model has no catalog details yet": "这个模型还没有填写资料",
+    "Sync already stops selling a dropped tier: it leaves the model card and its requests are refused. To also remove it from what the plugin declares, copy the instruction below and send it to Claude.": "「同步」已经会停售上游去掉的档位：卡片不再显示，提交该档位的请求会被拒绝。如果还想把它从插件声明里去掉，复制下面的指令发给 Claude。"
   }
 }
