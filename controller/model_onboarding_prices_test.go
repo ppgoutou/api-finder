@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/QuantumNous/new-api/common"
@@ -964,6 +965,8 @@ func TestUpstreamPriceLinesCheckApplyAndHandleOneLine(t *testing.T) {
 	modelManagementDB(t, "sqlite", "")
 	service.InitHttpClient()
 	prices := map[string]string{"a": "0.3", "b": "0.4"}
+	// Channels are checked at once, so the fake suppliers count under a lock.
+	var fetchesMu sync.Mutex
 	fetches := map[string]int{}
 	supplier := func(name string) string {
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -973,7 +976,9 @@ func TestUpstreamPriceLinesCheckApplyAndHandleOneLine(t *testing.T) {
 			case "/api/token/search":
 				_, _ = w.Write([]byte(`{"success":true,"data":{"items":[{"group":"default"}]}}`))
 			default:
+				fetchesMu.Lock()
 				fetches[name]++
+				fetchesMu.Unlock()
 				_, _ = w.Write([]byte(`{"success":true,"group_ratio":{"default":1},"data":[
 					{"model_name":"shared","quota_type":1,"model_price":` + prices[name] + `},
 					{"model_name":"only-` + name + `","quota_type":1,"model_price":1}]}`))
@@ -1019,7 +1024,9 @@ func TestUpstreamPriceLinesCheckApplyAndHandleOneLine(t *testing.T) {
 	prices["a"], prices["b"] = "0.35", "0.45"
 	report := call(CheckOnboardingUpstreamPrices, `{"model_names":["only-a"]}`)
 
+	fetchesMu.Lock()
 	assert.Equal(t, map[string]int{"a": 2, "b": 1}, fetches, "a model's check reads only its own channels")
+	fetchesMu.Unlock()
 	byChannel := lines(report)
 	assert.Equal(t, map[string]any{"ModelPrice": 0.3}, byChannel[1]["baseline"])
 	assert.Equal(t, map[string]any{"ModelPrice": 0.35}, byChannel[1]["latest"])
