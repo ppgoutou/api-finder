@@ -269,6 +269,16 @@ func UpdateOption(c *gin.Context) {
 			common.ApiErrorT(c, "Partner group {{group}} is also in a VIP group pair. Remove it from the pairs first, or a top-up would move these users off their negotiated price.", map[string]any{"group": group})
 			return
 		}
+	case partnerPricingOption:
+		var groups map[string]operation_setting.PartnerPricing
+		if err := common.UnmarshalJsonStr(option.Value.(string), &groups); err != nil {
+			common.ApiErrorT(c, "Invalid parameters")
+			return
+		}
+		if err := operation_setting.ValidatePartnerPricing(groups, ratio_setting.ContainsGroupRatio, operation_setting.GetMembershipSetting().PairedGroups()); err != nil {
+			common.ApiErrorStatus(c, http.StatusBadRequest, common.NewMessage(err.Error()))
+			return
+		}
 	case "AffWithdrawEnabled":
 		if option.Value.(string) == "true" && !operation_setting.IsPaymentComplianceConfirmed() {
 			common.ApiErrorT(c, "Payment, redemption, subscription, and invitation reward features are disabled. The administrator must confirm compliance terms before enabling them.")

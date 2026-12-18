@@ -9610,6 +9610,24 @@
     "Partner groups": "Партнёрские группы",
     "Comma-separated groups of large customers on a negotiated price. Users in them get no invitation rebate, top-up bonus or discount, welcome gift or check-in reward, and do not see the VIP program. Keep these groups out of the VIP pairs.": "Группы крупных клиентов с договорной ценой через запятую. Их пользователи не приносят реферальных вознаграждений, не получают бонусов и скидок на пополнение, приветственного подарка и награды за отметку, а также не видят VIP-программу. Не добавляйте эти группы в VIP-пары.",
     "Exclude partner customers": "Исключить партнёрских клиентов",
-    "Your account is on a partner price, so it does not take part in the affiliate program.": "Ваш аккаунт использует партнёрскую цену, поэтому не участвует в партнёрской программе."
+    "Your account is on a partner price, so it does not take part in the affiliate program.": "Ваш аккаунт использует партнёрскую цену, поэтому не участвует в партнёрской программе.",
+    "Partner prices": "Цены для партнёров",
+    "Partner price": "Цена для партнёра",
+    "Partner group": "Группа партнёра",
+    "Gross margin (%)": "Валовая маржа (%)",
+    "Model margin (%)": "Маржа модели (%)",
+    "Uses the channels of": "Использует каналы группы",
+    "Stop margin pricing": "Отключить цену по марже",
+    "Stop margin pricing for {{group}}? Its users go back to the group’s own prices and channels.": "Отключить цену по марже для {{group}}? Пользователи группы вернутся к её собственным ценам и каналам.",
+    "Add a partner group": "Добавить группу партнёра",
+    "Choose a group": "Выберите группу",
+    "Add with 28% margin": "Добавить с маржой 28%",
+    "Charged the standard price": "Оплачиваются по стандартной цене",
+    "These models have no supply price on record, or their price was changed by hand, so partners pay what the group they share pays.": "У этих моделей нет записанной закупочной цены или цена изменена вручную, поэтому партнёры платят цену группы, каналы которой используют.",
+    "No partner group yet": "Групп партнёров пока нет",
+    "Create the customer’s group with a group ratio first, move the customer into it, then add it here.": "Сначала создайте группу клиента с коэффициентом группы, переведите в неё клиента, затем добавьте её здесь.",
+    "Enter a margin from 0% to 90%": "Введите маржу от 0% до 90%",
+    "A partner group pays each model’s supply price / (1 − margin) and uses the channels of the group it shares. Groups not listed here keep their usual prices and channels. Models whose price was set by hand have no supply price here and keep the standard price.": "Группа партнёра платит закупочную цену каждой модели / (1 − маржа) и использует каналы выбранной группы. Группы, которых здесь нет, сохраняют свои цены и каналы. У моделей с ручной ценой здесь нет закупочной цены, и они остаются по стандартной цене.",
+    "Create the group with a group ratio first": "Сначала создайте группу с коэффициентом группы"
   }
 }

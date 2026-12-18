@@ -1892,3 +1892,39 @@ func TestRecalculateTaskQuotaRecordsAdminGrossMargin(t *testing.T) {
 		})
 	}
 }
+
+func TestRecalculateTaskQuotaByTokensUsesTheUsersOwnGroupRatio(t *testing.T) {
+	savedRatios := ratio_setting.ModelRatio2JSONString()
+	savedGroupRatios := ratio_setting.GroupRatio2JSONString()
+	savedGroupGroup := ratio_setting.GroupGroupRatio2JSONString()
+	t.Cleanup(func() {
+		require.NoError(t, ratio_setting.UpdateModelRatioByJSONString(savedRatios))
+		require.NoError(t, ratio_setting.UpdateGroupRatioByJSONString(savedGroupRatios))
+		require.NoError(t, ratio_setting.UpdateGroupGroupRatioByJSONString(savedGroupGroup))
+	})
+	require.NoError(t, ratio_setting.UpdateModelRatioByJSONString(`{"test-model":1}`))
+	require.NoError(t, ratio_setting.UpdateGroupRatioByJSONString(`{"default":2,"bigco":1}`))
+	require.NoError(t, ratio_setting.UpdateGroupGroupRatioByJSONString(`{"bigco":{"default":0.5}}`))
+
+	tests := []struct {
+		name      string
+		userGroup string
+		wantQuota int
+	}{
+		{name: "a user group with its own ratio on the task group pays that ratio", userGroup: "bigco", wantQuota: 500},
+		{name: "other users pay the task group ratio", userGroup: "default", wantQuota: 2000},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			truncate(t)
+			const userID = 43
+			seedUser(t, userID, 100_000)
+			require.NoError(t, model.DB.Model(&model.User{}).Where("id = ?", userID).Update("group", tt.userGroup).Error)
+			task := makeTask(userID, 0, 100, 0, BillingSourceWallet, 0)
+			require.NoError(t, model.DB.Create(task).Error)
+
+			require.True(t, RecalculateTaskQuotaByTokens(context.Background(), task, 1000))
+			assert.Equal(t, tt.wantQuota, task.Quota)
+		})
+	}
+}

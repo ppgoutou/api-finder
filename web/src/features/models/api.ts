@@ -33,6 +33,8 @@ import type {
   OnboardingOverviewResponse,
   OnboardingDraft,
   DescriptionLLMConfig,
+  PartnerPricing,
+  PartnerPricingReport,
   TierMarkup,
   UpstreamApplyMarkup,
   UpstreamPriceReportResponse,
@@ -1061,5 +1063,28 @@ export async function deleteModels(
     remove_from_channels: removeFromChannels,
     remove_pricing: removePricing,
   })
+  return res.data
+}
+
+/** Margin-priced partner groups and the supply prices they are priced on. */
+export async function getPartnerPricing(): Promise<{
+  success: boolean
+  message?: string
+  data?: PartnerPricingReport
+}> {
+  const res = await api.get('/api/models/partner_pricing')
+  return res.data
+}
+
+/** Add, change or (with null pricing) remove one margin-priced group. */
+export async function setPartnerPricing(
+  group: string,
+  pricing: PartnerPricing | null
+): Promise<{
+  success: boolean
+  message?: string
+  data?: PartnerPricingReport
+}> {
+  const res = await api.put('/api/models/partner_pricing', { group, pricing })
   return res.data
 }

@@ -32,6 +32,7 @@ export const modelsQueryKeys = {
   merges: () => [...modelsQueryKeys.all, 'merges'] as const,
   routeSettings: () => [...modelsQueryKeys.all, 'route-settings'] as const,
   lines: (names: string[]) => [...modelsQueryKeys.all, 'lines', names] as const,
+  partnerPricing: () => [...modelsQueryKeys.all, 'partner-pricing'] as const,
   upstreamPrices: () =>
     [...modelsQueryKeys.all, 'onboarding', 'upstream-prices'] as const,
 }

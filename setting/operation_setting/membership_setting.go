@@ -101,14 +101,24 @@ func (s *MembershipSetting) PartnerGroupList() []string {
 	return groups
 }
 
-// PartnerGroupInPairs returns a partner group that also appears in a VIP
-// pair, as a standard or a VIP group, or "" when there is none.
-func (s *MembershipSetting) PartnerGroupInPairs() string {
+// PairedGroups lists every group of the VIP pairs, standard and VIP.
+func (s *MembershipSetting) PairedGroups() []string {
 	paired := []string{s.BaseGroup, s.VipGroup}
 	for base, vip := range s.ExtraGroupPairs {
 		paired = append(paired, base, vip)
 	}
-	for _, group := range s.PartnerGroupList() {
+	return paired
+}
+
+// PartnerGroupInPairs returns a partner group that also appears in a VIP
+// pair, as a standard or a VIP group, or "" when there is none.
+func (s *MembershipSetting) PartnerGroupInPairs() string {
+	paired := s.PairedGroups()
+	groups := s.PartnerGroupList()
+	for group := range partnerPricingSetting.Groups {
+		groups = append(groups, group)
+	}
+	for _, group := range groups {
 		if slices.Contains(paired, group) {
 			return group
 		}
@@ -117,7 +127,13 @@ func (s *MembershipSetting) PartnerGroupInPairs() string {
 }
 
 // IsPartnerGroup reports whether users in group are large customers kept out
-// of every promotion.
+// of every promotion: a listed partner group or a margin-priced one.
 func IsPartnerGroup(group string) bool {
-	return group != "" && slices.Contains(membershipSetting.PartnerGroupList(), group)
+	if group == "" {
+		return false
+	}
+	if _, margin := GetPartnerPricing(group); margin {
+		return true
+	}
+	return slices.Contains(membershipSetting.PartnerGroupList(), group)
 }

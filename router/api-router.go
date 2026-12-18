@@ -463,6 +463,8 @@ func SetApiRouter(router *gin.Engine) {
 			modelsRoute.PUT("/route-settings", middleware.RootAuth(), controller.UpdateModelRouteSettings)
 			modelsRoute.PUT("/routes", middleware.RootAuth(), controller.SetModelRoute)
 			modelsRoute.GET("/lines", middleware.RootAuth(), controller.GetModelLines)
+			modelsRoute.GET("/partner_pricing", middleware.RootAuth(), controller.GetPartnerPricing)
+			modelsRoute.PUT("/partner_pricing", middleware.RootAuth(), controller.SetPartnerPricing)
 			modelsRoute.POST("/lines/pause", middleware.RootAuth(), controller.PauseModelLine)
 			modelsRoute.POST("/lines/remove", middleware.RootAuth(), controller.RemoveModelLine)
 			modelsRoute.GET("/merges", middleware.RootAuth(), controller.GetModelMerges)
