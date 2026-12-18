@@ -9574,7 +9574,7 @@
     "The line with the best recent success rate goes first; a failed attempt moves to the next.": "最近の成功率が最も高いラインを優先し、失敗したら次へ移ります。",
     "On the list": "モデル一覧",
     "Waiting to go live": "公開待ち",
-    "Waiting to go live ({{count}})": "公開待ち（{{count}}）",,
+    "Waiting to go live ({{count}})": "公開待ち（{{count}}）",
     "Edit price": "価格を編集",
     "Use supplier price": "仕入先価格で設定",
     "Price by hand": "手動で設定",

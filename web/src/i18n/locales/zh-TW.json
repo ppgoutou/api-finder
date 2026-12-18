@@ -9574,7 +9574,7 @@
     "The line with the best recent success rate goes first; a failed attempt moves to the next.": "近期成功率最高的線路優先；失敗後換下一條。",
     "On the list": "模型列表",
     "Waiting to go live": "待上新",
-    "Waiting to go live ({{count}})": "待上新（{{count}}）",,
+    "Waiting to go live ({{count}})": "待上新（{{count}}）",
     "Edit price": "編輯價格",
     "Use supplier price": "用供應商價格定價",
     "Price by hand": "手動定價",
