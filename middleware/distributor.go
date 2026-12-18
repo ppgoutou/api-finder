@@ -157,6 +157,7 @@ func Distribute() func(c *gin.Context) {
 				if selectErr.NoAvailableChannel && service.RouteMarginExcluded(c) {
 					// Every line left would serve this request below the
 					// margin floor; the customer can change its settings.
+					service.RecordRouteMarginRefusal(c, modelRequest.Model)
 					message := i18n.T(c, i18n.MsgDistributorRouteMarginUnavailable, map[string]any{"Model": modelRequest.Model})
 					abortAndRecordRejection(c, http.StatusServiceUnavailable, message, modelRequest.Model, types.ErrorCode("model_unavailable"))
 					return

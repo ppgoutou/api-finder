@@ -53,6 +53,9 @@ type ModelRouteLine struct {
 type ModelRoute struct {
 	Mode  string           `json:"mode"`
 	Lines []ModelRouteLine `json:"lines"`
+	// MinMarginPercent replaces the routing settings' margin floor for this
+	// model; nil follows it.
+	MinMarginPercent *int `json:"min_margin_percent,omitempty"`
 }
 
 var (
@@ -205,8 +208,26 @@ func ValidateModelRoutes(routes map[string]ModelRoute) error {
 			}
 			seen[line.ChannelID] = true
 		}
+		if margin := route.MinMarginPercent; margin != nil && (*margin < 0 || *margin > system_setting.MaxModelRouteMinMarginPercent) {
+			return fmt.Errorf("model %s: minimum margin %d%% is out of range", name, *margin)
+		}
 	}
 	return nil
+}
+
+// ModelRouteMinMargin is the least gross margin, as a fraction, a request
+// of the model must earn on the line that serves it: the model's own floor
+// when its route sets one, the routing settings' otherwise. ok is false when
+// the model has no route.
+func ModelRouteMinMargin(modelName string) (floor float64, ok bool) {
+	route, ok := lookupModelRoute(modelName)
+	if !ok {
+		return 0, false
+	}
+	if route.MinMarginPercent != nil {
+		return float64(*route.MinMarginPercent) / 100, true
+	}
+	return system_setting.GetModelRouteSettings().MinMargin(), true
 }
 
 func GetModelRoutes() map[string]ModelRoute {
@@ -333,18 +354,7 @@ func routeTiers(route ModelRoute, modelName string, candidates []int, priority f
 
 	switch route.Mode {
 	case RouteModeCost:
-		costs := routeLineCosts(modelName, usage)
-		slices.SortStableFunc(listed, func(a, b ModelRouteLine) int {
-			costA, knownA := costs[a.ChannelID]
-			costB, knownB := costs[b.ChannelID]
-			if knownA != knownB {
-				if knownA {
-					return -1
-				}
-				return 1
-			}
-			return cmp.Compare(costA, costB)
-		})
+		rankLinesByCost(listed, modelName, routeLineCosts(modelName, usage))
 	case RouteModeSuccess:
 		slices.SortStableFunc(listed, func(a, b ModelRouteLine) int {
 			return cmp.Compare(ModelRouteSuccess(b.ChannelID, modelName).Score(), ModelRouteSuccess(a.ChannelID, modelName).Score())
@@ -366,6 +376,68 @@ func routeTiers(route ModelRoute, modelName string, candidates []int, priority f
 		tiers = append(tiers, []routeChoice{{channelID: id}})
 	}
 	return tiers
+}
+
+// Cost bands of a cost-first route, in the order attempts use them.
+const (
+	costBandNearCheapest = iota // within the cost tolerance of the cheapest
+	costBandPriced
+	costBandUnpriced
+	costBandStruggling // under the success floor, by cost among themselves
+)
+
+// rankLinesByCost orders a cost-first route's lines. A line whose success
+// rate in the window is under the success floor, over enough attempts, goes
+// last, so a cheap line that keeps failing does not cost the customer a
+// failed round first. Among the rest, lines costing within the tolerance of
+// the cheapest count as equally cheap and go by success rate, then the
+// admin's order; the others go by cost, unpriced lines after them.
+func rankLinesByCost(lines []ModelRouteLine, modelName string, costs map[int]float64) {
+	settings := system_setting.GetModelRouteSettings()
+	successFloor, tolerance := settings.SuccessFloor(), settings.CostTolerance()
+	success := make(map[int]RouteSuccess, len(lines))
+	struggling := make(map[int]bool, len(lines))
+	cheapest := -1.0
+	for _, line := range lines {
+		result := ModelRouteSuccess(line.ChannelID, modelName)
+		success[line.ChannelID] = result
+		struggling[line.ChannelID] = successFloor > 0 && result.Total >= settings.SuccessFloorRequests() &&
+			float64(result.Successes) < successFloor*float64(result.Total)
+		if cost, known := costs[line.ChannelID]; known && !struggling[line.ChannelID] && (cheapest < 0 || cost < cheapest) {
+			cheapest = cost
+		}
+	}
+	band := func(id int) int {
+		cost, known := costs[id]
+		switch {
+		case struggling[id]:
+			return costBandStruggling
+		case !known:
+			return costBandUnpriced
+		case tolerance > 0 && cost <= cheapest*(1+tolerance):
+			return costBandNearCheapest
+		default:
+			return costBandPriced
+		}
+	}
+	slices.SortStableFunc(lines, func(a, b ModelRouteLine) int {
+		bandA, bandB := band(a.ChannelID), band(b.ChannelID)
+		if bandA != bandB {
+			return cmp.Compare(bandA, bandB)
+		}
+		if bandA == costBandNearCheapest {
+			return cmp.Compare(success[b.ChannelID].Score(), success[a.ChannelID].Score())
+		}
+		costA, knownA := costs[a.ChannelID]
+		costB, knownB := costs[b.ChannelID]
+		if knownA != knownB {
+			if knownA {
+				return -1
+			}
+			return 1
+		}
+		return cmp.Compare(costA, costB)
+	})
 }
 
 // pickRouteChoice draws a channel of the retry's tier by weight; a tier whose

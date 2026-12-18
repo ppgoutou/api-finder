@@ -174,6 +174,12 @@ export interface LogOtherData {
     partner_margin?: number
     // Prompt and reference media addresses of a generation request.
     materials?: RequestMaterials
+    // The routed model's margin floor and each line's gross margin on this
+    // request, when the floor kept it off a line.
+    route_margin?: {
+      floor: number
+      lines: { channel_id: number; margin: number; excluded?: boolean }[]
+    }
   }
   root_info?: {
     task_plugin?: TaskPluginRuntimeInfo

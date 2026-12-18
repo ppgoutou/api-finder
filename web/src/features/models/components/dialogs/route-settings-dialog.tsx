@@ -47,6 +47,10 @@ const schema = z.object({
   retry_times: z.number().int().min(0).max(99),
   success_window_minutes: z.number().int().min(10).max(1440),
   min_margin_percent: z.number().int().min(0).max(90),
+  margin_alert_per_hour: z.number().int().min(0),
+  success_floor_percent: z.number().int().min(0).max(100),
+  success_floor_min_requests: z.number().int().min(1),
+  cost_tolerance_percent: z.number().int().min(0).max(100),
   breaker_enabled: z.boolean(),
   breaker_failure_threshold: z.number().int().min(1),
   breaker_min_minutes: z.number().int().min(0),
@@ -186,6 +190,35 @@ export function RouteSettingsDialog(props: {
                 0,
                 'Minimum margin (%)',
                 'A model with a route never sends a request to a line that earns less than this on it, backups and retries included. When no line qualifies, the request fails and is not charged. 0 turns this off.'
+              )}
+              {numberField(
+                'margin_alert_per_hour',
+                0,
+                'Margin refusal alert (per hour)',
+                'When this many requests of one model fail on the minimum margin within an hour, the Feishu bot of balance alerts is told. 0 turns this off.'
+              )}
+            </div>
+          </section>
+          <section className='space-y-4'>
+            <h3 className='text-sm font-medium'>{t('Cost-first routes')}</h3>
+            <div className='grid gap-4 sm:grid-cols-3'>
+              {numberField(
+                'cost_tolerance_percent',
+                0,
+                'Cost tolerance (%)',
+                'Lines costing within this much of the cheapest count as equally cheap and go by success rate. 0 always takes the cheapest.'
+              )}
+              {numberField(
+                'success_floor_percent',
+                0,
+                'Success floor (%)',
+                'A line whose success rate in the window is under this goes last, whatever it costs. 0 turns this off.'
+              )}
+              {numberField(
+                'success_floor_min_requests',
+                1,
+                'Attempts before judging',
+                'The success floor only judges a line with at least this many attempts in the window.'
               )}
             </div>
           </section>

@@ -657,6 +657,8 @@ export type ModelRouteLine = {
 export type ModelRoute = {
   mode: ModelRouteMode
   lines?: ModelRouteLine[]
+  /** This model's margin floor in percent; unset follows the settings. */
+  min_margin_percent?: number
 }
 
 export type ModelRouteLineView = {
@@ -694,6 +696,14 @@ export type ModelRouteSettings = {
   success_window_minutes: number
   /** Least margin a routed model's request may earn on its line; 0 is off. */
   min_margin_percent: number
+  /** Margin refusals of one model in an hour that alert Feishu; 0 is off. */
+  margin_alert_per_hour: number
+  /** Cost-first: success rate under which a line goes last; 0 is off. */
+  success_floor_percent: number
+  /** Attempts a line needs in the window before the success floor applies. */
+  success_floor_min_requests: number
+  /** Cost-first: lines this close to the cheapest go by success rate. */
+  cost_tolerance_percent: number
   breaker_enabled: boolean
   breaker_failure_threshold: number
   breaker_min_minutes: number

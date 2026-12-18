@@ -92,6 +92,9 @@ func AppendRelayLogAdminInfo(ctx *gin.Context, relayInfo *relaycommon.RelayInfo,
 
 	AppendChannelAffinityAdminInfo(ctx, other)
 	AppendRequestMaterialsAdminInfo(ctx, other)
+	if decision := RouteMarginDecisionOf(ctx); decision != nil {
+		other.SetAdmin("route_margin", decision)
+	}
 	if events := RequestPolicy(ctx).Events(); len(events) > 0 {
 		other.SetAdmin("request_policy", events)
 	}

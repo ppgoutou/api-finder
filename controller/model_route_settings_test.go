@@ -46,12 +46,18 @@ func TestModelRouteSettingsSaveEveryKnob(t *testing.T) {
 	assert.Equal(t, 60, current.SuccessWindowMinutes, "the success window defaults to an hour")
 	assert.Equal(t, 120, current.BreakerResetMinutes)
 	assert.Equal(t, 15, current.MinMarginPercent, "routed models keep at least a 15% margin by default")
+	assert.Equal(t, 80, current.SuccessFloorPercent)
+	assert.Equal(t, 10, current.SuccessFloorMinRequests)
+	assert.Equal(t, 10, current.CostTolerancePercent)
+	assert.Equal(t, 5, current.MarginAlertPerHour)
 
 	code, saved := call(UpdateModelRouteSettings, http.MethodPut, `{"retry_times":3,"success_window_minutes":30,"min_margin_percent":20,
+		"success_floor_percent":70,"success_floor_min_requests":4,"cost_tolerance_percent":0,"margin_alert_per_hour":3,
 		"breaker_enabled":false,"breaker_failure_threshold":4,"breaker_min_minutes":2,"breaker_pause_minutes":15,
 		"breaker_reset_minutes":20,"breaker_min_users":2,"breaker_notify_enabled":false}`)
 	require.Equal(t, http.StatusOK, code)
-	assert.Equal(t, modelRouteSettings{RetryTimes: 3, SuccessWindowMinutes: 30, MinMarginPercent: 20, BreakerFailureThreshold: 4,
+	assert.Equal(t, modelRouteSettings{RetryTimes: 3, SuccessWindowMinutes: 30, MinMarginPercent: 20,
+		SuccessFloorPercent: 70, SuccessFloorMinRequests: 4, MarginAlertPerHour: 3, BreakerFailureThreshold: 4,
 		BreakerMinMinutes: 2, BreakerPauseMinutes: 15, BreakerResetMinutes: 20, BreakerMinUsers: 2}, saved)
 	assert.Equal(t, 3, common.RetryTimes)
 	assert.Equal(t, 20*time.Minute, system_setting.GetModelBreakerSettings().ResetGap())
@@ -59,12 +65,14 @@ func TestModelRouteSettingsSaveEveryKnob(t *testing.T) {
 	require.NoError(t, model.DB.First(&stored, "key = ?", "model_route_setting.success_window_minutes").Error)
 	assert.Equal(t, "30", stored.Value, "settings are stored, so they survive a restart")
 
-	code, _ = call(UpdateModelRouteSettings, http.MethodPut, `{"retry_times":3,"success_window_minutes":5,
+	assert.Zero(t, system_setting.GetModelRouteSettings().CostTolerance(), "a tolerance of 0 is kept, not replaced by the default")
+
+	code, _ = call(UpdateModelRouteSettings, http.MethodPut, `{"retry_times":3,"success_window_minutes":5,"success_floor_min_requests":4,
 		"breaker_failure_threshold":4,"breaker_pause_minutes":15,"breaker_reset_minutes":20}`)
 	assert.Equal(t, http.StatusBadRequest, code, "a window under ten minutes is refused")
 	assert.Equal(t, 30, system_setting.GetModelRouteSettings().SuccessWindow())
 
-	code, _ = call(UpdateModelRouteSettings, http.MethodPut, `{"retry_times":3,"success_window_minutes":30,"min_margin_percent":95,
+	code, _ = call(UpdateModelRouteSettings, http.MethodPut, `{"retry_times":3,"success_window_minutes":30,"min_margin_percent":95,"success_floor_min_requests":4,
 		"breaker_failure_threshold":4,"breaker_pause_minutes":15,"breaker_reset_minutes":20}`)
 	assert.Equal(t, http.StatusBadRequest, code, "a floor no line could meet is refused")
 	assert.InDelta(t, 0.2, system_setting.GetModelRouteSettings().MinMargin(), 1e-9)
