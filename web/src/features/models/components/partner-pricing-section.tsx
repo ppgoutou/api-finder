@@ -95,8 +95,9 @@ export function PartnerPricingSection() {
   const users = (group: string) => data.user_counts?.[group] ?? 0
 
   return (
-    <div className='flex min-h-0 flex-col gap-4 overflow-auto'>
+    <div className='flex h-full min-h-0 flex-col gap-4 overflow-auto'>
       <TitledCard
+        className='shrink-0'
         title={t('Partner prices')}
         description={t(
           'Each partner group has its own price: each model’s supply price / (1 − margin), using the channels of the group it shares. Open a partner to edit its model prices; changes are saved only after you confirm them. Groups not listed here keep their usual prices and channels.'
@@ -169,6 +170,7 @@ export function PartnerPricingSection() {
 
       {openGroup && (
         <TitledCard
+          className='shrink-0'
           title={openGroup}
           description={t('{{count}} users are charged this price.', {
             count: users(openGroup),
