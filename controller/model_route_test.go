@@ -311,6 +311,88 @@ func TestRouteMarginFloorKeepsLossMakingLinesOff(t *testing.T) {
 	assert.Equal(t, []int{1, 2}, attempts("cheap", off), "a floor of 0 turns the check off: both lines serve again, cheaper first")
 }
 
+// TestRouteMarginFloorHoldsOnPluginDefaults checks the floor on requests that
+// leave the resolution to the plugin's default or send seconds as text, as
+// OpenAI's video API does: a line is kept only if it earns the floor at
+// every resolution the request may end up at.
+func TestRouteMarginFloorHoldsOnPluginDefaults(t *testing.T) {
+	modelManagementDB(t, "sqlite", "")
+	routeSettings := *system_setting.GetModelRouteSettings()
+	t.Cleanup(func() {
+		*system_setting.GetModelRouteSettings() = routeSettings
+		_ = model.LoadModelRoutes("")
+		_ = model.LoadModelRouteCosts("")
+		_ = model.LoadModelRouteCostExprs("")
+		_ = ratio_setting.UpdateGroupRatioByJSONString(`{"default":1,"vip":1,"svip":1}`)
+	})
+	common.MemoryCacheEnabled = false
+	for id := 1; id <= 2; id++ {
+		channel := &model.Channel{Id: id, Type: 1, Key: "k", Status: common.ChannelStatusEnabled,
+			Name: string(rune('a' + id)), Group: "default", Models: "film,draft"}
+		require.NoError(t, model.DB.Create(channel).Error)
+		require.NoError(t, channel.AddAbilities(nil))
+	}
+	billing := config.GlobalConfig.Get("billing_setting")
+	previousBilling, err := config.ConfigToMap(billing)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = config.UpdateConfigFromMap(billing, previousBilling) })
+	// film: 0.1 a second at 720p, 0.4 at 4K (the last branch). draft: 0.1 a
+	// second at 1080p, 0.04 at 480p (the last branch).
+	require.NoError(t, config.UpdateConfigFromMap(billing, map[string]string{
+		"billing_mode": `{"film":"tiered_expr","draft":"tiered_expr"}`,
+		"billing_expr": `{"film":"u(\"resolution\") == \"720p\" ? tier(\"720p\", u(\"seconds\") * 0.1) : tier(\"4k\", u(\"seconds\") * 0.4)",` +
+			`"draft":"u(\"resolution\") == \"1080p\" ? tier(\"1080p\", u(\"seconds\") * 0.1) : tier(\"480p\", u(\"seconds\") * 0.04)"}`,
+	}))
+	require.NoError(t, ratio_setting.UpdateGroupRatioByJSONString(`{"default":1}`))
+	// film: line 1 per second (0.08 at 720p, 0.3 at 4K), line 2 0.5 a video
+	// at 720p. draft: both lines per second, 0.02 at 480p and 0.08 at 1080p,
+	// their last branch being 1080p where the price's is 480p.
+	require.NoError(t, model.LoadModelRoutes(`{"film":{"mode":"cost","lines":[{"channel_id":1},{"channel_id":2}]},`+
+		`"draft":{"mode":"cost","lines":[{"channel_id":1},{"channel_id":2}]}}`))
+	require.NoError(t, model.LoadModelRouteCosts(`{"film":{"1":0.4,"2":0.5},"draft":{"1":0.1,"2":0.1}}`))
+	require.NoError(t, model.LoadModelRouteCostExprs(`{"film":{` +
+		`"1":"u(\"resolution\") == \"720p\" ? tier(\"720p\", u(\"seconds\") * 0.08) : tier(\"4k\", u(\"seconds\") * 0.3)",` +
+		`"2":"tier(\"720p\", u(\"videos\") * 0.5)"},"draft":{` +
+		`"1":"u(\"resolution\") == \"480p\" ? tier(\"480p\", u(\"seconds\") * 0.02) : tier(\"1080p\", u(\"seconds\") * 0.08)",` +
+		`"2":"u(\"resolution\") == \"480p\" ? tier(\"480p\", u(\"seconds\") * 0.02) : tier(\"1080p\", u(\"seconds\") * 0.08)"}}`))
+
+	attempts := func(modelName, body string) ([]int, *gin.Context) {
+		t.Helper()
+		context, _ := gin.CreateTestContext(httptest.NewRecorder())
+		context.Request = httptest.NewRequest(http.MethodPost, "/v1/videos", strings.NewReader(body))
+		context.Request.Header.Set("Content-Type", "application/json")
+		common.SetContextKey(context, constant.ContextKeyUserGroup, "default")
+		common.SetContextKey(context, constant.ContextKeyUsingGroup, "default")
+		service.AddRouteUsageFilter(context, modelName)
+		service.AddRouteMarginFilter(context, modelName)
+		picked := []int{}
+		for retry := range 2 {
+			channel, err := model.GetRandomSatisfiedChannel("default", modelName, retry, service.GetChannelConstraints(context).Filters)
+			require.NoError(t, err)
+			if channel != nil {
+				picked = append(picked, channel.Id)
+			}
+		}
+		return picked, context
+	}
+
+	picked, short := attempts("film", `{"model":"film","seconds":5}`)
+	assert.Equal(t, []int{1, 1}, picked, "with no resolution the plugin may make 720p, where the per-video line loses money: it is kept off, not priced at 4K")
+	assert.Equal(t, []service.RouteMarginLine{{ChannelID: 1, Margin: 0.2}, {ChannelID: 2, Margin: 0, Excluded: true}},
+		service.RouteMarginDecisionOf(short).Lines, "each line shows its lowest margin across the resolutions")
+
+	picked, _ = attempts("film", `{"model":"film","seconds":"5","resolution":"720p"}`)
+	assert.Equal(t, []int{1, 1}, picked, "seconds sent as text are priced like a number, so the floor still holds")
+
+	picked, long := attempts("film", `{"model":"film","seconds":10}`)
+	assert.Equal(t, []int{2, 1}, picked, "a long order earns the floor on the per-video line at every resolution, and it is the cheaper one")
+	assert.False(t, service.RouteMarginExcluded(long))
+
+	picked, draft := attempts("draft", `{"model":"draft","seconds":5}`)
+	assert.Equal(t, []int{1, 2}, picked, "a line priced on another branch at an unnamed resolution is not refused: each resolution is checked against its own price")
+	assert.False(t, service.RouteMarginExcluded(draft))
+}
+
 // TestCostRouteWeighsSuccessAgainstCost checks a cost-first route treats
 // lines costing within the tolerance of the cheapest as equally cheap, ranked
 // by success rate, and sends a line under the success floor to the back.
