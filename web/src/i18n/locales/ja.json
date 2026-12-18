@@ -9550,6 +9550,17 @@
     "The model is removed from this channel. It is the only line serving the model, so calls to the model fail until a channel serves it again.": "このチャネルからモデルを外します。唯一のラインのため、再びチャネルが提供するまで呼び出しは失敗します。",
     "The model is removed from this channel. Add it to the channel again to bring the line back.": "このチャネルからモデルを外します。チャネルに再追加すればラインは戻ります。",
     "One line": "1 ライン",
-    "This supplier price no longer has these tiers: {{tiers}}. Applying it removes them and their price adjustments.": "この仕入れ価格にはこれらの区分がなくなりました：{{tiers}}。適用すると、これらの区分とその価格調整も削除されます。"
+    "This supplier price no longer has these tiers: {{tiers}}. Applying it removes them and their price adjustments.": "この仕入れ価格にはこれらの区分がなくなりました：{{tiers}}。適用すると、これらの区分とその価格調整も削除されます。",
+    "Model taken down": "モデルを販売停止にしました",
+    "Take down {{model}}?": "{{model}} を販売停止にしますか？",
+    "If another supplier line still serves this model, it only leaves this line and stays on sale. Otherwise the model is disabled: it leaves the price page and new requests are refused without charge. Both can be undone.": "ほかの仕入れ回線がこのモデルを提供している場合は、この回線から外れるだけで販売は続きます。そうでなければモデルは無効になり、価格ページから消え、新しいリクエストは課金なしで拒否されます。どちらも元に戻せます。",
+    "Update the plugin first": "先にプラグインを更新してください",
+    "The new upstream price charges usage the plugin does not report yet, so it cannot be synced from here. Copy the instruction below and send it to Claude to update the plugin.": "新しい上流価格はプラグインがまだ報告していない使用量に課金するため、ここからは同期できません。下の指示をコピーして Claude に送り、プラグインを更新してください。",
+    "Customers can request a tier as long as the plugin declares it, so taking a tier down needs a plugin update. Copy the instruction below and send it to Claude to update the plugin.": "プラグインが宣言している限り、顧客はその区分をリクエストできるため、区分の販売停止にはプラグインの更新が必要です。下の指示をコピーして Claude に送り、プラグインを更新してください。",
+    "Copy instruction": "指示をコピー",
+    "Instruction for Claude": "Claude への指示",
+    "Supplier channel {{channel}} now charges model {{model}} by usage fields its task plugin does not declare: {{fields}}. Please update the task plugin this channel uses: declare these fields in the usage schema of this model and report them at settlement, raise the plugin version, then upload and activate it. Do not change other models.": "仕入れチャネル {{channel}} は、モデル {{model}} をタスクプラグインが宣言していない使用量フィールドで課金するようになりました：{{fields}}。このチャネルのタスクプラグインを更新してください：このモデルの usageSchema にこれらのフィールドを宣言して精算時に報告し、プラグインのバージョンを上げてアップロード・有効化します。ほかのモデルは変更しないでください。",
+    "Supplier channel {{channel}} no longer offers these tiers of model {{model}}: {{tiers}}. Please update the task plugin this channel uses: stop declaring these tiers for this model in its request limits, usage schema and usage examples, raise the plugin version, then upload and activate it. Do not change other models.": "仕入れチャネル {{channel}} は、モデル {{model}} のこれらの区分を提供しなくなりました：{{tiers}}。このチャネルのタスクプラグインを更新してください：このモデルの modelLimits、usageSchema、使用例からこれらの区分の宣言を外し、プラグインのバージョンを上げてアップロード・有効化します。ほかのモデルは変更しないでください。",
+    "This channel does not serve the model": "このチャネルはこのモデルを提供していません"
   }
 }

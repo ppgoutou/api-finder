@@ -430,6 +430,21 @@ export async function acknowledgeUpstreamPrices(request: {
 }
 
 /**
+ * Stop selling a model through one supplier line: it leaves that channel
+ * while another line serves it, otherwise the model is disabled
+ */
+export async function takeDownUpstreamModel(request: {
+  model_name: string
+  channel_id: number
+}): Promise<UpstreamPriceReportResponse> {
+  const res = await api.post(
+    '/api/models/onboarding/upstream_prices/takedown',
+    request
+  )
+  return res.data
+}
+
+/**
  * Set one model's price to its latest upstream price
  */
 export async function applyUpstreamPrice(request: {

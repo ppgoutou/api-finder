@@ -46,6 +46,7 @@ import { cn } from '@/lib/utils'
 import {
   acknowledgeUpstreamPrices,
   applyUpstreamPrice,
+  takeDownUpstreamModel,
   checkUpstreamPrices,
   getModels,
   getUpstreamPrices,
@@ -221,6 +222,20 @@ export function PricesSection(props: {
       toast.success(t('Model pricing saved'))
     },
   })
+  const takeDown = useMutation({
+    mutationFn: async (request: { model_name: string; channel_id: number }) =>
+      requireServerSuccess(await takeDownUpstreamModel(request)).data,
+    onSuccess: async (next) => {
+      storeReport(next)
+      setReview(null)
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['model-pricing-config'] }),
+        queryClient.invalidateQueries({ queryKey: ['pricing'] }),
+        queryClient.invalidateQueries({ queryKey: ['models'] }),
+      ])
+      toast.success(t('Model taken down'))
+    },
+  })
   const acknowledge = useMutation({
     mutationFn: async (request: { channel_id: number; model_name: string }) =>
       requireServerSuccess(
@@ -235,7 +250,10 @@ export function PricesSection(props: {
     },
   })
   const busy =
-    fetchLatest.isPending || applyPrice.isPending || acknowledge.isPending
+    fetchLatest.isPending ||
+    applyPrice.isPending ||
+    acknowledge.isPending ||
+    takeDown.isPending
 
   const groupRatios = useMemo(
     () =>
@@ -505,13 +523,26 @@ export function PricesSection(props: {
           modelName={review.modelName}
           entry={reviewEntry}
           priced
-          upstream={{
-            channel_id: reviewLine.channel_id,
-            channel_name: reviewLine.channel_name,
-            pricing: reviewLine.latest,
-            error: reviewLine.error,
-            in_sync: !reviewLine.changed,
-          }}
+          upstream={
+            reviewLine.gone
+              ? undefined
+              : {
+                  channel_id: reviewLine.channel_id,
+                  channel_name: reviewLine.channel_name,
+                  pricing: reviewLine.latest,
+                  error: reviewLine.error,
+                  in_sync: !reviewLine.changed,
+                }
+          }
+          channelName={reviewLine.channel_name}
+          gone={reviewLine.gone}
+          takingDown={takeDown.isPending}
+          onTakeDown={() =>
+            takeDown.mutate({
+              model_name: review.modelName,
+              channel_id: reviewLine.channel_id,
+            })
+          }
           change={report.data.changes.find(
             (change) =>
               change.channel_id === reviewLine.channel_id &&
@@ -529,7 +560,7 @@ export function PricesSection(props: {
             })
           }
           onAcknowledge={
-            reviewLine.changed
+            reviewLine.changed || reviewLine.gone
               ? () =>
                   acknowledge.mutate({
                     channel_id: reviewLine.channel_id,

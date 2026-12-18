@@ -178,14 +178,18 @@ export function PriceUpstreamLines(props: {
       header: '',
       cell: (view) =>
         view.line.serving &&
-        view.line.latest && (
+        (view.line.latest || view.line.gone) && (
           <Button
             size='sm'
-            variant={view.line.changed ? 'default' : 'outline'}
+            variant={
+              view.line.changed || view.line.gone ? 'default' : 'outline'
+            }
             disabled={props.busy}
             onClick={() => props.onReview(view.line)}
           >
-            {view.line.changed ? t('Review change') : t('View')}
+            {view.line.changed || view.line.gone
+              ? t('Review change')
+              : t('View')}
           </Button>
         ),
     },
@@ -229,7 +233,9 @@ function LineStatus(props: { line: UpstreamModelLine }) {
     )
   }
   if (props.line.changed) {
-    return <StatusBadge size='sm' variant='warning' label={t('Price changed')} />
+    return (
+      <StatusBadge size='sm' variant='warning' label={t('Price changed')} />
+    )
   }
   return <StatusBadge size='sm' variant='success' label={t('Unchanged')} />
 }
