@@ -560,6 +560,7 @@ export function PricesSection(props: {
                   categories={categories}
                   // An unknown group shows the base group's prices.
                   group={group === ALL ? '' : group}
+                  lines={lines[entry.model_name]}
                 />
               ) : (
                 <PriceOtherBody

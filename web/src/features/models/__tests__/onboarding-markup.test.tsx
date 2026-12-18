@@ -35,13 +35,14 @@ import {
   batchAdjustment,
   comparePriceRows,
   keepSalePriceMarkup,
+  marginAdjustment,
   markupRows,
   officialSecondPrice,
   onboardingOfficialPricing,
   optionsWithdrawnBy,
   tierMarkups,
 } from '../lib/onboarding-markup'
-import type { OnboardingMarkup } from '../types'
+import type { OnboardingMarkup, UpstreamModelLine } from '../types'
 
 const schema: BillingUsageSchema = {
   tokens: { type: 'number', unit: 'token' },
@@ -375,6 +376,19 @@ describe('batchAdjustment', () => {
     'turns %s %s into an adjustment of %s on a 0.6256 ratio price',
     (operation, value, expected) => {
       expect(batchAdjustment(operation, value, 0.6256)).toBe(expected)
+    }
+  )
+})
+
+describe('marginAdjustment', () => {
+  it.each([
+    [40, 0.6, 0.78, 1, 0.22],
+    [40, 0.6, 0.78, 2, -0.28],
+    [40, 0.9051, 1.17663, 1, 0.3319],
+  ] as const)(
+    'reaches a %s percent margin over a cost of %s from a ratio price of %s at group scale %s',
+    (margin, cost, ratioPrice, scale, expected) => {
+      expect(marginAdjustment(margin, cost, ratioPrice, scale)).toBe(expected)
     }
   )
 })
@@ -1117,5 +1131,88 @@ describe('OnboardingMarkupTable', () => {
       within(input.closest('tr') as HTMLElement).getByText('$0.3000/image')
     ).toBeTruthy()
     expect(saveButton()).toHaveProperty('disabled', true)
+  })
+})
+
+describe('OnboardingMarkupTable with several supplier lines', () => {
+  const videoSchema: BillingUsageSchema = {
+    videos: { type: 'number', unit: 'count' },
+    resolution: { enum: ['720p', '1080p'] },
+  }
+  const videoExpr = (p720: number, p1080: number) =>
+    `u("resolution") == "720p" ? tier("720p", u("videos") * ${p720}) : tier("1080p", u("videos") * ${p1080})`
+  const line = (
+    id: number,
+    name: string,
+    expression: string,
+    extra?: Partial<UpstreamModelLine>
+  ): UpstreamModelLine => ({
+    channel_id: id,
+    channel_name: name,
+    serving: true,
+    changed: false,
+    latest: {
+      'billing_setting.billing_mode': 'tiered_expr',
+      'billing_setting.billing_expr': expression,
+    },
+    ...extra,
+  })
+
+  function renderLines(lines: UpstreamModelLine[]) {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <OnboardingMarkupTable
+          entry={pricingEntry(videoExpr(0.9, 0.9), {
+            usage_schema: videoSchema,
+          })}
+          markup={{ base_expr: videoExpr(0.9, 0.9), tiers: {} }}
+          priceFactor={1.2}
+          groupRatios={{ default: 1.2 }}
+          categories={[]}
+          lines={lines}
+        />
+      </QueryClientProvider>
+    )
+  }
+  const lines = [
+    line(13, 'AM', videoExpr(0.6, 1.2)),
+    line(14, 'MF', videoExpr(0.9, 0.9)),
+    // Lines no order goes to do not bound the margin.
+    line(15, 'Listed', videoExpr(5, 5), { serving: false }),
+    line(16, 'Gone', videoExpr(5, 5), { gone: true }),
+  ]
+
+  it('shows each tier margin range and the line that earns least', () => {
+    renderLines(lines)
+    const row720 = screen
+      .getByRole('textbox', { name: 'Price adjustment per video for 720p' })
+      .closest('tr') as HTMLElement
+
+    // Sale 1.08: MF at 0.9 earns 16.67%, AM at 0.6 earns 44.44%.
+    expect(within(row720).getByText('16.67% – 44.44%')).toBeTruthy()
+    expect(within(row720).getByText('Lowest on MF')).toBeTruthy()
+  })
+
+  it('reaches a target margin on the dearest line by default, or on the price basis line', async () => {
+    renderLines(lines)
+    const input = (tier: string) =>
+      screen.getByRole<HTMLInputElement>('textbox', {
+        name: `Price adjustment per video for ${tier}`,
+      })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Target margin' }))
+    await userEvent.type(batchValue(), '40')
+    await userEvent.click(screen.getByRole('button', { name: 'Apply to all' }))
+
+    // 720p: MF 0.9 ÷ 0.6 = 1.5; 1080p: AM 1.2 ÷ 0.6 = 2.0; ratio price 1.08.
+    expect(input('720p').value).toBe('0.42')
+    expect(input('1080p').value).toBe('0.92')
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Price basis line' })
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Apply to all' }))
+
+    expect(input('1080p').value).toBe('0.42')
   })
 })
