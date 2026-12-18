@@ -51,6 +51,8 @@ const schema = z.object({
   success_floor_percent: z.number().int().min(0).max(100),
   success_floor_min_requests: z.number().int().min(1),
   cost_tolerance_percent: z.number().int().min(0).max(100),
+  backup_share_percent: z.number().int().min(0).max(20),
+  max_wait_seconds: z.number().int().min(0).max(3600),
   breaker_enabled: z.boolean(),
   breaker_failure_threshold: z.number().int().min(1),
   breaker_min_minutes: z.number().int().min(0),
@@ -190,6 +192,18 @@ export function RouteSettingsDialog(props: {
                 0,
                 'Minimum margin (%)',
                 'A model with a route never sends a request to a line that earns less than this on it, backups and retries included. When no line qualifies, the request fails and is not charged. 0 turns this off.'
+              )}
+              {numberField(
+                'max_wait_seconds',
+                0,
+                'Longest wait (seconds)',
+                'A request stops trying other lines once this long has passed since it arrived. 0 leaves it to the retry count.'
+              )}
+              {numberField(
+                'backup_share_percent',
+                0,
+                'Backup share (%)',
+                'This share of cost-first and success-first requests starts on one of the other lines, so their success rates stay known. 0 turns this off, at most 20.'
               )}
               {numberField(
                 'margin_alert_per_hour',

@@ -21,6 +21,9 @@ type BalanceAlertMonitor struct {
 	Divisor float64 `json:"divisor"`
 	// Unit is only shown in alert messages, e.g. "CNY".
 	Unit string `json:"unit"`
+	// PauseBelow keeps requests off the channel while its balance reads
+	// under it, as long as another line can take them; 0 turns it off.
+	PauseBelow float64 `json:"pause_below"`
 }
 
 // Convert turns the balance read from upstream into the monitor's unit.

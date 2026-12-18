@@ -162,6 +162,8 @@ user_error.moderation_music_copyright: "生成的音訊可能涉及音樂版權�
 # 上游餘額提醒（飛書機器人）
 balance_alert.low: "【{{.System}}】上游餘額不足\n管道：{{.Name}}（#{{.Id}}）\n目前餘額：{{.Balance}} {{.Unit}}\n提醒門檻：{{.Threshold}} {{.Unit}}\n請盡快儲值。"
 balance_alert.recovered: "【{{.System}}】上游餘額已恢復\n管道：{{.Name}}（#{{.Id}}）\n目前餘額：{{.Balance}} {{.Unit}}\n提醒門檻：{{.Threshold}} {{.Unit}}"
+balance_alert.line_paused: "【{{.System}}】上游餘額低於暫停線，線路已暫停\n渠道：{{.Name}}（#{{.Id}}）\n目前餘額：{{.Balance}} {{.Unit}}\n暫停線：{{.PauseBelow}} {{.Unit}}\n新請求改走其他線路；沒有其他線路的模型仍走這裡。儲值後自動恢復。"
+balance_alert.line_resumed: "【{{.System}}】上游餘額已回到暫停線以上，線路已恢復\n渠道：{{.Name}}（#{{.Id}}）\n目前餘額：{{.Balance}} {{.Unit}}\n暫停線：{{.PauseBelow}} {{.Unit}}"
 balance_alert.check_failed: "【{{.System}}】上游餘額連續 {{.Count}} 次查詢失敗\n管道：{{.Name}}（#{{.Id}}）\n錯誤：{{.Error}}"
 balance_alert.test: "【{{.System}}】測試訊息：上游餘額提醒已接通。"
 balance_alert.report: "【{{.System}}】上游餘額播報\n{{.Lines}}"

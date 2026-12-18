@@ -8,6 +8,7 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
+	"github.com/QuantumNous/new-api/dto"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/setting/config"
@@ -351,4 +352,73 @@ func TestCostRouteWeighsSuccessAgainstCost(t *testing.T) {
 	assert.Equal(t, [][]int{{2}, {3}, {1}}, order(), "a line under the success floor over enough attempts goes last, whatever it costs")
 	system_setting.GetModelRouteSettings().SuccessFloorPercent = 0
 	assert.Equal(t, [][]int{{2}, {1}, {3}}, order(), "a floor of 0 leaves it among the equally cheap, ranked by success")
+}
+
+// TestRouteGroupsBackupShareAndWalletPause routes one model over two lines
+// and checks a user group's own route, the share of requests that start on
+// the backup line, and that a line with a low supplier wallet is skipped
+// while another line can take the request.
+func TestRouteGroupsBackupShareAndWalletPause(t *testing.T) {
+	modelManagementDB(t, "sqlite", "")
+	settings := *system_setting.GetModelRouteSettings()
+	t.Cleanup(func() {
+		*system_setting.GetModelRouteSettings() = settings
+		_ = model.LoadModelRoutes("")
+		_ = model.LoadModelRouteCosts("")
+		service.SetUpstreamLowBalance(1, false)
+		service.SetUpstreamLowBalance(2, false)
+	})
+	common.MemoryCacheEnabled = false
+	for id := 1; id <= 2; id++ {
+		channel := &model.Channel{Id: id, Type: 1, Key: "k", Status: common.ChannelStatusEnabled,
+			Name: string(rune('a' + id)), Group: "default,vip", Models: "reel"}
+		require.NoError(t, model.DB.Create(channel).Error)
+		require.NoError(t, channel.AddAbilities(nil))
+	}
+	require.NoError(t, model.LoadModelRouteCosts(`{"reel":{"1":1,"2":2}}`))
+	require.NoError(t, model.LoadModelRoutes(`{"reel":{"mode":"cost","lines":[{"channel_id":1},{"channel_id":2}],
+		"group_routes":{"vip":{"mode":"failover","off":[1]}}}}`))
+	system_setting.GetModelRouteSettings().BackupSharePercent = 0
+
+	attempts := func(group string, filters []dto.ChannelFilter) []int {
+		t.Helper()
+		picked := []int{}
+		for retry := range 2 {
+			channel, err := model.GetRandomSatisfiedChannel(group, "reel", retry, filters)
+			require.NoError(t, err)
+			if channel != nil {
+				picked = append(picked, channel.Id)
+			}
+		}
+		return picked
+	}
+	assert.Equal(t, []int{1, 2}, attempts("default", nil), "the default group follows the model's cost-first route")
+	assert.Equal(t, []int{2, 2}, attempts("vip", nil), "the vip group keeps off the line it turned off")
+	assert.Error(t, model.LoadModelRoutes(`{"reel":{"mode":"cost","lines":[{"channel_id":1}],"group_routes":{"vip":{"mode":"failover","off":[2]}}}}`),
+		"a group cannot turn off a line the route does not list")
+
+	system_setting.GetModelRouteSettings().BackupSharePercent = 10
+	draw := func(value float64) []dto.ChannelFilter {
+		return []dto.ChannelFilter{{Kind: dto.FilterRouteDraw, RouteDraw: value}}
+	}
+	assert.Equal(t, []int{2, 1}, attempts("default", draw(0.05)), "a draw inside the share starts on the backup line and retries on the first")
+	assert.Equal(t, []int{1, 2}, attempts("default", draw(0.5)), "a draw outside the share keeps the order")
+	assert.Equal(t, [][]int{{1}, {2}}, model.ModelRouteOrder(model.GetModelRoutes()["reel"], "reel", []int{1, 2}, func(int) int64 { return 0 }),
+		"the order shown to the admin has no draw")
+
+	request := func(group string) *gin.Context {
+		context, _ := gin.CreateTestContext(httptest.NewRecorder())
+		context.Request = httptest.NewRequest(http.MethodPost, "/v1/videos", strings.NewReader(`{"model":"reel"}`))
+		common.SetContextKey(context, constant.ContextKeyUsingGroup, group)
+		return context
+	}
+	service.SetUpstreamLowBalance(1, true)
+	low := request("default")
+	service.AddUpstreamWalletFilter(low, "default", "reel")
+	assert.Equal(t, []int{2, 2}, attempts("default", service.GetChannelConstraints(low).Filters), "a line under its pause line is skipped while another line can serve")
+	service.SetUpstreamLowBalance(1, false)
+	service.SetUpstreamLowBalance(2, true)
+	only := request("vip")
+	service.AddUpstreamWalletFilter(only, "vip", "reel")
+	assert.Equal(t, []int{2, 2}, attempts("vip", service.GetChannelConstraints(only).Filters), "with no other line the request still goes to the low line")
 }

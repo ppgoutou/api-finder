@@ -146,18 +146,18 @@ func GetRandomSatisfiedChannel(
 	if !hasStoredRoute(routeModel) {
 		routeModel = ratio_setting.RoutingMatchModelName(model)
 	}
-	if paused := PausedRouteLines(routeModel); len(paused) > 0 {
+	if paused := PausedRouteLines(routeModel, group); len(paused) > 0 {
 		channels = slices.DeleteFunc(slices.Clone(channels), func(id int) bool { return paused[id] })
 		if len(channels) == 0 {
 			return nil, nil
 		}
 	}
-	if tiers, routed := modelRouteTiers(routeModel, channels, func(id int) int64 {
+	if tiers, routed := modelRouteTiers(routeModel, group, channels, func(id int) int64 {
 		if channel, ok := channelsIDM[id]; ok {
 			return channel.GetPriority()
 		}
 		return 0
-	}, routeUsage(filters)); routed {
+	}, filters); routed {
 		if len(tiers) == 0 {
 			return nil, nil
 		}

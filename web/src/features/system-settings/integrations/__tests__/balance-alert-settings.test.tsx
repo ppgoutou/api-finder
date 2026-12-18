@@ -98,6 +98,7 @@ test('adding a channel with divide by 10 saves the monitor list as JSON', async 
         threshold: 100,
         divisor: 10,
         unit: 'CNY',
+        pause_below: 0,
       },
     ]),
   })
@@ -187,6 +188,7 @@ test('saved monitors JSON is parsed and unreadable values become an empty list',
       threshold: 50,
       divisor: 1,
       unit: 'CNY',
+      pause_below: 0,
     },
   ])
   expect(parseBalanceAlertMonitors('not json')).toEqual([])

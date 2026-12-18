@@ -659,6 +659,14 @@ export type ModelRoute = {
   lines?: ModelRouteLine[]
   /** This model's margin floor in percent; unset follows the settings. */
   min_margin_percent?: number
+  /** A user group's own mode and paused lines, on top of the route. */
+  group_routes?: Record<string, ModelRouteGroup>
+}
+
+export type ModelRouteGroup = {
+  mode: ModelRouteMode
+  /** Lines this group does not use. */
+  off?: number[]
 }
 
 export type ModelRouteLineView = {
@@ -704,6 +712,10 @@ export type ModelRouteSettings = {
   success_floor_min_requests: number
   /** Cost-first: lines this close to the cheapest go by success rate. */
   cost_tolerance_percent: number
+  /** Share of ranked routes' requests that start on a backup line; 0 is off. */
+  backup_share_percent: number
+  /** Seconds after which a request stops retrying; 0 is unlimited. */
+  max_wait_seconds: number
   breaker_enabled: boolean
   breaker_failure_threshold: number
   breaker_min_minutes: number

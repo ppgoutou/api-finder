@@ -68,6 +68,7 @@ const NEW_MONITOR: BalanceAlertMonitor = {
   threshold: 100,
   divisor: 1,
   unit: 'CNY',
+  pause_below: 0,
 }
 
 const createBalanceAlertSchema = (t: (key: string) => string) =>
@@ -96,6 +97,7 @@ const createBalanceAlertSchema = (t: (key: string) => string) =>
         threshold: z.number().min(0),
         divisor: z.number().positive(t('Enter a number greater than 0')),
         unit: z.string(),
+        pause_below: z.number().min(0),
       })
     ),
   })
@@ -355,11 +357,16 @@ export function BalanceAlertSettingsSection(
                 'Divide by converts the upstream number into your unit, such as 10 when upstream reports 10 credits per yuan. The threshold and messages use the converted amount.'
               )}
             </p>
+            <p className='text-muted-foreground text-sm'>
+              {t(
+                'Pause line below: while a balance check reads under it, requests skip this channel for another line of their model, and come back after a top-up. A model with no other line still uses it. 0 turns this off.'
+              )}
+            </p>
           </div>
           {monitors.fields.map((item, index) => (
             <div
               key={item.id}
-              className='grid grid-cols-2 items-start gap-3 md:grid-cols-[7rem_1fr_1fr_6rem_8rem_6rem_auto]'
+              className='grid grid-cols-2 items-start gap-3 md:grid-cols-[7rem_1fr_1fr_6rem_8rem_8rem_6rem_auto]'
             >
               <FormField
                 control={form.control}
@@ -428,6 +435,24 @@ export function BalanceAlertSettingsSection(
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>{t('Alert below')}</FormLabel>
+                    <FormControl>
+                      <Input
+                        type='number'
+                        min={0}
+                        step='any'
+                        {...safeNumberFieldProps(field)}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name={`monitors.${index}.pause_below`}
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('Pause line below')}</FormLabel>
                     <FormControl>
                       <Input
                         type='number'

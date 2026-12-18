@@ -8,6 +8,7 @@ import (
 	"github.com/QuantumNous/new-api/constant"
 	"github.com/QuantumNous/new-api/logger"
 	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/pkg/usererror"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
 	"github.com/QuantumNous/new-api/relaykit/types"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
@@ -32,11 +33,19 @@ func DecideRelayRetry(c *gin.Context, err *types.NewAPIError, retryTimes int) Po
 	if GetChannelConstraints(c).SuppressesRetry() {
 		return PolicyDecision{Action: "stop", Reason: "pinned_channel", Source: "channel_constraint"}
 	}
+	if RouteWaitExceeded(c) {
+		return PolicyDecision{Action: "stop", Reason: "max_wait_exceeded", Source: "global"}
+	}
 	if types.IsChannelError(err) {
 		return PolicyDecision{Action: "retry", Reason: "channel_error", Source: "system"}
 	}
 	if types.IsSkipRetryError(err) {
 		return PolicyDecision{Action: "stop", Reason: "non_retryable_error", Source: "system"}
+	}
+	if CustomerCausedError(err.Error(), err.StatusCode, string(err.GetErrorCode())) {
+		// The supplier refused the customer's prompt, assets or parameters:
+		// another line would refuse it the same way.
+		return PolicyDecision{Action: "stop", Reason: "customer_error", Source: "system"}
 	}
 	if retryTimes <= 0 {
 		return PolicyDecision{Action: "stop", Reason: "attempt_budget_exhausted", Source: "global"}
@@ -55,6 +64,13 @@ func DecideRelayRetry(c *gin.Context, err *types.NewAPIError, retryTimes int) Po
 		return PolicyDecision{Action: "retry", Reason: "retry_status_matched", Source: "global"}
 	}
 	return PolicyDecision{Action: "stop", Reason: "status_not_retryable", Source: "global"}
+}
+
+// CustomerCausedError reports whether an upstream error is the customer's
+// own doing, such as a refused prompt or parameter, by the error rules.
+func CustomerCausedError(raw string, statusCode int, code string) bool {
+	result := usererror.Classify(usererror.Input{Raw: raw, StatusCode: statusCode, ErrorCode: code})
+	return !result.Unrecognized() && result.AlertSeverity() == usererror.SeverityUser
 }
 
 func ShouldRetryRelayError(c *gin.Context, openaiErr *types.NewAPIError, retryTimes int) bool {

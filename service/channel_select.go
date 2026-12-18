@@ -3,8 +3,10 @@ package service
 import (
 	"errors"
 	"fmt"
+	"math/rand"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
@@ -14,6 +16,7 @@ import (
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/pkg/jsplugin"
 	"github.com/QuantumNous/new-api/relaykit/types"
+	"github.com/QuantumNous/new-api/setting/system_setting"
 	"github.com/gin-gonic/gin"
 	"github.com/tidwall/gjson"
 )
@@ -403,6 +406,31 @@ func AddRouteUsageFilter(c *gin.Context, modelName string) {
 	if usage := requestRouteUsage(c); usage != nil {
 		GetChannelConstraints(c).AddFilter(dto.ChannelFilter{Kind: dto.FilterRouteUsage, RouteUsage: usage})
 	}
+}
+
+// AddRouteDrawFilter gives a routed model's request its random draw, which
+// sends a share of cost-first and success-first requests to a backup line
+// first. The draw holds for the whole request, so its retry goes on to the
+// line it would otherwise have started on.
+func AddRouteDrawFilter(c *gin.Context, modelName string) {
+	if c == nil || system_setting.GetModelRouteSettings().BackupShare() <= 0 {
+		return
+	}
+	if _, routed := model.ModelRouteMinMargin(modelName); !routed {
+		return
+	}
+	GetChannelConstraints(c).AddFilter(dto.ChannelFilter{Kind: dto.FilterRouteDraw, RouteDraw: rand.Float64()})
+}
+
+// RouteWaitExceeded reports whether a request has been retrying longer than
+// the routing settings allow.
+func RouteWaitExceeded(c *gin.Context) bool {
+	limit := system_setting.GetModelRouteSettings().MaxWait()
+	if c == nil || limit <= 0 {
+		return false
+	}
+	start := common.GetContextKeyTime(c, constant.ContextKeyRequestStartTime)
+	return !start.IsZero() && time.Since(start) >= limit
 }
 
 // requestRouteUsage reads the usage a request asks for from the top-level

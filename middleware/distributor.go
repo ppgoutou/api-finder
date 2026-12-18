@@ -129,6 +129,8 @@ func Distribute() func(c *gin.Context) {
 		if shouldSelectChannel && modelRequest.Model != "" {
 			service.AddRouteUsageFilter(c, modelRequest.Model)
 			service.AddRouteMarginFilter(c, modelRequest.Model)
+			service.AddRouteDrawFilter(c, modelRequest.Model)
+			service.AddUpstreamWalletFilter(c, common.GetContextKeyString(c, constant.ContextKeyUsingGroup), modelRequest.Model)
 		}
 		if pinned || shouldSelectChannel {
 			usingGroup := common.GetContextKeyString(c, constant.ContextKeyUsingGroup)

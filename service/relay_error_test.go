@@ -151,6 +151,8 @@ func TestDecideRelayRetryReasons(t *testing.T) {
 			RequestPolicy(c).SessionModeSource = "global"
 		}, want: PolicyDecision{Action: "stop", Reason: "strict_session", Source: "global"}},
 		{name: "nil error", retries: 1, want: PolicyDecision{Action: "stop", Reason: "request_completed", Source: "system"}},
+		{name: "customer's own request refused", err: types.NewOpenAIError(errors.New("The request failed because the input video 'content[9]' may contain sensitive information."), types.ErrorCodeBadResponseStatusCode, http.StatusInternalServerError),
+			retries: 1, want: PolicyDecision{Action: "stop", Reason: "customer_error", Source: "system"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			c, _ := gin.CreateTestContext(httptest.NewRecorder())
@@ -162,6 +164,15 @@ func TestDecideRelayRetryReasons(t *testing.T) {
 			assert.Equal(t, tc.want.Action == "retry", ShouldRetryRelayError(c, tc.err, tc.retries))
 		})
 	}
+	routes := *system_setting.GetModelRouteSettings()
+	t.Cleanup(func() { *system_setting.GetModelRouteSettings() = routes })
+	system_setting.GetModelRouteSettings().MaxWaitSeconds = 60
+	c, _ := gin.CreateTestContext(httptest.NewRecorder())
+	common.SetContextKey(c, constant.ContextKeyRequestStartTime, time.Now().Add(-30*time.Second))
+	assert.Equal(t, "retry", DecideRelayRetry(c, upstream(http.StatusTooManyRequests), 1).Action, "within the longest wait a request still retries")
+	common.SetContextKey(c, constant.ContextKeyRequestStartTime, time.Now().Add(-2*time.Minute))
+	assert.Equal(t, PolicyDecision{Action: "stop", Reason: "max_wait_exceeded", Source: "global"}, DecideRelayRetry(c, upstream(http.StatusTooManyRequests), 1),
+		"past the longest wait a request stops retrying")
 }
 
 func TestRequestPolicyEventsReachLogAdminInfo(t *testing.T) {

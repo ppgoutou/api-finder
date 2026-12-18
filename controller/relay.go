@@ -620,6 +620,16 @@ func executeTaskSubmissionWith(
 
 		stage = "submit"
 		if taskErr = service.CheckUpstreamWalletBreaker(channel.Id); taskErr != nil {
+			// Our wallet at this supplier just ran dry; another supplier's
+			// line of the model can still take the request, at no attempt.
+			if relayInfo.LockedChannel == nil && !service.GetChannelConstraints(c).SuppressesRetry() &&
+				service.ExcludeRejectingLine(c, common.GetContextKeyString(c, constant.ContextKeyUsingGroup), retryParam.ModelName, channel.Id) {
+				service.RecordPolicyFailure(c, channel.Id, taskSubmissionAPIError(taskErr),
+					service.PolicyDecision{Action: "retry", Reason: "upstream_wallet_next_line", Source: "system"})
+				diagnostics.attemptFailed(retryParam.GetRetry()+1, channel, taskErr, true)
+				retryParam.ResetRetryNextTry()
+				continue
+			}
 			diagnostics.attemptFailed(retryParam.GetRetry()+1, channel, taskErr, false)
 			break
 		}
@@ -659,9 +669,16 @@ func executeTaskSubmissionWith(
 			service.TripUpstreamWalletBreaker(channel.Id)
 		}
 		decision := decideTaskRetry(c, taskErr, common.RetryTimes-retryParam.GetRetry())
-		if upstreamWalletEmpty && decision.Action == "retry" {
-			// The same wallet answers every attempt on this channel.
+		if upstreamWalletEmpty {
+			// The same wallet answers every attempt on this channel, but
+			// another supplier's line of the model can still take it.
 			decision = service.PolicyDecision{Action: "stop", Reason: "upstream_wallet_empty", Source: "system"}
+			if relayInfo.LockedChannel == nil && !service.GetChannelConstraints(c).SuppressesRetry() && !service.RouteWaitExceeded(c) &&
+				service.ExcludeRejectingLine(c, common.GetContextKeyString(c, constant.ContextKeyUsingGroup), retryParam.ModelName, channel.Id) {
+				decision = service.PolicyDecision{Action: "retry", Reason: "upstream_wallet_next_line", Source: "system"}
+				// The supplier refused before doing anything: no attempt spent.
+				retryParam.ResetRetryNextTry()
+			}
 		}
 		service.RecordPolicyFailure(c, channel.Id, taskAPIError, decision)
 		if !taskErr.LocalError {
@@ -906,11 +923,7 @@ func taskSubmissionAPIError(taskErr *taskdto.TaskError) *types.NewAPIError {
 // customerCausedTaskError reports a submission the supplier refused because of
 // the request itself: content review, assets or parameters.
 func customerCausedTaskError(taskErr *taskdto.TaskError) bool {
-	if taskErr.LocalError {
-		return false
-	}
-	result := usererror.Classify(usererror.Input{Raw: taskErr.Message, StatusCode: taskErr.StatusCode, ErrorCode: taskErr.Code})
-	return !result.Unrecognized() && result.AlertSeverity() == usererror.SeverityUser
+	return !taskErr.LocalError && service.CustomerCausedError(taskErr.Message, taskErr.StatusCode, taskErr.Code)
 }
 
 // decideTaskRetry is the single retry decision for task submissions. The
@@ -932,6 +945,8 @@ func decideTaskRetry(c *gin.Context, taskErr *taskdto.TaskError, retryTimes int)
 		stop.Reason, stop.Source = "attempt_budget_exhausted", "global"
 	case service.GetChannelConstraints(c).SuppressesRetry():
 		stop.Reason, stop.Source = "pinned_channel", "channel_constraint"
+	case service.RouteWaitExceeded(c):
+		stop.Reason, stop.Source = "max_wait_exceeded", "global"
 	case taskErr.Code == string(types.ErrorCodeInsufficientUserQuota):
 		// The customer's balance: another attempt would be refused the same way.
 		stop.Reason = "insufficient_user_quota"

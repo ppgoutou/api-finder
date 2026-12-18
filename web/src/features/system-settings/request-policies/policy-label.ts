@@ -29,6 +29,14 @@ export function policyLabel(t: TFunction, value: string): string {
       return t(
         'The request itself was refused; another attempt would fail the same way'
       )
+    case 'max_wait_exceeded':
+      return t('The longest wait for a request has passed')
+    case 'upstream_wallet_next_line':
+      return t('Our wallet at this supplier is empty; trying another line')
+    case 'upstream_wallet_empty':
+      return t('Our wallet at this supplier is empty')
+    case 'line_cannot_take_request':
+      return t('This line cannot take the request; trying another line')
     case 'non_retryable_error':
     case 'system_retry_exclusion':
       return t('System retry exclusion')

@@ -117,7 +117,7 @@ func GetChannel(
 		return nil, err
 	}
 	abilities = filterAbilitiesByConstraints(abilities, model, filters)
-	if paused := PausedRouteLines(model); len(paused) > 0 {
+	if paused := PausedRouteLines(model, group); len(paused) > 0 {
 		abilities = slices.DeleteFunc(abilities, func(ability Ability) bool { return paused[ability.ChannelId] })
 	}
 	candidates := make([]int, 0, len(abilities))
@@ -128,7 +128,7 @@ func GetChannel(
 			priorities[ability.ChannelId] = *ability.Priority
 		}
 	}
-	if tiers, routed := modelRouteTiers(model, candidates, func(id int) int64 { return priorities[id] }, routeUsage(filters)); routed {
+	if tiers, routed := modelRouteTiers(model, group, candidates, func(id int) int64 { return priorities[id] }, filters); routed {
 		if len(tiers) == 0 {
 			return nil, nil
 		}

@@ -52,6 +52,12 @@ const (
 	// facts, so a cost-first route ranks its lines by what this request
 	// costs on each of them.
 	FilterRouteUsage ChannelFilterKind = "route_usage"
+	// FilterRouteDraw removes no channel: it carries the request's random
+	// draw, which sends a share of a route's requests to a backup line first.
+	FilterRouteDraw ChannelFilterKind = "route_draw"
+	// FilterUpstreamWallet keeps a request off the lines whose supplier
+	// wallet is low or empty, while another line can take it.
+	FilterUpstreamWallet ChannelFilterKind = "upstream_wallet"
 )
 
 type ChannelFilter struct {
@@ -62,6 +68,7 @@ type ChannelFilter struct {
 	TaskPluginChannelTypes []int
 	ExcludedChannelIds     []int
 	RouteUsage             map[string]any
+	RouteDraw              float64
 }
 
 type ChannelConstraints struct {
