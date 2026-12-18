@@ -27,6 +27,8 @@ export interface StudioHandoff {
   size?: string
   /** Opens the model menu, to try the work on another model. */
   pickModel?: boolean
+  /** A first video filled in for a new account; the page says so. */
+  firstVideo?: boolean
 }
 
 interface StudioHandoffState {

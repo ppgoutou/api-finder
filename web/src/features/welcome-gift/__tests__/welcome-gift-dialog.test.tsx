@@ -59,7 +59,9 @@ describe('WelcomeGiftDialog', () => {
     await act(() => vi.advanceTimersByTimeAsync(GIFT_SHAKE_MS))
     expect(screen.getByText('7-day VIP')).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Start creating' }))
+    await user.click(
+      screen.getByRole('button', { name: 'Make my first video' })
+    )
     expect(onUsePrize).toHaveBeenCalledWith({ kind: 'vip', days: 7 })
   })
 

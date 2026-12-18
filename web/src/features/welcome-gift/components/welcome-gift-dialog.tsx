@@ -176,7 +176,7 @@ export function WelcomeGiftDialog(props: WelcomeGiftDialogProps) {
               className='wg-prize-action relative mt-2 w-full'
               onClick={() => props.onUsePrize?.(prize)}
             >
-              {prize.kind === 'credit' ? t('Try a model') : t('Start creating')}
+              {t('Make my first video')}
             </Button>
           ) : (
             <p
