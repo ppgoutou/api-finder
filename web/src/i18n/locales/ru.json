@@ -9596,6 +9596,8 @@
     "This is a rewritten version for every language. Check it and edit it before saving.": "Это переписанная версия для каждого языка. Проверьте и отредактируйте её перед сохранением.",
     "No rewrite was produced, so this is the current description. Remove the withdrawn options by hand.": "Переписанная версия не получена, ниже текущее описание. Уберите снятые с продажи варианты вручную.",
     "This model has no catalog details yet": "У этой модели ещё нет карточки",
-    "Sync already stops selling a dropped tier: it leaves the model card and its requests are refused. To also remove it from what the plugin declares, copy the instruction below and send it to Claude.": "Синхронизация уже снимает с продажи удалённый уровень: он исчезает с карточки модели, а запросы на него отклоняются. Чтобы убрать его и из объявлений плагина, скопируйте инструкцию ниже и отправьте её Claude."
+    "Sync already stops selling a dropped tier: it leaves the model card and its requests are refused. To also remove it from what the plugin declares, copy the instruction below and send it to Claude.": "Синхронизация уже снимает с продажи удалённый уровень: он исчезает с карточки модели, а запросы на него отклоняются. Чтобы убрать его и из объявлений плагина, скопируйте инструкцию ниже и отправьте её Claude.",
+    "Not routed": "Без маршрутизации",
+    "Each in its own group": "Разные группы"
   }
 }

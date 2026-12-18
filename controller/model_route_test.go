@@ -150,6 +150,7 @@ func TestModelRoutesPickChannelsByTheChosenMode(t *testing.T) {
 	for _, line := range lines {
 		positions[line.ChannelID] = line.Position
 		assert.Equal(t, line.ChannelID == 3, line.Paused)
+		assert.Equal(t, line.ChannelID != 4, line.Routable, "a line alone in its group, like a channel opened for one customer group, has nothing to route against")
 	}
 	assert.Equal(t, map[int]int{1: 1, 2: 2, 4: 1, 3: 0}, positions, "serving lines are numbered in the order their group tries them; a paused one is not")
 	assert.Equal(t, 3, lines[3].ChannelID, "a paused line is listed last")

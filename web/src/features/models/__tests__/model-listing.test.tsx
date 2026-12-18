@@ -881,6 +881,7 @@ it('expands a model into its supplier lines and pauses or takes one down', async
     groups: ['default'],
     success: { successes: 9, total: 10 },
     paused: false,
+    routable: true,
   }
   const { get } = await renderList([served], {
     lines: {
@@ -953,59 +954,66 @@ it('expands a model into its supplier lines and pauses or takes one down', async
   )
 })
 
-it('asks before pausing the only line that serves a model', async () => {
+it('does not route lines that each sit in their own group', async () => {
   await renderList(
     [
       {
         ...metadata,
         id: 12,
-        model_name: 'solo-MF',
+        model_name: 'seedance-YH',
         square_state: 'visible',
-        configured_channel_count: 1,
-        bound_channels: [{ name: 'North', type: 61 }],
+        configured_channel_count: 2,
+        bound_channels: [
+          { name: 'Main', type: 61 },
+          { name: 'Customer', type: 61 },
+        ],
       },
     ],
     {
       lines: {
-        'solo-MF': {
+        'seedance-YH': {
           mode: '',
           lines: [
             {
-              channel_id: 1,
-              channel_name: 'North',
+              channel_id: 11,
+              channel_name: 'Main',
               enabled: true,
-              groups: ['default'],
-              upstream_model: 'N-solo',
+              groups: ['default', 'vip'],
+              upstream_model: 'seedance',
               success: { successes: 0, total: 0 },
               paused: false,
               position: 1,
+              routable: false,
+            },
+            {
+              channel_id: 12,
+              channel_name: 'Customer',
+              enabled: true,
+              groups: ['customer'],
+              upstream_model: 'seedance',
+              success: { successes: 0, total: 0 },
+              paused: false,
+              position: 1,
+              routable: false,
             },
           ],
         },
       },
     }
   )
-  const post = vi
-    .spyOn(api, 'post')
-    .mockResolvedValue({ data: { success: true } })
+  expect(await screen.findByText('2 lines')).toBeVisible()
+  expect(screen.getByText(/Each in its own group/)).toBeVisible()
+  expect(screen.queryByText(/Primary and backup/)).not.toBeInTheDocument()
+
   const user = userEvent.setup()
   await user.click(
-    screen.getByRole('button', { name: 'Supplier lines of solo-MF' })
+    screen.getByRole('button', { name: 'Supplier lines of seedance-YH' })
   )
-  await user.click(screen.getByRole('button', { name: 'Pause routing' }))
-  const dialog = await screen.findByRole('alertdialog')
-  expect(dialog).toHaveTextContent(
-    'This is the only line serving the model. While it is paused, calls to the model fail.'
-  )
-  expect(post).not.toHaveBeenCalled()
-  await user.click(
-    within(dialog).getByRole('button', { name: 'Pause routing' })
-  )
-  await waitFor(() =>
-    expect(post).toHaveBeenCalledWith('/api/models/lines/pause', {
-      model_name: 'solo-MF',
-      channel_id: 1,
-      paused: true,
-    })
-  )
+  expect(screen.getAllByText('Not routed')).toHaveLength(2)
+  expect(screen.queryByText(/Primary/)).not.toBeInTheDocument()
+  // Pausing a line alone in its groups would only leave them without one.
+  expect(
+    screen.queryByRole('button', { name: 'Pause routing' })
+  ).not.toBeInTheDocument()
+  expect(screen.getAllByRole('button', { name: 'Take down' })).toHaveLength(2)
 })
