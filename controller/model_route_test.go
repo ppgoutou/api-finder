@@ -24,6 +24,7 @@ func TestModelRoutesPickChannelsByTheChosenMode(t *testing.T) {
 	t.Cleanup(func() {
 		_ = model.LoadModelRoutes("")
 		_ = model.LoadModelRouteCosts("")
+		_ = model.LoadModelRouteCostExprs("")
 	})
 	supplier := func(price string) string {
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -106,6 +107,36 @@ func TestModelRoutesPickChannelsByTheChosenMode(t *testing.T) {
 
 		save(`{"model_name":"video","mode":"cost","lines":[{"channel_id":1},{"channel_id":3}]}`)
 		assert.Equal(t, []int{3, 1, 2}, attempts(), "cost first ranks the listed lines by supply cost; an unlisted line comes after them")
+
+		// Line 1 is the cheapest at 720p and the dearest at 1080p.
+		require.NoError(t, model.LoadModelRouteCostExprs(`{"video":{"1":"u(\"resolution\") == \"720p\" ? tier(\"720p\", u(\"videos\") * 0.1) : tier(\"1080p\", u(\"videos\") * 0.9)"}}`))
+		request := func(body string) *gin.Context {
+			t.Helper()
+			context, _ := gin.CreateTestContext(httptest.NewRecorder())
+			context.Request = httptest.NewRequest(http.MethodPost, "/v1/video/generations", strings.NewReader(body))
+			context.Request.Header.Set("Content-Type", "application/json")
+			service.AddRouteUsageFilter(context, "video")
+			return context
+		}
+		first := func(context *gin.Context) int {
+			t.Helper()
+			channel, err := model.GetRandomSatisfiedChannel("default", "video", 0, service.GetChannelConstraints(context).Filters)
+			require.NoError(t, err)
+			require.NotNil(t, channel)
+			return channel.Id
+		}
+		assert.Equal(t, 1, first(request(`{"model":"video","resolution":"720P","duration":5}`)), "a line priced by usage is ranked on the request's own resolution")
+		assert.Equal(t, 3, first(request(`{"model":"video","resolution":"1080p"}`)), "the same line goes after a cheaper one at a resolution it sells dearer")
+		assert.Equal(t, 3, first(request(`not json`)), "without readable usage the reference request's costs decide")
+		assert.Equal(t, 3, first(request(`{"model":"video"}`)), "a resolution left out counts as one unit of every field, as the reference cost does")
+
+		refused := request(`{"model":"video","resolution":"720p"}`)
+		assert.True(t, service.ExcludeRejectingLine(refused, "default", "video", 1), "another line can still take a request line 1 refused")
+		assert.Equal(t, 3, first(refused), "the request moves on to the next line by cost")
+		assert.True(t, service.ExcludeRejectingLine(refused, "default", "video", 3))
+		assert.Equal(t, 2, first(refused), "then to a line the route does not list")
+		assert.False(t, service.ExcludeRejectingLine(refused, "default", "video", 2), "once every line refused it there is nowhere left to try")
+		require.NoError(t, model.LoadModelRouteCostExprs(""))
 
 		model.RecordModelRouteOutcome(3, "video", false)
 		model.RecordModelRouteOutcome(3, "video", false)

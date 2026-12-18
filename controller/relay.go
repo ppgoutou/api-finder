@@ -638,6 +638,19 @@ func executeTaskSubmissionWith(
 		if !taskErr.LocalError {
 			model.RecordModelRouteOutcome(channel.Id, relayInfo.OriginModelName, false)
 		}
+		// A supplier plugin that refuses the request before sending it, such as
+		// a resolution or reference media its supplier does not take, leaves
+		// it to another supplier's line of the model. Nothing was charged or
+		// sent, so this costs no attempt.
+		lineRefused := taskErr.LocalError && (taskErr.Code == "plugin_request_invalid" || taskErr.Code == "plugin_usage_invalid")
+		if lineRefused && relayInfo.LockedChannel == nil && !service.GetChannelConstraints(c).SuppressesRetry() &&
+			service.ExcludeRejectingLine(c, common.GetContextKeyString(c, constant.ContextKeyUsingGroup), retryParam.ModelName, channel.Id) {
+			service.RecordPolicyFailure(c, channel.Id, taskSubmissionAPIError(taskErr),
+				service.PolicyDecision{Action: "retry", Reason: "line_cannot_take_request", Source: "system"})
+			diagnostics.attemptFailed(retryParam.GetRetry()+1, channel, taskErr, true)
+			retryParam.ResetRetryNextTry()
+			continue
+		}
 
 		taskAPIError := taskSubmissionAPIError(taskErr)
 		relayInfo.LastError = taskAPIError

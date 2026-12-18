@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
@@ -14,6 +15,7 @@ import (
 	"github.com/QuantumNous/new-api/pkg/jsplugin"
 	"github.com/QuantumNous/new-api/relaykit/types"
 	"github.com/gin-gonic/gin"
+	"github.com/tidwall/gjson"
 )
 
 func GetChannelConstraints(c *gin.Context) *dto.ChannelConstraints {
@@ -389,4 +391,49 @@ func pinnedChannelUnavailable(pin dto.ChannelPin, statusCode int, messageID stri
 // trail, which the retry log and the consume log's admin_info both read.
 func AppendUsedChannel(c *gin.Context, channelID int) {
 	c.Set("use_channel", append(c.GetStringSlice("use_channel"), fmt.Sprintf("%d", channelID)))
+}
+
+// AddRouteUsageFilter hands a cost-first route the usage the request asks
+// for, so its lines are ranked by what this request costs on each: a
+// supplier can be the cheaper one at 720p and the dearer one at 1080p. The
+// usage is read from the top-level text and number fields of a JSON body,
+// with `duration` standing in for `seconds`; anything else counts one unit.
+func AddRouteUsageFilter(c *gin.Context, modelName string) {
+	if c == nil || !model.RoutesPricePerRequest(modelName) {
+		return
+	}
+	storage, err := common.GetBodyStorage(c)
+	if err != nil {
+		return
+	}
+	body, err := storage.Bytes()
+	if err != nil || !gjson.ValidBytes(body) {
+		return
+	}
+	usage := map[string]any{}
+	gjson.ParseBytes(body).ForEach(func(key, value gjson.Result) bool {
+		switch value.Type {
+		case gjson.String:
+			usage[key.String()] = strings.ToLower(strings.TrimSpace(value.String()))
+		case gjson.Number:
+			usage[key.String()] = value.Float()
+		}
+		return true
+	})
+	if _, ok := usage["seconds"]; !ok {
+		if duration, ok := usage["duration"].(float64); ok {
+			usage["seconds"] = duration
+		}
+	}
+	GetChannelConstraints(c).AddFilter(dto.ChannelFilter{Kind: dto.FilterRouteUsage, RouteUsage: usage})
+}
+
+// ExcludeRejectingLine keeps the rest of a task request off a line whose
+// plugin refused it, and reports whether another line of the request's group
+// can still take it.
+func ExcludeRejectingLine(c *gin.Context, group string, modelName string, channelID int) bool {
+	constraints := GetChannelConstraints(c)
+	constraints.AddFilter(dto.ChannelFilter{Kind: dto.FilterLineRejected, ExcludedChannelIds: []int{channelID}})
+	next, err := model.GetRandomSatisfiedChannel(group, modelName, 0, constraints.Filters)
+	return err == nil && next != nil
 }

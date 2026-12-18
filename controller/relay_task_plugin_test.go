@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -1213,4 +1214,70 @@ func TestThrottledBalanceRefusalKeepsTheBalanceMessage(t *testing.T) {
 	assert.Equal(t, "balance_insufficient", taskErr.Code)
 	assert.Contains(t, recorder.Body.String(), "balance_insufficient")
 	assert.NotContains(t, taskErr.Message, "saturated")
+}
+
+// A supplier plugin that refuses a request before sending it, such as a
+// resolution its supplier does not sell, hands the request to another
+// supplier's line of the model without using up a retry. A refusal no other
+// line takes, or a rejection that is not the plugin's, stays with the caller.
+func TestTaskRequestMovesToAnotherLineWhenItsPluginRefusesIt(t *testing.T) {
+	require.NoError(t, i18n.Init())
+	previousMemory, previousRetry, previousLog, previousRedis := common.MemoryCacheEnabled, common.RetryTimes, common.LogConsumeEnabled, common.RedisEnabled
+	common.MemoryCacheEnabled, common.RetryTimes, common.LogConsumeEnabled, common.RedisEnabled = true, 0, false, false
+	t.Cleanup(func() {
+		common.MemoryCacheEnabled, common.RetryTimes, common.LogConsumeEnabled, common.RedisEnabled = previousMemory, previousRetry, previousLog, previousRedis
+	})
+
+	for _, tc := range []struct {
+		name     string
+		refusing []int
+		code     string
+		served   []int
+		wantErr  string
+	}{
+		{name: "another line takes what the first plugin refused", refusing: []int{1}, code: "plugin_request_invalid", served: []int{1, 2}},
+		{name: "usage the first plugin refused moves too", refusing: []int{1}, code: "plugin_usage_invalid", served: []int{1, 2}},
+		{name: "every line refuses", refusing: []int{1, 2}, code: "plugin_request_invalid", served: []int{1, 2}, wantErr: "plugin_request_invalid"},
+		{name: "a rejection that is not the plugin's stays", refusing: []int{1}, code: "model_price_error", served: []int{1}, wantErr: "model_price_error"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			events := make([]string, 0, 3)
+			database := setupTaskSubmissionDatabase(t, true, &events)
+			require.NoError(t, database.AutoMigrate(&model.Channel{}, &model.Ability{}))
+			for _, id := range []int{1, 2} {
+				priority := int64(10 - id)
+				channel := &model.Channel{Id: id, Type: constant.ChannelTypeOpenAI, Key: "k", Status: common.ChannelStatusEnabled,
+					Name: fmt.Sprintf("line %d", id), Group: "default", Models: "fit-model", Priority: &priority}
+				require.NoError(t, database.Create(channel).Error)
+				require.NoError(t, channel.AddAbilities(nil))
+			}
+			model.InitChannelCache()
+			c := taskSubmissionTestContext()
+			common.SetContextKey(c, constant.ContextKeyUsingGroup, "default")
+			info := taskSubmissionRelayInfo(&taskSubmissionTestBilling{events: &events})
+			info.LockedChannel = nil
+			info.OriginModelName = "fit-model"
+			info.TokenGroup = "default"
+
+			served := make([]int, 0, 2)
+			outcome, taskErr := executeTaskSubmissionWith(c, info, func(c *gin.Context, _ *relaycommon.RelayInfo) (*relay.TaskSubmitResult, *dto.TaskError) {
+				id := common.GetContextKeyInt(c, constant.ContextKeyChannelId)
+				served = append(served, id)
+				if slices.Contains(tc.refusing, id) {
+					return nil, service.TaskErrorWrapperLocal(errors.New("fit-model resolution must be one of 720p, 1080p"), tc.code, http.StatusBadRequest)
+				}
+				return &relay.TaskSubmitResult{UpstreamTaskID: "upstream", Platform: constant.TaskPlatform("plugin")}, nil
+			})
+
+			assert.Equal(t, tc.served, served)
+			if tc.wantErr == "" {
+				require.Nil(t, taskErr)
+				require.NotNil(t, outcome)
+				return
+			}
+			assert.Nil(t, outcome)
+			require.NotNil(t, taskErr)
+			assert.Equal(t, tc.wantErr, taskErr.Code)
+		})
+	}
 }

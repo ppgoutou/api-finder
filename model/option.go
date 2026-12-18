@@ -86,6 +86,7 @@ func InitOptionMap() {
 	common.OptionMap["OnboardingUpstreamPriceSnapshot"] = ""
 	common.OptionMap[ModelRoutesOption] = ""
 	common.OptionMap[ModelRouteCostsOption] = ""
+	common.OptionMap[ModelRouteCostExprsOption] = ""
 	common.OptionMap[ModelWithdrawnOptionsOption] = ""
 	common.OptionMap[OnboardingIgnoredModelsOption] = ""
 	common.OptionMap["Footer"] = common.Footer
@@ -757,6 +758,8 @@ func updateOptionMap(key string, value string) (err error) {
 		err = LoadModelRoutes(value)
 	case ModelRouteCostsOption:
 		err = LoadModelRouteCosts(value)
+	case ModelRouteCostExprsOption:
+		err = LoadModelRouteCostExprs(value)
 	case ModelWithdrawnOptionsOption:
 		err = LoadModelWithdrawnOptions(value)
 		InvalidatePricingCache()
