@@ -155,7 +155,7 @@ export function ModelRouteCard(props: {
     },
     {
       id: 'success',
-      header: t('Success in the last hour'),
+      header: t('Recent success'),
       cellClassName: 'font-mono',
       cell: (row) => {
         const success = row.view.success

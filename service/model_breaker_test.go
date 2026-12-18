@@ -125,7 +125,7 @@ func TestModelBreakerRestartsCountAfterAQuietGap(t *testing.T) {
 	f := newBreakerFixture(14)
 
 	f.fail(14, 9, time.Minute, 7)
-	f.now = f.now.Add(system_setting.ModelBreakerResetGap + time.Minute)
+	f.now = f.now.Add(system_setting.GetModelBreakerSettings().ResetGap() + time.Minute)
 	f.fail(14, 5, time.Minute, 7)
 
 	assert.Empty(t, f.marked)

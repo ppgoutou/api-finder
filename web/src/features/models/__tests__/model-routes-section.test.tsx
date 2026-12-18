@@ -17,14 +17,32 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { api } from '@/lib/api'
 
 import { ModelRoutesSection } from '../components/model-routes-section'
-import type { ModelRouteView } from '../types'
+import type { ModelRouteSettings, ModelRouteView } from '../types'
+
+const settings: ModelRouteSettings = {
+  retry_times: 2,
+  success_window_minutes: 60,
+  breaker_enabled: true,
+  breaker_failure_threshold: 10,
+  breaker_min_minutes: 5,
+  breaker_pause_minutes: 10,
+  breaker_reset_minutes: 10,
+  breaker_min_users: 0,
+  breaker_notify_enabled: true,
+}
 
 const views: ModelRouteView[] = [
   {
@@ -107,9 +125,12 @@ const views: ModelRouteView[] = [
 ]
 
 function renderSection() {
-  vi.spyOn(api, 'get').mockResolvedValue({
-    data: { success: true, data: views },
-  })
+  vi.spyOn(api, 'get').mockImplementation(async (url) => ({
+    data: {
+      success: true,
+      data: url === '/api/models/route-settings' ? settings : views,
+    },
+  }))
   const put = vi
     .spyOn(api, 'put')
     .mockResolvedValue({ data: { success: true } })
@@ -193,6 +214,66 @@ describe('ModelRoutesSection', () => {
           { channel_id: 3, off: true },
         ],
       })
+    )
+  })
+})
+
+describe('routing settings', () => {
+  it('saves retries, the success window and the auto pause in one go', async () => {
+    const put = renderSection()
+    const user = userEvent.setup()
+    await user.click(
+      await screen.findByRole('button', { name: 'Routing settings' })
+    )
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Routing settings',
+    })
+    const retries = within(dialog).getByRole('spinbutton', {
+      name: 'Maximum retries',
+    })
+    expect(retries).toHaveValue(2)
+    fireEvent.change(retries, { target: { value: '3' } })
+    const window = within(dialog).getByRole('spinbutton', {
+      name: 'Success window (minutes)',
+    })
+    fireEvent.change(window, { target: { value: '30' } })
+    await user.click(
+      within(dialog).getByRole('switch', { name: 'Enable model auto pause' })
+    )
+    const reset = within(dialog).getByRole('spinbutton', {
+      name: 'Count resets after (minutes)',
+    })
+    fireEvent.change(reset, { target: { value: '20' } })
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }))
+    await waitFor(() =>
+      expect(put).toHaveBeenCalledWith('/api/models/route-settings', {
+        ...settings,
+        retry_times: 3,
+        success_window_minutes: 30,
+        breaker_enabled: false,
+        breaker_reset_minutes: 20,
+      })
+    )
+  })
+
+  it('refuses a success window under ten minutes', async () => {
+    const put = renderSection()
+    const user = userEvent.setup()
+    await user.click(
+      await screen.findByRole('button', { name: 'Routing settings' })
+    )
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Routing settings',
+    })
+    const window = within(dialog).getByRole('spinbutton', {
+      name: 'Success window (minutes)',
+    })
+    fireEvent.change(window, { target: { value: '5' } })
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(window).toHaveAttribute('aria-invalid', 'true'))
+    expect(put).not.toHaveBeenCalledWith(
+      '/api/models/route-settings',
+      expect.anything()
     )
   })
 })

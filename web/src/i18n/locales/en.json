@@ -9561,6 +9561,17 @@
     "Instruction for Claude": "Instruction for Claude",
     "Supplier channel {{channel}} now charges model {{model}} by usage fields its task plugin does not declare: {{fields}}. Please update the task plugin this channel uses: declare these fields in the usage schema of this model and report them at settlement, raise the plugin version, then upload and activate it. Do not change other models.": "Supplier channel {{channel}} now charges model {{model}} by usage fields its task plugin does not declare: {{fields}}. Please update the task plugin this channel uses: declare these fields in the usage schema of this model and report them at settlement, raise the plugin version, then upload and activate it. Do not change other models.",
     "Supplier channel {{channel}} no longer offers these tiers of model {{model}}: {{tiers}}. Please update the task plugin this channel uses: stop declaring these tiers for this model in its request limits, usage schema and usage examples, raise the plugin version, then upload and activate it. Do not change other models.": "Supplier channel {{channel}} no longer offers these tiers of model {{model}}: {{tiers}}. Please update the task plugin this channel uses: stop declaring these tiers for this model in its request limits, usage schema and usage examples, raise the plugin version, then upload and activate it. Do not change other models.",
-    "This channel does not serve the model": "This channel does not serve the model"
+    "This channel does not serve the model": "This channel does not serve the model",
+    "Routing settings": "Routing settings",
+    "Routing settings saved": "Routing settings saved",
+    "These apply to every model. Each model’s own route mode and line order are set on its card below.": "These apply to every model. Each model’s own route mode and line order are set on its card below.",
+    "After a failed attempt, how many more lines a request tries. 0 does not retry.": "After a failed attempt, how many more lines a request tries. 0 does not retry.",
+    "Success window (minutes)": "Success window (minutes)",
+    "How far back line success rates and success-first routes look, 10 to 1440.": "How far back line success rates and success-first routes look, 10 to 1440.",
+    "When a supplier keeps answering that it has no source for a model, that line is paused and requests go to its other lines. Statuses an administrator sets by hand are always kept.": "When a supplier keeps answering that it has no source for a model, that line is paused and requests go to its other lines. Statuses an administrator sets by hand are always kept.",
+    "Count resets after (minutes)": "Count resets after (minutes)",
+    "When no failure comes for this long, the count starts over.": "When no failure comes for this long, the count starts over.",
+    "Recent success": "Recent success",
+    "The line with the best recent success rate goes first; a failed attempt moves to the next.": "The line with the best recent success rate goes first; a failed attempt moves to the next."
   }
 }

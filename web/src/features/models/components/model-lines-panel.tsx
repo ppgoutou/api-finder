@@ -176,7 +176,7 @@ export function ModelLinesPanel(props: {
     },
     {
       id: 'success',
-      header: t('Success, last hour'),
+      header: t('Recent success'),
       cell: (line) => {
         if (line.success.total === 0) return '—'
         const value = Number(

@@ -9561,6 +9561,17 @@
     "Instruction for Claude": "Chỉ dẫn cho Claude",
     "Supplier channel {{channel}} now charges model {{model}} by usage fields its task plugin does not declare: {{fields}}. Please update the task plugin this channel uses: declare these fields in the usage schema of this model and report them at settlement, raise the plugin version, then upload and activate it. Do not change other models.": "Kênh nhà cung cấp {{channel}} hiện tính phí mô hình {{model}} theo các trường sử dụng mà plugin tác vụ chưa khai báo: {{fields}}. Hãy cập nhật plugin tác vụ của kênh này: khai báo các trường này trong usageSchema của mô hình và báo cáo chúng khi quyết toán, tăng phiên bản plugin, rồi tải lên và kích hoạt. Không thay đổi các mô hình khác.",
     "Supplier channel {{channel}} no longer offers these tiers of model {{model}}: {{tiers}}. Please update the task plugin this channel uses: stop declaring these tiers for this model in its request limits, usage schema and usage examples, raise the plugin version, then upload and activate it. Do not change other models.": "Kênh nhà cung cấp {{channel}} không còn cung cấp các bậc này của mô hình {{model}}: {{tiers}}. Hãy cập nhật plugin tác vụ của kênh này: bỏ khai báo các bậc này cho mô hình trong modelLimits, usageSchema và ví dụ sử dụng, tăng phiên bản plugin, rồi tải lên và kích hoạt. Không thay đổi các mô hình khác.",
-    "This channel does not serve the model": "Kênh này không phục vụ mô hình"
+    "This channel does not serve the model": "Kênh này không phục vụ mô hình",
+    "Routing settings": "Cài đặt định tuyến",
+    "Routing settings saved": "Đã lưu cài đặt định tuyến",
+    "These apply to every model. Each model’s own route mode and line order are set on its card below.": "Áp dụng cho mọi mô hình. Chế độ định tuyến và thứ tự tuyến của từng mô hình đặt ở thẻ bên dưới.",
+    "After a failed attempt, how many more lines a request tries. 0 does not retry.": "Sau khi thất bại, yêu cầu thử thêm bao nhiêu tuyến. 0 là không thử lại.",
+    "Success window (minutes)": "Khoảng tính tỷ lệ thành công (phút)",
+    "How far back line success rates and success-first routes look, 10 to 1440.": "Khoảng thời gian tính tỷ lệ thành công và định tuyến ưu tiên thành công, từ 10 đến 1440.",
+    "When a supplier keeps answering that it has no source for a model, that line is paused and requests go to its other lines. Statuses an administrator sets by hand are always kept.": "Khi nhà cung cấp liên tục báo hết nguồn cho mô hình, tuyến đó bị tạm dừng và yêu cầu chuyển sang tuyến khác. Trạng thái do quản trị viên đặt thủ công luôn được giữ.",
+    "Count resets after (minutes)": "Đặt lại bộ đếm sau (phút)",
+    "When no failure comes for this long, the count starts over.": "Nếu không có lỗi mới trong khoảng này, bộ đếm bắt đầu lại.",
+    "Recent success": "Tỷ lệ thành công gần đây",
+    "The line with the best recent success rate goes first; a failed attempt moves to the next.": "Tuyến có tỷ lệ thành công gần đây cao nhất được ưu tiên; thất bại thì chuyển sang tuyến tiếp theo."
   }
 }

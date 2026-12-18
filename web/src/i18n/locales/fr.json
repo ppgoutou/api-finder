@@ -9561,6 +9561,17 @@
     "Instruction for Claude": "Instruction pour Claude",
     "Supplier channel {{channel}} now charges model {{model}} by usage fields its task plugin does not declare: {{fields}}. Please update the task plugin this channel uses: declare these fields in the usage schema of this model and report them at settlement, raise the plugin version, then upload and activate it. Do not change other models.": "Le canal fournisseur {{channel}} facture désormais le modèle {{model}} selon des champs d'usage que son plugin de tâche ne déclare pas : {{fields}}. Merci de mettre à jour le plugin de tâche utilisé par ce canal : déclarer ces champs dans le schéma d'usage de ce modèle et les rapporter au règlement, augmenter la version du plugin, puis le téléverser et l'activer. Ne pas modifier les autres modèles.",
     "Supplier channel {{channel}} no longer offers these tiers of model {{model}}: {{tiers}}. Please update the task plugin this channel uses: stop declaring these tiers for this model in its request limits, usage schema and usage examples, raise the plugin version, then upload and activate it. Do not change other models.": "Le canal fournisseur {{channel}} ne propose plus ces paliers du modèle {{model}} : {{tiers}}. Merci de mettre à jour le plugin de tâche utilisé par ce canal : ne plus déclarer ces paliers pour ce modèle dans ses limites de requête, son schéma d'usage et ses exemples d'usage, augmenter la version du plugin, puis le téléverser et l'activer. Ne pas modifier les autres modèles.",
-    "This channel does not serve the model": "Ce canal ne sert pas ce modèle"
+    "This channel does not serve the model": "Ce canal ne sert pas ce modèle",
+    "Routing settings": "Paramètres de routage",
+    "Routing settings saved": "Paramètres de routage enregistrés",
+    "These apply to every model. Each model’s own route mode and line order are set on its card below.": "Ces réglages s’appliquent à tous les modèles. Le mode de routage et l’ordre des lignes de chaque modèle se règlent sur sa carte ci-dessous.",
+    "After a failed attempt, how many more lines a request tries. 0 does not retry.": "Après un échec, combien d’autres lignes la requête essaie. 0 ne réessaie pas.",
+    "Success window (minutes)": "Fenêtre de réussite (minutes)",
+    "How far back line success rates and success-first routes look, 10 to 1440.": "Période prise en compte pour les taux de réussite et le routage par réussite, de 10 à 1440.",
+    "When a supplier keeps answering that it has no source for a model, that line is paused and requests go to its other lines. Statuses an administrator sets by hand are always kept.": "Quand un fournisseur répond sans cesse qu’il n’a pas le modèle, cette ligne est mise en pause et les requêtes passent par les autres. Les statuts fixés à la main sont toujours conservés.",
+    "Count resets after (minutes)": "Remise à zéro après (minutes)",
+    "When no failure comes for this long, the count starts over.": "Sans nouvel échec pendant ce délai, le compte repart de zéro.",
+    "Recent success": "Réussite récente",
+    "The line with the best recent success rate goes first; a failed attempt moves to the next.": "La ligne au meilleur taux de réussite récent passe en premier ; un échec passe à la suivante."
   }
 }
