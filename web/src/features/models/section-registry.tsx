@@ -21,18 +21,15 @@ import { createSectionRegistry } from '@/features/system-settings/utils/section-
 /**
  * Models page section definitions. The io.net deployments section is not
  * listed: this site serves every model through supplier APIs, so it has no
- * use for it. Its components stay in the feature folder.
+ * use for it. Its components stay in the feature folder. New models
+ * waiting to go on sale are a view of the models section (?view=onboarding),
+ * not a section of their own.
  */
 const MODELS_SECTIONS = [
   {
     id: 'metadata',
     titleKey: 'Models',
     build: () => null, // Content is rendered directly in the page component
-  },
-  {
-    id: 'onboarding',
-    titleKey: 'Onboarding',
-    build: () => null,
   },
   {
     id: 'prices',

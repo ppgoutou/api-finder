@@ -46,6 +46,8 @@ const modelsSearchSchema = z.object({
   dPageSize: z.number().optional().catch(10),
   dFilter: z.string().optional().catch(''),
   dStatus: z.array(z.string()).optional().catch([]),
+  /** The models section's list: on-sale models, or new ones to put on sale. */
+  view: z.enum(['onboarding']).optional().catch(undefined),
 })
 
 export const Route = createFileRoute('/_authenticated/models/$section')({
@@ -58,6 +60,14 @@ export const Route = createFileRoute('/_authenticated/models/$section')({
       })
     }
 
+    // The onboarding section moved into the models section.
+    if (params.section === 'onboarding') {
+      throw redirect({
+        to: '/models/$section',
+        params: { section: MODELS_DEFAULT_SECTION },
+        search: { view: 'onboarding' },
+      })
+    }
     const validSections = MODELS_SECTION_IDS as unknown as string[]
     if (!validSections.includes(params.section)) {
       throw redirect({
