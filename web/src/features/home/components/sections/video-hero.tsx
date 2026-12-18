@@ -21,6 +21,7 @@ import { ArrowRight, Snowflake } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { HolidayLights, HolidaySnow } from '@/components/holiday-decor'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { usePricingData } from '@/features/pricing/hooks/use-pricing-data'
 import { useVipPriceContext } from '@/features/pricing/hooks/use-vip-price-context'
@@ -118,7 +119,14 @@ export function VideoHero(props: VideoHeroProps) {
         the copy still covers about a third to half of the first screen.
       */}
       <div className='relative z-[3] mx-auto flex w-full max-w-7xl flex-col items-start gap-[1em] px-6 pt-36 pb-[2em] text-[length:clamp(1rem,min(1.15vw,2svh),1.75rem)] md:px-8 md:pb-[2.5em]'>
-        <p className='landing-animate-fade-up inline-flex items-center gap-[0.75em] font-mono text-[0.6875em] leading-[1.3] font-medium tracking-[0.12em] text-white/55 uppercase opacity-0'>
+        {/*
+          The eyebrow announces the newest model, so it sits in a lit pill
+          with a NEW tag and the model name in the headline's shimmer.
+        */}
+        <p className='landing-animate-fade-up inline-flex flex-wrap items-center gap-[0.6em] rounded-full border border-white/25 bg-white/10 py-[0.4em] pr-[1.1em] pl-[0.45em] text-[0.875em] leading-[1.3] font-medium text-white/85 opacity-0 shadow-[0_0_24px_rgba(103,232,249,0.25)] backdrop-blur-md'>
+          <Badge className='bg-brand h-auto rounded-full px-[0.7em] py-[0.2em] text-[0.8em] font-bold tracking-[0.08em] text-white uppercase'>
+            {t('New')}
+          </Badge>
           {christmas ? (
             <Snowflake
               className='holiday-announcement-icon size-[1.1em]'
@@ -130,7 +138,17 @@ export function VideoHero(props: VideoHeroProps) {
               aria-hidden
             />
           )}
-          {t('Seedance 2.5 is live · up to 30 seconds per clip')}
+          <span>
+            <strong
+              className={cn(
+                'cinema-shimmer font-display text-[1.15em] font-bold tracking-wide',
+                christmas && 'holiday-shimmer'
+              )}
+            >
+              Seedance 2.6
+            </strong>{' '}
+            {t('is live · up to 30 seconds per clip')}
+          </span>
         </p>
         <h1
           className={cn(
