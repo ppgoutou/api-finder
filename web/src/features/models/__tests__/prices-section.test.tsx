@@ -82,7 +82,8 @@ function mockApi(report: Record<string, unknown> = emptyReport) {
               // Priced once, but no enabled channel serves them now.
               secondEntry('video-old', 0.3),
               imageEntry('image-gone', 0.04),
-              // A token ratio price takes no adjustment, so it is not listed.
+              // A token ratio price takes no adjustment: it is priced
+              // another way and edited in the full pricing editor.
               {
                 model_name: 'chat',
                 version: 'v1',
@@ -132,6 +133,7 @@ function mockApi(report: Record<string, unknown> = emptyReport) {
                 name_rule: 0,
                 square_state: 'unavailable',
               },
+              { model_name: 'chat', name_rule: 0, square_state: 'hidden' },
               // A prefix rule's groups do not belong to one model.
               { model_name: 'video', name_rule: 1, enable_groups: ['vip'] },
             ],
@@ -222,7 +224,49 @@ describe('PricesSection', () => {
       await screen.findByRole('option', { name: 'All Status' })
     )
 
-    expect(screen.getByText('5 models')).toBeTruthy()
+    expect(screen.getByText('6 models')).toBeTruthy()
+  })
+
+  it('lists models priced another way and models with no price yet', async () => {
+    mockApi({
+      ...emptyReport,
+      // A supplier price was read for a model that has no price yet.
+      models: {
+        'video-new': {
+          channel_id: 7,
+          channel_name: 'North',
+          pricing: secondEntry('video-new', 0.1).configured,
+          in_sync: false,
+        },
+      },
+    })
+    renderSection()
+    await screen.findByText('video-a')
+
+    await userEvent.click(screen.getByRole('combobox', { name: 'Sale status' }))
+    await userEvent.click(
+      await screen.findByRole('option', { name: 'All Status' })
+    )
+    await userEvent.click(screen.getByRole('combobox', { name: 'Pricing' }))
+    await userEvent.click(
+      await screen.findByRole('option', { name: 'Priced another way' })
+    )
+    expect(screen.getByText('1 models')).toBeTruthy()
+    expect(
+      within(modelCard(screen.getByText('chat'))).getByRole('button', {
+        name: 'Edit price',
+      })
+    ).toBeTruthy()
+
+    await userEvent.click(screen.getByRole('combobox', { name: 'Pricing' }))
+    await userEvent.click(
+      await screen.findByRole('option', { name: 'Not priced' })
+    )
+    const card = modelCard(screen.getByText('video-new'))
+    expect(screen.queryByText('chat')).toBeNull()
+    expect(
+      within(card).getByRole('button', { name: 'Use supplier price' })
+    ).toBeTruthy()
   })
 
   it('titles a card with the visitor name and keeps the API name under it', async () => {

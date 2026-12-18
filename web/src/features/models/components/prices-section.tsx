@@ -36,6 +36,7 @@ import {
 } from '@/components/ui/select'
 import { TitledCard } from '@/components/ui/titled-card'
 import {
+  type ModelPricingEntry,
   useCanEditModelPricing,
   useModelPricing,
 } from '@/features/model-pricing/api'
@@ -53,18 +54,22 @@ import {
 } from '../api'
 import { SERVED_MODELS_PARAMS } from '../constants'
 import { modelsQueryKeys } from '../lib'
+import { hasEffectivePricing } from '../lib/onboarding'
 import { entryMarkupRows, parseGroupRatios } from '../lib/onboarding-markup'
 import {
   parsePricingCategories,
   PRICING_CATEGORIES_OPTION_KEY,
 } from '../lib/pricing-categories'
 import type {
+  Model,
   UpstreamApplyMarkup,
   UpstreamModelLine,
   UpstreamPriceReport,
 } from '../types'
+import { ModelMutateDrawer } from './drawers/model-mutate-drawer'
 import { OnboardingMarkupTable } from './onboarding/onboarding-markup-table'
 import { UpstreamPriceDialog } from './onboarding/onboarding-upstream-price-dialog'
+import { PriceOtherBody } from './price-other-body'
 import { PriceUpstreamLines } from './price-upstream-lines'
 import { WithdrawnDescriptionDialog } from './withdrawn-description-dialog'
 
@@ -72,6 +77,12 @@ import { WithdrawnDescriptionDialog } from './withdrawn-description-dialog'
 const ALL = '__all__'
 
 type ModelKind = 'video' | 'image'
+
+/**
+ * How a model is priced: by supplier tiers the price table shows, another
+ * way the full pricing editor edits, or not at all yet.
+ */
+type PricingKind = 'tiers' | 'other' | 'unpriced'
 
 type SaleStatus = 'on' | 'off'
 
@@ -152,6 +163,11 @@ export function PricesSection(props: {
   const [sale, setSale] = useState<string>(ON_SALE)
   const [search, setSearch] = useState('')
   const [upstream, setUpstream] = useState(ALL)
+  const [pricingKind, setPricingKind] = useState(ALL)
+  // The model whose price the full pricing editor edits.
+  const [editing, setEditing] = useState<Model | null>(null)
+  // A model priced from its supplier's price for the first time.
+  const [firstPrice, setFirstPrice] = useState<string | null>(null)
   const [review, setReview] = useState<{
     modelName: string
     channelId: number
@@ -297,26 +313,47 @@ export function PricesSection(props: {
   )
   const markups = report.data?.markups
   const priced = useMemo(() => {
+    const entries = new Map(
+      (pricing.data?.entries ?? []).map((entry) => [entry.model_name, entry])
+    )
+    // Every model with a price, every model a channel serves, and every
+    // model a supplier price was read for, such as one not on sale yet.
+    const names = new Set([
+      ...entries.keys(),
+      ...servedModels.keys(),
+      ...Object.keys(report.data?.models ?? {}),
+    ])
     const models = []
-    for (const entry of pricing.data?.entries ?? []) {
-      const rows = entryMarkupRows(entry, markups?.[entry.model_name])
-      if (rows.length === 0) continue
-      const model = servedModels.get(entry.model_name)
-      const kind: ModelKind = rows[0].unit === 'image' ? 'image' : 'video'
+    for (const name of names) {
+      const entry: ModelPricingEntry = entries.get(name) ?? {
+        model_name: name,
+        version: '',
+        configured: {},
+        effective: {},
+      }
+      const rows = entryMarkupRows(entry, markups?.[name])
+      let pricingKind: PricingKind = 'unpriced'
+      if (rows.length > 0) pricingKind = 'tiers'
+      else if (hasEffectivePricing(entry)) pricingKind = 'other'
+      const model = servedModels.get(name)
+      let kind: ModelKind | undefined
+      if (rows.length > 0) kind = rows[0].unit === 'image' ? 'image' : 'video'
       // The square state follows the public catalog: a live channel and
       // metadata that does not hide the model.
       const sale: SaleStatus = model?.square_state === 'visible' ? 'on' : 'off'
       models.push({
         entry,
+        pricingKind,
+        model,
         kind,
-        shownName: model?.display_name?.trim() || entry.model_name,
+        shownName: model?.display_name?.trim() || name,
         sale,
         groups: model?.enable_groups ?? [],
         channels: (model?.bound_channels ?? []).map((bound) => bound.name),
       })
     }
     return models.sort((a, b) => a.shownName.localeCompare(b.shownName))
-  }, [pricing.data, markups, servedModels])
+  }, [pricing.data, markups, servedModels, report.data])
 
   if (!canEdit) {
     return (
@@ -348,6 +385,7 @@ export function PricesSection(props: {
         (group === ALL || model.groups.includes(group)) &&
         (channel === ALL || model.channels.includes(channel)) &&
         (kind === ALL || model.kind === kind) &&
+        (pricingKind === ALL || model.pricingKind === pricingKind) &&
         (!keyword || model.shownName.toLowerCase().includes(keyword))
   )
   const groupItems = [
@@ -379,6 +417,15 @@ export function PricesSection(props: {
     ? lines[review.modelName]?.find(
         (line) => line.channel_id === review.channelId
       )
+    : undefined
+  const pricingItems = [
+    { value: ALL, label: t('All pricing') },
+    { value: 'tiers', label: t('Priced from supplier') },
+    { value: 'other', label: t('Priced another way') },
+    { value: 'unpriced', label: t('Not priced') },
+  ]
+  const firstPriceUpstream = firstPrice
+    ? report.data.models?.[firstPrice]
     : undefined
   const kindItems = [
     { value: ALL, label: t('All Types') },
@@ -417,6 +464,12 @@ export function PricesSection(props: {
           value={kind}
           items={kindItems}
           onChange={setKind}
+        />
+        <FilterSelect
+          label={t('Pricing')}
+          value={pricingKind}
+          items={pricingItems}
+          onChange={setPricingKind}
         />
         <FilterSelect
           label={t('Supplier price')}
@@ -470,7 +523,7 @@ export function PricesSection(props: {
         />
       ) : (
         <div className='min-h-0 flex-1 space-y-4 overflow-y-auto pb-4'>
-          {shown.map(({ entry, shownName }) => (
+          {shown.map(({ entry, shownName, pricingKind, model }) => (
             <TitledCard
               key={entry.model_name}
               title={shownName}
@@ -498,15 +551,28 @@ export function PricesSection(props: {
                 </Button>
               }
             >
-              <OnboardingMarkupTable
-                entry={entry}
-                markup={markups?.[entry.model_name]}
-                priceFactor={report.data?.price_factor ?? 1}
-                groupRatios={groupRatios}
-                categories={categories}
-                // An unknown group shows the base group's prices.
-                group={group === ALL ? '' : group}
-              />
+              {pricingKind === 'tiers' ? (
+                <OnboardingMarkupTable
+                  entry={entry}
+                  markup={markups?.[entry.model_name]}
+                  priceFactor={report.data?.price_factor ?? 1}
+                  groupRatios={groupRatios}
+                  categories={categories}
+                  // An unknown group shows the base group's prices.
+                  group={group === ALL ? '' : group}
+                />
+              ) : (
+                <PriceOtherBody
+                  entry={entry}
+                  priced={pricingKind === 'other'}
+                  hasSupplierPrice={
+                    report.data?.models?.[entry.model_name] !== undefined
+                  }
+                  busy={busy}
+                  onEdit={model ? () => setEditing(model) : undefined}
+                  onUseSupplierPrice={() => setFirstPrice(entry.model_name)}
+                />
+              )}
               {(lines[entry.model_name]?.length ?? 0) > 0 && (
                 <PriceUpstreamLines
                   entry={entry}
@@ -528,6 +594,41 @@ export function PricesSection(props: {
             </TitledCard>
           ))}
         </div>
+      )}
+      <ModelMutateDrawer
+        open={editing !== null}
+        initialSection='pricing'
+        onOpenChange={(open) => {
+          if (!open) setEditing(null)
+        }}
+        currentRow={editing ?? undefined}
+      />
+      {firstPrice && firstPriceUpstream && (
+        <UpstreamPriceDialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setFirstPrice(null)
+          }}
+          modelName={firstPrice}
+          entry={undefined}
+          priced={false}
+          upstream={firstPriceUpstream}
+          change={undefined}
+          markup={markups?.[firstPrice]}
+          priceFactor={report.data.price_factor ?? 1}
+          busy={busy}
+          applying={applyPrice.isPending}
+          onApply={(markup) =>
+            applyPrice.mutate(
+              {
+                model_name: firstPrice,
+                channel_id: firstPriceUpstream.channel_id,
+                markup,
+              },
+              { onSuccess: () => setFirstPrice(null) }
+            )
+          }
+        />
       )}
       {describing && (
         <WithdrawnDescriptionDialog
