@@ -14,6 +14,7 @@ import (
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
 	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/setting/config"
 	"github.com/QuantumNous/new-api/setting/system_setting"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
@@ -283,4 +284,36 @@ func TestPreparePlaygroundVideoRejectsAccessTokens(t *testing.T) {
 
 	assert.True(t, context.IsAborted())
 	assert.Equal(t, "/pg/videos", context.Request.URL.Path)
+}
+
+func TestPreparePlaygroundRoutesMarginPricedPartnersOverSharedLines(t *testing.T) {
+	_, userID := setupVideoAssetTest(t, 1000)
+	require.NoError(t, model.DB.Model(&model.User{}).Where("id = ?", userID).Update("group", "bigco").Error)
+	saved := map[string]string{}
+	require.NoError(t, config.GlobalConfig.SaveToDB(func(key, value string) error {
+		saved[key] = value
+		return nil
+	}))
+	t.Cleanup(func() { require.NoError(t, config.GlobalConfig.LoadFromDB(saved)) })
+	require.NoError(t, config.GlobalConfig.LoadFromDB(map[string]string{
+		"partner_pricing_setting.groups": `{"bigco":{"margin":0.28,"channel_group":"default"}}`,
+	}))
+
+	var usingGroup, userGroup string
+	recorder := httptest.NewRecorder()
+	context, engine := gin.CreateTestContext(recorder)
+	engine.POST("/pg/videos", func(c *gin.Context) {
+		c.Set("id", userID)
+		PreparePlaygroundVideo(c)
+	}, func(c *gin.Context) {
+		usingGroup = common.GetContextKeyString(c, constant.ContextKeyUsingGroup)
+		userGroup = common.GetContextKeyString(c, constant.ContextKeyUserGroup)
+		c.Status(http.StatusNoContent)
+	})
+	context.Request = httptest.NewRequest(http.MethodPost, "/pg/videos", strings.NewReader(`{"model":"seedream-5.0"}`))
+	engine.HandleContext(context)
+
+	assert.Equal(t, http.StatusNoContent, recorder.Code)
+	assert.Equal(t, "default", usingGroup, "the partner group has no channels of its own")
+	assert.Equal(t, "bigco", userGroup, "the price still comes from the partner group")
 }

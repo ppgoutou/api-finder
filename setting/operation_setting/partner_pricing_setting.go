@@ -55,6 +55,17 @@ func GetPartnerPricing(group string) (PartnerPricing, bool) {
 	return pricing, ok
 }
 
+// PartnerChannelGroup is the group whose channels serve requests made in
+// group: for a margin-priced partner group the group it shares the site's
+// supplier lines with, since the partner group has no channels of its own;
+// any other group is its own.
+func PartnerChannelGroup(group string) string {
+	if pricing, ok := GetPartnerPricing(group); ok {
+		return pricing.ChannelGroup
+	}
+	return group
+}
+
 // PricesModel tells whether a model is priced at a margin for this group,
 // rather than left at the standard price.
 func (pricing PartnerPricing) PricesModel(modelName string) bool {
