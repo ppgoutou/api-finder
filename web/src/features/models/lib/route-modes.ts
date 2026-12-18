@@ -50,7 +50,7 @@ export const ROUTE_MODES: {
   {
     value: 'success',
     label: 'Highest success rate first',
-    hint: 'The line with the best success rate over the last hour goes first; a failed attempt moves to the next.',
+    hint: 'The line with the best recent success rate goes first; a failed attempt moves to the next.',
   },
 ]
 

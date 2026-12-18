@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/setting/system_setting"
 )
 
 // Option keys of per-model routing. ModelRoutes is the admin's choice;
@@ -273,11 +274,14 @@ func pickRouteChoice(tiers [][]routeChoice, retry int) int {
 }
 
 // Success-first routes rank lines by their outcomes on this node over the
-// last hour, kept in six ten-minute buckets.
-const (
-	routeStatBucketSeconds = 600
-	routeStatBuckets       = 6
-)
+// success window the admin sets (an hour by default), kept in six buckets.
+const routeStatBuckets = 6
+
+// routeStatBucketSeconds is the length of one bucket for the current
+// success window, at least a minute.
+func routeStatBucketSeconds() int64 {
+	return max(int64(system_setting.GetModelRouteSettings().SuccessWindow())*60/routeStatBuckets, 60)
+}
 
 type routeStatKey struct {
 	channelID int
@@ -285,6 +289,9 @@ type routeStatKey struct {
 }
 
 type routeStatBucket struct {
+	// size is the bucket length start counts in, so buckets kept from
+	// before the window changed are not mixed in.
+	size      int64
 	start     int64
 	successes int
 	total     int
@@ -316,12 +323,13 @@ func RecordModelRouteOutcome(channelID int, modelName string, success bool) {
 	}
 	value, _ := routeStats.LoadOrStore(routeStatKey{channelID: channelID, model: modelName}, &routeStat{})
 	stat := value.(*routeStat)
-	start := time.Now().Unix() / routeStatBucketSeconds
+	size := routeStatBucketSeconds()
+	start := time.Now().Unix() / size
 	stat.mu.Lock()
 	defer stat.mu.Unlock()
 	bucket := &stat.buckets[start%routeStatBuckets]
-	if bucket.start != start {
-		*bucket = routeStatBucket{start: start}
+	if bucket.start != start || bucket.size != size {
+		*bucket = routeStatBucket{size: size, start: start}
 	}
 	bucket.total++
 	if success {
@@ -329,19 +337,20 @@ func RecordModelRouteOutcome(channelID int, modelName string, success bool) {
 	}
 }
 
-// ModelRouteSuccess sums a line's outcomes over the last hour.
+// ModelRouteSuccess sums a line's outcomes over the success window.
 func ModelRouteSuccess(channelID int, modelName string) RouteSuccess {
 	value, ok := routeStats.Load(routeStatKey{channelID: channelID, model: modelName})
 	if !ok {
 		return RouteSuccess{}
 	}
 	stat := value.(*routeStat)
-	oldest := time.Now().Unix()/routeStatBucketSeconds - routeStatBuckets + 1
+	size := routeStatBucketSeconds()
+	oldest := time.Now().Unix()/size - routeStatBuckets + 1
 	var result RouteSuccess
 	stat.mu.Lock()
 	defer stat.mu.Unlock()
 	for _, bucket := range stat.buckets {
-		if bucket.start >= oldest {
+		if bucket.size == size && bucket.start >= oldest {
 			result.Successes += bucket.successes
 			result.Total += bucket.total
 		}

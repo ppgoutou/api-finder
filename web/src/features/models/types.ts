@@ -684,6 +684,21 @@ export type ModelRouteView = {
   orders: { group: string; order: number[][] }[]
 }
 
+/** Routing and model auto pause settings shared by every model. */
+export type ModelRouteSettings = {
+  /** Further channels a failed request tries after the first attempt. */
+  retry_times: number
+  /** How far back success rates and success-first routes look. */
+  success_window_minutes: number
+  breaker_enabled: boolean
+  breaker_failure_threshold: number
+  breaker_min_minutes: number
+  breaker_pause_minutes: number
+  breaker_reset_minutes: number
+  breaker_min_users: number
+  breaker_notify_enabled: boolean
+}
+
 /** One supplier line behind a model on the model list. Admin only. */
 export type ModelLineView = {
   channel_id: number
