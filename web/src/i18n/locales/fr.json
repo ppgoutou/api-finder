@@ -9610,6 +9610,24 @@
     "Partner groups": "Groupes partenaires",
     "Comma-separated groups of large customers on a negotiated price. Users in them get no invitation rebate, top-up bonus or discount, welcome gift or check-in reward, and do not see the VIP program. Keep these groups out of the VIP pairs.": "Groupes de grands clients à prix négocié, séparés par des virgules. Leurs utilisateurs ne génèrent pas de commission de parrainage et ne reçoivent ni bonus ou remise de recharge, ni cadeau de bienvenue, ni récompense de connexion, et ne voient pas le programme VIP. Gardez ces groupes hors des paires VIP.",
     "Exclude partner customers": "Exclure les clients partenaires",
-    "Your account is on a partner price, so it does not take part in the affiliate program.": "Votre compte bénéficie d'un prix partenaire et ne participe donc pas au programme d'affiliation."
+    "Your account is on a partner price, so it does not take part in the affiliate program.": "Votre compte bénéficie d'un prix partenaire et ne participe donc pas au programme d'affiliation.",
+    "Partner prices": "Prix partenaires",
+    "Partner price": "Prix partenaire",
+    "Partner group": "Groupe partenaire",
+    "Gross margin (%)": "Marge brute (%)",
+    "Model margin (%)": "Marge du modèle (%)",
+    "Uses the channels of": "Utilise les canaux de",
+    "Stop margin pricing": "Arrêter la tarification à la marge",
+    "Stop margin pricing for {{group}}? Its users go back to the group’s own prices and channels.": "Arrêter la tarification à la marge pour {{group}} ? Ses utilisateurs reviennent aux prix et canaux propres au groupe.",
+    "Add a partner group": "Ajouter un groupe partenaire",
+    "Choose a group": "Choisir un groupe",
+    "Add with 28% margin": "Ajouter avec 28 % de marge",
+    "Charged the standard price": "Facturés au prix standard",
+    "These models have no supply price on record, or their price was changed by hand, so partners pay what the group they share pays.": "Ces modèles n’ont pas de prix d’achat enregistré, ou leur prix a été modifié à la main : les partenaires paient le prix du groupe dont ils partagent les canaux.",
+    "No partner group yet": "Aucun groupe partenaire pour l’instant",
+    "Create the customer’s group with a group ratio first, move the customer into it, then add it here.": "Créez d’abord le groupe du client avec un ratio de groupe, placez-y le client, puis ajoutez-le ici.",
+    "Enter a margin from 0% to 90%": "Saisissez une marge de 0 % à 90 %",
+    "A partner group pays each model’s supply price / (1 − margin) and uses the channels of the group it shares. Groups not listed here keep their usual prices and channels. Models whose price was set by hand have no supply price here and keep the standard price.": "Un groupe partenaire paie le prix d’achat de chaque modèle / (1 − marge) et utilise les canaux du groupe qu’il partage. Les groupes absents d’ici gardent leurs prix et canaux. Les modèles au prix fixé à la main n’ont pas de prix d’achat ici et restent au prix standard.",
+    "Create the group with a group ratio first": "Créez d’abord le groupe avec un ratio de groupe"
   }
 }

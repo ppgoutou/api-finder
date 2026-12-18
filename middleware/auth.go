@@ -17,6 +17,7 @@ import (
 	"github.com/QuantumNous/new-api/relaykit/types"
 	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/service/authz"
+	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"github.com/QuantumNous/new-api/setting/ratio_setting"
 
 	"github.com/gin-gonic/gin"
@@ -625,6 +626,8 @@ func TokenAuth() func(c *gin.Context) {
 				}
 			}
 			userGroup = tokenGroup
+		} else {
+			userGroup = defaultUsingGroup(userGroup)
 		}
 		common.SetContextKey(c, constant.ContextKeyUsingGroup, userGroup)
 
@@ -710,4 +713,15 @@ func SetupContextForToken(c *gin.Context, token *model.Token, parts ...string) e
 		}
 	}
 	return nil
+}
+
+// defaultUsingGroup is the group whose channels serve a key that names no
+// group: the user's own, or for a margin-priced partner the group it shares
+// the site's supplier lines with. A partner's price comes from its margin,
+// not from the group it routes in.
+func defaultUsingGroup(userGroup string) string {
+	if pricing, ok := operation_setting.GetPartnerPricing(userGroup); ok {
+		return pricing.ChannelGroup
+	}
+	return userGroup
 }

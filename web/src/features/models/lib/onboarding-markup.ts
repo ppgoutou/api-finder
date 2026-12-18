@@ -593,3 +593,34 @@ export function lineCostRows(
   for (const [tier, item] of rows) item.sale = sale.get(tier)
   return [...rows.values()]
 }
+
+export type PartnerPriceRow = {
+  row: MarkupRow
+  /** What the default group pays for this tier now. */
+  standard: number
+  /** What the margin-priced partner pays: supply over one minus margin. */
+  partner: number
+}
+
+/**
+ * Each tier of a model priced on its supply price: the standard price next to
+ * a partner's price at the given gross margin. A model whose price is no
+ * longer its supply price plus its markup has no markup here and no rows.
+ */
+export function partnerPriceRows(
+  entry: ModelPricingEntry,
+  markup: OnboardingMarkup | undefined,
+  margin: number,
+  priceFactor: number
+): PartnerPriceRow[] {
+  if (!markup || margin < 0 || margin >= 1) return []
+  return entryMarkupRows(entry, markup).map((row) => ({
+    row,
+    standard:
+      row.supply * priceFactor +
+      ((row.source
+        ? markup.tiers?.[row.tier]?.per_second
+        : markup.per_request) ?? 0),
+    partner: row.supply / (1 - margin),
+  }))
+}

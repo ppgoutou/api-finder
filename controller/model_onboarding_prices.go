@@ -465,7 +465,7 @@ func upstreamModelPrices(rows []upstreamPriceChannel, snapshots map[string]upstr
 				markup, hasMarkup := markups[name]
 				fit := 0
 				if hasMarkup && price.Pricing != nil {
-					fit = markup.fit(price.Pricing)
+					fit = markupFit(markup, price.Pricing)
 					// The line the admin last applied the price from stays the
 					// basis while the markup still fits it.
 					if fit > 0 && markup.ChannelID == row.ID {

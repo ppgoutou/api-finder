@@ -60,7 +60,32 @@ func HandleGroupRatio(ctx *gin.Context, relayInfo *relaycommon.RelayInfo) hostty
 		groupRatioInfo.GroupRatio = ratio_setting.GetGroupRatio(relayInfo.UsingGroup)
 	}
 
+	// A margin-priced partner pays the model's supply price times the ratio
+	// of its margin, whichever group's channels serve it.
+	if _, ratio, ok := PartnerSupplyPrice(relayInfo, relayInfo.GetBillingModelName()); ok {
+		groupRatioInfo = hosttypes.GroupRatioInfo{GroupRatio: ratio, GroupSpecialRatio: ratio, HasSpecialRatio: true}
+	}
+
 	return groupRatioInfo
+}
+
+// PartnerSupplyPrice returns, for a user in a margin-priced partner group,
+// the supply price the model is charged at and the ratio that puts the
+// group's margin on it: 1 / (1 - margin). A model without a current supply
+// price, such as one priced by hand, keeps the user's usual price.
+func PartnerSupplyPrice(info *relaycommon.RelayInfo, modelName string) (model.OnboardingMarkup, float64, bool) {
+	if info == nil || modelName == "" {
+		return model.OnboardingMarkup{}, 0, false
+	}
+	pricing, ok := operation_setting.GetPartnerPricing(info.UserGroup)
+	if !ok {
+		return model.OnboardingMarkup{}, 0, false
+	}
+	supply, ok := model.GetCurrentSupplyPrice(modelName)
+	if !ok {
+		return model.OnboardingMarkup{}, 0, false
+	}
+	return supply, 1 / (1 - pricing.ModelMargin(modelName)), true
 }
 
 func ModelPriceHelper(c *gin.Context, info *relaycommon.RelayInfo, promptTokens int, meta *types.TokenCountMeta) (hosttypes.PriceData, error) {
@@ -73,10 +98,21 @@ func ModelPriceHelper(c *gin.Context, info *relaycommon.RelayInfo, promptTokens 
 	modelPrice, usePrice := ratio_setting.GetModelPrice(billingModelName, false)
 
 	groupRatioInfo := HandleGroupRatio(c, info)
+	partnerSupply, _, partner := PartnerSupplyPrice(info, billingModelName)
+	if partner && partnerSupply.Fixed() {
+		modelPrice = partnerSupply.BasePrice
+	}
 
 	// Check if this model uses tiered_expr billing
 	if billing_setting.GetBillingMode(billingModelName) == billing_setting.BillingModeTieredExpr {
-		return modelPriceHelperTiered(c, info, billingModelName, promptTokens, groupRatioInfo)
+		exprStr, ok := billing_setting.GetBillingExpr(billingModelName)
+		if partner && !partnerSupply.Fixed() {
+			exprStr, ok = partnerSupply.BaseExpr, true
+		}
+		if !ok {
+			return hosttypes.PriceData{}, fmt.Errorf("model %s is configured as tiered_expr but has no billing expression", billingModelName)
+		}
+		return modelPriceHelperTiered(c, info, billingModelName, exprStr, promptTokens, groupRatioInfo)
 	}
 
 	var preConsumedQuota int
@@ -212,6 +248,9 @@ func ModelPriceHelperPerCall(c *gin.Context, info *relaycommon.RelayInfo) (hostt
 	groupRatioInfo := HandleGroupRatio(c, info)
 
 	modelPrice, success := ratio_setting.GetModelPrice(info.OriginModelName, true)
+	if supply, _, partner := PartnerSupplyPrice(info, info.GetBillingModelName()); partner && supply.Fixed() {
+		modelPrice, success = supply.BasePrice, true
+	}
 	usePrice := success
 	var modelRatio float64
 
@@ -334,11 +373,7 @@ func resolveBillingModelName(origin string) string {
 	return matched
 }
 
-func modelPriceHelperTiered(c *gin.Context, info *relaycommon.RelayInfo, billingModelName string, promptTokens int, groupRatioInfo hosttypes.GroupRatioInfo) (hosttypes.PriceData, error) {
-	exprStr, ok := billing_setting.GetBillingExpr(billingModelName)
-	if !ok {
-		return hosttypes.PriceData{}, fmt.Errorf("model %s is configured as tiered_expr but has no billing expression", billingModelName)
-	}
+func modelPriceHelperTiered(c *gin.Context, info *relaycommon.RelayInfo, billingModelName string, exprStr string, promptTokens int, groupRatioInfo hosttypes.GroupRatioInfo) (hosttypes.PriceData, error) {
 	exprHash := billingexpr.ExprHashString(exprStr)
 	if info.RelayFormat == types.RelayFormatOpenAIRealtime && billingexpr.UsesFixedPricingByHash(exprStr, exprHash) {
 		return hosttypes.PriceData{}, fmt.Errorf("fixed pricing is not supported for Realtime requests")

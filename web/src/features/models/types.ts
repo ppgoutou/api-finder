@@ -559,6 +559,7 @@ export type SyncSource = 'official'
 export type ModelTabCategory =
   | 'metadata'
   | 'prices'
+  | 'partners'
   | 'routes'
   | 'vendors'
   | 'categories'
@@ -780,4 +781,22 @@ export type ModelMergeRequest = {
   price_from?: string
   metadata_from?: string
   hide_sources?: boolean
+}
+
+/** A large customer's group priced at a gross margin over supply prices. */
+export type PartnerPricing = {
+  /** Share of the customer's price kept as profit, 0 to 0.9. */
+  margin: number
+  /** The group whose channels the customer's keys use. */
+  channel_group: string
+  /** Models with their own margin. */
+  models?: Record<string, number>
+}
+
+export type PartnerPricingReport = {
+  groups: Record<string, PartnerPricing>
+  group_names: string[]
+  /** Models whose price is still their supply price plus a markup. */
+  supply: Record<string, OnboardingMarkup>
+  price_factor: number
 }

@@ -9610,6 +9610,24 @@
     "Partner groups": "Nhóm đối tác",
     "Comma-separated groups of large customers on a negotiated price. Users in them get no invitation rebate, top-up bonus or discount, welcome gift or check-in reward, and do not see the VIP program. Keep these groups out of the VIP pairs.": "Các nhóm khách hàng lớn dùng giá thỏa thuận, phân cách bằng dấu phẩy. Người dùng trong các nhóm này không tạo hoa hồng giới thiệu, không nhận thưởng hay giảm giá khi nạp, quà chào mừng hoặc thưởng điểm danh, và không thấy chương trình VIP. Không đưa các nhóm này vào cặp VIP.",
     "Exclude partner customers": "Loại trừ khách hàng đối tác",
-    "Your account is on a partner price, so it does not take part in the affiliate program.": "Tài khoản của bạn dùng giá đối tác nên không tham gia chương trình giới thiệu."
+    "Your account is on a partner price, so it does not take part in the affiliate program.": "Tài khoản của bạn dùng giá đối tác nên không tham gia chương trình giới thiệu.",
+    "Partner prices": "Giá đối tác",
+    "Partner price": "Giá đối tác",
+    "Partner group": "Nhóm đối tác",
+    "Gross margin (%)": "Biên lợi nhuận gộp (%)",
+    "Model margin (%)": "Biên lợi nhuận riêng (%)",
+    "Uses the channels of": "Dùng kênh của nhóm",
+    "Stop margin pricing": "Ngừng tính giá theo biên lợi nhuận",
+    "Stop margin pricing for {{group}}? Its users go back to the group’s own prices and channels.": "Ngừng tính giá theo biên lợi nhuận cho {{group}}? Người dùng của nhóm sẽ quay về giá và kênh riêng của nhóm.",
+    "Add a partner group": "Thêm nhóm đối tác",
+    "Choose a group": "Chọn nhóm",
+    "Add with 28% margin": "Thêm với biên lợi nhuận 28%",
+    "Charged the standard price": "Tính theo giá tiêu chuẩn",
+    "These models have no supply price on record, or their price was changed by hand, so partners pay what the group they share pays.": "Các mô hình này chưa có giá nhập hoặc giá đã được sửa tay, nên đối tác trả theo giá của nhóm có kênh mà họ dùng chung.",
+    "No partner group yet": "Chưa có nhóm đối tác",
+    "Create the customer’s group with a group ratio first, move the customer into it, then add it here.": "Trước tiên tạo nhóm của khách hàng với hệ số nhóm, chuyển khách hàng vào nhóm đó, rồi thêm nhóm tại đây.",
+    "Enter a margin from 0% to 90%": "Nhập biên lợi nhuận từ 0% đến 90%",
+    "A partner group pays each model’s supply price / (1 − margin) and uses the channels of the group it shares. Groups not listed here keep their usual prices and channels. Models whose price was set by hand have no supply price here and keep the standard price.": "Nhóm đối tác trả giá nhập của từng mô hình / (1 − biên lợi nhuận) và dùng kênh của nhóm được chọn. Các nhóm không có ở đây giữ nguyên giá và kênh. Mô hình định giá thủ công không có giá nhập ở đây và tính theo giá tiêu chuẩn.",
+    "Create the group with a group ratio first": "Hãy tạo nhóm với hệ số nhóm trước"
   }
 }
