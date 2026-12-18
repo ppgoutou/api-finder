@@ -9549,6 +9549,7 @@
     "Take {{model}} off {{line}}?": "Gỡ {{model}} khỏi {{line}}?",
     "The model is removed from this channel. It is the only line serving the model, so calls to the model fail until a channel serves it again.": "Mô hình sẽ bị gỡ khỏi kênh này. Đây là tuyến duy nhất, nên các lệnh gọi sẽ lỗi cho đến khi có kênh phục vụ lại.",
     "The model is removed from this channel. Add it to the channel again to bring the line back.": "Mô hình sẽ bị gỡ khỏi kênh này. Thêm lại vào kênh để khôi phục tuyến.",
-    "One line": "1 tuyến"
+    "One line": "1 tuyến",
+    "This supplier price no longer has these tiers: {{tiers}}. Applying it removes them and their price adjustments.": "Giá nhà cung cấp này không còn các bậc: {{tiers}}. Áp dụng sẽ xóa các bậc này cùng phần điều chỉnh giá của chúng."
   }
 }

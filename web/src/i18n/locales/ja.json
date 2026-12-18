@@ -9549,6 +9549,7 @@
     "Take {{model}} off {{line}}?": "{{line}} から {{model}} を取り下げますか？",
     "The model is removed from this channel. It is the only line serving the model, so calls to the model fail until a channel serves it again.": "このチャネルからモデルを外します。唯一のラインのため、再びチャネルが提供するまで呼び出しは失敗します。",
     "The model is removed from this channel. Add it to the channel again to bring the line back.": "このチャネルからモデルを外します。チャネルに再追加すればラインは戻ります。",
-    "One line": "1 ライン"
+    "One line": "1 ライン",
+    "This supplier price no longer has these tiers: {{tiers}}. Applying it removes them and their price adjustments.": "この仕入れ価格にはこれらの区分がなくなりました：{{tiers}}。適用すると、これらの区分とその価格調整も削除されます。"
   }
 }

@@ -9549,6 +9549,7 @@
     "Take {{model}} off {{line}}?": "Retirer {{model}} de {{line}} ?",
     "The model is removed from this channel. It is the only line serving the model, so calls to the model fail until a channel serves it again.": "Le modèle est retiré de ce canal. C’est la seule ligne qui le sert : les appels échouent jusqu’à ce qu’un canal le serve à nouveau.",
     "The model is removed from this channel. Add it to the channel again to bring the line back.": "Le modèle est retiré de ce canal. Ajoutez-le de nouveau au canal pour rétablir la ligne.",
-    "One line": "Une ligne"
+    "One line": "Une ligne",
+    "This supplier price no longer has these tiers: {{tiers}}. Applying it removes them and their price adjustments.": "Ce prix fournisseur ne comporte plus ces paliers : {{tiers}}. L'appliquer les supprime, ainsi que leurs ajustements de prix."
   }
 }

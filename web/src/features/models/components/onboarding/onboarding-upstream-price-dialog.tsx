@@ -118,12 +118,30 @@ export function UpstreamPriceDialog(props: {
           props.markup?.base_expr,
         ])
       : []
-  // The saved adjustments only go on a price with their tiers; keeping the
-  // sale price replaces them.
+  // A supplier that dropped some tiers still shares the others with the
+  // current price: applying takes the dropped tiers and their adjustments
+  // out. A price with no tier in common was built on something else, and
+  // dropping every adjustment would sell at cost.
+  const dropsTiers =
+    missingTiers.length > 0 &&
+    rows.some(
+      (row) => row.currentSupply !== undefined && row.latestSupply !== undefined
+    )
   const canApply =
     latest !== undefined &&
     undeclared.length === 0 &&
-    (missingTiers.length === 0 || keepSalePrice)
+    (missingTiers.length === 0 || dropsTiers)
+  const applyMarkup = (): UpstreamApplyMarkup | undefined => {
+    if (keepSalePrice) return keepSalePriceMarkup(rows, props.priceFactor)
+    if (!dropsTiers) return undefined
+    return {
+      tiers: Object.fromEntries(
+        Object.entries(props.markup?.tiers ?? {}).filter(
+          ([tier]) => !missingTiers.includes(tier)
+        )
+      ),
+    }
+  }
 
   return (
     <Dialog
@@ -156,13 +174,7 @@ export function UpstreamPriceDialog(props: {
           {canApply && (
             <Button
               disabled={props.busy}
-              onClick={() =>
-                props.onApply(
-                  keepSalePrice
-                    ? keepSalePriceMarkup(rows, props.priceFactor)
-                    : undefined
-                )
-              }
+              onClick={() => props.onApply(applyMarkup())}
             >
               {props.applying ? t('Saving...') : t('Apply upstream price')}
             </Button>
@@ -189,14 +201,25 @@ export function UpstreamPriceDialog(props: {
             )}
           </p>
         )}
-        {latest && undeclared.length === 0 && missingTiers.length > 0 && (
-          <p role='alert' className='text-destructive text-sm'>
+        {latest && undeclared.length === 0 && dropsTiers && (
+          <p role='status' className='text-warning text-sm'>
             {t(
-              'The saved price adjustments are for tiers this supplier price does not have: {{tiers}}. It cannot be applied as it is; set the price by hand or clear the adjustments first.',
+              'This supplier price no longer has these tiers: {{tiers}}. Applying it removes them and their price adjustments.',
               { tiers: missingTiers.join(', ') }
             )}
           </p>
         )}
+        {latest &&
+          undeclared.length === 0 &&
+          missingTiers.length > 0 &&
+          !dropsTiers && (
+            <p role='alert' className='text-destructive text-sm'>
+              {t(
+                'The saved price adjustments are for tiers this supplier price does not have: {{tiers}}. It cannot be applied as it is; set the price by hand or clear the adjustments first.',
+                { tiers: missingTiers.join(', ') }
+              )}
+            </p>
+          )}
         {latest && undeclared.length === 0 && canKeepSalePrice && (
           <RadioGroup
             aria-label={t('How to apply')}

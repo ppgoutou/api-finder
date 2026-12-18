@@ -9549,6 +9549,7 @@
     "Take {{model}} off {{line}}?": "從 {{line}} 下架 {{model}}？",
     "The model is removed from this channel. It is the only line serving the model, so calls to the model fail until a channel serves it again.": "模型會從這個渠道移除。這是唯一在用的線路，移除後呼叫該模型會失敗，直到有渠道重新提供它。",
     "The model is removed from this channel. Add it to the channel again to bring the line back.": "模型會從這個渠道移除。之後在渠道裡重新新增即可恢復這條線路。",
-    "One line": "1 條線路"
+    "One line": "1 條線路",
+    "This supplier price no longer has these tiers: {{tiers}}. Applying it removes them and their price adjustments.": "這個上游價格裡已經沒有這些檔位：{{tiers}}。套用後會一併移除這些檔位和它們的價格調整。"
   }
 }
