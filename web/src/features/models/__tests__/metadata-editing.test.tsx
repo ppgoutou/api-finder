@@ -159,6 +159,9 @@ describe('model pricing entry', () => {
     )
     vi.spyOn(api, 'get').mockImplementation(async (url) => {
       if (url === '/api/models/7') return detail
+      if (url === '/api/option/') {
+        return { data: { success: true, data: [] } }
+      }
       if (url === '/api/option/model_pricing') {
         return {
           data: {
@@ -410,9 +413,15 @@ describe('metadata editing', () => {
     )
     const description = await screen.findByLabelText('Description')
     await waitFor(() => expect(description).toHaveValue('Original'))
-    expect(screen.getByRole('combobox', { name: 'Vendor' })).toHaveValue(
-      'Existing vendor'
-    )
+    for (const name of ['Vendor', 'Category']) {
+      expect(screen.queryByRole('combobox', { name })).not.toBeInTheDocument()
+    }
+    for (const label of ['Tags', 'Name Rule', 'Endpoint Configuration']) {
+      expect(screen.queryByText(label)).not.toBeInTheDocument()
+    }
+    expect(
+      screen.queryByRole('switch', { name: 'Allow metadata sync' })
+    ).not.toBeInTheDocument()
     const user = userEvent.setup()
     expect(screen.getByText('Gemini.Color')).toBeVisible()
     await user.click(screen.getByRole('button', { name: 'Custom model icon' }))
@@ -427,11 +436,6 @@ describe('metadata editing', () => {
       screen.queryByRole('combobox', { name: 'Icon' })
     ).not.toBeInTheDocument()
     expect(screen.getByText('Gemini.Color')).toBeVisible()
-    const vendorInput = screen.getByRole('combobox', { name: 'Vendor' })
-    await user.click(vendorInput)
-    await user.type(vendorInput, 'Another')
-    await user.click(screen.getByRole('option', { name: 'Another vendor' }))
-    expect(vendorInput).toHaveValue('Another vendor')
     await user.clear(description)
     await user.type(description, 'Updated metadata')
     await user.click(
@@ -446,9 +450,75 @@ describe('metadata editing', () => {
       description: 'Updated metadata',
       icon: '',
       model_name: 'example-model',
-      vendor_id: 4,
+      vendor_id: 3,
       endpoints: '',
+      name_rule: 0,
+      sync_official: 1,
     })
+  })
+
+  it('saves the category and badges of a model with the metadata button', async () => {
+    useAuthStore.getState().auth.setUser({ id: 1, username: 'root', role: 100 })
+    const categories = [
+      { id: 'a', name: 'Video A', description: '', models: ['example-model'] },
+      { id: 'b', name: 'Video B', description: '', models: ['other-model'] },
+    ]
+    vi.spyOn(api, 'get').mockImplementation(async (url) => {
+      if (url === '/api/models/7') {
+        return { data: { success: true, data: model } }
+      }
+      if (url === '/api/option/') {
+        return {
+          data: {
+            success: true,
+            data: [
+              { key: 'PricingCategories', value: JSON.stringify(categories) },
+            ],
+          },
+        }
+      }
+      return { data: { success: true, data: { items: [] } } }
+    })
+    const put = vi
+      .spyOn(api, 'put')
+      .mockResolvedValue({ data: { success: true, data: model } })
+    const client = new QueryClient({
+      defaultOptions: {
+        queries: { retry: false },
+        mutations: { retry: false },
+      },
+    })
+    render(
+      <QueryClientProvider client={client}>
+        <ModelsProvider>
+          <ModelMutateDrawer open onOpenChange={() => {}} currentRow={model} />
+        </ModelsProvider>
+      </QueryClientProvider>
+    )
+    const category = await screen.findByRole('combobox', { name: 'Category' })
+    expect(category).toHaveValue('Video A')
+    const user = userEvent.setup()
+    await user.click(category)
+    await user.click(screen.getByRole('option', { name: 'Video B' }))
+    await user.click(screen.getByRole('button', { name: 'HOT' }))
+    await user.click(screen.getByRole('button', { name: 'Save metadata' }))
+    await waitFor(() =>
+      expect(put.mock.calls.some(([url]) => url === '/api/option/')).toBe(true)
+    )
+    expect(put.mock.calls[0][0]).toBe('/api/models/')
+    const request = put.mock.calls.find(([url]) => url === '/api/option/')?.[1]
+    expect(request).toMatchObject({ key: 'PricingCategories' })
+    expect(JSON.parse((request as { value: string }).value)).toEqual([
+      { id: 'a', name: 'Video A', description: '', models: [] },
+      {
+        id: 'b',
+        name: 'Video B',
+        description: '',
+        models: ['other-model', 'example-model'],
+        badges: { 'example-model': ['hot'] },
+      },
+    ])
+    client.clear()
   })
   it('keeps metadata drafts while saving pricing independently and preserves the price draft across tabs', async () => {
     useAuthStore.getState().auth.setUser({ id: 1, username: 'root', role: 100 })

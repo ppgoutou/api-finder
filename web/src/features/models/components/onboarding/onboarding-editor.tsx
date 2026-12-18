@@ -17,7 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useMutation } from '@tanstack/react-query'
-import { Check, Eye, EyeOff } from 'lucide-react'
+import { Eye, EyeOff } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -27,23 +27,15 @@ import { GroupBadge } from '@/components/group-badge'
 import { StatusBadge } from '@/components/status-badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Combobox } from '@/components/ui/combobox'
 import { TitledCard } from '@/components/ui/titled-card'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import {
-  modelBadgeLabel,
-  PRICING_MODEL_BADGES,
-} from '@/features/pricing/lib/categories'
 import type {
   PricingCategory,
   PricingModelBadge,
 } from '@/features/pricing/types'
 import { createServerError } from '@/lib/server-error-message'
-import { cn } from '@/lib/utils'
 
 import { applyChannelUpstreamModels } from '../../api'
 import { assignModelCategory, channelGroups } from '../../lib/onboarding'
-import { PRESSED_BADGE_CLASSES } from '../../lib/pricing-categories'
 import type {
   OnboardingChannel,
   OnboardingModel,
@@ -51,11 +43,10 @@ import type {
   UpstreamPriceReport,
   Vendor,
 } from '../../types'
+import { ModelCategoryFields, NO_CATEGORY } from '../model-category-fields'
 import { OnboardingGoLiveCard, type GoLiveSavers } from './onboarding-go-live'
 import { OnboardingMetadataCard } from './onboarding-metadata-card'
 import { OnboardingPriceCard } from './onboarding-price-card'
-
-const NO_CATEGORY = '__none__'
 
 export function OnboardingEditor(props: {
   item: OnboardingModel
@@ -497,50 +488,15 @@ function OnboardingCategoryCard(props: {
         </p>
       ) : (
         <div className='space-y-3'>
-          <Combobox
-            options={[
-              { value: NO_CATEGORY, label: t('No category') },
-              ...props.categories.map((category) => ({
-                value: category.id,
-                label: category.name,
-              })),
-            ]}
-            value={categoryId}
-            onValueChange={(value) => setCategoryId(value ?? NO_CATEGORY)}
-            aria-label={t('Category')}
-            className='w-full'
+          <ModelCategoryFields
+            modelName={props.modelName}
+            categories={props.categories}
+            value={{ categoryId, badges }}
+            onChange={(value) => {
+              setCategoryId(value.categoryId)
+              setBadges(value.badges)
+            }}
           />
-          <ToggleGroup
-            multiple
-            variant='outline'
-            size='sm'
-            spacing={1}
-            aria-label={t('Badges for {{name}}', { name: props.modelName })}
-            disabled={categoryId === NO_CATEGORY}
-            value={badges}
-            onValueChange={(value) =>
-              setBadges(
-                PRICING_MODEL_BADGES.filter((badge) => value.includes(badge))
-              )
-            }
-          >
-            {PRICING_MODEL_BADGES.map((badge) => (
-              <ToggleGroupItem
-                key={badge}
-                value={badge}
-                className={cn(
-                  'h-7 px-2 text-xs font-semibold',
-                  PRESSED_BADGE_CLASSES[badge]
-                )}
-              >
-                <Check
-                  aria-hidden
-                  className='hidden size-3 group-aria-pressed/toggle:block'
-                />
-                {modelBadgeLabel(badge, t)}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
           <div className='flex justify-end'>
             <Button
               type='button'
