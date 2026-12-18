@@ -19,6 +19,8 @@ For commercial licensing, please contact support@quantumnous.com
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 
+import { useAuthStore } from '@/stores/auth-store'
+
 import { getPromoPopup } from '../api'
 import {
   parsePromoPopup,
@@ -42,7 +44,9 @@ export function usePromoPopup() {
     staleTime: 60 * 1000,
     meta: { errorToast: false },
   })
-  const settings = parsePromoPopup(data?.success ? data.data : '')
+  // Partners buy at a negotiated price, so promotions are not for them.
+  const partner = useAuthStore((state) => Boolean(state.auth.user?.partner))
+  const settings = parsePromoPopup(data?.success && !partner ? data.data : '')
   return {
     dailyLimit: settings.dailyLimit,
     cards: selectPromoCards(settings, language, toPromoDay(new Date())),

@@ -60,8 +60,11 @@ func NewUserTopupBonusOfferFor(userId int) (*NewUserTopupBonusOffer, error) {
 		return nil, nil
 	}
 	var user User
-	if err := DB.Select("id", "created_at").First(&user, userId).Error; err != nil {
+	if err := DB.Select("id", "created_at", "group").First(&user, userId).Error; err != nil {
 		return nil, err
+	}
+	if operation_setting.IsPartnerGroup(user.Group) {
+		return nil, nil
 	}
 	endsAt := setting.EndsAt(user.CreatedAt)
 	if endsAt <= common.GetTimestamp() {
@@ -80,7 +83,7 @@ func NewUserTopupBonusOfferFor(userId int) (*NewUserTopupBonusOffer, error) {
 
 // grantNewUserTopupBonus adds the new-user bonus for a top-up being credited
 // in tx, when the order was made inside the offer window and it is the user's
-// first paid top-up. A wallet at its limit gets no bonus rather than failing
+// first paid top-up and the user is not in a partner group. A wallet at its limit gets no bonus rather than failing
 // the top-up. It returns nil when nothing is granted.
 func grantNewUserTopupBonus(tx *gorm.DB, topUp *TopUp, creditedQuota int) (*NewUserTopupBonus, error) {
 	setting := operation_setting.GetNewUserTopupBonusSetting()
@@ -88,8 +91,11 @@ func grantNewUserTopupBonus(tx *gorm.DB, topUp *TopUp, creditedQuota int) (*NewU
 		return nil, nil
 	}
 	var user User
-	if err := tx.Select("id", "created_at").First(&user, topUp.UserId).Error; err != nil {
+	if err := tx.Select("id", "created_at", "group").First(&user, topUp.UserId).Error; err != nil {
 		return nil, err
+	}
+	if operation_setting.IsPartnerGroup(user.Group) {
+		return nil, nil
 	}
 	orderedAt := topUp.CreateTime
 	if orderedAt <= 0 {

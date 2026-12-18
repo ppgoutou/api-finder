@@ -9605,6 +9605,11 @@
     "Show {{model}} in the model square?": "在模型广场展示 {{model}}？",
     "Hide {{model}} from the model square?": "从模型广场隐藏 {{model}}？",
     "Visitors see it in the model square.": "访客会在模型广场看到这个模型。",
-    "Visitors no longer see it in the model square. It stays callable.": "访客在模型广场看不到这个模型，但仍然可以调用。"
+    "Visitors no longer see it in the model square. It stays callable.": "访客在模型广场看不到这个模型，但仍然可以调用。",
+    "Partner group {{group}} is also in a VIP group pair. Remove it from the pairs first, or a top-up would move these users off their negotiated price.": "大客户分组 {{group}} 同时出现在 VIP 分组配对里。请先把它从配对中移除，否则充值后这些用户会被移出合作价。",
+    "Partner groups": "大客户分组",
+    "Comma-separated groups of large customers on a negotiated price. Users in them get no invitation rebate, top-up bonus or discount, welcome gift or check-in reward, and do not see the VIP program. Keep these groups out of the VIP pairs.": "大客户分组，多个用英文逗号分隔，这些分组按合作价计费。分组内的用户不给邀请人返佣，不享受充值赠送和折扣、新人礼盒、签到奖励，也看不到 VIP 计划。这些分组不能出现在 VIP 配对里。",
+    "Exclude partner customers": "排除大客户",
+    "Your account is on a partner price, so it does not take part in the affiliate program.": "你的账号使用合作价，不参与邀请返佣计划。"
   }
 }

@@ -9605,6 +9605,11 @@
     "Show {{model}} in the model square?": "{{model}} をモデル広場に表示しますか？",
     "Hide {{model}} from the model square?": "{{model}} をモデル広場から非表示にしますか？",
     "Visitors see it in the model square.": "訪問者がモデル広場でこのモデルを見られるようになります。",
-    "Visitors no longer see it in the model square. It stays callable.": "訪問者はモデル広場で見られなくなりますが、呼び出しは引き続き可能です。"
+    "Visitors no longer see it in the model square. It stays callable.": "訪問者はモデル広場で見られなくなりますが、呼び出しは引き続き可能です。",
+    "Partner group {{group}} is also in a VIP group pair. Remove it from the pairs first, or a top-up would move these users off their negotiated price.": "パートナーグループ {{group}} が VIP グループのペアにも含まれています。先にペアから外してください。外さないと、チャージ後にこれらのユーザーが契約価格から外れます。",
+    "Partner groups": "パートナーグループ",
+    "Comma-separated groups of large customers on a negotiated price. Users in them get no invitation rebate, top-up bonus or discount, welcome gift or check-in reward, and do not see the VIP program. Keep these groups out of the VIP pairs.": "契約価格で利用する大口顧客のグループ（カンマ区切り）。所属ユーザーは招待報酬の対象外で、チャージ特典・割引、ウェルカムギフト、チェックイン報酬も受けられず、VIP プログラムも表示されません。これらのグループは VIP ペアに入れないでください。",
+    "Exclude partner customers": "パートナー顧客を除外",
+    "Your account is on a partner price, so it does not take part in the affiliate program.": "お客様のアカウントは契約価格のため、アフィリエイトプログラムの対象外です。"
   }
 }

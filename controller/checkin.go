@@ -14,7 +14,8 @@ import (
 // GetCheckinStatus 获取用户签到状态和历史记录
 func GetCheckinStatus(c *gin.Context) {
 	setting := operation_setting.GetCheckinSetting()
-	if !setting.Enabled {
+	// Partner groups buy at a negotiated price and get no check-in reward.
+	if !setting.Enabled || isPartnerUser(c) {
 		common.ApiErrorT(c, "Check-in feature is not enabled")
 		return
 	}
@@ -42,7 +43,8 @@ func GetCheckinStatus(c *gin.Context) {
 // DoCheckin 执行用户签到
 func DoCheckin(c *gin.Context) {
 	setting := operation_setting.GetCheckinSetting()
-	if !setting.Enabled {
+	// Partner groups buy at a negotiated price and get no check-in reward.
+	if !setting.Enabled || isPartnerUser(c) {
 		common.ApiErrorT(c, "Check-in feature is not enabled")
 		return
 	}

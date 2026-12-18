@@ -94,10 +94,7 @@ func QuoteUSDTTopUp(amount int64, group string) USDTQuote {
 	if groupRatio == 0 {
 		groupRatio = 1
 	}
-	discount := decimal.NewFromInt(1)
-	if rate, ok := operation_setting.GetPaymentSetting().AmountDiscount[int(amount)]; ok && rate > 0 {
-		discount = decimal.NewFromFloat(rate)
-	}
+	discount := decimal.NewFromFloat(operation_setting.GetPaymentSetting().AmountDiscountFor(group, int(amount)))
 	creditUSD := baseUSD.Mul(decimal.NewFromFloat(groupRatio))
 	return USDTQuote{
 		// Rounded up so that paying exactly this amount is never short.

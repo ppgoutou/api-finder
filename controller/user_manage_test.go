@@ -1046,3 +1046,78 @@ func TestUpdateOptionRejectsInvalidAffRebateSettings(t *testing.T) {
 		assert.Equal(t, tc.message, payload.Message, tc.body)
 	}
 }
+
+func TestPartnerGroupsGetNoPromotions(t *testing.T) {
+	db := setupManageUserTestDB(t)
+	require.NoError(t, db.AutoMigrate(&model.TopUp{}, &model.Redemption{}))
+	confirmPaymentComplianceForTest(t)
+	previousPercent, previousHoldDays := common.AffRebatePercent, common.AffRebateHoldDays
+	common.AffRebatePercent, common.AffRebateHoldDays = 10, 7
+	membership := operation_setting.GetMembershipSetting()
+	previousMembership := *membership
+	membership.BaseGroup, membership.VipGroup, membership.ExtraGroupPairs = "default", "vip", nil
+	membership.PartnerGroups = " partner , partner_b"
+	bonus := operation_setting.GetNewUserTopupBonusSetting()
+	previousBonus := *bonus
+	*bonus = operation_setting.NewUserTopupBonusSetting{Enabled: true, WindowHours: 24, Percent: 20}
+	payment := operation_setting.GetPaymentSetting()
+	previousDiscount := payment.AmountDiscount
+	payment.AmountDiscount = map[int]float64{100: 0.9}
+	t.Cleanup(func() {
+		common.AffRebatePercent, common.AffRebateHoldDays = previousPercent, previousHoldDays
+		*membership = previousMembership
+		*bonus = previousBonus
+		payment.AmountDiscount = previousDiscount
+	})
+
+	now := common.GetTimestamp()
+	newUser := func(name string, group string, inviterId int) model.User {
+		user := model.User{Username: name, Password: "password123", AffCode: strings.ToUpper(name), Group: group, InviterId: inviterId, Status: common.UserStatusEnabled, CreatedAt: now}
+		require.NoError(t, db.Create(&user).Error)
+		return user
+	}
+	inviter := newUser("inviter", "default", 0)
+	partnerInviter := newUser("partnerinv", "partner_b", 0)
+	partner := newUser("partner", "partner", inviter.Id)
+	invitedByPartner := newUser("invited", "default", partnerInviter.Id)
+	for _, user := range []model.User{partner, invitedByPartner} {
+		tradeNo := "PARTNER-" + user.Username
+		require.NoError(t, db.Create(&model.TopUp{UserId: user.Id, Amount: 10, Money: 10, TradeNo: tradeNo, PaymentMethod: model.PaymentMethodStripe, PaymentProvider: model.PaymentProviderStripe, CreateTime: now, Status: common.TopUpStatusPending}).Error)
+		require.NoError(t, model.Recharge(tradeNo, "cus_partner", "127.0.0.1"))
+	}
+
+	countFor := func(table any, userColumn string, userId int) int64 {
+		var count int64
+		require.NoError(t, db.Model(table).Where(userColumn+" = ?", userId).Count(&count).Error)
+		return count
+	}
+	assert.Zero(t, countFor(&model.AffRebate{}, "invitee_id", partner.Id), "a partner's top-up pays its inviter nothing")
+	assert.Zero(t, countFor(&model.AffRebate{}, "invitee_id", invitedByPartner.Id), "a partner earns no rebate on users they invite")
+	assert.Zero(t, countFor(&model.NewUserTopupBonus{}, "user_id", partner.Id), "a partner gets no new-user bonus")
+	assert.Equal(t, int64(1), countFor(&model.NewUserTopupBonus{}, "user_id", invitedByPartner.Id), "a standard user still gets it")
+	offer, err := model.NewUserTopupBonusOfferFor(partner.Id)
+	require.NoError(t, err)
+	assert.Nil(t, offer)
+
+	assert.Equal(t, 1.0, payment.AmountDiscountFor("partner", 100))
+	assert.Equal(t, 0.9, payment.AmountDiscountFor("default", 100))
+	assert.Equal(t, 1.0, payment.AmountDiscountFor("default", 50))
+
+	for _, option := range []string{
+		`{"key":"membership_setting.extra_group_pairs","value":"{\"partner\":\"vip_partner\"}"}`,
+		`{"key":"membership_setting.vip_group","value":"partner_b"}`,
+		`{"key":"membership_setting.partner_groups","value":"partner,default"}`,
+	} {
+		response := httptest.NewRecorder()
+		context, _ := gin.CreateTestContext(response)
+		context.Request = httptest.NewRequest(http.MethodPut, "/api/option/", strings.NewReader(option))
+		UpdateOption(context)
+		var payload struct {
+			Success bool `json:"success"`
+		}
+		require.NoError(t, common.Unmarshal(response.Body.Bytes(), &payload))
+		assert.False(t, payload.Success, option)
+	}
+	assert.Equal(t, " partner , partner_b", membership.PartnerGroups, "a rejected save changes nothing")
+	assert.Nil(t, membership.ExtraGroupPairs)
+}

@@ -52,7 +52,9 @@ func GetMembership(c *gin.Context) {
 			"vip_ratio":  membershipPricingGroupRatio(c, userGroup, p.Vip),
 		})
 	}
-	enabled := len(pairs) > 0
+	// A partner group keeps its negotiated price, so its users see no VIP
+	// program at all.
+	enabled := len(pairs) > 0 && !operation_setting.IsPartnerGroup(userGroup)
 	vipDisplayRatio := 0.0
 	if enabled {
 		vipDisplayRatio = membershipPricingGroupRatio(c, userGroup, pair.Vip)
@@ -120,4 +122,11 @@ func vipPriceRate(pair operation_setting.MembershipGroupPair) float64 {
 		return 1
 	}
 	return vip / base
+}
+
+// isPartnerUser reports whether the signed-in user is in a partner group. A
+// failed lookup counts as a partner, so a reward is never paid by mistake.
+func isPartnerUser(c *gin.Context) bool {
+	group, err := model.GetUserGroup(c.GetInt("id"), false)
+	return err != nil || operation_setting.IsPartnerGroup(group)
 }

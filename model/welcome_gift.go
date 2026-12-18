@@ -69,14 +69,14 @@ func getWelcomeGiftDraw(tx *gorm.DB, userId int) (*WelcomeGiftDraw, error) {
 }
 
 // WelcomeGiftStatus returns the user's draw, if they have drawn, and whether
-// they may draw now.
+// they may draw now. Users in a partner group never may.
 func WelcomeGiftStatus(user *User) (draw *WelcomeGiftDraw, eligible bool, err error) {
 	draw, err = getWelcomeGiftDraw(DB, user.Id)
 	if err != nil || draw != nil {
 		return draw, false, err
 	}
 	setting := operation_setting.GetWelcomeGiftSetting()
-	if !setting.OpenAt(user.CreatedAt, GetDBTimestamp()) {
+	if !setting.OpenAt(user.CreatedAt, GetDBTimestamp()) || operation_setting.IsPartnerGroup(user.Group) {
 		return nil, false, nil
 	}
 	return nil, len(setting.DrawablePrizes(welcomeGiftVipGroup(user.Group) != "")) > 0, nil

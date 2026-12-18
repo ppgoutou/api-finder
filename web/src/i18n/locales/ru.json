@@ -9605,6 +9605,11 @@
     "Show {{model}} in the model square?": "Показать {{model}} на витрине моделей?",
     "Hide {{model}} from the model square?": "Скрыть {{model}} с витрины моделей?",
     "Visitors see it in the model square.": "Посетители увидят её на витрине моделей.",
-    "Visitors no longer see it in the model square. It stays callable.": "Посетители больше не увидят её на витрине, но вызывать её по-прежнему можно."
+    "Visitors no longer see it in the model square. It stays callable.": "Посетители больше не увидят её на витрине, но вызывать её по-прежнему можно.",
+    "Partner group {{group}} is also in a VIP group pair. Remove it from the pairs first, or a top-up would move these users off their negotiated price.": "Партнёрская группа {{group}} также указана в паре VIP-групп. Сначала удалите её из пар, иначе после пополнения эти пользователи потеряют договорную цену.",
+    "Partner groups": "Партнёрские группы",
+    "Comma-separated groups of large customers on a negotiated price. Users in them get no invitation rebate, top-up bonus or discount, welcome gift or check-in reward, and do not see the VIP program. Keep these groups out of the VIP pairs.": "Группы крупных клиентов с договорной ценой через запятую. Их пользователи не приносят реферальных вознаграждений, не получают бонусов и скидок на пополнение, приветственного подарка и награды за отметку, а также не видят VIP-программу. Не добавляйте эти группы в VIP-пары.",
+    "Exclude partner customers": "Исключить партнёрских клиентов",
+    "Your account is on a partner price, so it does not take part in the affiliate program.": "Ваш аккаунт использует партнёрскую цену, поэтому не участвует в партнёрской программе."
   }
 }

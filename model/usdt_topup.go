@@ -9,6 +9,7 @@ import (
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/logger"
 	"github.com/QuantumNous/new-api/setting"
+	"github.com/QuantumNous/new-api/setting/operation_setting"
 
 	"github.com/shopspring/decimal"
 	"gorm.io/gorm"
@@ -305,10 +306,15 @@ func SettleUSDTIntent(snapshot *USDTIntentSnapshot, callerIp string) error {
 // transfers reach together, so a payment split into several transfers counts
 // as one and a later retry never pays the same bonus twice. The bonus is a
 // percent of the quota those transfers bought. A wallet at its limit gets no
-// bonus now; the next settlement of the order tries again.
+// bonus now; the next settlement of the order tries again. A user in a
+// partner group gets none.
 func grantUSDTTopUpBonus(tx *gorm.DB, userId int, order *USDTOrder) (*usdtBonus, error) {
 	tiers, err := setting.ParseUSDTBonusTiers(order.BonusTiers)
 	if err != nil || len(tiers) == 0 {
+		return nil, err
+	}
+	group, err := userGroupTx(tx, userId)
+	if err != nil || operation_setting.IsPartnerGroup(group) {
 		return nil, err
 	}
 	var receipts []USDTReceipt

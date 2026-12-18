@@ -9605,6 +9605,11 @@
     "Show {{model}} in the model square?": "Show {{model}} in the model square?",
     "Hide {{model}} from the model square?": "Hide {{model}} from the model square?",
     "Visitors see it in the model square.": "Visitors see it in the model square.",
-    "Visitors no longer see it in the model square. It stays callable.": "Visitors no longer see it in the model square. It stays callable."
+    "Visitors no longer see it in the model square. It stays callable.": "Visitors no longer see it in the model square. It stays callable.",
+    "Partner group {{group}} is also in a VIP group pair. Remove it from the pairs first, or a top-up would move these users off their negotiated price.": "Partner group {{group}} is also in a VIP group pair. Remove it from the pairs first, or a top-up would move these users off their negotiated price.",
+    "Partner groups": "Partner groups",
+    "Comma-separated groups of large customers on a negotiated price. Users in them get no invitation rebate, top-up bonus or discount, welcome gift or check-in reward, and do not see the VIP program. Keep these groups out of the VIP pairs.": "Comma-separated groups of large customers on a negotiated price. Users in them get no invitation rebate, top-up bonus or discount, welcome gift or check-in reward, and do not see the VIP program. Keep these groups out of the VIP pairs.",
+    "Exclude partner customers": "Exclude partner customers",
+    "Your account is on a partner price, so it does not take part in the affiliate program.": "Your account is on a partner price, so it does not take part in the affiliate program."
   }
 }

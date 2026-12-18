@@ -25,6 +25,13 @@ import (
 
 func GetTopUpInfo(c *gin.Context) {
 	complianceConfirmed := operation_setting.IsPaymentComplianceConfirmed()
+	// Partner groups buy at a negotiated price, so the wallet shows them no
+	// top-up discount or bonus.
+	partner := isPartnerUser(c)
+	discount := operation_setting.GetPaymentSetting().AmountDiscount
+	if partner {
+		discount = map[int]float64{}
+	}
 
 	// 获取支付方式
 	payMethods := operation_setting.PayMethods
@@ -160,9 +167,9 @@ func GetTopUpInfo(c *gin.Context) {
 		"pay_methods":    payMethods,
 		"min_topup":      operation_setting.GetMinTopUpAmount(),
 		"amount_options": operation_setting.GetPaymentSetting().AmountOptions,
-		"discount":       operation_setting.GetPaymentSetting().AmountDiscount,
+		"discount":       discount,
 		"usdt_bonus": func() any {
-			if !enableUSDT {
+			if !enableUSDT || partner {
 				return nil
 			}
 			tiers := setting.ActiveUSDTBonusTiers(time.Now().Unix())
@@ -173,7 +180,7 @@ func GetTopUpInfo(c *gin.Context) {
 		}(),
 		"topup_link": common.TopUpLink,
 	}
-	if complianceConfirmed {
+	if complianceConfirmed && !partner {
 		// A failed lookup only hides the offer; the wallet still works.
 		if offer, err := model.NewUserTopupBonusOfferFor(c.GetInt("id")); err == nil && offer != nil {
 			data["new_user_bonus"] = offer
@@ -239,12 +246,7 @@ func getPayMoney(amount int64, group string) float64 {
 	dTopupGroupRatio := decimal.NewFromFloat(topupGroupRatio)
 	dPrice := decimal.NewFromFloat(operation_setting.Price)
 	// apply optional preset discount by the original request amount (if configured), default 1.0
-	discount := 1.0
-	if ds, ok := operation_setting.GetPaymentSetting().AmountDiscount[int(amount)]; ok {
-		if ds > 0 {
-			discount = ds
-		}
-	}
+	discount := operation_setting.GetPaymentSetting().AmountDiscountFor(group, int(amount))
 	dDiscount := decimal.NewFromFloat(discount)
 
 	payMoney := dAmount.Mul(dPrice).Mul(dTopupGroupRatio).Mul(dDiscount)

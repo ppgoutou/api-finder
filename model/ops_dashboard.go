@@ -9,6 +9,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/setting/operation_setting"
 
 	"github.com/shopspring/decimal"
 	"gorm.io/gorm"
@@ -45,6 +46,9 @@ type OpsDashboardQuery struct {
 	Now             int64
 	Channel         string
 	ExcludeInternal bool
+	// ExcludePartners leaves out users in partner groups, the large customers
+	// on negotiated prices, so they do not skew conversion and top-up figures.
+	ExcludePartners bool
 	TZOffsetMinutes int
 }
 
@@ -300,8 +304,21 @@ func opsCreditedQuota(channel string, amount int64, money float64) int64 {
 	}
 }
 
+// opsScope holds the users the page leaves out: staff accounts and, when
+// asked, partner-group customers.
 type opsScope struct {
 	internalIds []int
+}
+
+// filterUsers leaves out of a users query the accounts the page excludes.
+func (query OpsDashboardQuery) filterUsers(users *gorm.DB) *gorm.DB {
+	if query.ExcludeInternal {
+		users = users.Where("role < ?", common.RoleAdminUser)
+	}
+	if partnerGroups := operation_setting.GetMembershipSetting().PartnerGroupList(); query.ExcludePartners && len(partnerGroups) > 0 {
+		users = users.Where(commonGroupCol+" NOT IN ?", partnerGroups)
+	}
+	return users
 }
 
 func (scope opsScope) excludeUsers(query *gorm.DB, column string) *gorm.DB {
@@ -573,9 +590,7 @@ func opsPeriodStats(scope opsScope, query OpsDashboardQuery, start int64, end in
 
 	registered := func() *gorm.DB {
 		users := DB.Model(&User{}).Where("created_at >= ? AND created_at <= ?", start, end)
-		if query.ExcludeInternal {
-			users = users.Where("role < ?", common.RoleAdminUser)
-		}
+		users = query.filterUsers(users)
 		return users
 	}
 	if err = registered().Count(&stats.NewUsers).Error; err != nil {
@@ -726,9 +741,7 @@ func opsLoadTestCredit(scope opsScope, result *OpsDashboard, payments []opsPayme
 func opsLoadUsersAndWallet(scope opsScope, query OpsDashboardQuery, result *OpsDashboard, payments []opsPayment, payers []opsPayerRow) error {
 	users := func() *gorm.DB {
 		q := DB.Model(&User{})
-		if query.ExcludeInternal {
-			q = q.Where("role < ?", common.RoleAdminUser)
-		}
+		q = query.filterUsers(q)
 		return q
 	}
 	if err := users().Count(&result.Users.Registered).Error; err != nil {
@@ -767,9 +780,7 @@ func opsLoadUsersAndWallet(scope opsScope, query OpsDashboardQuery, result *OpsD
 
 	// Usage of a deleted account stays part of what its top-ups paid for.
 	usedQuery := DB.Model(&User{}).Unscoped()
-	if query.ExcludeInternal {
-		usedQuery = usedQuery.Where("role < ?", common.RoleAdminUser)
-	}
+	usedQuery = query.filterUsers(usedQuery)
 	if err = usedQuery.Select("coalesce(sum(used_quota), 0)").Scan(&result.Wallet.UsedQuota).Error; err != nil {
 		return err
 	}
@@ -1035,9 +1046,7 @@ func opsLoadTrend(scope opsScope, query OpsDashboardQuery, result *OpsDashboard,
 
 	var registered []int64
 	users := DB.Model(&User{}).Where("created_at >= ? AND created_at <= ?", query.Start, query.End)
-	if query.ExcludeInternal {
-		users = users.Where("role < ?", common.RoleAdminUser)
-	}
+	users = query.filterUsers(users)
 	if err = users.Pluck("created_at", &registered).Error; err != nil {
 		return err
 	}
@@ -1481,6 +1490,14 @@ func GetOpsDashboard(query OpsDashboardQuery) (*OpsDashboard, error) {
 		if err != nil {
 			return nil, err
 		}
+	}
+	if partnerGroups := operation_setting.GetMembershipSetting().PartnerGroupList(); query.ExcludePartners && len(partnerGroups) > 0 {
+		var partnerIds []int
+		err := DB.Model(&User{}).Unscoped().Where(commonGroupCol+" IN ?", partnerGroups).Pluck("id", &partnerIds).Error
+		if err != nil {
+			return nil, err
+		}
+		scope.internalIds = append(scope.internalIds, partnerIds...)
 	}
 	result := &OpsDashboard{}
 
