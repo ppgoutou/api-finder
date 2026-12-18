@@ -422,11 +422,18 @@ describe('PricesSection', () => {
       const north = within(card).getByRole('row', { name: /North/ })
       expect(within(north).getByText('Price basis')).toBeTruthy()
       expect(within(north).getByText('Unchanged')).toBeTruthy()
-      const backup = within(card).getByRole('row', { name: /Backup/ })
+      const backup = within(card).getByRole('row', { name: /^Backup/ })
       expect(within(backup).getByText('Price changed')).toBeTruthy()
       expect(within(backup).queryByText('Price basis')).toBeNull()
       // Sale 0.12/s at 480p for the default group; the backup now costs 0.07.
       expect(within(backup).getAllByText('41.67%')).toHaveLength(2)
+      // The price row bounds the margin by both lines.
+      expect(
+        within(card).getAllByText('41.67% – 58.33%').length
+      ).toBeGreaterThan(0)
+      expect(
+        within(card).getAllByText('Lowest on Backup').length
+      ).toBeGreaterThan(0)
     })
 
     it('lists only models with a line to review when asked', async () => {
@@ -483,7 +490,7 @@ describe('PricesSection', () => {
       renderSection()
 
       const card = modelCard(await screen.findByText('Zeta Video'))
-      const backup = within(card).getByRole('row', { name: /Backup/ })
+      const backup = within(card).getByRole('row', { name: /^Backup/ })
       await userEvent.click(
         within(backup).getByRole('button', { name: 'Review change' })
       )

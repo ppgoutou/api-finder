@@ -52,17 +52,22 @@ import {
   batchAdjustment,
   entryMarkupRows,
   FIXED_PRICE_ROW,
+  marginAdjustment,
   markupRowCondition,
   officialSecondPrice,
   onboardingOfficialPricing,
   referenceTier,
+  tierLineCosts,
   tierMarkups,
-  type BatchOperation,
+  type MarginBasis,
   type MarkupRow,
 } from '../../lib/onboarding-markup'
 import { modelsQueryKeys } from '../../lib/query-keys'
-import type { OnboardingMarkup } from '../../types'
-import { OnboardingMarkupBatch } from './onboarding-markup-batch'
+import type { OnboardingMarkup, UpstreamModelLine } from '../../types'
+import {
+  OnboardingMarkupBatch,
+  type MarkupBatchOperation,
+} from './onboarding-markup-batch'
 
 // The server bounds one adjustment, in USD per second, image or request,
 // either way.
@@ -78,6 +83,9 @@ const MAX_ADJUSTMENT = 1000
  * default-group final price divided by the price factor, so the adjustment
  * scales with the group's ratio too. Each row also shows the profit over the
  * supply price and the final price as a share of the official price.
+ * With several supplier lines on a tier, the margin shows its range across
+ * them and names the line that earns least; a target margin is reached on
+ * that line by default.
  * Admin only: it shows supply prices.
  */
 export function OnboardingMarkupTable(props: {
@@ -92,6 +100,8 @@ export function OnboardingMarkupTable(props: {
    * table has no group picker of its own.
    */
   group?: string
+  /** The model's supplier lines, whose costs bound each tier's margin. */
+  lines?: UpstreamModelLine[]
 }) {
   const { t, i18n } = useTranslation()
   const queryClient = useQueryClient()
@@ -107,6 +117,16 @@ export function OnboardingMarkupTable(props: {
   const rows = useMemo(
     () => entryMarkupRows(props.entry, props.markup),
     [props.entry, props.markup]
+  )
+  const lineCosts = useMemo(
+    () =>
+      tierLineCosts(
+        props.entry,
+        props.markup,
+        props.lines ?? [],
+        props.priceFactor
+      ),
+    [props.entry, props.markup, props.lines, props.priceFactor]
   )
   const perImage = rows[0]?.unit === 'image'
   const perVideo = rows[0]?.unit === 'video'
@@ -219,15 +239,36 @@ export function OnboardingMarkupTable(props: {
     (row.supply * props.priceFactor + (amounts[row.tier] ?? 0)) * groupScale
   const inScope = (onlySelected: boolean) =>
     rows.filter((row) => !onlySelected || selected.has(row.tier))
+  // The dearest line of a tier, else its own supply price.
+  const floorCost = (row: MarkupRow) =>
+    Math.max(
+      ...(lineCosts.get(row.tier) ?? [{ cost: row.supply }]).map(
+        (line) => line.cost
+      )
+    )
+  const spread = (row: MarkupRow) => {
+    const costs = lineCosts.get(row.tier) ?? []
+    if (costs.length < 2) return undefined
+    const dearest = costs.reduce((a, b) => (b.cost > a.cost ? b : a))
+    const cheapest = Math.min(...costs.map((line) => line.cost))
+    if (dearest.cost === cheapest) return undefined
+    return { dearest, cheapest }
+  }
+  const hasSpread = rows.some((row) => spread(row) !== undefined)
   const applyBatch = (
-    operation: BatchOperation,
+    operation: MarkupBatchOperation,
     value: number,
-    onlySelected: boolean
+    onlySelected: boolean,
+    basis: MarginBasis
   ) => {
     const next = { ...draft }
     for (const row of inScope(onlySelected)) {
       const ratioPrice = row.supply * props.priceFactor * rate
-      const amount = batchAdjustment(operation, value, ratioPrice)
+      const cost = basis === 'floor' ? floorCost(row) : row.supply
+      const amount =
+        operation === 'margin'
+          ? marginAdjustment(value, cost * rate, ratioPrice, groupScale)
+          : batchAdjustment(operation, value, ratioPrice)
       next[row.tier] = amount === 0 ? '' : String(amount)
     }
     setDraft(next)
@@ -379,6 +420,21 @@ export function OnboardingMarkupTable(props: {
       cell: (row) => {
         const final = groupFinal(row)
         if (final <= 0) return <span className='text-muted-foreground'>—</span>
+        const range = spread(row)
+        if (range) {
+          const lowest = (final - range.dearest.cost) / final
+          const highest = (final - range.cheapest) / final
+          return (
+            <div className='space-y-0.5'>
+              <div className={lowest < 0 ? 'text-destructive' : 'text-success'}>
+                {formatPercent(lowest * 100)} – {formatPercent(highest * 100)}
+              </div>
+              <div className='text-muted-foreground font-sans text-xs'>
+                {t('Lowest on {{line}}', { line: range.dearest.channelName })}
+              </div>
+            </div>
+          )
+        }
         const margin = (final - row.supply) / final
         return (
           <span className={margin < 0 ? 'text-destructive' : 'text-success'}>
@@ -478,6 +534,7 @@ export function OnboardingMarkupTable(props: {
         symbol={symbol}
         unit={unit}
         selectedCount={selected.size}
+        showMarginBasis={hasSpread}
         onApply={applyBatch}
         onClear={clearBatch}
       />
@@ -489,6 +546,13 @@ export function OnboardingMarkupTable(props: {
         columns={columns}
       />
       <p className='text-muted-foreground text-xs'>{footnote}</p>
+      {hasSpread && (
+        <p className='text-muted-foreground text-xs'>
+          {t(
+            'Tiers served by several supplier lines show the margin range across them. A target margin is reached on the dearest line by default, so every line earns at least that much.'
+          )}
+        </p>
+      )}
       {group !== factorGroup && (
         <p className='text-muted-foreground text-xs'>
           {t(

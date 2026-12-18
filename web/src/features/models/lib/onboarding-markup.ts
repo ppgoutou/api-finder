@@ -594,6 +594,58 @@ export function lineCostRows(
   return [...rows.values()]
 }
 
+/** What one supplier line costs for a tier. */
+export type TierLineCost = { channelName: string; cost: number }
+
+/**
+ * What each serving supplier line costs per tier: its latest price, else the
+ * price it was last handled at. Lines that only list the model upstream or
+ * left the supplier's list are skipped, since no order goes to them.
+ */
+export function tierLineCosts(
+  entry: ModelPricingEntry,
+  markup: OnboardingMarkup | undefined,
+  lines: UpstreamModelLine[],
+  priceFactor: number
+): Map<string, TierLineCost[]> {
+  const costs = new Map<string, TierLineCost[]>()
+  for (const line of lines) {
+    if (!line.serving || line.gone) continue
+    for (const item of lineCostRows(entry, markup, line, priceFactor)) {
+      const cost = item.latest ?? item.baseline
+      if (cost === undefined) continue
+      const list = costs.get(item.row.tier) ?? []
+      list.push({ channelName: line.channel_name, cost })
+      costs.set(item.row.tier, list)
+    }
+  }
+  return costs
+}
+
+/**
+ * Which cost a target margin is reached on: the dearest line of the tier, so
+ * every line earns at least that margin, or the line the price is built on.
+ */
+export type MarginBasis = 'floor' | 'price_basis'
+
+/**
+ * The adjustment that makes a tier's final price in the shown group earn the
+ * given gross margin over the cost, rounded up to 4 decimals so the margin is
+ * never short of the target. The cost and the group-ratio price are in the
+ * display currency; the group scale is the shown group's ratio over the base
+ * group's, as adjustments are entered for the base group.
+ */
+export function marginAdjustment(
+  marginPercent: number,
+  cost: number,
+  ratioPrice: number,
+  groupScale: number
+): number {
+  const target = cost / (1 - marginPercent / 100) / groupScale
+  const steps = Number(((target - ratioPrice) * 10000).toFixed(6))
+  return Math.ceil(steps) / 10000 || 0
+}
+
 export type PartnerPriceRow = {
   row: MarkupRow
   /** What the default group pays for this tier now. */
