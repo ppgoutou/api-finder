@@ -25,6 +25,14 @@ import { api } from '@/lib/api'
 
 import { PromoPopup } from '../components/promo-popup/promo-popup'
 
+// The popup reads the page it is on from the router; tests set it here.
+const route = vi.hoisted(() => ({ pathname: '/pricing' }))
+vi.mock('@tanstack/react-router', () => ({
+  useRouterState: (options: {
+    select: (state: { location: { pathname: string } }) => unknown
+  }) => options.select({ location: { pathname: route.pathname } }),
+}))
+
 const SETTINGS = JSON.stringify({
   enabled: true,
   cards: [
@@ -91,6 +99,7 @@ function renderPopup() {
 
 beforeEach(() => {
   localStorage.clear()
+  route.pathname = '/pricing'
   vi.stubGlobal(
     'IntersectionObserver',
     class {
@@ -251,14 +260,12 @@ describe('home promotion popup', () => {
     )
   })
 
-  it('shows the title and description of a list card', async () => {
+  it('tabs a list card by its first model and shows its title and description', async () => {
     const user = userEvent.setup()
     mockSettings(SETTINGS)
     renderPopup()
 
-    await user.click(
-      await screen.findByRole('button', { name: 'Limited-time deals' })
-    )
+    await user.click(await screen.findByRole('button', { name: 'Wan 3.0' }))
 
     expect(screen.getByRole('heading', { name: 'Seedance sale' })).toBeVisible()
     expect(
@@ -494,5 +501,70 @@ describe('VIP promotion card', () => {
 
     await waitFor(() => expect(api.get).toHaveBeenCalledWith('/api/membership'))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+})
+
+describe('promo popup entry page', () => {
+  it('opens on the first page of a visit that is not the home page', async () => {
+    route.pathname = '/video-api/seedance'
+    mockSettings(SETTINGS)
+    renderPopup()
+
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+  })
+
+  it('waits on the sign-in page and opens on the next page', async () => {
+    route.pathname = '/sign-in'
+    mockSettings(SETTINGS)
+    const view = renderPopup()
+    await waitFor(() => expect(api.get).toHaveBeenCalled())
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    route.pathname = '/dashboard'
+    view.rerender(
+      <QueryClientProvider client={new QueryClient()}>
+        <PromoPopup />
+      </QueryClientProvider>
+    )
+
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+  })
+})
+
+describe('promo popup model cover', () => {
+  it('shows the model square cover of the card model behind the header', async () => {
+    vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
+      if (url === '/api/pricing') {
+        return {
+          data: {
+            success: true,
+            vendors: [],
+            group_ratio: { default: 1 },
+            data: [],
+            categories: [
+              { id: 1, name: 'Seedance 2.5', models: ['Seedance 2.5'] },
+            ],
+          },
+        }
+      }
+      return {
+        data: {
+          success: true,
+          data: JSON.stringify({
+            enabled: true,
+            cards: [JSON.parse(SETTINGS).cards[0]],
+          }),
+        },
+      }
+    })
+    renderPopup()
+
+    const dialog = await screen.findByRole('dialog')
+    await waitFor(() =>
+      expect(dialog.querySelector('[data-slot="promo-cover"]')).toHaveAttribute(
+        'src',
+        '/pricing-covers/seedance-2-5.svg'
+      )
+    )
   })
 })

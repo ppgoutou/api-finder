@@ -480,6 +480,51 @@ export function getPromoBonusShare(tier: PromoTier): number | null {
   return bonus / (pay + bonus)
 }
 
+/**
+ * The animated cover of a card's model, taken from the model square: the
+ * model of a model card, or the first deal with a cover on a deals card.
+ * Other cards, and models without a cover, get none.
+ */
+export function getPromoCardCover(
+  card: PromoCard,
+  covers: Map<string, string>
+): string | undefined {
+  if (card.kind === 'model') return covers.get(card.modelName)
+  if (card.kind !== 'list') return undefined
+  for (const deal of card.deals) {
+    const cover = covers.get(deal.modelName)
+    if (cover) return cover
+  }
+  return undefined
+}
+
+// Sign-in, sign-up, password, OAuth and error pages, and the setup wizard,
+// are mid-task; the popup waits for the visitor's next page.
+const PROMO_QUIET_PATHS = [
+  '/sign-in',
+  '/sign-up',
+  '/register',
+  '/forgot-password',
+  '/reset',
+  '/otp',
+  '/oauth',
+  '/user/reset',
+  '/setup',
+  '/system-settings',
+  '/401',
+  '/403',
+  '/404',
+  '/500',
+  '/503',
+]
+
+/** Whether the popup may open on the page at `pathname`. */
+export function isPromoPopupPage(pathname: string): boolean {
+  return !PROMO_QUIET_PATHS.some(
+    (path) => pathname === path || pathname.startsWith(`${path}/`)
+  )
+}
+
 const DISMISSED_DAY_KEY = 'promo-popup-dismissed-day'
 const VIEWS_KEY = 'promo-popup-views'
 
