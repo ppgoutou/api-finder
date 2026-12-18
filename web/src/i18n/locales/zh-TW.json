@@ -9550,6 +9550,17 @@
     "The model is removed from this channel. It is the only line serving the model, so calls to the model fail until a channel serves it again.": "模型會從這個渠道移除。這是唯一在用的線路，移除後呼叫該模型會失敗，直到有渠道重新提供它。",
     "The model is removed from this channel. Add it to the channel again to bring the line back.": "模型會從這個渠道移除。之後在渠道裡重新新增即可恢復這條線路。",
     "One line": "1 條線路",
-    "This supplier price no longer has these tiers: {{tiers}}. Applying it removes them and their price adjustments.": "這個上游價格裡已經沒有這些檔位：{{tiers}}。套用後會一併移除這些檔位和它們的價格調整。"
+    "This supplier price no longer has these tiers: {{tiers}}. Applying it removes them and their price adjustments.": "這個上游價格裡已經沒有這些檔位：{{tiers}}。套用後會一併移除這些檔位和它們的價格調整。",
+    "Model taken down": "模型已下架",
+    "Take down {{model}}?": "下架 {{model}}？",
+    "If another supplier line still serves this model, it only leaves this line and stays on sale. Otherwise the model is disabled: it leaves the price page and new requests are refused without charge. Both can be undone.": "如果還有其他線路提供這個模型，只會把它從這條線路移除，模型繼續銷售。否則模型會被停用：不再出現在價格頁，新請求會被拒絕且不扣費。兩種情況都可以復原。",
+    "Update the plugin first": "需要先更新外掛",
+    "The new upstream price charges usage the plugin does not report yet, so it cannot be synced from here. Copy the instruction below and send it to Claude to update the plugin.": "上游新價格用到了外掛還沒有回報的計費項，所以不能在這裡直接同步。複製下面的指令發給 Claude，讓它更新外掛。",
+    "Customers can request a tier as long as the plugin declares it, so taking a tier down needs a plugin update. Copy the instruction below and send it to Claude to update the plugin.": "只要外掛還宣告這個檔位，客戶就能繼續提交，所以下架檔位需要更新外掛。複製下面的指令發給 Claude，讓它更新外掛。",
+    "Copy instruction": "複製指令",
+    "Instruction for Claude": "發給 Claude 的指令",
+    "Supplier channel {{channel}} now charges model {{model}} by usage fields its task plugin does not declare: {{fields}}. Please update the task plugin this channel uses: declare these fields in the usage schema of this model and report them at settlement, raise the plugin version, then upload and activate it. Do not change other models.": "上游渠道 {{channel}} 對模型 {{model}} 的計費新增了任務外掛還沒有宣告的計費項：{{fields}}。請更新這個渠道使用的任務外掛：在該模型的 usageSchema 裡宣告這些欄位，並在結算時回報它們；提升外掛版本號，然後上傳並啟用。不要改動其他模型。",
+    "Supplier channel {{channel}} no longer offers these tiers of model {{model}}: {{tiers}}. Please update the task plugin this channel uses: stop declaring these tiers for this model in its request limits, usage schema and usage examples, raise the plugin version, then upload and activate it. Do not change other models.": "上游渠道 {{channel}} 已經不再提供模型 {{model}} 的這些檔位：{{tiers}}。請更新這個渠道使用的任務外掛：在該模型的 modelLimits、usageSchema 和計費範例裡移除這些檔位的宣告；提升外掛版本號，然後上傳並啟用。不要改動其他模型。",
+    "This channel does not serve the model": "這個渠道沒有提供該模型"
   }
 }

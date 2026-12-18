@@ -1040,6 +1040,27 @@ func TestUpstreamPriceLinesCheckApplyAndHandleOneLine(t *testing.T) {
 	assert.Equal(t, true, byChannel[1]["changed"], "another line's change still waits for review")
 	assert.Equal(t, float64(2), report["models"].(map[string]any)["shared"].(map[string]any)["channel_id"],
 		"the line the price was applied from becomes the one the model is compared with")
+
+	// Taking a line down while another serves the model only removes it
+	// from that channel; the last line disables the model instead.
+	call(TakeDownOnboardingUpstreamModel, `{"model_name":"shared","channel_id":1}`)
+	var first model.Channel
+	require.NoError(t, model.DB.First(&first, 1).Error)
+	assert.Equal(t, "only-a", first.Models)
+	var served []string
+	require.NoError(t, model.DB.Model(&model.Ability{}).Where("channel_id = ?", 1).Pluck("model", &served).Error)
+	assert.Equal(t, []string{"only-a"}, served, "the channel no longer takes the model's requests")
+	var disabled int64
+	require.NoError(t, model.DB.Model(&model.Model{}).Where("model_name = ? AND status = ?", "shared", model.ModelStatusDisabled).Count(&disabled).Error)
+	assert.Zero(t, disabled, "the model stays on sale through line b")
+
+	call(TakeDownOnboardingUpstreamModel, `{"model_name":"shared","channel_id":2}`)
+	var second model.Channel
+	require.NoError(t, model.DB.First(&second, 2).Error)
+	assert.Equal(t, "shared", second.Models, "the last line keeps the model, so it can be put back in one step")
+	var meta model.Model
+	require.NoError(t, model.DB.Where("model_name = ?", "shared").First(&meta).Error)
+	assert.Equal(t, model.ModelStatusDisabled, meta.Status)
 }
 
 func TestSetModelOnboardingIgnoredMovesModelsAside(t *testing.T) {

@@ -19,6 +19,8 @@ For commercial licensing, please contact support@quantumnous.com
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { ConfirmDialog } from '@/components/confirm-dialog'
+import { CopyButton } from '@/components/copy-button'
 import {
   StaticDataTable,
   type StaticDataTableColumn,
@@ -28,6 +30,7 @@ import { StatusBadge } from '@/components/status-badge'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { Textarea } from '@/components/ui/textarea'
 import type { ModelPricingEntry } from '@/features/model-pricing/api'
 import { modelPricingDisplay } from '@/features/model-pricing/pricing'
 import { DynamicPricingBreakdown } from '@/features/pricing/components/dynamic-pricing-breakdown'
@@ -80,9 +83,18 @@ export function UpstreamPriceDialog(props: {
   onApply: (markup?: UpstreamApplyMarkup) => void
   /** Absent when there is no change to handle. */
   onAcknowledge?: () => void
+  /** The supplier line under review, named in the plugin instruction. */
+  channelName?: string
+  /** The supplier's price list dropped the model. */
+  gone?: boolean
+  takingDown?: boolean
+  /** Takes the model off this line; absent where nothing is on sale yet. */
+  onTakeDown?: () => void
 }) {
   const { t } = useTranslation()
-  const latest = props.upstream?.error ? undefined : props.upstream?.pricing
+  // A model the supplier dropped has no price to apply.
+  const latest =
+    props.gone || props.upstream?.error ? undefined : props.upstream?.pricing
   const undeclared = undeclaredUsageKeys(
     latest?.['billing_setting.billing_expr'],
     props.entry?.usage_schema
@@ -110,7 +122,6 @@ export function UpstreamPriceDialog(props: {
     setWasOpen(props.open)
     if (props.open) setMode('follow')
   }
-  const keepSalePrice = canKeepSalePrice && mode === 'keep_sale'
   const expressionChanges =
     props.change && props.change.channel_id === props.upstream?.channel_id
       ? upstreamExpressionChanges(props.change, [
@@ -118,6 +129,32 @@ export function UpstreamPriceDialog(props: {
           props.markup?.base_expr,
         ])
       : []
+  const gone =
+    props.gone ?? (!props.upstream && props.change?.kind === 'removed')
+  // Tiers the current price has and the latest one lacks.
+  const droppedTiers = [
+    ...new Set([
+      ...missingTiers,
+      ...rows
+        .filter((row) => row.latestSupply === undefined)
+        .map((row) => row.row.tier),
+    ]),
+  ]
+  // More than a price moved: the model is gone, its tiers differ, or the
+  // supplier bills other usage fields. The choice is then to follow the
+  // supplier or stop selling, not how to carry a price change over.
+  const reshaped =
+    props.priced &&
+    (gone ||
+      undeclared.length > 0 ||
+      droppedTiers.length > 0 ||
+      rows.some((row) => row.currentSupply === undefined) ||
+      expressionChanges.some(
+        (change) => change.added.length > 0 || change.removed.length > 0
+      ))
+  const keepSalePrice = !reshaped && canKeepSalePrice && mode === 'keep_sale'
+  const [pluginTask, setPluginTask] = useState<'tiers' | 'fields' | null>(null)
+  const [confirmingTakeDown, setConfirmingTakeDown] = useState(false)
   // A supplier that dropped some tiers still shares the others with the
   // current price: applying takes the dropped tiers and their adjustments
   // out. A price with no tier in common was built on something else, and
@@ -142,120 +179,236 @@ export function UpstreamPriceDialog(props: {
       ),
     }
   }
+  let applyLabel = reshaped ? t('Sync') : t('Apply upstream price')
+  if (props.applying) applyLabel = t('Saving...')
+  const pluginInstruction =
+    pluginTask === 'fields'
+      ? t(
+          'Supplier channel {{channel}} now charges model {{model}} by usage fields its task plugin does not declare: {{fields}}. Please update the task plugin this channel uses: declare these fields in the usage schema of this model and report them at settlement, raise the plugin version, then upload and activate it. Do not change other models.',
+          {
+            channel: props.channelName ?? props.upstream?.channel_name ?? '',
+            model: props.modelName,
+            fields: undeclared.join(', '),
+          }
+        )
+      : t(
+          'Supplier channel {{channel}} no longer offers these tiers of model {{model}}: {{tiers}}. Please update the task plugin this channel uses: stop declaring these tiers for this model in its request limits, usage schema and usage examples, raise the plugin version, then upload and activate it. Do not change other models.',
+          {
+            channel: props.channelName ?? props.upstream?.channel_name ?? '',
+            model: props.modelName,
+            tiers: droppedTiers.join(', '),
+          }
+        )
 
   return (
-    <Dialog
-      open={props.open}
-      onOpenChange={props.onOpenChange}
-      title={t('Latest upstream price')}
-      description={t(
-        '{{model}}: check the change, then decide whether to apply it. Nothing changes until you apply it.',
-        { model: props.modelName }
-      )}
-      contentClassName='sm:max-w-4xl'
-      footer={
-        <>
-          <Button
-            variant='outline'
-            disabled={props.busy}
-            onClick={() => props.onOpenChange(false)}
-          >
-            {latest ? t('Keep current price') : t('Close')}
-          </Button>
-          {props.onAcknowledge && (
+    <>
+      <Dialog
+        open={props.open}
+        onOpenChange={props.onOpenChange}
+        title={t('Latest upstream price')}
+        description={t(
+          '{{model}}: check the change, then decide whether to apply it. Nothing changes until you apply it.',
+          { model: props.modelName }
+        )}
+        contentClassName='sm:max-w-4xl'
+        footer={
+          <>
             <Button
               variant='outline'
               disabled={props.busy}
-              onClick={props.onAcknowledge}
+              onClick={() => props.onOpenChange(false)}
             >
-              {t('Mark handled')}
+              {latest ? t('Keep current price') : t('Close')}
             </Button>
-          )}
-          {canApply && (
-            <Button
-              disabled={props.busy}
-              onClick={() => props.onApply(applyMarkup())}
-            >
-              {props.applying ? t('Saving...') : t('Apply upstream price')}
-            </Button>
-          )}
-        </>
-      }
-    >
-      <div className='space-y-4'>
-        <UpstreamPriceStatus
-          upstream={props.upstream}
-          change={props.change}
-          priced={props.priced}
-          watched
-        />
-        <UpstreamExpressionChanges
-          changes={expressionChanges}
-          usageSchema={props.entry?.usage_schema}
-        />
-        {latest && undeclared.length > 0 && (
-          <p role='alert' className='text-destructive text-sm'>
-            {t(
-              'The task plugin does not declare these usage fields yet: {{fields}}. Update the plugin first.',
-              { fields: undeclared.join(', ') }
+            {props.onAcknowledge && (
+              <Button
+                variant='outline'
+                disabled={props.busy}
+                onClick={props.onAcknowledge}
+              >
+                {t('Mark handled')}
+              </Button>
             )}
-          </p>
-        )}
-        {latest && undeclared.length === 0 && dropsTiers && (
-          <p role='status' className='text-warning text-sm'>
-            {t(
-              'This supplier price no longer has these tiers: {{tiers}}. Applying it removes them and their price adjustments.',
-              { tiers: missingTiers.join(', ') }
+            {reshaped && props.onTakeDown && (
+              <Button
+                variant='destructive'
+                disabled={props.busy}
+                onClick={() => {
+                  // A dropped tier stays requestable until the plugin stops
+                  // declaring it.
+                  if (!gone && droppedTiers.length > 0) setPluginTask('tiers')
+                  else setConfirmingTakeDown(true)
+                }}
+              >
+                {t('Take down')}
+              </Button>
             )}
-          </p>
-        )}
-        {latest &&
-          undeclared.length === 0 &&
-          missingTiers.length > 0 &&
-          !dropsTiers && (
+            {reshaped && latest && undeclared.length > 0 && (
+              <Button
+                disabled={props.busy}
+                onClick={() => setPluginTask('fields')}
+              >
+                {t('Sync')}
+              </Button>
+            )}
+            {canApply && (
+              <Button
+                disabled={props.busy}
+                onClick={() => props.onApply(applyMarkup())}
+              >
+                {applyLabel}
+              </Button>
+            )}
+          </>
+        }
+      >
+        <div className='space-y-4'>
+          {props.gone ? (
+            <div className='min-w-0 space-y-1.5'>
+              <StatusBadge
+                size='sm'
+                variant='danger'
+                label={t('Gone from price list')}
+              />
+              <p className='text-sm'>
+                {t(
+                  'The price list of {{name}} no longer has this model, so there is no upstream price to apply. The current price stays as it is.',
+                  { name: props.channelName ?? '' }
+                )}
+              </p>
+            </div>
+          ) : (
+            <UpstreamPriceStatus
+              upstream={props.upstream}
+              change={props.change}
+              priced={props.priced}
+              watched
+            />
+          )}
+          <UpstreamExpressionChanges
+            changes={expressionChanges}
+            usageSchema={props.entry?.usage_schema}
+          />
+          {latest && undeclared.length > 0 && (
             <p role='alert' className='text-destructive text-sm'>
               {t(
-                'The saved price adjustments are for tiers this supplier price does not have: {{tiers}}. It cannot be applied as it is; set the price by hand or clear the adjustments first.',
+                'The task plugin does not declare these usage fields yet: {{fields}}. Update the plugin first.',
+                { fields: undeclared.join(', ') }
+              )}
+            </p>
+          )}
+          {latest && undeclared.length === 0 && dropsTiers && (
+            <p role='status' className='text-warning text-sm'>
+              {t(
+                'This supplier price no longer has these tiers: {{tiers}}. Applying it removes them and their price adjustments.',
                 { tiers: missingTiers.join(', ') }
               )}
             </p>
           )}
-        {latest && undeclared.length === 0 && canKeepSalePrice && (
-          <RadioGroup
-            aria-label={t('How to apply')}
-            value={mode}
-            onValueChange={(value) => setMode(value as typeof mode)}
-            className='grid gap-2 sm:grid-cols-2'
-          >
-            <ApplyModeOption
-              value='follow'
-              label={t('Final price follows the supply price')}
-              description={t(
-                'Saved price adjustments stay; the final price moves with the supply price.'
-              )}
+          {latest &&
+            undeclared.length === 0 &&
+            missingTiers.length > 0 &&
+            !dropsTiers && (
+              <p role='alert' className='text-destructive text-sm'>
+                {t(
+                  'The saved price adjustments are for tiers this supplier price does not have: {{tiers}}. It cannot be applied as it is; set the price by hand or clear the adjustments first.',
+                  { tiers: missingTiers.join(', ') }
+                )}
+              </p>
+            )}
+          {latest &&
+            undeclared.length === 0 &&
+            canKeepSalePrice &&
+            !reshaped && (
+              <RadioGroup
+                aria-label={t('How to apply')}
+                value={mode}
+                onValueChange={(value) => setMode(value as typeof mode)}
+                className='grid gap-2 sm:grid-cols-2'
+              >
+                <ApplyModeOption
+                  value='follow'
+                  label={t('Final price follows the supply price')}
+                  description={t(
+                    'Saved price adjustments stay; the final price moves with the supply price.'
+                  )}
+                />
+                <ApplyModeOption
+                  value='keep_sale'
+                  label={t('Keep the sale price, update the cost')}
+                  description={t(
+                    'Customers keep paying the current final price; price adjustments are recalculated for the new supply price.'
+                  )}
+                />
+              </RadioGroup>
+            )}
+          {latest && (
+            <PriceComparison
+              modelName={props.modelName}
+              entry={props.entry}
+              priced={props.priced}
+              latest={latest}
+              schema={schema}
+              rows={rows}
+              keepSalePrice={keepSalePrice}
             />
-            <ApplyModeOption
-              value='keep_sale'
-              label={t('Keep the sale price, update the cost')}
-              description={t(
-                'Customers keep paying the current final price; price adjustments are recalculated for the new supply price.'
-              )}
-            />
-          </RadioGroup>
+          )}
+        </div>
+      </Dialog>
+      <Dialog
+        open={pluginTask !== null}
+        onOpenChange={(open) => {
+          if (!open) setPluginTask(null)
+        }}
+        title={t('Update the plugin first')}
+        description={
+          pluginTask === 'fields'
+            ? t(
+                'The new upstream price charges usage the plugin does not report yet, so it cannot be synced from here. Copy the instruction below and send it to Claude to update the plugin.'
+              )
+            : t(
+                'Customers can request a tier as long as the plugin declares it, so taking a tier down needs a plugin update. Copy the instruction below and send it to Claude to update the plugin.'
+              )
+        }
+        footer={
+          <>
+            <Button variant='outline' onClick={() => setPluginTask(null)}>
+              {t('Close')}
+            </Button>
+            <CopyButton
+              value={pluginInstruction}
+              aria-label={t('Copy instruction')}
+              variant='default'
+              size='default'
+            >
+              {t('Copy instruction')}
+            </CopyButton>
+          </>
+        }
+      >
+        <Textarea
+          readOnly
+          rows={6}
+          aria-label={t('Instruction for Claude')}
+          value={pluginInstruction}
+        />
+      </Dialog>
+      <ConfirmDialog
+        open={confirmingTakeDown}
+        onOpenChange={setConfirmingTakeDown}
+        title={t('Take down {{model}}?', { model: props.modelName })}
+        desc={t(
+          'If another supplier line still serves this model, it only leaves this line and stays on sale. Otherwise the model is disabled: it leaves the price page and new requests are refused without charge. Both can be undone.'
         )}
-        {latest && (
-          <PriceComparison
-            modelName={props.modelName}
-            entry={props.entry}
-            priced={props.priced}
-            latest={latest}
-            schema={schema}
-            rows={rows}
-            keepSalePrice={keepSalePrice}
-          />
-        )}
-      </div>
-    </Dialog>
+        confirmText={t('Take down')}
+        destructive
+        isLoading={props.takingDown}
+        handleConfirm={() => {
+          setConfirmingTakeDown(false)
+          props.onTakeDown?.()
+        }}
+      />
+    </>
   )
 }
 

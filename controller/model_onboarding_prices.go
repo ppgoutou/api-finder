@@ -16,6 +16,8 @@ import (
 	"sync"
 	"time"
 
+	"gorm.io/gorm"
+
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/pkg/billingexpr"
@@ -1250,6 +1252,95 @@ func ApplyOnboardingUpstreamPrice(c *gin.Context) {
 	}
 	recordManageAudit(c, "model.pricing.update", map[string]any{"models": []string{name}, "source": "upstream", "channel_id": price.ChannelID, "keep_final": request.Markup != nil})
 	respondUpstreamPriceReport(c, rows)
+}
+
+// TakeDownOnboardingUpstreamModel stops selling a model through one supplier
+// line. While another enabled channel still serves the model it only leaves
+// this channel; otherwise the model itself is disabled, so it leaves the
+// catalog and its requests get the taken-down answer. Both can be undone in
+// the channel or the model editor.
+func TakeDownOnboardingUpstreamModel(c *gin.Context) {
+	var request struct {
+		ModelName string `json:"model_name"`
+		ChannelID int    `json:"channel_id"`
+	}
+	if err := common.DecodeJson(c.Request.Body, &request); err != nil || strings.TrimSpace(request.ModelName) == "" || request.ChannelID <= 0 {
+		common.ApiErrorStatus(c, http.StatusBadRequest, common.NewMessage("Invalid request parameter format"))
+		return
+	}
+	name := strings.TrimSpace(request.ModelName)
+	var channels []*model.Channel
+	if err := model.DB.Order("id").Find(&channels).Error; err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	var line *model.Channel
+	otherLines := false
+	for _, channel := range channels {
+		if !slices.Contains(channel.GetModels(), name) {
+			continue
+		}
+		if channel.Id == request.ChannelID {
+			line = channel
+		} else if channel.Status == common.ChannelStatusEnabled {
+			otherLines = true
+		}
+	}
+	if line == nil {
+		common.ApiErrorStatus(c, http.StatusBadRequest, common.NewMessage("This channel does not serve the model"))
+		return
+	}
+	if otherLines {
+		line.Models = strings.Join(slices.DeleteFunc(line.GetModels(), func(served string) bool { return served == name }), ",")
+		if err := model.DB.Model(line).Update("models", line.Models).Error; err != nil {
+			common.ApiError(c, err)
+			return
+		}
+		if err := line.UpdateAbilities(nil); err != nil {
+			common.ApiError(c, err)
+			return
+		}
+		model.InitChannelCache()
+	} else {
+		var meta model.Model
+		err := model.DB.Where("model_name = ?", name).First(&meta).Error
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			meta = model.Model{ModelName: name, Status: model.ModelStatusDisabled}
+			err = meta.Insert()
+		} else if err == nil {
+			err = model.DB.Model(&model.Model{}).Where("id = ?", meta.Id).Update("status", model.ModelStatusDisabled).Error
+		}
+		if err != nil {
+			common.ApiError(c, err)
+			return
+		}
+		service.ClearModelBreaker(name)
+	}
+	model.RefreshPricing()
+	// The line's change is handled either way.
+	snapshots := readOnboardingOption[map[string]upstreamPriceSnapshot](onboardingPriceSnapshotOption)
+	if snapshot, ok := snapshots[strconv.Itoa(line.Id)]; ok && snapshot.LatestTime > 0 {
+		if latest, listed := snapshot.Latest[name]; listed {
+			if snapshot.Baseline == nil {
+				snapshot.Baseline = map[string]map[string]any{}
+			}
+			snapshot.Baseline[name] = latest
+		} else {
+			delete(snapshot.Baseline, name)
+		}
+		snapshots[strconv.Itoa(line.Id)] = snapshot
+		if err := writeOnboardingOption(onboardingPriceSnapshotOption, snapshots); err != nil {
+			common.ApiError(c, err)
+			return
+		}
+	}
+	recordManageAudit(c, "model.takedown", map[string]any{"model": name, "channel_id": line.Id, "removed_from_channel": otherLines})
+	priceChannels, err := upstreamPriceChannels()
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	respondUpstreamPriceReport(c, upstreamPriceChannelRows(priceChannels))
 }
 
 // AcknowledgeOnboardingUpstreamPrices moves the latest upstream values into

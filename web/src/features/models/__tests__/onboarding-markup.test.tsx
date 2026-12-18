@@ -492,7 +492,8 @@ describe('UpstreamPriceDialog', () => {
     latestExpr = secondExpr.replace('* 0.1)', '* 0.2)'),
     tiers: Record<string, { field: string; per_second: number }> = {
       '480p': { field: 'seconds', per_second: 0.05 },
-    }
+    },
+    extra: { gone?: boolean; onTakeDown?: () => void } = {}
   ) {
     render(
       <UpstreamPriceDialog
@@ -521,6 +522,8 @@ describe('UpstreamPriceDialog', () => {
         busy={false}
         applying={false}
         onApply={onApply}
+        channelName='alpha'
+        {...extra}
       />
     )
   }
@@ -557,25 +560,67 @@ describe('UpstreamPriceDialog', () => {
     })
   })
 
-  it('applies a supplier price that dropped a tier, without that tier and its adjustment', async () => {
-    const user = userEvent.setup()
-    const onApply = vi.fn()
-    renderDialog(onApply, 'tier("480p", u("seconds") * 0.2)', {
+  const droppedTierArgs = [
+    'tier("480p", u("seconds") * 0.2)',
+    {
       '480p': { field: 'seconds', per_second: 0.05 },
       '480p·video': { field: 'seconds', per_second: 0.03 },
-    })
+    },
+  ] as const
+
+  it('syncs a supplier price that dropped a tier, without that tier and its adjustment', async () => {
+    const user = userEvent.setup()
+    const onApply = vi.fn()
+    renderDialog(onApply, ...droppedTierArgs)
 
     expect(screen.getByRole('status').textContent).toContain(
       'no longer has these tiers: 480p·video'
     )
     expect(screen.queryByRole('alert')).toBeNull()
-    await user.click(
-      screen.getByRole('button', { name: 'Apply upstream price' })
-    )
+    expect(screen.queryByRole('radio')).toBeNull()
+    expect(
+      screen.queryByRole('button', { name: 'Apply upstream price' })
+    ).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Take down' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Sync' }))
 
     expect(onApply).toHaveBeenCalledWith({
       tiers: { '480p': { field: 'seconds', per_second: 0.05 } },
     })
+  })
+
+  it('answers taking a dropped tier down with the plugin instruction to copy', async () => {
+    const user = userEvent.setup()
+    const onTakeDown = vi.fn()
+    renderDialog(vi.fn(), ...droppedTierArgs, { onTakeDown })
+
+    await user.click(screen.getByRole('button', { name: 'Take down' }))
+
+    const instruction = screen.getByRole('textbox', {
+      name: 'Instruction for Claude',
+    }) as HTMLTextAreaElement
+    expect(instruction.value).toContain(
+      'Supplier channel alpha no longer offers these tiers of model video: 480p·video.'
+    )
+    expect(
+      screen.getByRole('button', { name: 'Copy instruction' })
+    ).toBeTruthy()
+    expect(onTakeDown).not.toHaveBeenCalled()
+  })
+
+  it('takes down a model the supplier dropped once confirmed', async () => {
+    const user = userEvent.setup()
+    const onTakeDown = vi.fn()
+    renderDialog(vi.fn(), undefined, undefined, { gone: true, onTakeDown })
+
+    expect(screen.getByText('Gone from price list')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Sync' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Take down' }))
+    expect(onTakeDown).not.toHaveBeenCalled()
+    const confirm = screen.getByRole('alertdialog')
+    await user.click(within(confirm).getByRole('button', { name: 'Take down' }))
+
+    expect(onTakeDown).toHaveBeenCalled()
   })
 
   it('refuses a supplier price without the tiers of the saved adjustments', () => {

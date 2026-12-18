@@ -9550,6 +9550,17 @@
     "The model is removed from this channel. It is the only line serving the model, so calls to the model fail until a channel serves it again.": "Mô hình sẽ bị gỡ khỏi kênh này. Đây là tuyến duy nhất, nên các lệnh gọi sẽ lỗi cho đến khi có kênh phục vụ lại.",
     "The model is removed from this channel. Add it to the channel again to bring the line back.": "Mô hình sẽ bị gỡ khỏi kênh này. Thêm lại vào kênh để khôi phục tuyến.",
     "One line": "1 tuyến",
-    "This supplier price no longer has these tiers: {{tiers}}. Applying it removes them and their price adjustments.": "Giá nhà cung cấp này không còn các bậc: {{tiers}}. Áp dụng sẽ xóa các bậc này cùng phần điều chỉnh giá của chúng."
+    "This supplier price no longer has these tiers: {{tiers}}. Applying it removes them and their price adjustments.": "Giá nhà cung cấp này không còn các bậc: {{tiers}}. Áp dụng sẽ xóa các bậc này cùng phần điều chỉnh giá của chúng.",
+    "Model taken down": "Đã gỡ mô hình",
+    "Take down {{model}}?": "Gỡ {{model}} xuống?",
+    "If another supplier line still serves this model, it only leaves this line and stays on sale. Otherwise the model is disabled: it leaves the price page and new requests are refused without charge. Both can be undone.": "Nếu còn tuyến nhà cung cấp khác phục vụ mô hình này, nó chỉ rời tuyến này và vẫn được bán. Nếu không, mô hình bị tắt: rời trang giá và yêu cầu mới bị từ chối, không tính phí. Cả hai đều hoàn tác được.",
+    "Update the plugin first": "Cần cập nhật plugin trước",
+    "The new upstream price charges usage the plugin does not report yet, so it cannot be synced from here. Copy the instruction below and send it to Claude to update the plugin.": "Giá thượng nguồn mới tính phí theo mức dùng mà plugin chưa báo cáo, nên không thể đồng bộ tại đây. Sao chép chỉ dẫn bên dưới và gửi cho Claude để cập nhật plugin.",
+    "Customers can request a tier as long as the plugin declares it, so taking a tier down needs a plugin update. Copy the instruction below and send it to Claude to update the plugin.": "Khách vẫn yêu cầu được một bậc khi plugin còn khai báo nó, nên gỡ một bậc cần cập nhật plugin. Sao chép chỉ dẫn bên dưới và gửi cho Claude để cập nhật plugin.",
+    "Copy instruction": "Sao chép chỉ dẫn",
+    "Instruction for Claude": "Chỉ dẫn cho Claude",
+    "Supplier channel {{channel}} now charges model {{model}} by usage fields its task plugin does not declare: {{fields}}. Please update the task plugin this channel uses: declare these fields in the usage schema of this model and report them at settlement, raise the plugin version, then upload and activate it. Do not change other models.": "Kênh nhà cung cấp {{channel}} hiện tính phí mô hình {{model}} theo các trường sử dụng mà plugin tác vụ chưa khai báo: {{fields}}. Hãy cập nhật plugin tác vụ của kênh này: khai báo các trường này trong usageSchema của mô hình và báo cáo chúng khi quyết toán, tăng phiên bản plugin, rồi tải lên và kích hoạt. Không thay đổi các mô hình khác.",
+    "Supplier channel {{channel}} no longer offers these tiers of model {{model}}: {{tiers}}. Please update the task plugin this channel uses: stop declaring these tiers for this model in its request limits, usage schema and usage examples, raise the plugin version, then upload and activate it. Do not change other models.": "Kênh nhà cung cấp {{channel}} không còn cung cấp các bậc này của mô hình {{model}}: {{tiers}}. Hãy cập nhật plugin tác vụ của kênh này: bỏ khai báo các bậc này cho mô hình trong modelLimits, usageSchema và ví dụ sử dụng, tăng phiên bản plugin, rồi tải lên và kích hoạt. Không thay đổi các mô hình khác.",
+    "This channel does not serve the model": "Kênh này không phục vụ mô hình"
   }
 }
