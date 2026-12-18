@@ -367,6 +367,14 @@ func TestPricingSharedPluginVariantsUseEachSchemaAndExpression(t *testing.T) {
 	assert.Empty(t, alike.BillingPluginVariants)
 	assert.Equal(t, expression, alike.BillingExpr)
 	assert.Contains(t, alike.BillingUsageSchema, "seconds")
+
+	// A field one line declares but the price never reads changes no cost.
+	jsplugin.DefaultRegistry.Unregister("pricing-beta")
+	wider := strings.ReplaceAll(pricingUsagePluginSource("1.0.0", `{seconds:{type:"number",unit:"second"},images:{type:"number",unit:"count"}}`), "pricing-usage-probe", "pricing-beta")
+	_, err = jsplugin.DefaultRegistry.Register(wider, jsplugin.Options{})
+	require.NoError(t, err)
+	InvalidatePricingCache()
+	assert.Empty(t, pricingByModel(GetPricing())["pricing-usage-model"].BillingPluginVariants)
 }
 
 func TestOfficialPriceExprIsDisplayOnlyAndValidatedAgainstPluginSchema(t *testing.T) {
