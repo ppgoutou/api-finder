@@ -125,7 +125,6 @@ const OPERATIONS_SECTIONS = [
             settings['model_breaker_setting.failure_threshold'] || 10,
           min_minutes: settings['model_breaker_setting.min_minutes'] ?? 5,
           pause_minutes: settings['model_breaker_setting.pause_minutes'] || 10,
-          reset_minutes: settings['model_breaker_setting.reset_minutes'] || 120,
           min_users: settings['model_breaker_setting.min_users'] ?? 0,
           notify_enabled:
             settings['model_breaker_setting.notify_enabled'] ?? true,

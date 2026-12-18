@@ -45,6 +45,7 @@ import type {
   ModelRoute,
   ModelRouteView,
   ModelLinesView,
+  ModelRouteSettings,
   ModelMerge,
   ModelMergePreview,
   ModelMergeRequest,
@@ -334,6 +335,28 @@ export async function getModelLines(names: string[]): Promise<{
 }> {
   const params = new URLSearchParams(names.map((name) => ['model', name]))
   const res = await api.get('/api/models/lines', { params })
+  return res.data
+}
+
+/**
+ * The routing and model auto pause settings
+ */
+export async function getModelRouteSettings(): Promise<{
+  success: boolean
+  message?: string
+  data?: ModelRouteSettings
+}> {
+  const res = await api.get('/api/models/route-settings')
+  return res.data
+}
+
+/**
+ * Save the routing and model auto pause settings
+ */
+export async function updateModelRouteSettings(
+  settings: ModelRouteSettings
+): Promise<{ success: boolean; message?: string; data?: ModelRouteSettings }> {
+  const res = await api.put('/api/models/route-settings', settings)
   return res.data
 }
 

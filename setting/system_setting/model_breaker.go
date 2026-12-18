@@ -22,9 +22,9 @@ type ModelBreakerSettings struct {
 	// PauseMinutes is how long a tripped model waits before one request is
 	// let through to test it.
 	PauseMinutes int `json:"pause_minutes"`
-	// ResetMinutes restarts the count when no "no source" failure comes for
-	// this long. It is long on purpose: an out-of-stock model often gets only
-	// a few requests an hour, and a success in between resets the count anyway.
+	// ResetMinutes restarts the failure count when failures stop for this
+	// long. It is long on purpose: an out-of-stock model may get only a few
+	// requests an hour, and a success in between resets the count anyway.
 	ResetMinutes int `json:"reset_minutes"`
 	// MinUsers is how many different users the failures must come from;
 	// 0 or 1 does not check.
@@ -87,7 +87,7 @@ func (s *ModelBreakerSettings) Pause() time.Duration {
 	return time.Duration(s.PauseMinutes) * time.Minute
 }
 
-// ResetGap is how long failures must stop before the count starts again.
+// ResetGap is how long failures must stop before the count starts over.
 func (s *ModelBreakerSettings) ResetGap() time.Duration {
 	if s.ResetMinutes <= 0 {
 		return DefaultModelBreakerResetMinutes * time.Minute

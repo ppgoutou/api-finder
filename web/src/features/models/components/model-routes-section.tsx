@@ -17,7 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Search } from 'lucide-react'
+import { Search, Settings2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -25,6 +25,7 @@ import { toast } from 'sonner'
 import { EmptyState } from '@/components/empty-state'
 import { ErrorState } from '@/components/error-state'
 import { LoadingState } from '@/components/loading-state'
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
   Select,
@@ -36,8 +37,10 @@ import {
 import { requireServerSuccess } from '@/lib/server-error-message'
 import { cn } from '@/lib/utils'
 
-import { getModelRoutes, setModelRoute } from '../api'
+import { getModelRouteSettings, getModelRoutes, setModelRoute } from '../api'
+import { modelsQueryKeys } from '../lib'
 import type { ModelRoute } from '../types'
+import { RouteSettingsDialog } from './dialogs/route-settings-dialog'
 import { ModelRouteCard } from './model-route-card'
 
 const ROUTES_QUERY_KEY = ['model-routes']
@@ -56,6 +59,13 @@ export function ModelRoutesSection(props: {
   const client = useQueryClient()
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState<RouteFilter>('all')
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const settings = useQuery({
+    queryKey: modelsQueryKeys.routeSettings(),
+    queryFn: async () =>
+      requireServerSuccess(await getModelRouteSettings()).data,
+    enabled: !props.modelName,
+  })
   const routes = useQuery({
     queryKey: ROUTES_QUERY_KEY,
     queryFn: async () =>
@@ -133,7 +143,23 @@ export function ModelRoutesSection(props: {
         <span className='text-muted-foreground text-sm'>
           {t('{{count}} models', { count: shown.length })}
         </span>
+        <Button
+          variant='outline'
+          size='sm'
+          className='ml-auto'
+          disabled={!settings.data}
+          onClick={() => setSettingsOpen(true)}
+        >
+          <Settings2 className='size-4' />
+          {t('Routing settings')}
+        </Button>
       </div>
+      {settingsOpen && settings.data && (
+        <RouteSettingsDialog
+          settings={settings.data}
+          onClose={() => setSettingsOpen(false)}
+        />
+      )}
       {shown.length === 0 ? (
         <EmptyState
           title={

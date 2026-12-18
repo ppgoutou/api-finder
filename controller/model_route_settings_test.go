@@ -1,0 +1,79 @@
+package controller
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/setting/system_setting"
+
+	"github.com/gin-gonic/gin"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// TestModelRouteSettingsSaveEveryKnob saves the routes page settings and
+// checks each one reaches the setting routing and the auto pause read.
+func TestModelRouteSettingsSaveEveryKnob(t *testing.T) {
+	modelManagementDB(t, "sqlite", "")
+	retry := common.RetryTimes
+	breaker := *system_setting.GetModelBreakerSettings()
+	route := *system_setting.GetModelRouteSettings()
+	t.Cleanup(func() {
+		common.RetryTimes = retry
+		*system_setting.GetModelBreakerSettings() = breaker
+		*system_setting.GetModelRouteSettings() = route
+	})
+
+	call := func(handler gin.HandlerFunc, method, body string) (int, modelRouteSettings) {
+		t.Helper()
+		recorder := httptest.NewRecorder()
+		context, _ := gin.CreateTestContext(recorder)
+		context.Request = httptest.NewRequest(method, "/", strings.NewReader(body))
+		handler(context)
+		var response struct {
+			Data modelRouteSettings `json:"data"`
+		}
+		require.NoError(t, common.Unmarshal(recorder.Body.Bytes(), &response))
+		return recorder.Code, response.Data
+	}
+
+	_, current := call(GetModelRouteSettings, http.MethodGet, "")
+	assert.Equal(t, 60, current.SuccessWindowMinutes, "the success window defaults to an hour")
+	assert.Equal(t, 120, current.BreakerResetMinutes)
+
+	code, saved := call(UpdateModelRouteSettings, http.MethodPut, `{"retry_times":3,"success_window_minutes":30,
+		"breaker_enabled":false,"breaker_failure_threshold":4,"breaker_min_minutes":2,"breaker_pause_minutes":15,
+		"breaker_reset_minutes":20,"breaker_min_users":2,"breaker_notify_enabled":false}`)
+	require.Equal(t, http.StatusOK, code)
+	assert.Equal(t, modelRouteSettings{RetryTimes: 3, SuccessWindowMinutes: 30, BreakerFailureThreshold: 4,
+		BreakerMinMinutes: 2, BreakerPauseMinutes: 15, BreakerResetMinutes: 20, BreakerMinUsers: 2}, saved)
+	assert.Equal(t, 3, common.RetryTimes)
+	assert.Equal(t, 20*time.Minute, system_setting.GetModelBreakerSettings().ResetGap())
+	var stored model.Option
+	require.NoError(t, model.DB.First(&stored, "key = ?", "model_route_setting.success_window_minutes").Error)
+	assert.Equal(t, "30", stored.Value, "settings are stored, so they survive a restart")
+
+	code, _ = call(UpdateModelRouteSettings, http.MethodPut, `{"retry_times":3,"success_window_minutes":5,
+		"breaker_failure_threshold":4,"breaker_pause_minutes":15,"breaker_reset_minutes":20}`)
+	assert.Equal(t, http.StatusBadRequest, code, "a window under ten minutes is refused")
+	assert.Equal(t, 30, system_setting.GetModelRouteSettings().SuccessWindow())
+}
+
+// TestRouteSuccessFollowsTheWindow counts outcomes in the current window and
+// drops those counted under another window length.
+func TestRouteSuccessFollowsTheWindow(t *testing.T) {
+	route := *system_setting.GetModelRouteSettings()
+	t.Cleanup(func() { *system_setting.GetModelRouteSettings() = route })
+	system_setting.GetModelRouteSettings().SuccessWindowMinutes = 60
+	model.RecordModelRouteOutcome(77, "window-model", true)
+	assert.Equal(t, model.RouteSuccess{Successes: 1, Total: 1}, model.ModelRouteSuccess(77, "window-model"))
+	system_setting.GetModelRouteSettings().SuccessWindowMinutes = 30
+	assert.Equal(t, model.RouteSuccess{}, model.ModelRouteSuccess(77, "window-model"), "counts from another window length are not mixed in")
+	model.RecordModelRouteOutcome(77, "window-model", false)
+	assert.Equal(t, model.RouteSuccess{Total: 1}, model.ModelRouteSuccess(77, "window-model"))
+}

@@ -163,8 +163,6 @@
     "The time from the first to the last of those failures, so a burst from one script does not pause the model.": "这些失败从第一次到最后一次至少相隔多久，避免一个脚本短时间连刷就触发熔断。",
     "Test again after (minutes)": "试探间隔（分钟）",
     "How long a paused model waits before one request is let through to test it.": "暂停的模型等多久后放行一个请求试探。",
-    "Count restarts after a quiet gap of (minutes)": "静默多久后重新计数（分钟）",
-    "When no-source failures stop for this long, the count starts again. Keep it long, since a model few people call may fail only a few times an hour.": "无货源失败停了这么久，计数就从头开始。建议设长一些：调用少的模型一小时可能只失败几次。",
     "From at least (users)": "至少来自（个用户）",
     "How many different users the failures must come from. 0 or 1 does not check.": "失败必须来自多少个不同用户。填 0 或 1 表示不检查。",
     "Send pause and recovery notices": "发送熔断和恢复通知",
@@ -9563,6 +9561,17 @@
     "Instruction for Claude": "发给 Claude 的指令",
     "Supplier channel {{channel}} now charges model {{model}} by usage fields its task plugin does not declare: {{fields}}. Please update the task plugin this channel uses: declare these fields in the usage schema of this model and report them at settlement, raise the plugin version, then upload and activate it. Do not change other models.": "上游渠道 {{channel}} 对模型 {{model}} 的计费新增了任务插件还没有声明的计费项：{{fields}}。请更新这个渠道使用的任务插件：在该模型的 usageSchema 里声明这些字段，并在结算时上报它们；提升插件版本号，然后上传并启用。不要改动其他模型。",
     "Supplier channel {{channel}} no longer offers these tiers of model {{model}}: {{tiers}}. Please update the task plugin this channel uses: stop declaring these tiers for this model in its request limits, usage schema and usage examples, raise the plugin version, then upload and activate it. Do not change other models.": "上游渠道 {{channel}} 已经不再提供模型 {{model}} 的这些档位：{{tiers}}。请更新这个渠道使用的任务插件：在该模型的 modelLimits、usageSchema 和计费示例里去掉这些档位的声明；提升插件版本号，然后上传并启用。不要改动其他模型。",
-    "This channel does not serve the model": "这个渠道没有提供该模型"
+    "This channel does not serve the model": "这个渠道没有提供该模型",
+    "Routing settings": "路由设置",
+    "Routing settings saved": "路由设置已保存",
+    "These apply to every model. Each model’s own route mode and line order are set on its card below.": "以下设置对所有模型生效。每个模型自己的路由方式和线路顺序，在下方该模型的卡片里设置。",
+    "After a failed attempt, how many more lines a request tries. 0 does not retry.": "一次请求失败后，最多再换几条线路重试。0 表示不重试。",
+    "Success window (minutes)": "成功率统计窗口（分钟）",
+    "How far back line success rates and success-first routes look, 10 to 1440.": "线路成功率和「成功率优先」路由统计最近多长时间，10 到 1440。",
+    "When a supplier keeps answering that it has no source for a model, that line is paused and requests go to its other lines. Statuses an administrator sets by hand are always kept.": "供应商持续返回某模型无货时，暂停这条线路，请求改走其他线路。管理员手动设置的状态始终保留。",
+    "Count resets after (minutes)": "计数清零间隔（分钟）",
+    "When no failure comes for this long, the count starts over.": "这段时间内没有新的失败，连续失败计数就从零开始。",
+    "Recent success": "近期成功率",
+    "The line with the best recent success rate goes first; a failed attempt moves to the next.": "近期成功率最高的线路优先；失败后换下一条。"
   }
 }

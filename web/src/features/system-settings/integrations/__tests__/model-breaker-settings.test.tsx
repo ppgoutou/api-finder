@@ -35,7 +35,6 @@ const SAVED: ModelBreakerFormValues = {
   failure_threshold: 10,
   min_minutes: 5,
   pause_minutes: 10,
-  reset_minutes: 120,
   min_users: 0,
   notify_enabled: true,
 }
@@ -105,22 +104,4 @@ test('a failure count of 0 is rejected without saving', async () => {
 
   await waitFor(() => expect(failures).toHaveAttribute('aria-invalid', 'true'))
   expect(api.put).not.toHaveBeenCalled()
-})
-
-test('shortening the quiet gap to 30 minutes saves only that option', async () => {
-  const user = userEvent.setup()
-  renderSettings()
-
-  const gap = screen.getByLabelText(
-    'Count restarts after a quiet gap of (minutes)'
-  )
-  await user.tripleClick(gap)
-  await user.keyboard('30')
-  await user.click(screen.getByRole('button', { name: 'Save Changes' }))
-
-  await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1))
-  expect(api.put).toHaveBeenCalledWith('/api/option/', {
-    key: 'model_breaker_setting.reset_minutes',
-    value: 30,
-  })
 })

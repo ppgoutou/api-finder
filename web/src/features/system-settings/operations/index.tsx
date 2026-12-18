@@ -80,7 +80,6 @@ const defaultOperationsSettings: OperationsSettings = {
   'model_breaker_setting.failure_threshold': 10,
   'model_breaker_setting.min_minutes': 5,
   'model_breaker_setting.pause_minutes': 10,
-  'model_breaker_setting.reset_minutes': 120,
   'model_breaker_setting.min_users': 0,
   'model_breaker_setting.notify_enabled': true,
   'task_submit_guard_setting.mode': 'observe',
