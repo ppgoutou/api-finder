@@ -17,9 +17,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
+import { useRouterState } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
-import { useTranslation } from 'react-i18next'
 
 import { MEMBERSHIP_QUERY_KEY } from '@/features/membership/hooks/use-membership'
 import { vipCelebrationKey } from '@/features/membership/lib/vip-celebration'
@@ -28,11 +27,11 @@ import { formatQuotaWithCurrency } from '@/lib/currency'
 import { handleServerError } from '@/lib/handle-server-error'
 import { requireServerSuccess } from '@/lib/server-error-message'
 import { useAuthStore } from '@/stores/auth-store'
-import { useStudioHandoff } from '@/stores/studio-handoff-store'
 
 import { WELCOME_GIFT_QUERY_KEY, drawWelcomeGift, getWelcomeGift } from '../api'
-import { firstVideoHandoff } from '../lib/first-video'
+import { useFirstVideoOffer } from '../hooks/use-first-video-offer'
 import type { WelcomeGiftPrize } from '../types'
+import { FirstVideoOffer } from './first-video-offer'
 import { WelcomeGiftDialog } from './welcome-gift-dialog'
 
 /** sessionStorage key: the user closed the gift box unopened this session. */
@@ -45,11 +44,12 @@ function dismissedKey(userId: number): string {
  * unopened hides it until the next browser session; the draw stays theirs.
  */
 export function WelcomeGift() {
-  const { i18n } = useTranslation()
-  const setHandoff = useStudioHandoff((state) => state.set)
   const userId = useAuthStore((state) => state.auth.user?.id ?? 0)
   const queryClient = useQueryClient()
-  const navigate = useNavigate()
+  const firstVideo = useFirstVideoOffer()
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname,
+  })
   const [open, setOpen] = useState(false)
   const status = useQuery({
     queryKey: [...WELCOME_GIFT_QUERY_KEY, userId],
@@ -113,17 +113,21 @@ export function WelcomeGift() {
 
   if (userId <= 0) return null
   return (
-    <WelcomeGiftDialog
-      open={open}
-      onDraw={draw}
-      onClose={close}
-      onUsePrize={(prize) => {
-        close()
-        // A first video is filled in, so the next tap makes it.
-        trackEvent('welcome_gift_first_video', { prize: prize.kind })
-        setHandoff(firstVideoHandoff(i18n.resolvedLanguage || i18n.language))
-        void navigate({ to: '/video-studio', search: { kind: 'video' } })
-      }}
-    />
+    <>
+      <WelcomeGiftDialog
+        open={open}
+        onDraw={draw}
+        onClose={close}
+        onUsePrize={() => {
+          close()
+          // A first video is filled in, so the next tap makes it.
+          firstVideo.start('gift_box')
+        }}
+      />
+      {/* The creation page shows the offer above its composer instead. */}
+      {!open && !pathname.startsWith('/video-studio') && (
+        <FirstVideoOffer placement='reminder' />
+      )}
+    </>
   )
 }
