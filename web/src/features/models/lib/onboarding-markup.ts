@@ -572,8 +572,9 @@ export function lineCostRows(
     )
     return tiers.length > 0 ? tiers : fixedPriceRows(pricing, undefined)
   }
+  const saleRows = entryMarkupRows(entry, markup)
   const sale = new Map(
-    entryMarkupRows(entry, markup).map((row) => [
+    saleRows.map((row) => [
       row.tier,
       row.supply * priceFactor +
         ((row.source
@@ -581,11 +582,19 @@ export function lineCostRows(
           : markup?.per_request) ?? 0),
     ])
   )
+  // A model and a line of one tier each price the same thing whatever the
+  // tier is called: a supplier's flat price is named "default", while the
+  // model's tier may carry its only resolution.
+  const only = saleRows.length === 1 ? saleRows[0] : undefined
+  const keyed = (tiers: MarkupRow[]) =>
+    only && tiers.length === 1 && tiers[0].unit === only.unit
+      ? [{ ...tiers[0], tier: only.tier }]
+      : tiers
   const rows = new Map<string, LineCostRow>()
-  for (const row of rowsOf(line.latest)) {
+  for (const row of keyed(rowsOf(line.latest))) {
     rows.set(row.tier, { row, latest: row.supply })
   }
-  for (const row of rowsOf(line.baseline)) {
+  for (const row of keyed(rowsOf(line.baseline))) {
     const known = rows.get(row.tier)
     if (known) known.baseline = row.supply
     else rows.set(row.tier, { row, baseline: row.supply })
