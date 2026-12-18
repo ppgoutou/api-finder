@@ -162,6 +162,33 @@ C['seedance-2-5-flash'] = svg(
     '@keyframes Q_flick{0%,100%{opacity:1}6%{opacity:.35}8%{opacity:1}11%{opacity:.5}13%{opacity:1}}',
 )
 
+# 3b Seedance 2.6 — blue-to-gold dawn, ringed sun, a slow thick ribbon (2.6) beside a
+# fast streaked one (2.6 Flash).
+C['seedance-2-6'] = svg(
+    lin('sky', [(0, '#0c2d6b'), (.45, '#2f6fd6'), (.8, '#9cc4ff'), (1, '#ffe2a8')])
+    + rad('sun', [(0, '#fffbeb', 1), (.55, '#fde68a', 1), (1, '#fbbf24', 0)]),
+    f'<rect width="{W}" height="{H}" fill="url(#Q_sky)"/>{stars(9, 30, 110, "#e0ecff", 1.1)}'
+    f'<circle class="Q_pulse" style="{origin(400, 168)}" cx="400" cy="168" r="150" fill="#fde68a" filter="url(#Q_b24)"/>'
+    f'<g class="Q_ring" style="{origin(400, 168)}"><circle cx="400" cy="168" r="104" fill="none" stroke="#fff7d6" stroke-width="1.5" stroke-dasharray="4 10" opacity=".7"/>'
+    f'<circle cx="400" cy="168" r="128" fill="none" stroke="#fff7d6" stroke-width="1" stroke-dasharray="2 14" opacity=".5"/></g>'
+    f'<circle class="Q_sun" style="{origin(400, 168)}" cx="400" cy="168" r="66" fill="url(#Q_sun)"/>'
+    f'<g class="Q_far" fill="#3d5fa8" opacity=".7">{tiled_ridge(31, 246, 90, 36, .55)}</g>'
+    f'<g class="Q_s1"><g class="Q_ra"><path d="{ribbon(196, 28)}" fill="none" stroke="#fff3c4" stroke-width="5" stroke-linecap="round" opacity=".9"/></g></g>'
+    f'<g class="Q_s2"><g class="Q_rb"><path d="{ribbon(214, 16, 180)}" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" opacity=".9"/>'
+    f'<path class="Q_streak" d="{ribbon(214, 16, 180)}" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" pathLength="1000"/></g></g>'
+    f'<g class="Q_mid" fill="#1f3f86" opacity=".95">{tiled_ridge(32, 288, 66, 30, .6)}</g>'
+    f'<g class="Q_near" fill="#0d214f">{tiled_ridge(33, 330, 40, 26, .5)}</g>',
+    '.Q_sun{animation:Q_br 6s ease-in-out infinite}@keyframes Q_br{50%{transform:scale(1.05)}}'
+    '.Q_ring{animation:Q_spin 40s linear infinite}@keyframes Q_spin{to{transform:rotate(360deg)}}'
+    '.Q_far{animation:Q_slide 100s linear infinite}.Q_mid{animation:Q_slide 62s linear infinite}.Q_near{animation:Q_slide 38s linear infinite}'
+    '@keyframes Q_slide{to{transform:translateX(-800px)}}'
+    '.Q_ra{animation:Q_flow 11s linear infinite}.Q_rb{animation:Q_flow2 3.5s linear infinite}'
+    '@keyframes Q_flow{to{transform:translateX(-240px)}}@keyframes Q_flow2{to{transform:translateX(-180px)}}'
+    '.Q_streak{stroke-dasharray:60 940;animation:Q_run 1.8s linear infinite}@keyframes Q_run{from{stroke-dashoffset:1000}to{stroke-dashoffset:0}}'
+    '.Q_s1{animation:Q_sw 7s ease-in-out infinite}.Q_s2{animation:Q_sw 5s ease-in-out infinite reverse}'
+    '@keyframes Q_sw{0%,100%{transform:translateY(-6px)}50%{transform:translateY(6px)}}',
+)
+
 # 4 Muse Video — waves sliding at different speeds, equaliser bars bouncing.
 wave_specs = [('#a5b4fc', 2.5, .9, 34, 200, 7), ('#f0abfc', 1.5, .8, 26, 160, 5), ('#67e8f9', 1.2, .7, 20, 120, 4), ('#c4b5fd', 3.5, .35, 44, 260, 9)]
 waves = ''.join(

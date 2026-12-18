@@ -28,6 +28,7 @@ export const CATEGORY_COVERS: Record<string, string> = {
   'seedance 2.0': 'seedance-2-0',
   'seedance 2.5': 'seedance-2-5',
   'seedance 2.5 flash': 'seedance-2-5-flash',
+  'seedance 2.6': 'seedance-2-6',
   'muse video': 'muse-video',
   pixverse: 'pixverse',
   happywan: 'happywan',
