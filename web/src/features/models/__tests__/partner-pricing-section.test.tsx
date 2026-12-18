@@ -17,7 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -26,10 +26,15 @@ import { api } from '@/lib/api'
 import { useAuthStore } from '@/stores/auth-store'
 
 import { PartnerPricingSection } from '../components/partner-pricing-section'
+import type { PartnerPricing } from '../types'
 
 const report = {
-  groups: { bigco: { margin: 0.28, channel_group: 'default' } },
-  group_names: ['bigco', 'default', 'solveladigital', 'vip'],
+  groups: {
+    bigco: { margin: 0.28, channel_group: 'default' },
+    smallco: { margin: 0.3, channel_group: 'default' },
+  } as Record<string, PartnerPricing>,
+  group_names: ['bigco', 'default', 'newco', 'smallco', 'vip'],
+  user_counts: { bigco: 3, newco: 2 },
   supply: { 'image-a': { base_price: 0.036, tiers: null } },
   price_factor: 1.3,
 }
@@ -88,11 +93,31 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+async function openPartner(name: string) {
+  await userEvent.click(
+    await screen.findByRole('button', { name: new RegExp(`^${name}`) })
+  )
+}
+
+async function confirmSave() {
+  await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+  const dialog = await screen.findByRole('alertdialog')
+  await userEvent.click(
+    within(dialog).getByRole('button', { name: 'Confirm and save' })
+  )
+  return dialog
+}
+
 describe('PartnerPricingSection', () => {
-  it('prices partners at supply over one minus the margin', async () => {
+  it('lists every partner as its own card and opens one to show its prices', async () => {
     mockApi()
     renderSection()
 
+    expect(await screen.findByRole('button', { name: /^bigco/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^smallco/ })).toBeTruthy()
+    expect(screen.queryByText('image-a')).toBeNull()
+
+    await openPartner('bigco')
     expect(await screen.findByText('image-a')).toBeTruthy()
     // 0.036 / (1 - 0.28) = 0.05
     expect(screen.getByText('$0.0500/image')).toBeTruthy()
@@ -102,13 +127,20 @@ describe('PartnerPricingSection', () => {
     expect(screen.getByText('hand-priced')).toBeTruthy()
   })
 
-  it('saves a model margin of its own', async () => {
+  it('previews a model margin and saves it only after confirming', async () => {
     const put = mockApi()
     renderSection()
+    await openPartner('bigco')
 
-    const input = await screen.findByLabelText('Model margin (%)')
-    await userEvent.type(input, '40')
-    await userEvent.click(screen.getAllByRole('button', { name: 'Save' })[1])
+    const input = await screen.findByLabelText('image-a Model margin (%)')
+    await userEvent.type(input, '40{Enter}')
+    // 0.036 / (1 - 0.4) = 0.06, shown before anything is saved.
+    expect(screen.getByText('$0.0600/image')).toBeTruthy()
+    expect(put).not.toHaveBeenCalled()
+
+    const dialog = await confirmSave()
+    expect(within(dialog).getByText('image-a · Model margin')).toBeTruthy()
+    expect(within(dialog).getByText('40%')).toBeTruthy()
 
     await waitFor(() => expect(put).toHaveBeenCalled())
     expect(put.mock.calls[0]).toEqual([
@@ -120,51 +152,103 @@ describe('PartnerPricingSection', () => {
           channel_group: 'default',
           models: { 'image-a': 0.4 },
         },
+        previous: { margin: 0.28, channel_group: 'default' },
       },
     ])
   })
-  it('moves a model to the standard price', async () => {
+
+  it('keeps one partner’s edits away from another partner', async () => {
     const put = mockApi()
     renderSection()
+    await openPartner('bigco')
 
     await userEvent.click(
       await screen.findByRole('button', { name: 'Use standard price' })
     )
+    expect(screen.getByText('1 unsaved changes')).toBeTruthy()
+    expect(
+      (screen.getByRole('button', { name: /^smallco/ }) as HTMLButtonElement)
+        .disabled
+    ).toBe(true)
 
-    await waitFor(() => expect(put).toHaveBeenCalled())
-    expect(put.mock.calls[0]).toEqual([
-      '/api/models/partner_pricing',
-      {
-        group: 'bigco',
-        pricing: {
-          margin: 0.28,
-          channel_group: 'default',
-          standard_models: ['image-a'],
-        },
-      },
-    ])
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Discard changes' })
+    )
+    expect(put).not.toHaveBeenCalled()
+    await openPartner('smallco')
+    expect(await screen.findByText('$0.0514/image')).toBeTruthy()
   })
 
-  it('brings a model left at the standard price back to the partner price', async () => {
-    const put = mockApi({
-      bigco: {
+  it('moves a model to the standard price after confirming', async () => {
+    const put = mockApi()
+    renderSection()
+    await openPartner('bigco')
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Use standard price' })
+    )
+    await confirmSave()
+
+    await waitFor(() => expect(put).toHaveBeenCalled())
+    expect(put.mock.calls[0][1]).toEqual({
+      group: 'bigco',
+      pricing: {
         margin: 0.28,
         channel_group: 'default',
         standard_models: ['image-a'],
       },
-    } as typeof report.groups)
+      previous: { margin: 0.28, channel_group: 'default' },
+    })
+  })
+
+  it('brings a model left at the standard price back to the partner price', async () => {
+    const bigco = {
+      margin: 0.28,
+      channel_group: 'default',
+      standard_models: ['image-a'],
+    }
+    const put = mockApi({ ...report.groups, bigco })
     renderSection()
+    await openPartner('bigco')
 
     expect(await screen.findByText('Left at the standard price')).toBeTruthy()
     expect(screen.queryByText('$0.0500/image')).toBeNull()
     await userEvent.click(
       screen.getByRole('button', { name: 'Back to partner price' })
     )
+    await confirmSave()
 
     await waitFor(() => expect(put).toHaveBeenCalled())
     expect(put.mock.calls[0][1]).toEqual({
       group: 'bigco',
-      pricing: { margin: 0.28, channel_group: 'default', standard_models: [] },
+      pricing: { margin: 0.28, channel_group: 'default' },
+      previous: bigco,
+    })
+  })
+
+  it('creates a new partner price only after confirming', async () => {
+    const put = mockApi()
+    renderSection()
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'New partner price' })
+    )
+    await userEvent.click(await screen.findByText('Choose a group'))
+    await userEvent.click(await screen.findByRole('option', { name: 'newco' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Create' }))
+    expect(put).not.toHaveBeenCalled()
+
+    const dialog = await screen.findByRole('alertdialog')
+    expect(within(dialog).getByText(/Its 2 users/)).toBeTruthy()
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: 'Confirm and create' })
+    )
+
+    await waitFor(() => expect(put).toHaveBeenCalled())
+    expect(put.mock.calls[0][1]).toEqual({
+      group: 'newco',
+      pricing: { margin: 0.28, channel_group: 'default' },
+      previous: null,
     })
   })
 })

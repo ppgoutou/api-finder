@@ -1076,15 +1076,24 @@ export async function getPartnerPricing(): Promise<{
   return res.data
 }
 
-/** Add, change or (with null pricing) remove one margin-priced group. */
+/**
+ * Add, change or (with null pricing) remove one margin-priced group.
+ * previous is the pricing the change was made from, null when adding: the
+ * server refuses it if the group's pricing changed elsewhere meanwhile.
+ */
 export async function setPartnerPricing(
   group: string,
-  pricing: PartnerPricing | null
+  pricing: PartnerPricing | null,
+  previous: PartnerPricing | null
 ): Promise<{
   success: boolean
   message?: string
   data?: PartnerPricingReport
 }> {
-  const res = await api.put('/api/models/partner_pricing', { group, pricing })
+  const res = await api.put('/api/models/partner_pricing', {
+    group,
+    pricing,
+    previous,
+  })
   return res.data
 }

@@ -19,7 +19,7 @@ import (
 const partnerPricingOption = "partner_pricing_setting.groups"
 
 // GetPartnerPricing lists the margin-priced partner groups, the groups that
-// exist, and the markup of every model whose price is still its supply price
+// exist with their user counts, and the markup of every model whose price is still its supply price
 // plus that markup: partners pay that supply price over one minus their
 // margin. A model missing from supply keeps the site's price for partners.
 func GetPartnerPricing(c *gin.Context) {
@@ -30,8 +30,15 @@ func GetPartnerPricing(c *gin.Context) {
 		}
 	}
 	groups := slices.Sorted(maps.Keys(ratio_setting.GetGroupRatioCopy()))
+	partners := operation_setting.GetPartnerPricingSetting().Groups
+	userCounts, err := model.CountUsersByGroup(groups)
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
 	common.ApiSuccess(c, gin.H{
-		"groups":       operation_setting.GetPartnerPricingSetting().Groups,
+		"groups":       partners,
+		"user_counts":  userCounts,
 		"group_names":  groups,
 		"supply":       supply,
 		"price_factor": ratio_setting.PublicPriceFactor(),
@@ -40,11 +47,14 @@ func GetPartnerPricing(c *gin.Context) {
 
 // SetPartnerPricing adds, changes or removes one margin-priced partner group.
 // A null pricing removes it; the group then goes back to its usual price and
-// channels.
+// channels. Previous is the pricing the admin started from, null when adding
+// a group: a change made elsewhere since then is refused rather than
+// overwritten, and adding never replaces a group's existing pricing.
 func SetPartnerPricing(c *gin.Context) {
 	var request struct {
-		Group   string                            `json:"group"`
-		Pricing *operation_setting.PartnerPricing `json:"pricing"`
+		Group    string                            `json:"group"`
+		Pricing  *operation_setting.PartnerPricing `json:"pricing"`
+		Previous *operation_setting.PartnerPricing `json:"previous"`
 	}
 	if err := common.DecodeJson(c.Request.Body, &request); err != nil || strings.TrimSpace(request.Group) == "" {
 		common.ApiErrorStatus(c, http.StatusBadRequest, common.NewMessage("Invalid request parameter format"))
@@ -54,6 +64,15 @@ func SetPartnerPricing(c *gin.Context) {
 	groups := maps.Clone(operation_setting.GetPartnerPricingSetting().Groups)
 	if groups == nil {
 		groups = map[string]operation_setting.PartnerPricing{}
+	}
+	stored, exists := groups[group]
+	if request.Previous == nil && exists {
+		common.ApiErrorStatus(c, http.StatusConflict, common.NewMessage("This group already has a partner price"))
+		return
+	}
+	if request.Previous != nil && !samePartnerPricing(stored, exists, *request.Previous) {
+		common.ApiErrorStatus(c, http.StatusConflict, common.NewMessage("This partner price was changed elsewhere. Reload and try again."))
+		return
 	}
 	if request.Pricing == nil {
 		delete(groups, group)
@@ -135,4 +154,24 @@ func onlyPartnerChannelGroup(pricing []model.Pricing, channelGroup string) []mod
 		kept = append(kept, item)
 	}
 	return kept
+}
+
+// samePartnerPricing tells whether the stored pricing of a group is still the
+// one an admin started editing from.
+func samePartnerPricing(stored operation_setting.PartnerPricing, exists bool, previous operation_setting.PartnerPricing) bool {
+	if !exists {
+		return false
+	}
+	normalize := func(pricing operation_setting.PartnerPricing) string {
+		pricing.StandardModels = slices.Sorted(slices.Values(pricing.StandardModels))
+		if len(pricing.Models) == 0 {
+			pricing.Models = nil
+		}
+		if len(pricing.StandardModels) == 0 {
+			pricing.StandardModels = nil
+		}
+		encoded, _ := common.Marshal(pricing)
+		return string(encoded)
+	}
+	return normalize(stored) == normalize(previous)
 }
