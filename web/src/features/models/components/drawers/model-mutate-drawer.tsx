@@ -18,7 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -33,7 +33,6 @@ import {
   sideDrawerSwitchItemClassName,
 } from '@/components/drawer-layout'
 import { ErrorState } from '@/components/error-state'
-import { JsonEditor } from '@/components/json-editor'
 import { LoadingState } from '@/components/loading-state'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -48,8 +47,6 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import {
   Sheet,
   SheetContent,
@@ -60,6 +57,7 @@ import {
 } from '@/components/ui/sheet'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useCanEditModelPricing } from '@/features/model-pricing/api'
 import { ModelPricingPanel } from '@/features/model-pricing/model-pricing-panel'
 import {
   requireServerSuccess,
@@ -68,7 +66,6 @@ import {
 } from '@/lib/server-error-message'
 
 import { createModel, updateModel, getModel, getVendors } from '../../api'
-import { getNameRuleOptions, ENDPOINT_TEMPLATES } from '../../constants'
 import { modelsQueryKeys, vendorsQueryKeys } from '../../lib'
 import {
   modelFormSchema,
@@ -77,6 +74,7 @@ import {
   type ModelFormValues,
 } from '../../lib/model-form'
 import type { Model } from '../../types'
+import { ModelCategorySection } from '../model-category-fields'
 import { ModelConnections } from '../model-connections'
 import { ModelMetadataFields } from '../model-metadata-fields'
 
@@ -110,6 +108,17 @@ export function ModelMutateDrawer(props: {
     null
   )
   const [closeConfirm, setCloseConfirm] = useState(false)
+  const canEditCategory = useCanEditModelPricing()
+  const [categoryDirty, setCategoryDirty] = useState(false)
+  const categorySave = useRef<((modelName: string) => Promise<void>) | null>(
+    null
+  )
+  const registerCategorySave = useCallback(
+    (next: ((modelName: string) => Promise<void>) | null) => {
+      categorySave.current = next
+    },
+    []
+  )
   const loadedKey = useRef('')
   const form = useForm({
     resolver: zodResolver(modelFormSchema),
@@ -197,6 +206,7 @@ export function ModelMutateDrawer(props: {
       if (!response.success) {
         throw createServerError(response, t('Operation failed'))
       }
+      await categorySave.current?.(values.model_name)
       return response
     },
     onSuccess: async (response) => {
@@ -225,15 +235,9 @@ export function ModelMutateDrawer(props: {
     },
   })
   const isSubmitting = save.isPending
-  const handleFillEndpointTemplate = (key: string) => {
-    const template = ENDPOINT_TEMPLATES[key]
-    if (template) {
-      form.setValue('endpoints', JSON.stringify({ [key]: template }, null, 2), {
-        shouldDirty: true,
-      })
-    }
-  }
-  const metadataDirty = form.formState.isDirty
+  const showCategory =
+    canEditCategory && (!isEditing || modelQuery.data?.name_rule === 0)
+  const metadataDirty = form.formState.isDirty || categoryDirty
   const close = (open: boolean) => {
     if (!open && isSubmitting) return
     if (!open && (metadataDirty || pricingDirty)) {
@@ -347,114 +351,27 @@ export function ModelMutateDrawer(props: {
                         form={form}
                         vendors={vendors}
                         iconKey={`${currentRow?.id ?? 'new'}-${props.open}`}
+                        showVendorAndTags={false}
                       />
                     </SideDrawerSection>
 
-                    {/* Matching Configuration */}
-                    <SideDrawerSection>
-                      <h3 className='text-sm font-semibold'>
-                        {t('Matching Rules')}
-                      </h3>
-
-                      <FormField
-                        control={form.control}
-                        name='name_rule'
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>{t('Name Rule')}</FormLabel>
-                            <FormControl>
-                              <RadioGroup
-                                onValueChange={(value) =>
-                                  field.onChange(Number.parseInt(value))
-                                }
-                                value={String(field.value)}
-                                className='grid grid-cols-2 gap-4'
-                              >
-                                {getNameRuleOptions(t).map((option) => (
-                                  <div
-                                    key={option.value}
-                                    className='flex items-center space-x-2'
-                                  >
-                                    <RadioGroupItem
-                                      value={String(option.value)}
-                                      id={`rule-${option.value}`}
-                                    />
-                                    <Label
-                                      htmlFor={`rule-${option.value}`}
-                                      className='cursor-pointer font-normal'
-                                    >
-                                      {option.label}
-                                    </Label>
-                                  </div>
-                                ))}
-                              </RadioGroup>
-                            </FormControl>
-                            <FormDescription>
-                              {t(
-                                'Matching rules apply to metadata. Pricing is configured for each concrete model.'
-                              )}
-                            </FormDescription>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </SideDrawerSection>
-
-                    {/* Endpoints Configuration */}
-                    <SideDrawerSection>
-                      <div className='flex items-center justify-between'>
+                    {showCategory && (
+                      <SideDrawerSection>
                         <h3 className='text-sm font-semibold'>
-                          {t('Endpoints')}
+                          {t('Category and badges')}
                         </h3>
-                        <Combobox
-                          options={Object.keys(ENDPOINT_TEMPLATES).map(
-                            (key) => ({ value: key, label: key })
-                          )}
-                          onValueChange={(value: string | null) => {
-                            if (value) handleFillEndpointTemplate(value)
-                          }}
-                          className='w-[200px]'
-                          placeholder={t('Load template...')}
-                          aria-label={t('Load template...')}
+                        <ModelCategorySection
+                          key={currentRow?.model_name ?? ''}
+                          modelName={currentRow?.model_name ?? ''}
+                          onRegisterSave={registerCategorySave}
+                          onDirtyChange={setCategoryDirty}
                         />
-                      </div>
+                      </SideDrawerSection>
+                    )}
 
-                      <FormField
-                        control={form.control}
-                        name='endpoints'
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>{t('Endpoint Configuration')}</FormLabel>
-                            <FormControl>
-                              <JsonEditor
-                                value={field.value || ''}
-                                onChange={field.onChange}
-                                keyPlaceholder='endpoint_type'
-                                valuePlaceholder='{"path": "/v1/...", "method": "POST"}'
-                                keyLabel='Endpoint Type'
-                                valueLabel='Configuration'
-                                valueType='any'
-                                emptyMessage={t(
-                                  'No endpoints configured. Switch to JSON mode or add rows to define endpoints.'
-                                )}
-                              />
-                            </FormControl>
-                            <FormDescription>
-                              {t(
-                                'Define API endpoints for this model (JSON format)'
-                              )}
-                            </FormDescription>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </SideDrawerSection>
-
-                    {/* Status & Sync */}
+                    {/* Status */}
                     <SideDrawerSection>
-                      <h3 className='text-sm font-semibold'>
-                        {t('Status & Sync')}
-                      </h3>
+                      <h3 className='text-sm font-semibold'>{t('Status')}</h3>
 
                       <FormField
                         control={form.control}
@@ -538,31 +455,6 @@ export function ModelMutateDrawer(props: {
                           )}
                         />
                       )}
-
-                      <FormField
-                        control={form.control}
-                        name='sync_official'
-                        render={({ field }) => (
-                          <FormItem className={sideDrawerSwitchItemClassName()}>
-                            <div className='flex flex-col gap-0.5'>
-                              <FormLabel className='text-base'>
-                                {t('Allow metadata sync')}
-                              </FormLabel>
-                              <FormDescription>
-                                {t(
-                                  'Allows selected fields to be overwritten after a sync preview. No automatic synchronization.'
-                                )}
-                              </FormDescription>
-                            </div>
-                            <FormControl>
-                              <Switch
-                                checked={field.value}
-                                onCheckedChange={field.onChange}
-                              />
-                            </FormControl>
-                          </FormItem>
-                        )}
-                      />
                     </SideDrawerSection>
                   </form>
                 </Form>
