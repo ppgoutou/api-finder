@@ -11,6 +11,7 @@ import (
 	"github.com/QuantumNous/new-api/middleware"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/relaykit/types"
+	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"github.com/gin-gonic/gin"
 )
 
@@ -61,12 +62,15 @@ func preparePlaygroundRequest(c *gin.Context, nativePath string) {
 		return
 	}
 	userCache.WriteContext(c)
-	common.SetContextKey(c, constant.ContextKeyUsingGroup, userCache.Group)
+	// A margin-priced partner has no channels of its own; it creates over the
+	// lines of the group it shares, at its own price.
+	usingGroup := operation_setting.PartnerChannelGroup(userCache.Group)
+	common.SetContextKey(c, constant.ContextKeyUsingGroup, usingGroup)
 
 	tempToken := &model.Token{
 		UserId: userId,
-		Name:   fmt.Sprintf("playground-%s", userCache.Group),
-		Group:  userCache.Group,
+		Name:   fmt.Sprintf("playground-%s", usingGroup),
+		Group:  usingGroup,
 	}
 	if err := middleware.SetupContextForToken(c, tempToken); err != nil {
 		c.Abort()

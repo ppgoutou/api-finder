@@ -21,6 +21,7 @@ import (
 	"github.com/QuantumNous/new-api/relaykit/dto"
 	"github.com/QuantumNous/new-api/relaykit/types"
 	"github.com/QuantumNous/new-api/service"
+	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"github.com/QuantumNous/new-api/setting/ratio_setting"
 
 	"github.com/gin-gonic/gin"
@@ -95,6 +96,8 @@ func Distribute() func(c *gin.Context) {
 						}
 						common.SetContextKey(c, constant.ContextKeyUsingGroup, playgroundRequest.Group)
 					}
+					common.SetContextKey(c, constant.ContextKeyUsingGroup,
+						operation_setting.PartnerChannelGroup(common.GetContextKeyString(c, constant.ContextKeyUsingGroup)))
 				}
 			}
 		}
