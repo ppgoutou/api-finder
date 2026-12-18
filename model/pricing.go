@@ -451,8 +451,8 @@ func updatePricing() {
 		}
 		if ok && plugin != nil {
 			usageSchema, usageExamples := plugin.Meta.UsageForModel(usageModel)
-			pricing.BillingUsageSchema = jsplugin.CloneUsageSchema(usageSchema)
-			pricing.BillingUsageExamples = jsplugin.CloneUsageExamples(usageExamples)
+			pricing.BillingUsageSchema, pricing.BillingUsageExamples = withoutWithdrawnOptions(model,
+				jsplugin.CloneUsageSchema(usageSchema), jsplugin.CloneUsageExamples(usageExamples))
 			if limits, declared := plugin.Meta.LimitsForModel(usageModel); declared {
 				pricing.ModelLimits = &limits
 			}

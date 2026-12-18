@@ -132,6 +132,18 @@ func TestModelBreakerRestartsCountAfterAQuietGap(t *testing.T) {
 	assert.Equal(t, 5, f.b.pairs[modelBreakerKey{channelID: 14, model: breakerModel}].failures)
 }
 
+// A model few people call still trips: on 2026-12-17 nanobanana-2-MF got 8
+// no-source answers in one minute and 2 more 23 minutes later, with no success.
+func TestModelBreakerTripsOnSparseFailuresWithinTheResetGap(t *testing.T) {
+	f := newBreakerFixture(14)
+
+	f.fail(14, 8, 8*time.Second, 7)
+	f.now = f.now.Add(23 * time.Minute)
+	f.fail(14, 2, 10*time.Second, 7)
+
+	assert.Equal(t, []string{breakerModel}, f.marked)
+}
+
 func TestModelBreakerProbeSuccessListsTheModelAgain(t *testing.T) {
 	f := newBreakerFixture(14)
 	f.fail(14, 10, time.Minute, 7)

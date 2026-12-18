@@ -23,7 +23,8 @@ type ModelBreakerSettings struct {
 	// let through to test it.
 	PauseMinutes int `json:"pause_minutes"`
 	// ResetMinutes restarts the failure count when failures stop for this
-	// long.
+	// long. It is long on purpose: an out-of-stock model may get only a few
+	// requests an hour, and a success in between resets the count anyway.
 	ResetMinutes int `json:"reset_minutes"`
 	// MinUsers is how many different users the failures must come from;
 	// 0 or 1 does not check.
@@ -41,7 +42,7 @@ const (
 	DefaultModelBreakerFailureThreshold = 10
 	DefaultModelBreakerMinMinutes       = 5
 	DefaultModelBreakerPauseMinutes     = 10
-	DefaultModelBreakerResetMinutes     = 10
+	DefaultModelBreakerResetMinutes     = 120
 )
 
 var modelBreakerSettings = ModelBreakerSettings{

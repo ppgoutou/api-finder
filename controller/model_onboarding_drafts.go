@@ -550,12 +550,18 @@ func polishDraftDescription(ctx context.Context, llm onboardingDescriptionLLM, n
 	if err != nil {
 		return "", err
 	}
+	return descriptionLLMChat(ctx, llm, draftSystemPrompt, string(material))
+}
+
+// descriptionLLMChat asks the description LLM one question and returns its
+// trimmed answer.
+func descriptionLLMChat(ctx context.Context, llm onboardingDescriptionLLM, system, user string) (string, error) {
 	body, err := common.Marshal(map[string]any{
 		"model":       llm.Model,
 		"temperature": 0.3,
 		"messages": []map[string]string{
-			{"role": "system", "content": draftSystemPrompt},
-			{"role": "user", "content": string(material)},
+			{"role": "system", "content": system},
+			{"role": "user", "content": user},
 		},
 	})
 	if err != nil {
