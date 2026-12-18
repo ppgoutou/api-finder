@@ -29,8 +29,10 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 import { api } from '@/lib/api'
 import { useAuthStore } from '@/stores/auth-store'
+import { useStudioHandoff } from '@/stores/studio-handoff-store'
 
 import { WelcomeGift } from '../components/welcome-gift'
+import { FIRST_VIDEO_MODEL } from '../lib/first-video'
 
 function mockStatus(eligible: boolean) {
   vi.spyOn(api, 'get').mockResolvedValue({
@@ -51,10 +53,12 @@ function renderGift() {
       <RouterProvider router={router} />
     </QueryClientProvider>
   )
+  return router
 }
 
 beforeEach(() => {
   window.sessionStorage.clear()
+  useStudioHandoff.getState().set(null)
   const state = useAuthStore.getState()
   useAuthStore.setState({
     auth: {
@@ -95,4 +99,42 @@ test('closing the box unopened keeps it closed for the session', async () => {
   await user.click(screen.getByRole('button', { name: 'Close' }))
 
   expect(window.sessionStorage.getItem('welcome-gift-dismissed:42')).toBe('1')
+})
+
+test('using a credit prize opens the video page with a first video filled in', async () => {
+  mockStatus(true)
+  vi.spyOn(api, 'post').mockResolvedValue({
+    data: {
+      success: true,
+      data: { kind: 'credit', vip_days: 0, quota: 1_500_000 },
+    },
+  })
+  const user = userEvent.setup()
+  const router = renderGift()
+
+  await user.click(
+    await screen.findByRole('button', { name: 'Open the gift box' })
+  )
+  await user.click(
+    await screen.findByRole(
+      'button',
+      { name: 'Make my first video' },
+      { timeout: 3000 }
+    )
+  )
+
+  const handoff = useStudioHandoff.getState().handoff
+  expect(handoff?.firstVideo).toBe(true)
+  expect(handoff?.draft).toMatchObject({
+    mode: 'text',
+    model: FIRST_VIDEO_MODEL,
+    resolution: '480p',
+    seconds: 5,
+    references: [],
+  })
+  expect(handoff?.draft.prompt).toBeTruthy()
+  await waitFor(() =>
+    expect(router.state.location.pathname).toBe('/video-studio')
+  )
+  expect(router.state.location.search).toEqual({ kind: 'video' })
 })

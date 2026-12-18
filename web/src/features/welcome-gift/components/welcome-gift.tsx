@@ -19,6 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { MEMBERSHIP_QUERY_KEY } from '@/features/membership/hooks/use-membership'
 import { vipCelebrationKey } from '@/features/membership/lib/vip-celebration'
@@ -27,8 +28,10 @@ import { formatQuotaWithCurrency } from '@/lib/currency'
 import { handleServerError } from '@/lib/handle-server-error'
 import { requireServerSuccess } from '@/lib/server-error-message'
 import { useAuthStore } from '@/stores/auth-store'
+import { useStudioHandoff } from '@/stores/studio-handoff-store'
 
 import { WELCOME_GIFT_QUERY_KEY, drawWelcomeGift, getWelcomeGift } from '../api'
+import { firstVideoHandoff } from '../lib/first-video'
 import type { WelcomeGiftPrize } from '../types'
 import { WelcomeGiftDialog } from './welcome-gift-dialog'
 
@@ -42,6 +45,8 @@ function dismissedKey(userId: number): string {
  * unopened hides it until the next browser session; the draw stays theirs.
  */
 export function WelcomeGift() {
+  const { i18n } = useTranslation()
+  const setHandoff = useStudioHandoff((state) => state.set)
   const userId = useAuthStore((state) => state.auth.user?.id ?? 0)
   const queryClient = useQueryClient()
   const navigate = useNavigate()
@@ -112,9 +117,12 @@ export function WelcomeGift() {
       open={open}
       onDraw={draw}
       onClose={close}
-      onUsePrize={() => {
+      onUsePrize={(prize) => {
         close()
-        void navigate({ to: '/video-studio' })
+        // A first video is filled in, so the next tap makes it.
+        trackEvent('welcome_gift_first_video', { prize: prize.kind })
+        setHandoff(firstVideoHandoff(i18n.resolvedLanguage || i18n.language))
+        void navigate({ to: '/video-studio', search: { kind: 'video' } })
       }}
     />
   )

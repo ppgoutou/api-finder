@@ -23,6 +23,7 @@ import { useTranslation } from 'react-i18next'
 
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Main } from '@/components/layout'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { QuickTopupDialog } from '@/features/wallet/components/quick-topup-dialog'
 import { TopupReturnNotice } from '@/features/wallet/components/topup-return-notice'
@@ -50,6 +51,8 @@ interface EditedWork {
   draft: Partial<StudioDraft>
   size?: string
   pickModel?: boolean
+  /** A first video filled in for a new account, until it is submitted. */
+  firstVideo?: boolean
   /** Changes on every load, so the composer starts over from the work. */
   key: number
 }
@@ -82,14 +85,30 @@ export function VideoStudio() {
   const [topupOpen, setTopupOpen] = useState(false)
   const composerRef = useRef<HTMLElement>(null)
   const worksRef = useRef<HTMLElement>(null)
-  useEffect(() => {
-    if (handoff) setHandoff(null)
-  }, [handoff, setHandoff])
+  // The work the page opened with is already loaded above.
+  const openedWith = useRef(handoff)
 
   const loadWork = (work: Omit<EditedWork, 'key'>) => {
     setEdited((current) => ({ ...work, key: (current?.key ?? 0) + 1 }))
     composerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
+
+  // A work sent while the page is open, such as the welcome gift's first
+  // video, is loaded like one the page opened with.
+  useEffect(() => {
+    if (!handoff) return
+    setHandoff(null)
+    if (handoff === openedWith.current) return
+    if (handoff.kind !== tab) {
+      navigate({ search: { kind: handoff.kind }, replace: true })
+    }
+    if (wouldLoseDraft(handoff.kind, userId, handoff.draft.prompt)) {
+      setReplacing(handoff)
+    } else {
+      loadWork(handoff)
+    }
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- runs once per handoff
+  }, [handoff])
   const editWork = (
     draft: Partial<StudioDraft>,
     size?: string,
@@ -101,6 +120,9 @@ export function VideoStudio() {
   }
   const showSubmitted = () => {
     setWorksTab('mine')
+    setEdited((current) =>
+      current?.firstVideo ? { ...current, firstVideo: false } : current
+    )
     // After the new cards are drawn.
     requestAnimationFrame(() =>
       worksRef.current?.scrollIntoView({
@@ -186,6 +208,15 @@ export function VideoStudio() {
                 <TabsTrigger value='chat'>{t('Text chat')}</TabsTrigger>
               </TabsList>
             </Tabs>
+            {tab === 'video' && editedDraft?.firstVideo && (
+              <Alert variant='info' className='w-full max-w-5xl'>
+                <AlertDescription>
+                  {t(
+                    'Your first video is filled in. Change anything you like, then tap Generate video.'
+                  )}
+                </AlertDescription>
+              </Alert>
+            )}
             <div className={cn('w-full', isChat ? 'max-w-4xl' : 'max-w-5xl')}>
               {isChat && (
                 <StudioChat
