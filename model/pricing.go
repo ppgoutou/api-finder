@@ -1,6 +1,7 @@
 package model
 
 import (
+	"reflect"
 	"strings"
 	"sync"
 	"time"
@@ -486,6 +487,11 @@ func updatePricing() {
 				})
 			}
 		}
+		if variantsMatchModel(pricing) {
+			// Every line charges the model's own price on the same fields, so
+			// per-supplier tabs would only show visitors who the suppliers are.
+			pricing.BillingPluginVariants = nil
+		}
 		pricingMap = append(pricingMap, pricing)
 	}
 
@@ -514,4 +520,21 @@ func updatePricing() {
 // GetSupportedEndpointMap 返回全局端点到路径的映射
 func GetSupportedEndpointMap() map[string]common.EndpointInfo {
 	return supportedEndpointMap
+}
+
+// variantsMatchModel reports whether every plugin variant prices the model
+// exactly as the model's own price does: same mode, same expression, same
+// usage fields.
+func variantsMatchModel(pricing Pricing) bool {
+	if len(pricing.BillingPluginVariants) == 0 {
+		return false
+	}
+	first := pricing.BillingPluginVariants[0]
+	for _, variant := range pricing.BillingPluginVariants {
+		if variant.BillingMode != pricing.BillingMode || variant.BillingExpr != pricing.BillingExpr ||
+			!reflect.DeepEqual(variant.BillingUsageSchema, first.BillingUsageSchema) {
+			return false
+		}
+	}
+	return true
 }

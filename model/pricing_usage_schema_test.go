@@ -349,6 +349,24 @@ func TestPricingSharedPluginVariantsUseEachSchemaAndExpression(t *testing.T) {
 	encoded, err := common.Marshal(single)
 	require.NoError(t, err)
 	assert.Contains(t, string(encoded), "billing_plugin_variants")
+
+	// Lines that price the model alike show no per-supplier tabs, which would
+	// only name the suppliers.
+	require.NoError(t, config.GlobalConfig.LoadFromDB(map[string]string{
+		"billing_setting.billing_mode":          `{"pricing-usage-model":"tiered_expr"}`,
+		billing_setting.PluginBillingExprOption: `{}`,
+	}))
+	for _, key := range []string{"pricing-alpha", "pricing-beta"} {
+		jsplugin.DefaultRegistry.Unregister(key)
+		source := strings.ReplaceAll(pricingUsagePluginSource("1.0.0", `{seconds:{type:"number",unit:"second"}}`), "pricing-usage-probe", key)
+		_, err := jsplugin.DefaultRegistry.Register(source, jsplugin.Options{})
+		require.NoError(t, err)
+	}
+	InvalidatePricingCache()
+	alike := pricingByModel(GetPricing())["pricing-usage-model"]
+	assert.Empty(t, alike.BillingPluginVariants)
+	assert.Equal(t, expression, alike.BillingExpr)
+	assert.Contains(t, alike.BillingUsageSchema, "seconds")
 }
 
 func TestOfficialPriceExprIsDisplayOnlyAndValidatedAgainstPluginSchema(t *testing.T) {
