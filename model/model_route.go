@@ -169,6 +169,24 @@ func routeLineCosts(modelName string, usage map[string]any) map[int]float64 {
 	return priced
 }
 
+// RouteRequestLineCosts is what one request costs on each line of a model
+// with a route, priced on the request's own usage where a line is priced by
+// usage. Paused lines are left out. ok is false when the model has no route.
+func RouteRequestLineCosts(modelName string, usage map[string]any) (costs map[int]float64, ok bool) {
+	route, ok := lookupModelRoute(modelName)
+	if !ok {
+		return nil, false
+	}
+	// The stored map is shared, so prune a copy.
+	costs = maps.Clone(routeLineCosts(modelName, usage))
+	for _, line := range route.Lines {
+		if line.Off {
+			delete(costs, line.ChannelID)
+		}
+	}
+	return costs, true
+}
+
 func ValidateModelRoutes(routes map[string]ModelRoute) error {
 	for name, route := range routes {
 		if strings.TrimSpace(name) == "" {

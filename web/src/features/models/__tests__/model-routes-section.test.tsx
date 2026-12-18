@@ -35,6 +35,7 @@ import type { ModelRouteSettings, ModelRouteView } from '../types'
 const settings: ModelRouteSettings = {
   retry_times: 2,
   success_window_minutes: 60,
+  min_margin_percent: 15,
   breaker_enabled: true,
   breaker_failure_threshold: 10,
   breaker_min_minutes: 5,
@@ -237,6 +238,10 @@ describe('routing settings', () => {
       name: 'Success window (minutes)',
     })
     fireEvent.change(window, { target: { value: '30' } })
+    const margin = within(dialog).getByRole('spinbutton', {
+      name: 'Minimum margin (%)',
+    })
+    fireEvent.change(margin, { target: { value: '20' } })
     await user.click(
       within(dialog).getByRole('switch', { name: 'Enable model auto pause' })
     )
@@ -250,6 +255,7 @@ describe('routing settings', () => {
         ...settings,
         retry_times: 3,
         success_window_minutes: 30,
+        min_margin_percent: 20,
         breaker_enabled: false,
         breaker_reset_minutes: 20,
       })

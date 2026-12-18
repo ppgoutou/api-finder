@@ -9577,6 +9577,8 @@
     "These apply to every model. Each model’s own route mode and line order are set on its card below.": "Применяется ко всем моделям. Режим маршрутизации и порядок линий каждой модели задаются в её карточке ниже.",
     "After a failed attempt, how many more lines a request tries. 0 does not retry.": "Сколько ещё линий пробует запрос после неудачи. 0 — без повторов.",
     "Success window (minutes)": "Окно успешности (минуты)",
+    "Minimum margin (%)": "Минимальная маржа (%)",
+    "A model with a route never sends a request to a line that earns less than this on it, backups and retries included. When no line qualifies, the request fails and is not charged. 0 turns this off.": "Модель с маршрутом не отправляет запрос на линию, которая заработает на нём меньше этой маржи, включая резервные линии и повторы. Если подходящей линии нет, запрос завершается ошибкой без списания. 0 отключает проверку.",
     "How far back line success rates and success-first routes look, 10 to 1440.": "За какой период считаются успешность линий и маршрутизация по успешности, от 10 до 1440.",
     "When a supplier keeps answering that it has no source for a model, that line is paused and requests go to its other lines. Statuses an administrator sets by hand are always kept.": "Если поставщик постоянно отвечает, что модели нет, эта линия приостанавливается, а запросы идут по другим. Статусы, заданные вручную, сохраняются.",
     "Count resets after (minutes)": "Сброс счётчика через (минуты)",

@@ -128,6 +128,7 @@ func Distribute() func(c *gin.Context) {
 		}
 		if shouldSelectChannel && modelRequest.Model != "" {
 			service.AddRouteUsageFilter(c, modelRequest.Model)
+			service.AddRouteMarginFilter(c, modelRequest.Model)
 		}
 		if pinned || shouldSelectChannel {
 			usingGroup := common.GetContextKeyString(c, constant.ContextKeyUsingGroup)
@@ -152,6 +153,13 @@ func Distribute() func(c *gin.Context) {
 				}
 				if selectErr.FilterKind == taskdto.FilterTaskPluginIdentity {
 					logTaskPluginChannelDecision(c, selectErr.Channel, modelRequest.Model, "channel_rejected", "identity_mismatch")
+				}
+				if selectErr.NoAvailableChannel && service.RouteMarginExcluded(c) {
+					// Every line left would serve this request below the
+					// margin floor; the customer can change its settings.
+					message := i18n.T(c, i18n.MsgDistributorRouteMarginUnavailable, map[string]any{"Model": modelRequest.Model})
+					abortAndRecordRejection(c, http.StatusServiceUnavailable, message, modelRequest.Model, types.ErrorCode("model_unavailable"))
+					return
 				}
 				message := selectErr.Message
 				if selectErr.NoAvailableChannel {

@@ -18,6 +18,8 @@ type modelRouteSettings struct {
 	// first attempt.
 	RetryTimes           int `json:"retry_times"`
 	SuccessWindowMinutes int `json:"success_window_minutes"`
+	// MinMarginPercent is the routed models' margin floor; 0 is off.
+	MinMarginPercent int `json:"min_margin_percent"`
 
 	BreakerEnabled          bool `json:"breaker_enabled"`
 	BreakerFailureThreshold int  `json:"breaker_failure_threshold"`
@@ -33,6 +35,7 @@ func currentModelRouteSettings() modelRouteSettings {
 	return modelRouteSettings{
 		RetryTimes:              common.RetryTimes,
 		SuccessWindowMinutes:    system_setting.GetModelRouteSettings().SuccessWindow(),
+		MinMarginPercent:        int(system_setting.GetModelRouteSettings().MinMargin()*100 + 0.5),
 		BreakerEnabled:          breaker.Enabled,
 		BreakerFailureThreshold: breaker.Threshold(),
 		BreakerMinMinutes:       int(breaker.MinSpan().Minutes()),
@@ -48,6 +51,7 @@ func (s modelRouteSettings) options() map[string]string {
 	return map[string]string{
 		"RetryTimes": strconv.Itoa(s.RetryTimes),
 		"model_route_setting.success_window_minutes": strconv.Itoa(s.SuccessWindowMinutes),
+		"model_route_setting.min_margin_percent":     strconv.Itoa(s.MinMarginPercent),
 		"model_breaker_setting.enabled":              strconv.FormatBool(s.BreakerEnabled),
 		"model_breaker_setting.failure_threshold":    strconv.Itoa(s.BreakerFailureThreshold),
 		"model_breaker_setting.min_minutes":          strconv.Itoa(s.BreakerMinMinutes),
@@ -61,6 +65,7 @@ func (s modelRouteSettings) options() map[string]string {
 func (s modelRouteSettings) valid() bool {
 	return s.RetryTimes >= 0 && s.RetryTimes <= 99 &&
 		s.SuccessWindowMinutes >= 10 && s.SuccessWindowMinutes <= system_setting.MaxModelRouteSuccessWindowMinutes &&
+		s.MinMarginPercent >= 0 && s.MinMarginPercent <= system_setting.MaxModelRouteMinMarginPercent &&
 		s.BreakerFailureThreshold >= 1 && s.BreakerMinMinutes >= 0 &&
 		s.BreakerPauseMinutes >= 1 && s.BreakerResetMinutes >= 1 && s.BreakerMinUsers >= 0
 }

@@ -46,6 +46,7 @@ import type { ModelRouteSettings } from '../../types'
 const schema = z.object({
   retry_times: z.number().int().min(0).max(99),
   success_window_minutes: z.number().int().min(10).max(1440),
+  min_margin_percent: z.number().int().min(0).max(90),
   breaker_enabled: z.boolean(),
   breaker_failure_threshold: z.number().int().min(1),
   breaker_min_minutes: z.number().int().min(0),
@@ -179,6 +180,12 @@ export function RouteSettingsDialog(props: {
                 10,
                 'Success window (minutes)',
                 'How far back line success rates and success-first routes look, 10 to 1440.'
+              )}
+              {numberField(
+                'min_margin_percent',
+                0,
+                'Minimum margin (%)',
+                'A model with a route never sends a request to a line that earns less than this on it, backups and retries included. When no line qualifies, the request fails and is not charged. 0 turns this off.'
               )}
             </div>
           </section>

@@ -9577,6 +9577,8 @@
     "These apply to every model. Each model’s own route mode and line order are set on its card below.": "Ces réglages s’appliquent à tous les modèles. Le mode de routage et l’ordre des lignes de chaque modèle se règlent sur sa carte ci-dessous.",
     "After a failed attempt, how many more lines a request tries. 0 does not retry.": "Après un échec, combien d’autres lignes la requête essaie. 0 ne réessaie pas.",
     "Success window (minutes)": "Fenêtre de réussite (minutes)",
+    "Minimum margin (%)": "Marge minimale (%)",
+    "A model with a route never sends a request to a line that earns less than this on it, backups and retries included. When no line qualifies, the request fails and is not charged. 0 turns this off.": "Un modèle avec une route n’envoie jamais une requête à une ligne qui y gagne moins que cette marge, lignes de secours et nouvelles tentatives comprises. Si aucune ligne ne convient, la requête échoue sans être facturée. 0 désactive ce contrôle.",
     "How far back line success rates and success-first routes look, 10 to 1440.": "Période prise en compte pour les taux de réussite et le routage par réussite, de 10 à 1440.",
     "When a supplier keeps answering that it has no source for a model, that line is paused and requests go to its other lines. Statuses an administrator sets by hand are always kept.": "Quand un fournisseur répond sans cesse qu’il n’a pas le modèle, cette ligne est mise en pause et les requêtes passent par les autres. Les statuts fixés à la main sont toujours conservés.",
     "Count resets after (minutes)": "Remise à zéro après (minutes)",

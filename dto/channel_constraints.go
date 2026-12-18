@@ -45,6 +45,9 @@ const (
 	// FilterLineRejected keeps a task request off the lines whose plugin
 	// already refused it, so it moves on to another supplier's line.
 	FilterLineRejected ChannelFilterKind = "line_rejected"
+	// FilterRouteMargin keeps a routed model's request off the lines that
+	// would earn less than the minimum margin on it.
+	FilterRouteMargin ChannelFilterKind = "route_margin"
 	// FilterRouteUsage removes no channel: it carries the request's usage
 	// facts, so a cost-first route ranks its lines by what this request
 	// costs on each of them.

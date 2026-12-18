@@ -7,16 +7,23 @@ type ModelRouteSettings struct {
 	// SuccessWindowMinutes is how far back success-first routes and the
 	// line success rates look.
 	SuccessWindowMinutes int `json:"success_window_minutes"`
+	// MinMarginPercent is the least gross margin a routed model's request
+	// may earn on the line that serves it; 0 turns the check off.
+	MinMarginPercent int `json:"min_margin_percent"`
 }
 
 const (
 	DefaultModelRouteSuccessWindowMinutes = 60
 	// MaxModelRouteSuccessWindowMinutes keeps the window to one day.
 	MaxModelRouteSuccessWindowMinutes = 1440
+	DefaultModelRouteMinMarginPercent = 15
+	// MaxModelRouteMinMarginPercent leaves some line able to serve.
+	MaxModelRouteMinMarginPercent = 90
 )
 
 var modelRouteSettings = ModelRouteSettings{
 	SuccessWindowMinutes: DefaultModelRouteSuccessWindowMinutes,
+	MinMarginPercent:     DefaultModelRouteMinMarginPercent,
 }
 
 func init() {
@@ -33,4 +40,9 @@ func (s *ModelRouteSettings) SuccessWindow() int {
 		return DefaultModelRouteSuccessWindowMinutes
 	}
 	return min(s.SuccessWindowMinutes, MaxModelRouteSuccessWindowMinutes)
+}
+
+// MinMargin is the least gross margin as a fraction, 0 when off.
+func (s *ModelRouteSettings) MinMargin() float64 {
+	return float64(min(max(s.MinMarginPercent, 0), MaxModelRouteMinMarginPercent)) / 100
 }
