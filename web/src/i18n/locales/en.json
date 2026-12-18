@@ -9527,6 +9527,7 @@
     "Choose which price the merged model uses": "Choose which price the merged model uses",
     "The chosen model has no single price to copy": "The chosen model has no single price to copy",
     "The chosen price does not fit supplier {{name}}": "The chosen price does not fit supplier {{name}}",
-    "This model was not merged": "This model was not merged"
+    "This model was not merged": "This model was not merged",
+    "This supplier price no longer has these tiers: {{tiers}}. Applying it removes them and their price adjustments.": "This supplier price no longer has these tiers: {{tiers}}. Applying it removes them and their price adjustments."
   }
 }

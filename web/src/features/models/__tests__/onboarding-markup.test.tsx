@@ -489,7 +489,10 @@ describe('keepSalePriceMarkup', () => {
 describe('UpstreamPriceDialog', () => {
   function renderDialog(
     onApply: (markup?: unknown) => void,
-    latestExpr = secondExpr.replace('* 0.1)', '* 0.2)')
+    latestExpr = secondExpr.replace('* 0.1)', '* 0.2)'),
+    tiers: Record<string, { field: string; per_second: number }> = {
+      '480p': { field: 'seconds', per_second: 0.05 },
+    }
   ) {
     render(
       <UpstreamPriceDialog
@@ -512,7 +515,7 @@ describe('UpstreamPriceDialog', () => {
         change={undefined}
         markup={{
           base_expr: secondExpr,
-          tiers: { '480p': { field: 'seconds', per_second: 0.05 } },
+          tiers,
         }}
         priceFactor={1.2}
         busy={false}
@@ -551,6 +554,27 @@ describe('UpstreamPriceDialog', () => {
 
     expect(onApply).toHaveBeenCalledWith({
       tiers: { '480p': { field: 'seconds', per_second: -0.07 } },
+    })
+  })
+
+  it('applies a supplier price that dropped a tier, without that tier and its adjustment', async () => {
+    const user = userEvent.setup()
+    const onApply = vi.fn()
+    renderDialog(onApply, 'tier("480p", u("seconds") * 0.2)', {
+      '480p': { field: 'seconds', per_second: 0.05 },
+      '480p·video': { field: 'seconds', per_second: 0.03 },
+    })
+
+    expect(screen.getByRole('status').textContent).toContain(
+      'no longer has these tiers: 480p·video'
+    )
+    expect(screen.queryByRole('alert')).toBeNull()
+    await user.click(
+      screen.getByRole('button', { name: 'Apply upstream price' })
+    )
+
+    expect(onApply).toHaveBeenCalledWith({
+      tiers: { '480p': { field: 'seconds', per_second: 0.05 } },
     })
   })
 
