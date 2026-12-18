@@ -22,7 +22,7 @@ import {
   Cancel01Icon,
 } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
@@ -39,10 +39,11 @@ import { useMembership } from '@/features/membership'
 import { useModelDisplayName } from '@/features/pricing/hooks'
 import { usePricingData } from '@/features/pricing/hooks/use-pricing-data'
 import { useVipPriceContext } from '@/features/pricing/hooks/use-vip-price-context'
+import { modelCoversByName } from '@/features/pricing/lib/card-covers'
 import { useStatus } from '@/hooks/use-status'
 import { cn } from '@/lib/utils'
 
-import { getPromoSingleModel, type PromoCard } from '../../lib/promo-popup'
+import { getPromoCardCover, type PromoCard } from '../../lib/promo-popup'
 import {
   applyLivePromoPrices,
   promoCardsFollowPrices,
@@ -64,15 +65,25 @@ export function PromoDialog(props: PromoDialogProps) {
   const [selected, setSelected] = useState(0)
   const [hideToday, setHideToday] = useState(false)
   const followsPrices = promoCardsFollowPrices(props.cards)
-  const pricing = usePricingData(followsPrices, false, true)
+  // Model cards show the model square's cover, so the list is read even when
+  // no price follows the model.
+  const showsModels = props.cards.some(
+    (card) => card.kind === 'model' || card.kind === 'list'
+  )
+  const pricing = usePricingData(followsPrices || showsModels, false, true)
+  const covers = useMemo(
+    () => modelCoversByName(pricing.categories),
+    [pricing.categories]
+  )
   const status = useStatus()
   // Popup prices are VIP prices, the same for every visitor.
   const vip = useVipPriceContext()
   const membership = useMembership()
   // Stay closed until prices are in, so a stale stored price never flashes.
   const loadingPrices =
-    followsPrices &&
-    (pricing.isLoading || status.loading || membership.isPending)
+    (followsPrices &&
+      (pricing.isLoading || status.loading || membership.isPending)) ||
+    (showsModels && pricing.isLoading)
   const cards = applyLivePromoPrices(props.cards, pricing.models, {
     priceRate: pricing.priceRate,
     usdExchangeRate: pricing.usdExchangeRate,
@@ -161,7 +172,11 @@ export function PromoDialog(props: PromoDialogProps) {
                   )}
                 >
                   <div className='overflow-hidden max-sm:rounded-2xl max-sm:border'>
-                    <PromoCardView card={card} onNavigate={close} />
+                    <PromoCardView
+                      card={card}
+                      cover={getPromoCardCover(card, covers)}
+                      onNavigate={close}
+                    />
                   </div>
                 </CarouselItem>
               )
@@ -185,11 +200,10 @@ export function PromoDialog(props: PromoDialogProps) {
               <div className='flex min-w-0 flex-1 gap-2'>
                 {cards.map((card, cardIndex) => {
                   const active = cardIndex === index
-                  // A deals card for one model is tabbed by that model too.
-                  const modelName =
-                    card.kind === 'model'
-                      ? card.modelName
-                      : getPromoSingleModel(card)?.modelName
+                  // A deals card is tabbed by its first model.
+                  let modelName: string | undefined
+                  if (card.kind === 'model') modelName = card.modelName
+                  if (card.kind === 'list') modelName = card.deals[0]?.modelName
                   const label = modelName
                     ? displayName(modelName)
                     : cardLabels[card.kind]

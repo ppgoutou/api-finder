@@ -60,6 +60,8 @@ type PromoCardProps = {
   card: PromoCard
   /** Runs when a link in the card is followed. */
   onNavigate?: MouseEventHandler<HTMLAnchorElement>
+  /** The model's animated cover from the model square, behind the header. */
+  cover?: string
 }
 
 const CARD_CLASS = 'flex h-[484px] flex-col max-sm:h-[404px]'
@@ -111,6 +113,30 @@ function PromoLink(props: {
   )
 }
 
+/**
+ * The model square's animated cover behind a dark card header, darkened on
+ * the text side so the copy stays readable. The header must be `isolate`.
+ */
+function PromoCover(props: { src?: string }) {
+  if (!props.src) return null
+  return (
+    <>
+      <img
+        src={props.src}
+        alt=''
+        aria-hidden
+        decoding='async'
+        data-slot='promo-cover'
+        className='absolute inset-0 -z-10 size-full object-cover'
+      />
+      <div
+        aria-hidden
+        className='from-ink/90 via-ink/60 to-ink/5 absolute inset-0 -z-10 bg-linear-to-r'
+      />
+    </>
+  )
+}
+
 function PromoCopy(props: { card: PromoCard }) {
   return (
     <>
@@ -141,7 +167,13 @@ function ModelPromoCard(props: PromoCardProps) {
   const ratio = getPromoPriceRatio(card.salePrice, card.originalPrice)
   return (
     <article className={CARD_CLASS}>
-      <div className={cn(MEDIA_CLASS, 'bg-ink h-[248px] max-sm:h-[196px]')}>
+      <div
+        className={cn(
+          MEDIA_CLASS,
+          'bg-ink relative isolate h-[248px] overflow-hidden max-sm:h-[196px]'
+        )}
+      >
+        <PromoCover src={props.cover} />
         <div className='flex items-center gap-2 pr-10 sm:pr-8'>
           <span className={DEAL_PILL_CLASS}>{t('Limited-time price')}</span>
           {endLabel && (
@@ -389,7 +421,15 @@ function ListPromoCard(props: PromoCardProps) {
   const roomy = single !== null || card.deals.length <= 2
   return (
     <article className={CARD_CLASS}>
-      <div className={cn(MEDIA_CLASS, 'bg-ink py-5 max-sm:py-4')}>
+      <div
+        className={cn(
+          MEDIA_CLASS,
+          'bg-ink relative isolate overflow-hidden py-5 max-sm:py-4',
+          // A cover gets a taller header, so the art shows above the copy.
+          props.cover && 'min-h-[168px] max-sm:min-h-[136px]'
+        )}
+      >
+        <PromoCover src={props.cover} />
         <div className='flex items-center gap-2 pr-10 sm:pr-8'>
           <span className={DEAL_PILL_CLASS}>{t('Limited-time deals')}</span>
           {endLabel && (

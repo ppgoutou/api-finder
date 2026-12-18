@@ -37,11 +37,10 @@ import {
   VipMembership,
 } from './components'
 import { HomePlaybackProvider } from './components/home-playback'
-import { PromoPopup } from './components/promo-popup/promo-popup'
 import { useHomePageContent } from './hooks'
 import { usePromoPopup } from './hooks/use-promo-popup'
 
-function HomeContent() {
+export function Home() {
   const { i18n, t } = useTranslation()
   const iframeRef = useRef<HTMLIFrameElement>(null)
   const { resolvedTheme, setForcedTheme } = useTheme()
@@ -157,14 +156,5 @@ function HomeContent() {
       <ApiQuickstart />
       <Footer />
     </PublicLayout>
-  )
-}
-
-export function Home() {
-  return (
-    <>
-      <HomeContent />
-      <PromoPopup />
-    </>
   )
 }

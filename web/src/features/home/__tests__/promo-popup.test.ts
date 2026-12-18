@@ -22,9 +22,11 @@ import {
   EMPTY_PROMO_ANNOUNCEMENT,
   EMPTY_PROMO_POPUP,
   emptyPromoCard,
+  getPromoCardCover,
   getPromoDescriptionSize,
   getPromoPriceRatio,
   getPromoSingleModel,
+  isPromoPopupPage,
   parsePromoPopup,
   type PromoCard,
   selectPromoAnnouncements,
@@ -381,4 +383,42 @@ describe('promo description size', () => {
     expect(getPromoDescriptionSize('a'.repeat(120))).toBe('large')
     expect(getPromoDescriptionSize('赠'.repeat(120))).toBe('medium')
   })
+})
+
+describe('promo card cover', () => {
+  const covers = new Map([['seedance-2.6', '/pricing-covers/seedance-2-6.svg']])
+
+  it('uses the cover of the first deal model that has one', () => {
+    const card: PromoCard = {
+      ...emptyPromoCard('list'),
+      deals: [
+        { ...emptyPromoCard('list').deals[0], modelName: 'no-cover-model' },
+        { ...emptyPromoCard('list').deals[0], modelName: 'seedance-2.6' },
+      ],
+    }
+    expect(getPromoCardCover(card, covers)).toBe(
+      '/pricing-covers/seedance-2-6.svg'
+    )
+  })
+
+  it('gives a model card without a cover and a VIP card none', () => {
+    expect(getPromoCardCover(modelCard(), covers)).toBeUndefined()
+    expect(getPromoCardCover(emptyPromoCard('vip'), covers)).toBeUndefined()
+  })
+})
+
+describe('promo popup pages', () => {
+  it.each(['/', '/pricing', '/video-api/seedance', '/dashboard'])(
+    'may open on %s',
+    (pathname) => {
+      expect(isPromoPopupPage(pathname)).toBe(true)
+    }
+  )
+
+  it.each(['/sign-in', '/sign-up', '/oauth/github', '/system-settings/site'])(
+    'waits on %s',
+    (pathname) => {
+      expect(isPromoPopupPage(pathname)).toBe(false)
+    }
+  )
 })
