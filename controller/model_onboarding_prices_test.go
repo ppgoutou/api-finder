@@ -1785,3 +1785,30 @@ func TestWithdrawnOptionsFollowTheSupplierPrice(t *testing.T) {
 		})
 	}
 }
+
+func TestAdoptServedLinesStartsNewLinesFromTheirLatestPrice(t *testing.T) {
+	snapshot := upstreamPriceSnapshot{
+		LatestTime: 2,
+		Baseline:   map[string]map[string]any{"handled": {"model_price": 0.3}},
+		Latest: map[string]map[string]any{
+			"handled":  {"model_price": 0.4},
+			"new-line": {"model_price": 0.5},
+			"pending":  {"model_price": 0.6},
+		},
+	}
+	channel := upstreamPriceChannel{ID: 1, models: []string{"handled", " new-line"}, pendingModels: []string{"pending"}}
+
+	snapshot.adoptServedLines(channel.models)
+
+	assert.Equal(t, map[string]any{"model_price": 0.5}, snapshot.Baseline["new-line"], "a line set up outside the review starts from its latest price")
+	assert.Equal(t, map[string]any{"model_price": 0.3}, snapshot.Baseline["handled"], "a handled price is never replaced")
+	assert.NotContains(t, snapshot.Baseline, "pending", "a model only listed upstream still waits for review")
+	kinds := map[string]string{}
+	for _, change := range snapshotChanges(channel, snapshot) {
+		kinds[change.ModelName] = change.Kind
+	}
+	assert.Equal(t, map[string]string{"handled": "changed", "pending": "added"}, kinds)
+
+	snapshot.Latest["new-line"]["model_price"] = 0.7
+	assert.Equal(t, 0.5, snapshot.Baseline["new-line"]["model_price"], "the adopted row is a copy")
+}

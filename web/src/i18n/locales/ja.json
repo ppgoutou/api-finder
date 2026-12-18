@@ -9661,6 +9661,8 @@
     "Confirm and create": "確認して作成",
     "This group already has a partner price": "このグループにはすでにパートナー価格があります",
     "This partner price was changed elsewhere. Reload and try again.": "このパートナー価格は他の場所で変更されました。再読み込みしてもう一度お試しください。",
-    "Partner margin": "パートナー粗利率"
+    "Partner margin": "パートナー粗利率",
+    "Pays off from {{seconds}} s": "{{seconds}} 秒以上で採算",
+    "This supplier bills by {{fields}}. The task plugin turns that usage into the billing fields of this model, so this line has its own cost and is not compared with the model price. Syncing would replace the model price, so it is not offered.": "この仕入先は {{fields}} で課金します。タスクプラグインがその使用量をこのモデルの課金項目に換算するため、この回線は独自のコストで計算され、モデルの販売価格とは比較されません。同期するとモデルの販売価格が置き換わるため、同期は表示しません。"
   }
 }

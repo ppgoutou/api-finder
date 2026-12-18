@@ -31,6 +31,7 @@ import { cn } from '@/lib/utils'
 import { useSystemConfigStore } from '@/stores/system-config-store'
 
 import {
+  lineBreakEvenSeconds,
   lineCostRows,
   markupRowCondition,
   type LineCostRow,
@@ -66,11 +67,14 @@ export function PriceUpstreamLines(props: {
     rows: lineCostRows(props.entry, props.markup, line, props.priceFactor),
   }))
 
-  const amount = (usd: number | undefined, row: LineCostRow) => {
+  const amount = (
+    usd: number | undefined,
+    per: LineCostRow['row']['unit'] | undefined
+  ) => {
     if (usd === undefined) return '—'
     let unit = t('s')
-    if (row.row.unit === 'image') unit = t('image')
-    else if (row.row.unit === 'video') unit = t('video')
+    if (per === 'image') unit = t('image')
+    else if (per === 'video') unit = t('video')
     return `${symbol}${(usd * rate).toFixed(4)}/${unit}`
   }
   // One line per tier inside a cell, so a line's tiers read across.
@@ -125,7 +129,8 @@ export function PriceUpstreamLines(props: {
       id: 'baseline',
       header: t('Current supply price'),
       cellClassName: 'font-mono',
-      cell: (view) => perTier(view, (row) => amount(row.baseline, row)),
+      cell: (view) =>
+        perTier(view, (row) => amount(row.baseline, row.row.unit)),
     },
     {
       id: 'latest',
@@ -145,7 +150,7 @@ export function PriceUpstreamLines(props: {
                 'text-success'
             )}
           >
-            {amount(row.latest, row)}
+            {amount(row.latest, row.row.unit)}
           </span>
         )),
     },
@@ -153,7 +158,8 @@ export function PriceUpstreamLines(props: {
       id: 'sale',
       header: t('Current final price'),
       cellClassName: 'font-mono',
-      cell: (view) => perTier(view, (row) => amount(row.sale, row)),
+      cell: (view) =>
+        perTier(view, (row) => amount(row.sale, row.saleUnit ?? row.row.unit)),
     },
     {
       id: 'margin',
@@ -161,8 +167,22 @@ export function PriceUpstreamLines(props: {
       cellClassName: 'font-mono',
       cell: (view) =>
         perTier(view, (row) => {
+          const breakEven = lineBreakEvenSeconds(row)
+          if (breakEven !== undefined) {
+            return (
+              <span className='font-sans'>
+                {t('Pays off from {{seconds}} s', { seconds: breakEven })}
+              </span>
+            )
+          }
           const cost = row.latest ?? row.baseline
-          if (cost === undefined || !row.sale) return '—'
+          if (
+            cost === undefined ||
+            !row.sale ||
+            (row.saleUnit !== undefined && row.saleUnit !== row.row.unit)
+          ) {
+            return '—'
+          }
           const value = Number(
             (((row.sale - cost) / row.sale) * 100).toFixed(2)
           )

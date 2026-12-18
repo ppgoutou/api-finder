@@ -658,6 +658,7 @@ export function PricesSection(props: {
                   in_sync: !reviewLine.changed,
                 }
           }
+          baseline={reviewLine.baseline}
           channelName={reviewLine.channel_name}
           gone={reviewLine.gone}
           takingDown={takeDown.isPending}

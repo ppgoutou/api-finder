@@ -121,6 +121,27 @@ func (snapshot *upstreamPriceSnapshot) stampKeyGroupRatio(models []string) {
 	}
 }
 
+// adoptServedLines takes the latest supplier row as the handled one for each
+// given model that has none yet: a line set up outside the review, by adding
+// the model to the channel or to a route, starts from the price it was set up
+// at instead of reading as repriced on its first check.
+func (snapshot *upstreamPriceSnapshot) adoptServedLines(models []string) {
+	for _, name := range models {
+		name = strings.TrimSpace(name)
+		latest, listed := snapshot.Latest[name]
+		if !listed {
+			continue
+		}
+		if _, handled := snapshot.Baseline[name]; handled {
+			continue
+		}
+		if snapshot.Baseline == nil {
+			snapshot.Baseline = map[string]map[string]any{}
+		}
+		snapshot.Baseline[name] = maps.Clone(latest)
+	}
+}
+
 // upstreamCurrency is the supplier's /api/status display currency. new-api
 // stores every price in one internal unit and shows it multiplied by the
 // display rate, so a supplier displaying CNY at rate 1 means yuan where this
@@ -831,7 +852,15 @@ func upstreamPriceReport(rows []upstreamPriceChannel) (gin.H, error) {
 	snapshots := readOnboardingOption[map[string]upstreamPriceSnapshot](onboardingPriceSnapshotOption)
 	changes := make([]upstreamPriceChange, 0)
 	for _, row := range rows {
-		changes = append(changes, snapshotChanges(row, snapshots[strconv.Itoa(row.ID)])...)
+		// Lines set up since the last check read as they will after the next
+		// one; the report itself saves nothing.
+		key := strconv.Itoa(row.ID)
+		snapshot := snapshots[key]
+		if snapshot.LatestTime != 0 {
+			snapshot.adoptServedLines(row.models)
+			snapshots[key] = snapshot
+		}
+		changes = append(changes, snapshotChanges(row, snapshot)...)
 	}
 	// A local price is often a rewritten form of the supplier's expression, so
 	// it is never compared with the supplier's text. A priced model is in sync
@@ -1104,6 +1133,7 @@ func checkUpstreamPricesOf(ctx context.Context, only []string) (upstreamPriceChe
 			snapshot.Baseline, snapshot.BaselineGroup, snapshot.BaselineTime = results[i].models, results[i].group, now
 			rows[i].Status = "baseline"
 		} else {
+			snapshot.adoptServedLines(rows[i].models)
 			rows[i].Status = "ok"
 		}
 		rows[i].BaselineTime, rows[i].LatestTime = snapshot.BaselineTime, snapshot.LatestTime

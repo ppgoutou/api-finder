@@ -32,7 +32,10 @@ import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Textarea } from '@/components/ui/textarea'
 import type { ModelPricingEntry } from '@/features/model-pricing/api'
-import { modelPricingDisplay } from '@/features/model-pricing/pricing'
+import {
+  modelPricingDisplay,
+  type PricingValues,
+} from '@/features/model-pricing/pricing'
 import { DynamicPricingBreakdown } from '@/features/pricing/components/dynamic-pricing-breakdown'
 import { ModelPriceCell } from '@/features/pricing/components/model-price-cell'
 import { isDynamicPricingModel } from '@/features/pricing/lib/dynamic-price'
@@ -49,6 +52,7 @@ import {
 import {
   appliedFinalPrice,
   comparePriceRows,
+  convertedLineFields,
   keepSalePriceMarkup,
   markupRowCondition,
   markupTiersMissing,
@@ -61,6 +65,7 @@ import type {
   UpstreamModelPrice,
   UpstreamPriceChange,
 } from '../../types'
+import { ConvertedLineCosts } from './onboarding-converted-line-costs'
 import { UpstreamExpressionChanges } from './onboarding-upstream-expression-change'
 import { ChangeFields } from './onboarding-upstream-prices'
 
@@ -75,6 +80,8 @@ export function UpstreamPriceDialog(props: {
   entry: ModelPricingEntry | undefined
   priced: boolean
   upstream: UpstreamModelPrice | undefined
+  /** The line's cost when last handled, for a review of one supplier line. */
+  baseline?: PricingValues
   change: UpstreamPriceChange | undefined
   markup: OnboardingMarkup | undefined
   priceFactor: number
@@ -100,6 +107,13 @@ export function UpstreamPriceDialog(props: {
     latest?.['billing_setting.billing_expr'],
     props.entry?.usage_schema
   )
+  // A line whose plugin converts usage is costed on its own: the model price
+  // is neither compared with it nor replaced by it.
+  const converted =
+    props.priced && props.entry
+      ? convertedLineFields(props.baseline, latest, props.entry.usage_schema)
+      : []
+  const ownCost = converted.length > 0
   const missingTiers = latest ? markupTiersMissing(props.markup, latest) : []
   // A schema that lacks the price's fields would misread its tiers.
   const schema = undeclared.length ? undefined : props.entry?.usage_schema
@@ -145,6 +159,7 @@ export function UpstreamPriceDialog(props: {
   // supplier bills other usage fields. The choice is then to follow the
   // supplier or stop selling, not how to carry a price change over.
   const reshaped =
+    !ownCost &&
     props.priced &&
     (gone ||
       undeclared.length > 0 ||
@@ -166,6 +181,7 @@ export function UpstreamPriceDialog(props: {
       (row) => row.currentSupply !== undefined && row.latestSupply !== undefined
     )
   const canApply =
+    !ownCost &&
     latest !== undefined &&
     undeclared.length === 0 &&
     (missingTiers.length === 0 || dropsTiers)
@@ -241,7 +257,7 @@ export function UpstreamPriceDialog(props: {
                 {t('Mark handled')}
               </Button>
             )}
-            {reshaped && props.onTakeDown && (
+            {(reshaped || ownCost) && props.onTakeDown && (
               <Button
                 variant='destructive'
                 disabled={props.busy}
@@ -297,11 +313,13 @@ export function UpstreamPriceDialog(props: {
               watched
             />
           )}
-          <UpstreamExpressionChanges
-            changes={expressionChanges}
-            usageSchema={props.entry?.usage_schema}
-          />
-          {latest && undeclared.length > 0 && (
+          {!ownCost && (
+            <UpstreamExpressionChanges
+              changes={expressionChanges}
+              usageSchema={props.entry?.usage_schema}
+            />
+          )}
+          {latest && undeclared.length > 0 && !ownCost && (
             <p role='alert' className='text-destructive text-sm'>
               {t(
                 'The task plugin does not declare these usage fields yet: {{fields}}. Update the plugin first.',
@@ -362,7 +380,23 @@ export function UpstreamPriceDialog(props: {
                 />
               </RadioGroup>
             )}
-          {latest && (
+          {ownCost && props.entry && props.upstream && (
+            <ConvertedLineCosts
+              entry={props.entry}
+              markup={props.markup}
+              line={{
+                channel_id: props.upstream.channel_id,
+                channel_name: props.upstream.channel_name,
+                serving: true,
+                baseline: props.baseline,
+                latest,
+                changed: !props.upstream.in_sync,
+              }}
+              fields={converted}
+              priceFactor={props.priceFactor}
+            />
+          )}
+          {latest && !ownCost && (
             <PriceComparison
               modelName={props.modelName}
               entry={props.entry}

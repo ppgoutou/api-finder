@@ -40,6 +40,7 @@ import {
   officialSecondPrice,
   onboardingOfficialPricing,
   optionsWithdrawnBy,
+  tierLineCosts,
   tierMarkups,
 } from '../lib/onboarding-markup'
 import type { OnboardingMarkup, UpstreamModelLine } from '../types'
@@ -509,7 +510,11 @@ describe('UpstreamPriceDialog', () => {
     tiers: Record<string, { field: string; per_second: number }> = {
       '480p': { field: 'seconds', per_second: 0.05 },
     },
-    extra: { gone?: boolean; onTakeDown?: () => void } = {}
+    extra: {
+      gone?: boolean
+      onTakeDown?: () => void
+      baseline?: Record<string, unknown>
+    } = {}
   ) {
     render(
       <UpstreamPriceDialog
@@ -642,6 +647,56 @@ describe('UpstreamPriceDialog', () => {
     expect(onTakeDown).toHaveBeenCalled()
   })
 
+  const perVideo = (price: number) => ({
+    'billing_setting.billing_mode': 'tiered_expr',
+    'billing_setting.billing_expr': `tier("480p", u("videos") * ${price})`,
+  })
+
+  it('reviews a line whose plugin converts usage by its own cost per video, without syncing', () => {
+    renderDialog(
+      vi.fn(),
+      perVideo(0.5)['billing_setting.billing_expr'],
+      undefined,
+      {
+        baseline: perVideo(0.4),
+        onTakeDown: vi.fn(),
+      }
+    )
+
+    expect(screen.getByRole('note').textContent).toContain(
+      'This supplier bills by videos.'
+    )
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Sync' })).toBeNull()
+    expect(
+      screen.queryByRole('button', { name: 'Apply upstream price' })
+    ).toBeNull()
+    expect(screen.getByRole('button', { name: 'Take down' })).toBeTruthy()
+    const row = screen.getByRole('row', { name: /\/video/ })
+    expect(row.textContent).toContain('/video')
+    // 0.5 per video against 0.1 × 1.2 + 0.05 = 0.17 per second.
+    expect(row.textContent).toContain('Pays off from 3 s')
+  })
+
+  it('still asks for a plugin update when a supplier starts billing a field the model lacks', () => {
+    renderDialog(
+      vi.fn(),
+      perVideo(0.5)['billing_setting.billing_expr'],
+      undefined,
+      {
+        baseline: {
+          'billing_setting.billing_mode': 'tiered_expr',
+          'billing_setting.billing_expr': secondExpr,
+        },
+      }
+    )
+
+    expect(screen.getByRole('alert').textContent).toContain(
+      'does not declare these usage fields yet: videos'
+    )
+    expect(screen.getByRole('button', { name: 'Sync' })).toBeTruthy()
+  })
+
   it('refuses a supplier price without the tiers of the saved adjustments', () => {
     renderDialog(vi.fn(), 'tier("default", u("seconds") * 0.2)')
 
@@ -654,6 +709,34 @@ describe('UpstreamPriceDialog', () => {
     expect(
       screen.getByRole('button', { name: 'Keep current price' })
     ).toBeTruthy()
+  })
+})
+
+describe('tierLineCosts', () => {
+  it('leaves a cost per video out of the per-second costs of the tiers', () => {
+    const entry = pricingEntry(secondExpr, { usage_schema: secondSchema })
+    const line = (id: number, expr: string): UpstreamModelLine => ({
+      channel_id: id,
+      channel_name: `line-${id}`,
+      serving: true,
+      changed: false,
+      latest: {
+        'billing_setting.billing_mode': 'tiered_expr',
+        'billing_setting.billing_expr': expr,
+      },
+    })
+
+    const costs = tierLineCosts(
+      entry,
+      undefined,
+      [
+        line(1, 'tier("480p", u("seconds") * 0.12)'),
+        line(2, 'tier("480p", u("videos") * 2)'),
+      ],
+      1
+    )
+
+    expect(costs.get('480p')).toEqual([{ channelName: 'line-1', cost: 0.12 }])
   })
 })
 

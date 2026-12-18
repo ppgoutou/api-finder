@@ -9661,6 +9661,8 @@
     "Confirm and create": "Confirm and create",
     "This group already has a partner price": "This group already has a partner price",
     "This partner price was changed elsewhere. Reload and try again.": "This partner price was changed elsewhere. Reload and try again.",
-    "Partner margin": "Partner margin"
+    "Partner margin": "Partner margin",
+    "Pays off from {{seconds}} s": "Pays off from {{seconds}} s",
+    "This supplier bills by {{fields}}. The task plugin turns that usage into the billing fields of this model, so this line has its own cost and is not compared with the model price. Syncing would replace the model price, so it is not offered.": "This supplier bills by {{fields}}. The task plugin turns that usage into the billing fields of this model, so this line has its own cost and is not compared with the model price. Syncing would replace the model price, so it is not offered."
   }
 }
