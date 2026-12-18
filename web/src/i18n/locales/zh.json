@@ -9572,6 +9572,9 @@
     "Count resets after (minutes)": "计数清零间隔（分钟）",
     "When no failure comes for this long, the count starts over.": "这段时间内没有新的失败，连续失败计数就从零开始。",
     "Recent success": "近期成功率",
-    "The line with the best recent success rate goes first; a failed attempt moves to the next.": "近期成功率最高的线路优先；失败后换下一条。"
+    "The line with the best recent success rate goes first; a failed attempt moves to the next.": "近期成功率最高的线路优先；失败后换下一条。",
+    "On the list": "模型列表",
+    "Waiting to go live": "待上新",
+    "Waiting to go live ({{count}})": "待上新（{{count}}）"
   }
 }

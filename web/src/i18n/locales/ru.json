@@ -9572,6 +9572,9 @@
     "Count resets after (minutes)": "Сброс счётчика через (минуты)",
     "When no failure comes for this long, the count starts over.": "Если за это время нет новых ошибок, счётчик обнуляется.",
     "Recent success": "Недавняя успешность",
-    "The line with the best recent success rate goes first; a failed attempt moves to the next.": "Первой идёт линия с лучшей недавней успешностью; при ошибке — следующая."
+    "The line with the best recent success rate goes first; a failed attempt moves to the next.": "Первой идёт линия с лучшей недавней успешностью; при ошибке — следующая.",
+    "On the list": "Список моделей",
+    "Waiting to go live": "Ждут запуска",
+    "Waiting to go live ({{count}})": "Ждут запуска ({{count}})"
   }
 }

@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query'
 /*
 Copyright (C) 2023-2026 QuantumNous
 
@@ -24,7 +25,9 @@ import { useTranslation } from 'react-i18next'
 import { SectionPageLayout } from '@/components/layout'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { requireServerSuccess } from '@/lib/server-error-message'
 
+import { getModelOnboarding } from './api'
 import { ModelRoutesSection } from './components/model-routes-section'
 import { ModelsDialogs } from './components/models-dialogs'
 import { ModelsPrimaryButtons } from './components/models-primary-buttons'
@@ -34,6 +37,7 @@ import { OnboardingSection } from './components/onboarding/onboarding-section'
 import { PricesSection } from './components/prices-section'
 import { PricingCategoriesSection } from './components/pricing-categories-section'
 import { VendorsTable } from './components/vendors-table'
+import { modelsQueryKeys } from './lib'
 import {
   type ModelsSectionId,
   MODELS_DEFAULT_SECTION,
@@ -50,7 +54,6 @@ const SECTION_META: Record<
     titleKey: 'Model management',
     tabKey: 'Models',
   },
-  onboarding: { titleKey: 'Model onboarding', tabKey: 'Onboarding' },
   prices: { titleKey: 'Model prices', tabKey: 'Price' },
   routes: { titleKey: 'Model routes', tabKey: 'Routes' },
   vendors: { titleKey: 'Vendor management', tabKey: 'Vendors' },
@@ -62,6 +65,7 @@ function ModelsContent() {
   const navigate = useNavigate({ from: '/models/$section' })
   const { tabCategory, setTabCategory, setOpen, setCurrentVendor } = useModels()
   const params = route.useParams()
+  const view = route.useSearch({ select: (search) => search.view })
   const activeSection = (params.section ??
     MODELS_DEFAULT_SECTION) as ModelsSectionId
 
@@ -77,17 +81,41 @@ function ModelsContent() {
       void navigate({
         to: '/models/$section',
         params: { section: section as ModelsSectionId },
-        search: (previous) => previous,
+        // The onboarding view belongs to the models section only.
+        search: (previous) => ({ ...previous, view: undefined }),
       })
     },
     [navigate]
   )
+  const setView = useCallback(
+    (next: string) => {
+      void navigate({
+        search: (previous) => ({
+          ...previous,
+          view: next === 'onboarding' ? 'onboarding' : undefined,
+        }),
+      })
+    },
+    [navigate]
+  )
+  // New models a supplier declares that no channel serves yet.
+  const onboarding = useQuery({
+    queryKey: modelsQueryKeys.onboarding(),
+    queryFn: async () => requireServerSuccess(await getModelOnboarding()).data,
+    enabled: activeSection === 'metadata',
+  })
+  const newModels = (onboarding.data?.items ?? []).filter(
+    (item) => !item.ignored && item.pending_channels.length > 0
+  ).length
 
   const meta = SECTION_META[activeSection] ?? SECTION_META.metadata
 
   let actions: ReactNode = <ModelsPrimaryButtons />
   let content = <ModelsTable />
-  if (activeSection === 'vendors') {
+  if (activeSection === 'metadata' && view === 'onboarding') {
+    actions = null
+    content = <OnboardingSection />
+  } else if (activeSection === 'vendors') {
     actions = (
       <Button
         size='sm'
@@ -101,9 +129,6 @@ function ModelsContent() {
       </Button>
     )
     content = <VendorsTable />
-  } else if (activeSection === 'onboarding') {
-    actions = null
-    content = <OnboardingSection />
   } else if (activeSection === 'prices') {
     actions = null
     content = <PricesSection />
@@ -134,6 +159,20 @@ function ModelsContent() {
                 ))}
               </TabsList>
             </Tabs>
+            {activeSection === 'metadata' && (
+              <Tabs value={view ?? 'list'} onValueChange={setView}>
+                <TabsList>
+                  <TabsTrigger value='list'>{t('On the list')}</TabsTrigger>
+                  <TabsTrigger value='onboarding'>
+                    {newModels > 0
+                      ? t('Waiting to go live ({{count}})', {
+                          count: newModels,
+                        })
+                      : t('Waiting to go live')}
+                  </TabsTrigger>
+                </TabsList>
+              </Tabs>
+            )}
             <div className='min-h-0 flex-1'>{content}</div>
           </div>
         </SectionPageLayout.Content>

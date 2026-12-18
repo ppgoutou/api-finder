@@ -9572,6 +9572,9 @@
     "Count resets after (minutes)": "Đặt lại bộ đếm sau (phút)",
     "When no failure comes for this long, the count starts over.": "Nếu không có lỗi mới trong khoảng này, bộ đếm bắt đầu lại.",
     "Recent success": "Tỷ lệ thành công gần đây",
-    "The line with the best recent success rate goes first; a failed attempt moves to the next.": "Tuyến có tỷ lệ thành công gần đây cao nhất được ưu tiên; thất bại thì chuyển sang tuyến tiếp theo."
+    "The line with the best recent success rate goes first; a failed attempt moves to the next.": "Tuyến có tỷ lệ thành công gần đây cao nhất được ưu tiên; thất bại thì chuyển sang tuyến tiếp theo.",
+    "On the list": "Danh sách mô hình",
+    "Waiting to go live": "Chờ lên kệ",
+    "Waiting to go live ({{count}})": "Chờ lên kệ ({{count}})"
   }
 }

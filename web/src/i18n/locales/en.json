@@ -9572,6 +9572,9 @@
     "Count resets after (minutes)": "Count resets after (minutes)",
     "When no failure comes for this long, the count starts over.": "When no failure comes for this long, the count starts over.",
     "Recent success": "Recent success",
-    "The line with the best recent success rate goes first; a failed attempt moves to the next.": "The line with the best recent success rate goes first; a failed attempt moves to the next."
+    "The line with the best recent success rate goes first; a failed attempt moves to the next.": "The line with the best recent success rate goes first; a failed attempt moves to the next.",
+    "On the list": "On the list",
+    "Waiting to go live": "Waiting to go live",
+    "Waiting to go live ({{count}})": "Waiting to go live ({{count}})"
   }
 }
