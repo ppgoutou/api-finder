@@ -1,11 +1,18 @@
 package service
 
 import (
+	"fmt"
+	"maps"
+	"math"
 	"slices"
+	"strings"
+	"sync"
+	"time"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
 	"github.com/QuantumNous/new-api/dto"
+	"github.com/QuantumNous/new-api/i18n"
 	"github.com/QuantumNous/new-api/logger"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/setting/billing_setting"
@@ -16,9 +23,22 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// contextKeyRouteMarginExcluded marks a request the margin floor kept off
-// at least one line, so a request left with no line fails with its own text.
-const contextKeyRouteMarginExcluded = "route_margin_excluded"
+// contextKeyRouteMargin holds the margin floor's decision on a request it
+// kept off at least one line.
+const contextKeyRouteMargin = "route_margin_decision"
+
+// RouteMarginDecision is what the margin floor decided on one request, kept
+// for the admin's log: each line's gross margin on this request's price.
+type RouteMarginDecision struct {
+	Floor float64           `json:"floor"`
+	Lines []RouteMarginLine `json:"lines"`
+}
+
+type RouteMarginLine struct {
+	ChannelID int     `json:"channel_id"`
+	Margin    float64 `json:"margin"`
+	Excluded  bool    `json:"excluded,omitempty"`
+}
 
 // AddRouteMarginFilter keeps a routed model's request off every line that
 // would earn less than the minimum margin on it: the customer's price of
@@ -26,41 +46,105 @@ const contextKeyRouteMarginExcluded = "route_margin_excluded"
 // costs on the line. A request no line can serve at the floor fails rather
 // than run at a loss, retries and backups included.
 func AddRouteMarginFilter(c *gin.Context, modelName string) {
-	floor := system_setting.GetModelRouteSettings().MinMargin()
-	if c == nil || floor <= 0 {
+	if c == nil {
+		return
+	}
+	floor, routed := model.ModelRouteMinMargin(modelName)
+	if !routed || floor <= 0 {
 		return
 	}
 	usage := requestRouteUsage(c)
 	if usage == nil {
 		return
 	}
-	costs, routed := model.RouteRequestLineCosts(modelName, usage)
-	if !routed || len(costs) == 0 {
+	costs, _ := model.RouteRequestLineCosts(modelName, usage)
+	if len(costs) == 0 {
 		return
 	}
 	charge, ok := routeRequestCharge(c, modelName, usage)
 	if !ok || charge <= 0 {
 		return
 	}
+	decision := &RouteMarginDecision{Floor: floor}
 	excluded := make([]int, 0, len(costs))
-	for channelID, cost := range costs {
-		if cost > charge*(1-floor) {
+	for _, channelID := range slices.Sorted(maps.Keys(costs)) {
+		line := RouteMarginLine{ChannelID: channelID, Margin: math.Round((1-costs[channelID]/charge)*10000) / 10000}
+		if costs[channelID] > charge*(1-floor) {
+			line.Excluded = true
 			excluded = append(excluded, channelID)
 		}
+		decision.Lines = append(decision.Lines, line)
 	}
 	if len(excluded) == 0 {
 		return
 	}
-	slices.Sort(excluded)
-	c.Set(contextKeyRouteMarginExcluded, true)
+	c.Set(contextKeyRouteMargin, decision)
 	logger.LogInfo(c, common.LogText("route margin floor keeps %s off channels %v: request price %.6f, floor %.0f%%", modelName, excluded, charge, floor*100))
 	GetChannelConstraints(c).AddFilter(dto.ChannelFilter{Kind: dto.FilterRouteMargin, ExcludedChannelIds: excluded})
+}
+
+// RouteMarginDecisionOf is the margin floor's decision on the request, nil
+// when it kept the request off no line.
+func RouteMarginDecisionOf(c *gin.Context) *RouteMarginDecision {
+	if c == nil {
+		return nil
+	}
+	decision, _ := c.Get(contextKeyRouteMargin)
+	found, _ := decision.(*RouteMarginDecision)
+	return found
 }
 
 // RouteMarginExcluded reports whether the margin floor kept the request off
 // any line.
 func RouteMarginExcluded(c *gin.Context) bool {
-	return c.GetBool(contextKeyRouteMarginExcluded)
+	return RouteMarginDecisionOf(c) != nil
+}
+
+// routeMarginRefusals counts, per model, the requests the margin floor
+// failed in the current clock hour on this node.
+var routeMarginRefusals = struct {
+	sync.Mutex
+	byModel map[string]*routeMarginRefusalCount
+}{byModel: map[string]*routeMarginRefusalCount{}}
+
+type routeMarginRefusalCount struct {
+	hour  int64
+	count int
+}
+
+// RecordRouteMarginRefusal counts a request the margin floor failed, and
+// tells the Feishu bot once a model's refusals in one hour reach the alert
+// threshold, with each line's margin on the latest one.
+func RecordRouteMarginRefusal(c *gin.Context, modelName string) {
+	decision := RouteMarginDecisionOf(c)
+	threshold := system_setting.GetModelRouteSettings().MarginAlertPerHour
+	if decision == nil || threshold <= 0 {
+		return
+	}
+	hour := time.Now().Unix() / 3600
+	routeMarginRefusals.Lock()
+	counter := routeMarginRefusals.byModel[modelName]
+	if counter == nil || counter.hour != hour {
+		counter = &routeMarginRefusalCount{hour: hour}
+		routeMarginRefusals.byModel[modelName] = counter
+	}
+	counter.count++
+	reached := counter.count == threshold
+	routeMarginRefusals.Unlock()
+	if !reached {
+		return
+	}
+	lines := make([]string, 0, len(decision.Lines))
+	for _, line := range decision.Lines {
+		lines = append(lines, fmt.Sprintf("%s %.1f%%", modelBreakerChannelName(line.ChannelID), line.Margin*100))
+	}
+	notifyModelBreaker(i18n.Translate(modelBreakerNoticeLanguage, i18n.MsgRouteMarginAlert, map[string]any{
+		"System": common.SystemName,
+		"Model":  modelName,
+		"Count":  threshold,
+		"Floor":  int(math.Round(decision.Floor * 100)),
+		"Lines":  strings.Join(lines, "; "),
+	}))
 }
 
 // routeRequestCharge is what the customer pays for the request, in the same

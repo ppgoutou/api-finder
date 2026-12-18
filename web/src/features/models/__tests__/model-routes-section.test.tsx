@@ -36,6 +36,10 @@ const settings: ModelRouteSettings = {
   retry_times: 2,
   success_window_minutes: 60,
   min_margin_percent: 15,
+  margin_alert_per_hour: 5,
+  success_floor_percent: 80,
+  success_floor_min_requests: 10,
+  cost_tolerance_percent: 10,
   breaker_enabled: true,
   breaker_failure_threshold: 10,
   breaker_min_minutes: 5,
@@ -217,6 +221,32 @@ describe('ModelRoutesSection', () => {
       })
     )
   })
+
+  it('saves a model’s own minimum margin, and blank follows the settings', async () => {
+    const put = renderSection()
+    await screen.findByText('image')
+    const card = within(modelCard('image'))
+    const margin = card.getByRole('spinbutton', {
+      name: 'Minimum margin for this model (%)',
+    }) as HTMLInputElement
+    expect(margin.placeholder).toBe('15')
+
+    fireEvent.change(margin, { target: { value: '25' } })
+    await userEvent.click(card.getByRole('button', { name: 'Save' }))
+    await waitFor(() =>
+      expect(put).toHaveBeenCalledWith('/api/models/routes', {
+        model_name: 'image',
+        mode: 'cost',
+        lines: [{ channel_id: 4 }, { channel_id: 5 }],
+        min_margin_percent: 25,
+      })
+    )
+
+    fireEvent.change(margin, { target: { value: '' } })
+    expect(
+      (card.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled
+    ).toBe(true)
+  })
 })
 
 describe('routing settings', () => {
@@ -242,6 +272,10 @@ describe('routing settings', () => {
       name: 'Minimum margin (%)',
     })
     fireEvent.change(margin, { target: { value: '20' } })
+    const tolerance = within(dialog).getByRole('spinbutton', {
+      name: 'Cost tolerance (%)',
+    })
+    fireEvent.change(tolerance, { target: { value: '0' } })
     await user.click(
       within(dialog).getByRole('switch', { name: 'Enable model auto pause' })
     )
@@ -256,6 +290,7 @@ describe('routing settings', () => {
         retry_times: 3,
         success_window_minutes: 30,
         min_margin_percent: 20,
+        cost_tolerance_percent: 0,
         breaker_enabled: false,
         breaker_reset_minutes: 20,
       })

@@ -58,7 +58,9 @@ const MODES = ROUTE_MODES
  * The route being edited: the saved lines in order, then the lines the route
  * does not list yet, by channel priority.
  */
-function draftOf(view: ModelRouteView): Required<ModelRoute> {
+function draftOf(
+  view: ModelRouteView
+): ModelRoute & { lines: ModelRouteLine[] } {
   // A line alone in its groups has nothing to route, and a line whose
   // channel no longer serves the model drops out.
   const routable = view.lines.filter((line) => line.routable)
@@ -71,7 +73,11 @@ function draftOf(view: ModelRouteView): Required<ModelRoute> {
     )
     .sort((a, b) => b.priority - a.priority || a.channel_id - b.channel_id)
     .map((line) => ({ channel_id: line.channel_id }))
-  return { mode: view.route.mode, lines: [...saved, ...unlisted] }
+  return {
+    mode: view.route.mode,
+    lines: [...saved, ...unlisted],
+    min_margin_percent: view.route.min_margin_percent,
+  }
 }
 
 /**
@@ -82,6 +88,8 @@ function draftOf(view: ModelRouteView): Required<ModelRoute> {
 export function ModelRouteCard(props: {
   view: ModelRouteView
   saving: boolean
+  /** The routing settings' margin floor, which a blank model floor follows. */
+  defaultMinMargin?: number
   onSave: (route: ModelRoute) => void
 }) {
   const { t } = useTranslation()
@@ -286,6 +294,37 @@ export function ModelRouteCard(props: {
     >
       <div className='space-y-3'>
         <p className='text-muted-foreground text-sm'>{t(mode.hint)}</p>
+        {routed && (
+          <div className='flex flex-wrap items-center gap-2 text-sm'>
+            <span>{t('Minimum margin for this model (%)')}</span>
+            <Input
+              type='number'
+              min={0}
+              max={90}
+              className='h-8 w-24'
+              aria-label={t('Minimum margin for this model (%)')}
+              placeholder={
+                props.defaultMinMargin === undefined
+                  ? undefined
+                  : String(props.defaultMinMargin)
+              }
+              value={draft.min_margin_percent ?? ''}
+              onChange={(event) => {
+                const raw = event.target.value.trim()
+                setDraft((current) => ({
+                  ...current,
+                  min_margin_percent:
+                    raw === ''
+                      ? undefined
+                      : Math.min(90, Math.max(0, Math.floor(Number(raw) || 0))),
+                }))
+              }}
+            />
+            <span className='text-muted-foreground'>
+              {t('Blank follows the routing settings')}
+            </span>
+          </div>
+        )}
         <StaticDataTable
           tableClassName='text-sm'
           headerRowClassName='hover:bg-transparent'

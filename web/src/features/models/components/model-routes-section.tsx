@@ -176,6 +176,7 @@ export function ModelRoutesSection(props: {
               key={view.model_name}
               view={view}
               saving={save.isPending}
+              defaultMinMargin={settings.data?.min_margin_percent}
               onSave={(route) =>
                 save.mutate({ ...route, model_name: view.model_name })
               }

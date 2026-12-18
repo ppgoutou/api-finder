@@ -825,6 +825,30 @@ export function DetailsDialog(props: DetailsDialogProps) {
             <PolicyDecisionRecord events={adminInfo.request_policy} />
           </DetailSection>
         ) : null}
+        {props.isAdmin && adminInfo?.route_margin ? (
+          <DetailSection
+            label={t('Minimum margin')}
+            icon={<Route className='size-4' />}
+          >
+            <p className='text-muted-foreground mb-1 text-xs'>
+              {t('Lines earning under {{floor}} on this request were skipped', {
+                floor: formatPercent(adminInfo.route_margin.floor * 100),
+              })}
+            </p>
+            {adminInfo.route_margin.lines.map((line) => (
+              <DetailRow
+                key={line.channel_id}
+                label={`#${line.channel_id}`}
+                value={
+                  line.excluded
+                    ? `${formatPercent(line.margin * 100)} · ${t('Skipped')}`
+                    : formatPercent(line.margin * 100)
+                }
+                mono
+              />
+            ))}
+          </DetailSection>
+        ) : null}
         {props.isAdmin && other?.admin_info?.quota_saturation && (
           <DetailSection
             icon={<AlertTriangle className='size-3.5' aria-hidden='true' />}

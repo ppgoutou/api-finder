@@ -20,6 +20,14 @@ type modelRouteSettings struct {
 	SuccessWindowMinutes int `json:"success_window_minutes"`
 	// MinMarginPercent is the routed models' margin floor; 0 is off.
 	MinMarginPercent int `json:"min_margin_percent"`
+	// Cost-first ranking: the success floor, the attempts it needs, and the
+	// cost tolerance; 0 turns each off.
+	SuccessFloorPercent     int `json:"success_floor_percent"`
+	SuccessFloorMinRequests int `json:"success_floor_min_requests"`
+	CostTolerancePercent    int `json:"cost_tolerance_percent"`
+	// MarginAlertPerHour is the hourly margin refusals of one model that
+	// send a Feishu notice; 0 is off.
+	MarginAlertPerHour int `json:"margin_alert_per_hour"`
 
 	BreakerEnabled          bool `json:"breaker_enabled"`
 	BreakerFailureThreshold int  `json:"breaker_failure_threshold"`
@@ -32,10 +40,15 @@ type modelRouteSettings struct {
 
 func currentModelRouteSettings() modelRouteSettings {
 	breaker := system_setting.GetModelBreakerSettings()
+	routes := system_setting.GetModelRouteSettings()
 	return modelRouteSettings{
 		RetryTimes:              common.RetryTimes,
-		SuccessWindowMinutes:    system_setting.GetModelRouteSettings().SuccessWindow(),
-		MinMarginPercent:        int(system_setting.GetModelRouteSettings().MinMargin()*100 + 0.5),
+		SuccessWindowMinutes:    routes.SuccessWindow(),
+		MinMarginPercent:        int(routes.MinMargin()*100 + 0.5),
+		SuccessFloorPercent:     routes.SuccessFloorPercent,
+		SuccessFloorMinRequests: routes.SuccessFloorRequests(),
+		CostTolerancePercent:    routes.CostTolerancePercent,
+		MarginAlertPerHour:      routes.MarginAlertPerHour,
 		BreakerEnabled:          breaker.Enabled,
 		BreakerFailureThreshold: breaker.Threshold(),
 		BreakerMinMinutes:       int(breaker.MinSpan().Minutes()),
@@ -50,15 +63,19 @@ func currentModelRouteSettings() modelRouteSettings {
 func (s modelRouteSettings) options() map[string]string {
 	return map[string]string{
 		"RetryTimes": strconv.Itoa(s.RetryTimes),
-		"model_route_setting.success_window_minutes": strconv.Itoa(s.SuccessWindowMinutes),
-		"model_route_setting.min_margin_percent":     strconv.Itoa(s.MinMarginPercent),
-		"model_breaker_setting.enabled":              strconv.FormatBool(s.BreakerEnabled),
-		"model_breaker_setting.failure_threshold":    strconv.Itoa(s.BreakerFailureThreshold),
-		"model_breaker_setting.min_minutes":          strconv.Itoa(s.BreakerMinMinutes),
-		"model_breaker_setting.pause_minutes":        strconv.Itoa(s.BreakerPauseMinutes),
-		"model_breaker_setting.reset_minutes":        strconv.Itoa(s.BreakerResetMinutes),
-		"model_breaker_setting.min_users":            strconv.Itoa(s.BreakerMinUsers),
-		"model_breaker_setting.notify_enabled":       strconv.FormatBool(s.BreakerNotifyEnabled),
+		"model_route_setting.success_window_minutes":     strconv.Itoa(s.SuccessWindowMinutes),
+		"model_route_setting.min_margin_percent":         strconv.Itoa(s.MinMarginPercent),
+		"model_route_setting.success_floor_percent":      strconv.Itoa(s.SuccessFloorPercent),
+		"model_route_setting.success_floor_min_requests": strconv.Itoa(s.SuccessFloorMinRequests),
+		"model_route_setting.cost_tolerance_percent":     strconv.Itoa(s.CostTolerancePercent),
+		"model_route_setting.margin_alert_per_hour":      strconv.Itoa(s.MarginAlertPerHour),
+		"model_breaker_setting.enabled":                  strconv.FormatBool(s.BreakerEnabled),
+		"model_breaker_setting.failure_threshold":        strconv.Itoa(s.BreakerFailureThreshold),
+		"model_breaker_setting.min_minutes":              strconv.Itoa(s.BreakerMinMinutes),
+		"model_breaker_setting.pause_minutes":            strconv.Itoa(s.BreakerPauseMinutes),
+		"model_breaker_setting.reset_minutes":            strconv.Itoa(s.BreakerResetMinutes),
+		"model_breaker_setting.min_users":                strconv.Itoa(s.BreakerMinUsers),
+		"model_breaker_setting.notify_enabled":           strconv.FormatBool(s.BreakerNotifyEnabled),
 	}
 }
 
@@ -66,6 +83,9 @@ func (s modelRouteSettings) valid() bool {
 	return s.RetryTimes >= 0 && s.RetryTimes <= 99 &&
 		s.SuccessWindowMinutes >= 10 && s.SuccessWindowMinutes <= system_setting.MaxModelRouteSuccessWindowMinutes &&
 		s.MinMarginPercent >= 0 && s.MinMarginPercent <= system_setting.MaxModelRouteMinMarginPercent &&
+		s.SuccessFloorPercent >= 0 && s.SuccessFloorPercent <= 100 && s.SuccessFloorMinRequests >= 1 &&
+		s.CostTolerancePercent >= 0 && s.CostTolerancePercent <= system_setting.MaxModelRouteCostTolerancePercent &&
+		s.MarginAlertPerHour >= 0 &&
 		s.BreakerFailureThreshold >= 1 && s.BreakerMinMinutes >= 0 &&
 		s.BreakerPauseMinutes >= 1 && s.BreakerResetMinutes >= 1 && s.BreakerMinUsers >= 0
 }

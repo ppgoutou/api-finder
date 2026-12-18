@@ -289,13 +289,66 @@ func TestRouteMarginFloorKeepsLossMakingLinesOff(t *testing.T) {
 
 	short := request("default", `{"model":"clip","duration":3}`)
 	assert.Equal(t, []int{1, 1}, attempts("default", short), "a short order would lose money on the per-video line, so neither the first try nor a retry goes there")
-	assert.True(t, service.RouteMarginExcluded(short))
+	assert.Equal(t, &service.RouteMarginDecision{Floor: 0.15, Lines: []service.RouteMarginLine{
+		{ChannelID: 1, Margin: 0.1667}, {ChannelID: 2, Margin: -0.3889, Excluded: true},
+	}}, service.RouteMarginDecisionOf(short), "the admin log shows each line's margin on this order")
 
 	cheap := request("cheap", `{"model":"clip","seconds":3}`)
 	assert.Empty(t, attempts("cheap", cheap), "at a group price no line can serve above the floor, the request gets no line")
 	assert.True(t, service.RouteMarginExcluded(cheap), "and is marked so it fails with its own text")
 
+	require.NoError(t, model.LoadModelRoutes(`{"clip":{"mode":"cost","min_margin_percent":20,"lines":[{"channel_id":1},{"channel_id":2}]}}`))
+	strict := request("default", `{"model":"clip","seconds":3}`)
+	assert.Empty(t, attempts("default", strict), "a model's own floor replaces the routing settings' one")
+	require.NoError(t, model.LoadModelRoutes(`{"clip":{"mode":"cost","min_margin_percent":0,"lines":[{"channel_id":1},{"channel_id":2}]}}`))
+	free := request("cheap", `{"model":"clip","seconds":3}`)
+	assert.Equal(t, []int{1, 2}, attempts("cheap", free), "a model's floor of 0 turns the check off for that model alone")
+	assert.Error(t, model.LoadModelRoutes(`{"clip":{"mode":"cost","min_margin_percent":95,"lines":[{"channel_id":1}]}}`), "a floor no line could meet is refused")
+
+	require.NoError(t, model.LoadModelRoutes(`{"clip":{"mode":"cost","lines":[{"channel_id":1},{"channel_id":2}]}}`))
 	system_setting.GetModelRouteSettings().MinMarginPercent = 0
 	off := request("cheap", `{"model":"clip","seconds":3}`)
 	assert.Equal(t, []int{1, 2}, attempts("cheap", off), "a floor of 0 turns the check off: both lines serve again, cheaper first")
+}
+
+// TestCostRouteWeighsSuccessAgainstCost checks a cost-first route treats
+// lines costing within the tolerance of the cheapest as equally cheap, ranked
+// by success rate, and sends a line under the success floor to the back.
+func TestCostRouteWeighsSuccessAgainstCost(t *testing.T) {
+	settings := *system_setting.GetModelRouteSettings()
+	t.Cleanup(func() {
+		*system_setting.GetModelRouteSettings() = settings
+		_ = model.LoadModelRouteCosts("")
+	})
+	const name = "cost-success-model"
+	require.NoError(t, model.LoadModelRouteCosts(`{"cost-success-model":{"1":1,"2":1.05,"3":2}}`))
+	route := model.ModelRoute{Mode: model.RouteModeCost, Lines: []model.ModelRouteLine{{ChannelID: 2}, {ChannelID: 1}, {ChannelID: 3}}}
+	order := func() [][]int {
+		return model.ModelRouteOrder(route, name, []int{1, 2, 3}, func(int) int64 { return 0 })
+	}
+	record := func(channelID, successes, failures int) {
+		for range successes {
+			model.RecordModelRouteOutcome(channelID, name, true)
+		}
+		for range failures {
+			model.RecordModelRouteOutcome(channelID, name, false)
+		}
+	}
+	system_setting.GetModelRouteSettings().SuccessFloorPercent = 80
+	system_setting.GetModelRouteSettings().SuccessFloorMinRequests = 10
+
+	system_setting.GetModelRouteSettings().CostTolerancePercent = 10
+	assert.Equal(t, [][]int{{2}, {1}, {3}}, order(), "lines within 10% of the cheapest with no results keep the admin's order")
+	system_setting.GetModelRouteSettings().CostTolerancePercent = 0
+	assert.Equal(t, [][]int{{1}, {2}, {3}}, order(), "without a tolerance the cheapest goes first")
+
+	record(1, 5, 0)
+	record(2, 3, 2)
+	system_setting.GetModelRouteSettings().CostTolerancePercent = 10
+	assert.Equal(t, [][]int{{1}, {2}, {3}}, order(), "among equally cheap lines the more successful one goes first")
+
+	record(1, 2, 8)
+	assert.Equal(t, [][]int{{2}, {3}, {1}}, order(), "a line under the success floor over enough attempts goes last, whatever it costs")
+	system_setting.GetModelRouteSettings().SuccessFloorPercent = 0
+	assert.Equal(t, [][]int{{2}, {1}, {3}}, order(), "a floor of 0 leaves it among the equally cheap, ranked by success")
 }
