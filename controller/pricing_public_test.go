@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"fmt"
 	"net/http/httptest"
 	"testing"
 
@@ -13,6 +14,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/glebarez/sqlite"
+	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
@@ -208,4 +210,57 @@ func TestPricingListsUsableGroupsWithTheirVipPairs(t *testing.T) {
 	}
 	// The shared cache keeps every group.
 	assert.Contains(t, pricing[0].EnableGroup, "acme-private")
+}
+
+func TestPricingShowsMarginPricedPartnersTheirOwnPrices(t *testing.T) {
+	_, _ = setupPublicPricingFixture(t)
+	previousMembership := *operation_setting.GetMembershipSetting()
+	previousPrices := ratio_setting.ModelPrice2JSONString()
+	previousOptions := common.OptionMap
+	t.Cleanup(func() {
+		*operation_setting.GetMembershipSetting() = previousMembership
+		require.NoError(t, ratio_setting.UpdateModelPriceByJSONString(previousPrices))
+		common.OptionMapRWMutex.Lock()
+		common.OptionMap = previousOptions
+		common.OptionMapRWMutex.Unlock()
+		model.InvalidatePricingCache()
+	})
+	*operation_setting.GetMembershipSetting() = operation_setting.MembershipSetting{Enabled: true, BaseGroup: "default", VipGroup: "vip"}
+	require.NoError(t, ratio_setting.UpdateGroupRatioByJSONString(`{"default":2.5,"vip":2,"bigco":1}`))
+
+	// Both fixed models are still sold at supply plus markup; one is left at
+	// the standard price for the partner.
+	markup := model.OnboardingMarkup{BasePrice: 0.04}
+	sale, err := model.ComposeMarkupPrice(markup, decimal.NewFromFloat(2.5))
+	require.NoError(t, err)
+	common.OptionMapRWMutex.Lock()
+	common.OptionMap = map[string]string{model.OnboardingMarkupOption: `{"fixed-model":{"base_price":0.04},"standard-model":{"base_price":0.04}}`}
+	common.OptionMapRWMutex.Unlock()
+	require.NoError(t, ratio_setting.UpdateModelPriceByJSONString(fmt.Sprintf(`{"fixed-model":%v,"standard-model":%v}`, sale, sale)))
+	require.NoError(t, config.GlobalConfig.LoadFromDB(map[string]string{
+		"partner_pricing_setting.groups": `{"bigco":{"margin":0.28,"channel_group":"default","standard_models":["standard-model"]}}`,
+	}))
+	for _, name := range []string{"fixed-model", "standard-model"} {
+		for _, group := range []string{"default", "vip"} {
+			require.NoError(t, model.DB.Create(&model.Ability{Group: group, Model: name, ChannelId: 1, Enabled: true}).Error)
+		}
+	}
+	partnerUser := &model.User{Username: "pricing-partner", AffCode: "pricing-partner", Password: "unused", Role: common.RoleCommonUser, Status: common.UserStatusEnabled, Group: "bigco"}
+	require.NoError(t, model.DB.Create(partnerUser).Error)
+	model.InvalidatePricingCache()
+
+	var partner publicPricingResponse
+	body := requestAs(t, GetPricing, partnerUser.Id, common.RoleCommonUser, &partner)
+	assert.Equal(t, map[string]float64{"default": 1}, partner.GroupRatio, "no VIP or own-group price is offered")
+	fixed := pricingModelByName(t, partner.Data, "fixed-model")
+	assert.Equal(t, []string{"default"}, fixed.EnableGroup)
+	assert.InDelta(t, 0.04/0.72, fixed.ModelPrice*partner.GroupRatio["default"], 1e-9, "supply / (1 - margin)")
+	standard := pricingModelByName(t, partner.Data, "standard-model")
+	assert.InDelta(t, sale*2.5, standard.ModelPrice*partner.GroupRatio["default"], 1e-9, "a model left out keeps the standard price")
+	assert.NotContains(t, body, "acme-private")
+
+	// Other viewers keep the standard price, and the cache is untouched.
+	var public publicPricingResponse
+	requestAs(t, GetPricing, 0, 0, &public)
+	assert.InDelta(t, sale*2.5, pricingModelByName(t, public.Data, "fixed-model").ModelPrice, 1e-9)
 }

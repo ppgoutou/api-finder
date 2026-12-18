@@ -9638,6 +9638,7 @@
     "Use standard price": "Обычная цена",
     "Back to partner price": "Вернуть партнёрскую цену",
     "Left at the standard price": "Оставлены по обычной цене",
-    "You took these models off the partner price. The customer pays the standard price for them.": "Эти модели исключены из партнёрской цены. Клиент платит обычную цену."
+    "You took these models off the partner price. The customer pays the standard price for them.": "Эти модели исключены из партнёрской цены. Клиент платит обычную цену.",
+    "The prices shown are your negotiated partner prices.": "Показаны ваши согласованные партнёрские цены."
   }
 }

@@ -6,6 +6,7 @@ import (
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/service"
+	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"github.com/QuantumNous/new-api/setting/ratio_setting"
 
 	"github.com/gin-gonic/gin"
@@ -95,9 +96,19 @@ func GetPricing(c *gin.Context) {
 	}
 
 	usableGroup = service.GetUserUsableGroups(group)
+	// A margin-priced partner uses only the lines of the group it shares, at
+	// its own prices: it sees that group alone, so no other group's or VIP
+	// price is offered.
+	partner, isPartner := operation_setting.GetPartnerPricing(group)
+	if isPartner {
+		usableGroup = map[string]string{partner.ChannelGroup: usableGroup[partner.ChannelGroup]}
+	}
 	// The filter copies the cached entries, so inheriting here leaves the
 	// shared pricing cache untouched.
 	pricing = filterPricingByUsableGroups(pricing, usableGroup)
+	if isPartner {
+		pricing = onlyPartnerChannelGroup(pricing, partner.ChannelGroup)
+	}
 	categories := savedPricingCategories()
 	inheritCategoryOfficialPrices(pricing, categories)
 	// check groupRatio contains usableGroup
@@ -110,6 +121,10 @@ func GetPricing(c *gin.Context) {
 		for group, ratio := range groupRatio {
 			groupRatio[group] = ratio_setting.PublicGroupRatio(ratio)
 		}
+	}
+
+	if isPartner {
+		showPartnerPrices(pricing, partner, groupRatio[partner.ChannelGroup])
 	}
 
 	c.JSON(200, gin.H{

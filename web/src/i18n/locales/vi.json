@@ -9638,6 +9638,7 @@
     "Use standard price": "Dùng giá chuẩn",
     "Back to partner price": "Trở lại giá đối tác",
     "Left at the standard price": "Giữ giá chuẩn",
-    "You took these models off the partner price. The customer pays the standard price for them.": "Bạn đã bỏ các mô hình này khỏi giá đối tác. Khách hàng trả giá chuẩn."
+    "You took these models off the partner price. The customer pays the standard price for them.": "Bạn đã bỏ các mô hình này khỏi giá đối tác. Khách hàng trả giá chuẩn.",
+    "The prices shown are your negotiated partner prices.": "Giá hiển thị là giá đối tác đã thỏa thuận của bạn."
   }
 }

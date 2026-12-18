@@ -32,6 +32,7 @@ import { PublicLayout } from '@/components/layout'
 import { PageTransition } from '@/components/page-transition'
 import { MembershipPriceCard, useMembership } from '@/features/membership'
 import type { StudioTab } from '@/features/video-studio/types'
+import { useAuthStore } from '@/stores/auth-store'
 
 import {
   LoadingSkeleton,
@@ -76,6 +77,7 @@ const LazyModelDetailsDrawer = lazy(() =>
 
 export function Pricing() {
   const { t } = useTranslation()
+  const partner = useAuthStore((state) => Boolean(state.auth.user?.partner))
   const { data: membership } = useMembership()
   const vipPrice = useVipPriceContext()
   const [selectedModelName, setSelectedModelName] = useState<string | null>(
@@ -342,9 +344,11 @@ export function Pricing() {
                   {t('Model Square')}
                 </h1>
                 <p className='plaza-rise text-muted-foreground text-body sm:text-body-lg [animation-delay:0.08s]'>
-                  {t(
-                    'Multi-channel groups billed per second, per token or per request, pick what fits.'
-                  )}
+                  {partner
+                    ? t('The prices shown are your negotiated partner prices.')
+                    : t(
+                        'Multi-channel groups billed per second, per token or per request, pick what fits.'
+                      )}
                 </p>
               </div>
               <PricingLiveStats
