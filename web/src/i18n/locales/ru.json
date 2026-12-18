@@ -163,6 +163,8 @@
     "The time from the first to the last of those failures, so a burst from one script does not pause the model.": "Время от первой до последней из этих ошибок, чтобы серия запросов одного скрипта не ставила модель на паузу.",
     "Test again after (minutes)": "Проверить снова через (минут)",
     "How long a paused model waits before one request is let through to test it.": "Сколько модель на паузе ждёт, прежде чем пропустить один запрос для проверки.",
+    "Count restarts after a quiet gap of (minutes)": "Сбросить счёт после затишья (минуты)",
+    "When no-source failures stop for this long, the count starts again. Keep it long, since a model few people call may fail only a few times an hour.": "Если ошибки «нет источника» прекращаются на это время, счёт начинается заново. Ставьте побольше: редко вызываемая модель может падать лишь несколько раз в час.",
     "From at least (users)": "Не менее чем от (пользователей)",
     "How many different users the failures must come from. 0 or 1 does not check.": "От скольких разных пользователей должны быть ошибки. 0 или 1 — без проверки.",
     "Send pause and recovery notices": "Отправлять уведомления о паузе и восстановлении",

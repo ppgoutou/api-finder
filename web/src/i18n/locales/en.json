@@ -163,6 +163,8 @@
     "The time from the first to the last of those failures, so a burst from one script does not pause the model.": "The time from the first to the last of those failures, so a burst from one script does not pause the model.",
     "Test again after (minutes)": "Test again after (minutes)",
     "How long a paused model waits before one request is let through to test it.": "How long a paused model waits before one request is let through to test it.",
+    "Count restarts after a quiet gap of (minutes)": "Count restarts after a quiet gap of (minutes)",
+    "When no-source failures stop for this long, the count starts again. Keep it long, since a model few people call may fail only a few times an hour.": "When no-source failures stop for this long, the count starts again. Keep it long, since a model few people call may fail only a few times an hour.",
     "From at least (users)": "From at least (users)",
     "How many different users the failures must come from. 0 or 1 does not check.": "How many different users the failures must come from. 0 or 1 does not check.",
     "Send pause and recovery notices": "Send pause and recovery notices",

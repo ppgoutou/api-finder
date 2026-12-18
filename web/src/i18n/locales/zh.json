@@ -163,6 +163,8 @@
     "The time from the first to the last of those failures, so a burst from one script does not pause the model.": "这些失败从第一次到最后一次至少相隔多久，避免一个脚本短时间连刷就触发熔断。",
     "Test again after (minutes)": "试探间隔（分钟）",
     "How long a paused model waits before one request is let through to test it.": "暂停的模型等多久后放行一个请求试探。",
+    "Count restarts after a quiet gap of (minutes)": "静默多久后重新计数（分钟）",
+    "When no-source failures stop for this long, the count starts again. Keep it long, since a model few people call may fail only a few times an hour.": "无货源失败停了这么久，计数就从头开始。建议设长一些：调用少的模型一小时可能只失败几次。",
     "From at least (users)": "至少来自（个用户）",
     "How many different users the failures must come from. 0 or 1 does not check.": "失败必须来自多少个不同用户。填 0 或 1 表示不检查。",
     "Send pause and recovery notices": "发送熔断和恢复通知",

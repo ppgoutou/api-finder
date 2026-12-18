@@ -163,6 +163,8 @@
     "The time from the first to the last of those failures, so a burst from one script does not pause the model.": "Le temps entre le premier et le dernier de ces échecs, pour qu'une rafale d'un seul script ne mette pas le modèle en pause.",
     "Test again after (minutes)": "Retester après (minutes)",
     "How long a paused model waits before one request is let through to test it.": "Durée d'attente d'un modèle en pause avant qu'une requête soit laissée passer pour le tester.",
+    "Count restarts after a quiet gap of (minutes)": "Recompter après une pause de (minutes)",
+    "When no-source failures stop for this long, the count starts again. Keep it long, since a model few people call may fail only a few times an hour.": "Quand les échecs « aucune source » s'arrêtent aussi longtemps, le compte repart de zéro. Gardez une valeur longue : un modèle peu appelé peut n'échouer que quelques fois par heure.",
     "From at least (users)": "Provenant d'au moins (utilisateurs)",
     "How many different users the failures must come from. 0 or 1 does not check.": "Nombre d'utilisateurs différents dont les échecs doivent provenir. 0 ou 1 ne vérifie pas.",
     "Send pause and recovery notices": "Envoyer les avis de pause et de reprise",

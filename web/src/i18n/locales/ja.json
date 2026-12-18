@@ -163,6 +163,8 @@
     "The time from the first to the last of those failures, so a burst from one script does not pause the model.": "それらの失敗の最初から最後までの時間。1 つのスクリプトの連打だけでは停止しないようにします。",
     "Test again after (minutes)": "再テストまで（分）",
     "How long a paused model waits before one request is let through to test it.": "停止したモデルが、テスト用に 1 件のリクエストを通すまで待つ時間。",
+    "Count restarts after a quiet gap of (minutes)": "この時間失敗がなければ数え直す（分）",
+    "When no-source failures stop for this long, the count starts again. Keep it long, since a model few people call may fail only a few times an hour.": "在庫なしの失敗がこの時間途切れると、カウントを最初からやり直します。呼び出しの少ないモデルは 1 時間に数回しか失敗しないこともあるため、長めに設定してください。",
     "From at least (users)": "最低ユーザー数",
     "How many different users the failures must come from. 0 or 1 does not check.": "失敗が何人の異なるユーザーから来ている必要があるか。0 または 1 はチェックしません。",
     "Send pause and recovery notices": "停止と復旧の通知を送る",

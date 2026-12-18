@@ -52,6 +52,7 @@ const modelBreakerSchema = z.object({
   failure_threshold: z.number().int().min(1),
   min_minutes: z.number().int().min(0),
   pause_minutes: z.number().int().min(1),
+  reset_minutes: z.number().int().min(1),
   min_users: z.number().int().min(0),
   notify_enabled: z.boolean(),
 })
@@ -67,6 +68,7 @@ const FIELDS = [
   'failure_threshold',
   'min_minutes',
   'pause_minutes',
+  'reset_minutes',
   'min_users',
   'notify_enabled',
 ] as const
@@ -75,6 +77,7 @@ type NumberFieldName =
   | 'failure_threshold'
   | 'min_minutes'
   | 'pause_minutes'
+  | 'reset_minutes'
   | 'min_users'
 
 /**
@@ -184,6 +187,12 @@ export function ModelBreakerSettingsSection(
               1,
               'Test again after (minutes)',
               'How long a paused model waits before one request is let through to test it.'
+            )}
+            {numberField(
+              'reset_minutes',
+              1,
+              'Count restarts after a quiet gap of (minutes)',
+              'When no-source failures stop for this long, the count starts again. Keep it long, since a model few people call may fail only a few times an hour.'
             )}
             {numberField(
               'min_users',

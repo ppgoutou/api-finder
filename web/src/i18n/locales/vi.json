@@ -163,6 +163,8 @@
     "The time from the first to the last of those failures, so a burst from one script does not pause the model.": "Thời gian từ lần lỗi đầu đến lần cuối, để một loạt yêu cầu từ một script không làm tạm dừng mô hình.",
     "Test again after (minutes)": "Kiểm tra lại sau (phút)",
     "How long a paused model waits before one request is let through to test it.": "Thời gian mô hình bị tạm dừng chờ trước khi cho một yêu cầu qua để kiểm tra.",
+    "Count restarts after a quiet gap of (minutes)": "Đếm lại sau khoảng lặng (phút)",
+    "When no-source failures stop for this long, the count starts again. Keep it long, since a model few people call may fail only a few times an hour.": "Khi lỗi không có nguồn ngừng trong khoảng thời gian này, bộ đếm bắt đầu lại. Nên đặt dài: mô hình ít người gọi có thể chỉ lỗi vài lần mỗi giờ.",
     "From at least (users)": "Từ ít nhất (người dùng)",
     "How many different users the failures must come from. 0 or 1 does not check.": "Số người dùng khác nhau mà các lỗi phải đến từ. 0 hoặc 1 là không kiểm tra.",
     "Send pause and recovery notices": "Gửi thông báo tạm dừng và khôi phục",

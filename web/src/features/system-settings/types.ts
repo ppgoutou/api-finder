@@ -458,6 +458,7 @@ export type OperationsSettings = {
   'model_breaker_setting.failure_threshold': number
   'model_breaker_setting.min_minutes': number
   'model_breaker_setting.pause_minutes': number
+  'model_breaker_setting.reset_minutes': number
   'model_breaker_setting.min_users': number
   'model_breaker_setting.notify_enabled': boolean
   'task_submit_guard_setting.mode': string
