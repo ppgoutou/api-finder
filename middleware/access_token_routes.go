@@ -316,9 +316,13 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"PUT /api/models/routes": accessTokenSessionRule,
 	"GET /api/models/lines":  accessTokenScopeRule("model:read"),
 	// Change which suppliers serve live traffic, so only a signed-in session may call them.
-	"POST /api/models/lines/pause":   accessTokenSessionRule,
-	"POST /api/models/lines/remove":  accessTokenSessionRule,
-	"GET /api/models/route-settings": accessTokenScopeRule("model:read"),
+	// Partner pricing shows supply prices and changes what customers pay:
+	// a signed-in session only.
+	"GET /api/models/partner_pricing": accessTokenSessionRule,
+	"PUT /api/models/partner_pricing": accessTokenSessionRule,
+	"POST /api/models/lines/pause":    accessTokenSessionRule,
+	"POST /api/models/lines/remove":   accessTokenSessionRule,
+	"GET /api/models/route-settings":  accessTokenScopeRule("model:read"),
 	// Changes how every request is retried and when models pause.
 	"PUT /api/models/route-settings":  accessTokenSessionRule,
 	"GET /api/models/merges":          accessTokenScopeRule("model:read"),
