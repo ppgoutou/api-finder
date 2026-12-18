@@ -9660,6 +9660,7 @@
     "Its {{count}} users are charged each model’s supply price / (1 − {{margin}}%) at once, using the channels of {{channel}}.": "Ses {{count}} utilisateurs paient immédiatement le prix d’achat de chaque modèle / (1 − {{margin}} %), avec les canaux de {{channel}}.",
     "Confirm and create": "Confirmer et créer",
     "This group already has a partner price": "Ce groupe a déjà un prix partenaire",
-    "This partner price was changed elsewhere. Reload and try again.": "Ce prix partenaire a été modifié ailleurs. Rechargez et réessayez."
+    "This partner price was changed elsewhere. Reload and try again.": "Ce prix partenaire a été modifié ailleurs. Rechargez et réessayez.",
+    "Partner margin": "Marge partenaire"
   }
 }

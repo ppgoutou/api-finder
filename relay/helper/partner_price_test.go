@@ -149,3 +149,19 @@ func TestPartnerMarginPricingTieredExpr(t *testing.T) {
 		})
 	}
 }
+
+func TestPartnerMarginPricingNamesThePartnerForTheLog(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	sale, err := model.ComposeMarkupPrice(model.OnboardingMarkup{BasePrice: 0.04}, decimal.NewFromFloat(1.3))
+	require.NoError(t, err)
+	setPartnerPricingFixture(t, `{"partner-fixed":{"base_price":0.04},"partner-own-margin":{"base_price":0.04}}`,
+		map[string]string{}, map[string]float64{"partner-fixed": sale, "partner-own-margin": sale})
+
+	ctx, info := partnerRelayInfo("partner-own-margin", "bigco")
+	got := HandleGroupRatio(ctx, info)
+	require.Equal(t, "bigco", got.PartnerGroup)
+	require.InDelta(t, 0.5, got.PartnerMargin, 1e-9)
+
+	ctx, info = partnerRelayInfo("partner-fixed", "default")
+	require.Empty(t, HandleGroupRatio(ctx, info).PartnerGroup, "other groups are not partners")
+}

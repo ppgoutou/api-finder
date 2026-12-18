@@ -9660,6 +9660,7 @@
     "Its {{count}} users are charged each model’s supply price / (1 − {{margin}}%) at once, using the channels of {{channel}}.": "{{count}} 人のユーザーは各モデルの仕入価格 ÷（1 − {{margin}}%）で即時課金され、{{channel}} のチャネルを使います。",
     "Confirm and create": "確認して作成",
     "This group already has a partner price": "このグループにはすでにパートナー価格があります",
-    "This partner price was changed elsewhere. Reload and try again.": "このパートナー価格は他の場所で変更されました。再読み込みしてもう一度お試しください。"
+    "This partner price was changed elsewhere. Reload and try again.": "このパートナー価格は他の場所で変更されました。再読み込みしてもう一度お試しください。",
+    "Partner margin": "パートナー粗利率"
   }
 }

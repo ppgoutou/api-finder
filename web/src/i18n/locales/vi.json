@@ -9660,6 +9660,7 @@
     "Its {{count}} users are charged each model’s supply price / (1 − {{margin}}%) at once, using the channels of {{channel}}.": "{{count}} người dùng của nhóm trả ngay giá nhập của từng mô hình / (1 − {{margin}}%), dùng kênh của {{channel}}.",
     "Confirm and create": "Xác nhận và tạo",
     "This group already has a partner price": "Nhóm này đã có giá đối tác",
-    "This partner price was changed elsewhere. Reload and try again.": "Giá đối tác này đã được sửa ở nơi khác. Hãy tải lại và thử lại."
+    "This partner price was changed elsewhere. Reload and try again.": "Giá đối tác này đã được sửa ở nơi khác. Hãy tải lại và thử lại.",
+    "Partner margin": "Biên lợi nhuận đối tác"
   }
 }

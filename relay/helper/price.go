@@ -63,7 +63,12 @@ func HandleGroupRatio(ctx *gin.Context, relayInfo *relaycommon.RelayInfo) hostty
 	// A margin-priced partner pays the model's supply price times the ratio
 	// of its margin, whichever group's channels serve it.
 	if _, ratio, ok := PartnerSupplyPrice(relayInfo, relayInfo.GetBillingModelName()); ok {
-		groupRatioInfo = hosttypes.GroupRatioInfo{GroupRatio: ratio, GroupSpecialRatio: ratio, HasSpecialRatio: true}
+		pricing, _ := operation_setting.GetPartnerPricing(relayInfo.UserGroup)
+		groupRatioInfo = hosttypes.GroupRatioInfo{
+			GroupRatio: ratio, GroupSpecialRatio: ratio, HasSpecialRatio: true,
+			PartnerGroup:  relayInfo.UserGroup,
+			PartnerMargin: pricing.ModelMargin(relayInfo.GetBillingModelName()),
+		}
 	}
 
 	return groupRatioInfo

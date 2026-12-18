@@ -97,6 +97,18 @@ func AppendRelayLogAdminInfo(ctx *gin.Context, relayInfo *relaycommon.RelayInfo,
 	}
 }
 
+// AppendPartnerPricingAdminInfo records, for admins only, the partner group
+// and gross margin a request was priced at, so the log does not read as the
+// channel group's own ratio. The margin reveals the supply price, so log
+// owners never see it.
+func AppendPartnerPricingAdminInfo(info hosttypes.GroupRatioInfo, other *model.LogOther) {
+	if info.PartnerGroup == "" {
+		return
+	}
+	other.SetAdmin("partner_group", info.PartnerGroup)
+	other.SetAdmin("partner_margin", info.PartnerMargin)
+}
+
 func GenerateTextOtherInfo(ctx *gin.Context, relayInfo *relaycommon.RelayInfo, modelRatio, groupRatio, completionRatio float64,
 	cacheTokens int, cacheRatio float64, modelPrice float64, userGroupRatio float64) *model.LogOther {
 	MarkRequestPolicySuccess(ctx, relayInfo.StreamStatus)
@@ -108,6 +120,7 @@ func GenerateTextOtherInfo(ctx *gin.Context, relayInfo *relaycommon.RelayInfo, m
 	other.SetPublic("cache_ratio", cacheRatio)
 	other.SetPublic("model_price", modelPrice)
 	other.SetPublic("user_group_ratio", userGroupRatio)
+	AppendPartnerPricingAdminInfo(relayInfo.PriceData.GroupRatioInfo, other)
 	other.SetPublic("frt", float64(relayInfo.FirstResponseTime.UnixMilli()-relayInfo.StartTime.UnixMilli()))
 	if relayInfo.ReasoningEffort != "" {
 		other.SetPublic("reasoning_effort", relayInfo.ReasoningEffort)
@@ -325,6 +338,7 @@ func GenerateMjOtherInfo(relayInfo *relaycommon.RelayInfo, priceData hosttypes.P
 	if priceData.GroupRatioInfo.HasSpecialRatio {
 		other.SetPublic("user_group_ratio", priceData.GroupRatioInfo.GroupSpecialRatio)
 	}
+	AppendPartnerPricingAdminInfo(priceData.GroupRatioInfo, other)
 	appendRequestPath(nil, relayInfo, other)
 	return other
 }

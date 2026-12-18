@@ -9660,6 +9660,7 @@
     "Its {{count}} users are charged each model’s supply price / (1 − {{margin}}%) at once, using the channels of {{channel}}.": "Её {{count}} пользователей сразу платят закупочную цену каждой модели / (1 − {{margin}}%), с каналами группы {{channel}}.",
     "Confirm and create": "Подтвердить и создать",
     "This group already has a partner price": "У этой группы уже есть партнёрская цена",
-    "This partner price was changed elsewhere. Reload and try again.": "Эту партнёрскую цену изменили в другом месте. Обновите страницу и повторите."
+    "This partner price was changed elsewhere. Reload and try again.": "Эту партнёрскую цену изменили в другом месте. Обновите страницу и повторите.",
+    "Partner margin": "Маржа партнёра"
   }
 }
