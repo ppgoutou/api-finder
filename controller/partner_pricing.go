@@ -8,10 +8,12 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/pkg/billingexpr"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"github.com/QuantumNous/new-api/setting/ratio_setting"
 
 	"github.com/gin-gonic/gin"
+	"github.com/shopspring/decimal"
 )
 
 const partnerPricingOption = "partner_pricing_setting.groups"
@@ -77,4 +79,60 @@ func SetPartnerPricing(c *gin.Context) {
 	}
 	recordManageAudit(c, "partner.pricing.update", map[string]any{"group": group, "removed": request.Pricing == nil})
 	GetPartnerPricing(c)
+}
+
+// showPartnerPrices rewrites a margin-priced partner's pricing list to the
+// prices it pays: supply / (1 - margin) for every model priced at a margin,
+// divided by shownRatio, the group ratio the list publishes for the partner's
+// channel group, so the page's price times that ratio is the partner price.
+// Models left at the standard price keep the standard entry. The entries
+// must be copies: the shared pricing cache is not touched.
+func showPartnerPrices(pricing []model.Pricing, partner operation_setting.PartnerPricing, shownRatio float64) {
+	if shownRatio <= 0 {
+		return
+	}
+	for i := range pricing {
+		item := &pricing[i]
+		if !partner.PricesModel(item.ModelName) {
+			continue
+		}
+		supply, ok := model.GetCurrentSupplyPrice(item.ModelName)
+		if !ok {
+			continue
+		}
+		scale := decimal.NewFromInt(1).
+			Div(decimal.NewFromFloat(1 - partner.ModelMargin(item.ModelName))).
+			Div(decimal.NewFromFloat(shownRatio))
+		if supply.Fixed() {
+			item.ModelPrice = scale.Mul(decimal.NewFromFloat(supply.BasePrice)).InexactFloat64()
+			continue
+		}
+		expr, err := billingexpr.PublishPrices(supply.BaseExpr, scale)
+		if err != nil {
+			common.SysError(common.LogText("partner price of model %s not shown: %s", item.ModelName, err.Error()))
+			continue
+		}
+		item.BillingExpr = expr
+		item.BillingPluginVariants = slices.Clone(item.BillingPluginVariants)
+		for j := range item.BillingPluginVariants {
+			if item.BillingPluginVariants[j].BillingExpr != "" {
+				item.BillingPluginVariants[j].BillingExpr = expr
+			}
+		}
+	}
+}
+
+// onlyPartnerChannelGroup keeps the models a partner's channel group serves,
+// each listing that group alone: the VIP group paired with it is not the
+// partner's to use, so no VIP price is offered.
+func onlyPartnerChannelGroup(pricing []model.Pricing, channelGroup string) []model.Pricing {
+	kept := make([]model.Pricing, 0, len(pricing))
+	for _, item := range pricing {
+		if !slices.Contains(item.EnableGroup, channelGroup) && !slices.Contains(item.EnableGroup, "all") {
+			continue
+		}
+		item.EnableGroup = []string{channelGroup}
+		kept = append(kept, item)
+	}
+	return kept
 }

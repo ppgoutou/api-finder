@@ -9638,6 +9638,7 @@
     "Use standard price": "Utiliser le prix standard",
     "Back to partner price": "Revenir au prix partenaire",
     "Left at the standard price": "Laissés au prix standard",
-    "You took these models off the partner price. The customer pays the standard price for them.": "Vous avez retiré ces modèles du prix partenaire. Le client paie le prix standard."
+    "You took these models off the partner price. The customer pays the standard price for them.": "Vous avez retiré ces modèles du prix partenaire. Le client paie le prix standard.",
+    "The prices shown are your negotiated partner prices.": "Les prix affichés sont vos prix partenaires négociés."
   }
 }

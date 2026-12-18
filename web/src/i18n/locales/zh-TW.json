@@ -9638,6 +9638,7 @@
     "Use standard price": "改為原價",
     "Back to partner price": "恢復大客戶價",
     "Left at the standard price": "已改為原價的模型",
-    "You took these models off the partner price. The customer pays the standard price for them.": "這些模型已從大客戶價中移除，客戶按原價付費。"
+    "You took these models off the partner price. The customer pays the standard price for them.": "這些模型已從大客戶價中移除，客戶按原價付費。",
+    "The prices shown are your negotiated partner prices.": "頁面顯示的是你的合作價。"
   }
 }

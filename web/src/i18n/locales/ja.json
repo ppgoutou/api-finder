@@ -9638,6 +9638,7 @@
     "Use standard price": "通常価格に戻す",
     "Back to partner price": "パートナー価格に戻す",
     "Left at the standard price": "通常価格のモデル",
-    "You took these models off the partner price. The customer pays the standard price for them.": "これらのモデルはパートナー価格から外されています。顧客は通常価格を支払います。"
+    "You took these models off the partner price. The customer pays the standard price for them.": "これらのモデルはパートナー価格から外されています。顧客は通常価格を支払います。",
+    "The prices shown are your negotiated partner prices.": "表示中の価格はお客様専用の契約価格です。"
   }
 }
