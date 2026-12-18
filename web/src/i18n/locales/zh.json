@@ -9660,6 +9660,7 @@
     "Its {{count}} users are charged each model’s supply price / (1 − {{margin}}%) at once, using the channels of {{channel}}.": "该分组 {{count}} 个用户立即按每个模型的供货价 ÷（1 − {{margin}}%）计费，使用 {{channel}} 分组的渠道。",
     "Confirm and create": "确认创建",
     "This group already has a partner price": "该分组已有大客户价",
-    "This partner price was changed elsewhere. Reload and try again.": "这个大客户价已在别处被修改，请刷新后重试。"
+    "This partner price was changed elsewhere. Reload and try again.": "这个大客户价已在别处被修改，请刷新后重试。",
+    "Partner margin": "大客户毛利率"
   }
 }

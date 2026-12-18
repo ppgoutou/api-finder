@@ -138,6 +138,21 @@ function formatRatioCompact(ratio: number | undefined): string {
     : ratio.toFixed(4).replace(/\.?0+$/, '')
 }
 
+/** The partner group and margin a request was priced at, if any. */
+export function getPartnerPricing(
+  other: LogOtherData | null
+): { group: string; margin: number } | null {
+  const group = other?.admin_info?.partner_group
+  const margin = other?.admin_info?.partner_margin
+  if (!group || margin == null || !Number.isFinite(margin)) return null
+  return { group, margin }
+}
+
+/** A margin as a percent, such as 28%. */
+export function formatMarginPercent(margin: number): string {
+  return `${Math.round(margin * 10000) / 100}%`
+}
+
 function getGroupRatio(other: LogOtherData | null): number | null {
   const userGroupRatio = other?.user_group_ratio
   if (
@@ -372,8 +387,13 @@ function buildTypeDetailSegments(
       const ratioLabel = isUserGroup
         ? t('User Exclusive Ratio')
         : t('Group Ratio')
+      const partner = getPartnerPricing(other)
 
-      if (effectiveRatio != null && Number.isFinite(effectiveRatio)) {
+      if (partner) {
+        segments.push({
+          text: `${t('Partner margin')} ${formatMarginPercent(partner.margin)}`,
+        })
+      } else if (effectiveRatio != null && Number.isFinite(effectiveRatio)) {
         segments.push({
           text: `${ratioLabel} ${formatRatioCompact(effectiveRatio)}x`,
         })
@@ -710,9 +730,10 @@ export function useCommonLogsColumns(
 
         const other = parseLogOther(log.other)
         const displayName = sensitiveVisible ? tokenName : '••••'
-        let group = log.group
+        const partner = getPartnerPricing(other)
+        let group = partner?.group || log.group
         if (!group) group = other?.group || ''
-        const groupRatio = getGroupRatio(other)
+        const groupRatio = partner ? null : getGroupRatio(other)
 
         return (
           <div className='flex max-w-[200px] flex-col gap-0.5'>
@@ -735,7 +756,7 @@ export function useCommonLogsColumns(
                 )}
               </Tooltip>
             </TooltipProvider>
-            {(group || groupRatio != null) && (
+            {(group || groupRatio != null || partner) && (
               <span className='block max-w-full truncate text-xs leading-none'>
                 {group ? (
                   <GroupBadge
@@ -750,6 +771,12 @@ export function useCommonLogsColumns(
                 {groupRatio != null ? (
                   <span className='text-muted-foreground/60 relative top-px align-baseline tabular-nums'>
                     {formatRatioCompact(groupRatio)}x
+                  </span>
+                ) : null}
+                {partner ? (
+                  <span className='text-muted-foreground/60 relative top-px align-baseline tabular-nums'>
+                    {' '}
+                    {t('Partner margin')} {formatMarginPercent(partner.margin)}
                   </span>
                 ) : null}
               </span>

@@ -9660,6 +9660,7 @@
     "Its {{count}} users are charged each model’s supply price / (1 − {{margin}}%) at once, using the channels of {{channel}}.": "Its {{count}} users are charged each model’s supply price / (1 − {{margin}}%) at once, using the channels of {{channel}}.",
     "Confirm and create": "Confirm and create",
     "This group already has a partner price": "This group already has a partner price",
-    "This partner price was changed elsewhere. Reload and try again.": "This partner price was changed elsewhere. Reload and try again."
+    "This partner price was changed elsewhere. Reload and try again.": "This partner price was changed elsewhere. Reload and try again.",
+    "Partner margin": "Partner margin"
   }
 }

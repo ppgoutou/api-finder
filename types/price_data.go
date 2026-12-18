@@ -11,6 +11,10 @@ type GroupRatioInfo struct {
 	GroupRatio        float64
 	GroupSpecialRatio float64
 	HasSpecialRatio   bool
+	// PartnerGroup is the user's margin-priced partner group when the
+	// request is priced at its margin, PartnerMargin that margin.
+	PartnerGroup  string
+	PartnerMargin float64
 }
 
 type PriceData struct {

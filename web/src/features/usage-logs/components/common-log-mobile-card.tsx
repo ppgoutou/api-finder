@@ -43,6 +43,10 @@ import {
   isDisplayableLogType,
   isTimingLogType,
 } from '../lib/utils'
+import {
+  formatMarginPercent,
+  getPartnerPricing,
+} from './columns/common-logs-columns'
 import { ModelBadge, ResponseModelDetails } from './model-badge'
 import { StreamTpsCell, TimingMetricsCell } from './timing-metrics-cell'
 import { useUsageLogsContext } from './usage-logs-provider'
@@ -77,11 +81,15 @@ export function CommonLogMobileCard<TData>(props: {
   const timing = isTimingLogType(log.type)
   const model = formatModelName(log)
   const config = getLogTypeConfig(log.type)
-  const group = log.group || other?.group || ''
-  const groupRatio =
-    other?.user_group_ratio != null && other.user_group_ratio !== -1
-      ? other.user_group_ratio
-      : other?.group_ratio
+  const partner = getPartnerPricing(other)
+  const group = partner?.group || log.group || other?.group || ''
+  let groupRatio: number | undefined
+  if (!partner) {
+    groupRatio =
+      other?.user_group_ratio != null && other.user_group_ratio !== -1
+        ? other.user_group_ratio
+        : other?.group_ratio
+  }
   const fields: Record<FieldName, LogField> = {
     model: {
       label: t('Model'),
@@ -301,6 +309,11 @@ export function CommonLogMobileCard<TData>(props: {
                 {t('Group Ratio')}: {groupRatio}×
               </div>
             )}
+          {partner && props.cells.has('token_name') && (
+            <div className='text-muted-foreground col-span-2 [overflow-wrap:anywhere]'>
+              {t('Partner margin')}: {formatMarginPercent(partner.margin)}
+            </div>
+          )}
         </div>
       )}
       {showTokens && (

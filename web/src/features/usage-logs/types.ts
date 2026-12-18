@@ -168,6 +168,10 @@ export interface LogOtherData {
       revenue_quota: number
       supply_quota: number
     }
+    // The margin-priced partner group and gross margin the request was
+    // priced at; its group ratio is 1 / (1 - margin).
+    partner_group?: string
+    partner_margin?: number
     // Prompt and reference media addresses of a generation request.
     materials?: RequestMaterials
   }
