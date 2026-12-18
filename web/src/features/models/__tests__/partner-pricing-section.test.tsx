@@ -35,6 +35,7 @@ const report = {
   } as Record<string, PartnerPricing>,
   group_names: ['bigco', 'default', 'newco', 'smallco', 'vip'],
   user_counts: { bigco: 3, newco: 2 },
+  live_models: { default: ['image-a', 'hand-priced'] },
   supply: { 'image-a': { base_price: 0.036, tiers: null } },
   price_factor: 1.3,
 }
@@ -56,6 +57,11 @@ function mockApi(groups: typeof report.groups = report.groups) {
                 model_name: 'hand-priced',
                 version: 'v1',
                 configured: { ModelPrice: 0.2 },
+              },
+              {
+                model_name: 'not-on-sale',
+                version: 'v1',
+                configured: { ModelPrice: 0.3 },
               },
             ],
             options: pricingOptions({}),
@@ -125,6 +131,8 @@ describe('PartnerPricingSection', () => {
     expect(screen.getByText('$0.0468/image')).toBeTruthy()
     // A model without a current supply price keeps the standard price.
     expect(screen.getByText('hand-priced')).toBeTruthy()
+    // A model no channel of the shared group sells is not listed at all.
+    expect(screen.queryByText(/not-on-sale/)).toBeNull()
   })
 
   it('previews a model margin and saves it only after confirming', async () => {

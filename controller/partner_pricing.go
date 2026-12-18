@@ -36,7 +36,18 @@ func GetPartnerPricing(c *gin.Context) {
 		common.ApiError(c, err)
 		return
 	}
+	// The models on sale in each group, as its users see them on the
+	// pricing list: a partner is shown only those of the group it shares.
+	liveModels := map[string][]string{}
+	for _, item := range model.GetPricing() {
+		for _, group := range groups {
+			if slices.Contains(item.EnableGroup, group) || slices.Contains(item.EnableGroup, "all") {
+				liveModels[group] = append(liveModels[group], item.ModelName)
+			}
+		}
+	}
 	common.ApiSuccess(c, gin.H{
+		"live_models":  liveModels,
 		"groups":       partners,
 		"user_counts":  userCounts,
 		"group_names":  groups,
