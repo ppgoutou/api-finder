@@ -40,6 +40,7 @@ import { getCurrencyDisplay } from '@/lib/currency'
 import { formatPercent } from '@/lib/format'
 import { useSystemConfigStore } from '@/stores/system-config-store'
 
+import { ROUTE_MODES } from '../lib/route-modes'
 import type {
   ModelRoute,
   ModelRouteLine,
@@ -51,33 +52,7 @@ import type {
 /** The select value of the default mode, which the route stores as ''. */
 const DEFAULT_MODE = 'default'
 
-const MODES: { value: ModelRouteMode; label: string; hint: string }[] = [
-  {
-    value: '',
-    label: 'Follow channel priority',
-    hint: 'Channels are picked by their own priority and weight.',
-  },
-  {
-    value: 'failover',
-    label: 'Primary and backup',
-    hint: 'Lines are tried in the order below; a failed attempt moves to the next.',
-  },
-  {
-    value: 'weighted',
-    label: 'Split by weight',
-    hint: 'Requests are shared among the lines by weight; equal when all weights are 0.',
-  },
-  {
-    value: 'cost',
-    label: 'Lowest cost first',
-    hint: 'The line with the lowest supply cost goes first; a failed attempt moves to the next.',
-  },
-  {
-    value: 'success',
-    label: 'Highest success rate first',
-    hint: 'The line with the best success rate over the last hour goes first; a failed attempt moves to the next.',
-  },
-]
+const MODES = ROUTE_MODES
 
 /**
  * The route being edited: the saved lines in order, then the lines the route

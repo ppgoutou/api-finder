@@ -17,19 +17,18 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useQueryClient } from '@tanstack/react-query'
-import { CirclePause, CirclePlay } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ConfirmDialog } from '@/components/confirm-dialog'
-import { StatusBadge } from '@/components/status-badge'
-import { Button } from '@/components/ui/button'
+import { Switch } from '@/components/ui/switch'
 
 import { handleSetModelUnavailable } from '../lib'
 import { MODEL_STATUS, type Model } from '../types'
 
-// Flips a listed model between available and temporarily unavailable after a
-// confirmation; hidden models and channel-only rows have nothing to flip.
+// A switch that flips a listed model between available and temporarily
+// unavailable after a confirmation; hidden models and channel-only rows have
+// nothing to flip.
 export function ModelAvailabilityToggle(props: { model: Model }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
@@ -61,23 +60,18 @@ export function ModelAvailabilityToggle(props: { model: Model }) {
 
   return (
     <>
-      <Button
-        variant='ghost'
-        size='sm'
-        disabled={pending}
-        aria-label={actionLabel}
-        title={title}
-        className='h-auto max-w-full min-w-0 cursor-pointer border-0 p-0'
-        onClick={() => setConfirmOpen(true)}
-      >
-        <StatusBadge
-          variant={unavailable ? 'warning' : 'success'}
-          label={unavailable ? t('Temporarily unavailable') : t('Available')}
-          icon={unavailable ? CirclePause : CirclePlay}
-          copyable={false}
-          title={undefined}
+      <div className='flex w-fit items-center gap-2 text-sm' title={title}>
+        <Switch
+          size='sm'
+          checked={!unavailable}
+          disabled={pending}
+          aria-label={actionLabel}
+          onCheckedChange={() => setConfirmOpen(true)}
         />
-      </Button>
+        <span className={unavailable ? 'text-warning' : 'text-success'}>
+          {unavailable ? t('Temporarily unavailable') : t('Available')}
+        </span>
+      </div>
       <ConfirmDialog
         open={confirmOpen}
         onOpenChange={(open) => {

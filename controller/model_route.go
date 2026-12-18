@@ -218,8 +218,8 @@ func GetModelRoutes(c *gin.Context) {
 		route := view.Route
 		if route.Mode == model.RouteModeDefault {
 			// Without a route the channels' own priority decides; show it as
-			// the failover order it amounts to.
-			route = model.ModelRoute{Mode: model.RouteModeFailover}
+			// the failover order it amounts to, less the paused lines.
+			route = model.ModelRoute{Mode: model.RouteModeFailover, Lines: pausedOnly(route.Lines)}
 		}
 		for _, group := range slices.Sorted(maps.Keys(shared)) {
 			candidates := make([]int, 0, len(shared[group]))
@@ -238,8 +238,20 @@ func GetModelRoutes(c *gin.Context) {
 	common.ApiSuccess(c, views)
 }
 
-// SetModelRoute saves one model's route; the default mode with no line
-// settings removes it.
+// pausedOnly keeps the paused lines of a route, the only line setting the
+// default mode uses.
+func pausedOnly(lines []model.ModelRouteLine) []model.ModelRouteLine {
+	paused := make([]model.ModelRouteLine, 0)
+	for _, line := range lines {
+		if line.Off {
+			paused = append(paused, model.ModelRouteLine{ChannelID: line.ChannelID, Off: true})
+		}
+	}
+	return paused
+}
+
+// SetModelRoute saves one model's route; the default mode keeps only its
+// paused lines, and is removed when it pauses none.
 func SetModelRoute(c *gin.Context) {
 	var request struct {
 		ModelName string `json:"model_name"`
@@ -276,14 +288,7 @@ func SetModelRoute(c *gin.Context) {
 		common.ApiErrorStatus(c, http.StatusBadRequest, common.NewMessage("Invalid route settings"))
 		return
 	}
-	if route.Mode == model.RouteModeDefault {
-		delete(routes, name)
-	}
-	encoded, err := common.Marshal(routes)
-	if err == nil {
-		err = model.UpdateOption(model.ModelRoutesOption, string(encoded))
-	}
-	if err != nil {
+	if err := saveModelRoute(name, route); err != nil {
 		common.ApiError(c, err)
 		return
 	}

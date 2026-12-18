@@ -2,6 +2,7 @@ package model
 
 import (
 	"errors"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -116,6 +117,9 @@ func GetChannel(
 		return nil, err
 	}
 	abilities = filterAbilitiesByConstraints(abilities, model, filters)
+	if paused := PausedRouteLines(model); len(paused) > 0 {
+		abilities = slices.DeleteFunc(abilities, func(ability Ability) bool { return paused[ability.ChannelId] })
+	}
 	candidates := make([]int, 0, len(abilities))
 	priorities := make(map[int]int64, len(abilities))
 	for _, ability := range abilities {

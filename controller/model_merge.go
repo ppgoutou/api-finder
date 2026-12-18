@@ -316,6 +316,11 @@ func setChannelModels(id int, change func([]string) []string) error {
 		return err
 	}
 	channel.Models = strings.Join(change(servedModels(channel)), ",")
+	// Update skips empty fields, so a channel left with no model would keep
+	// its old list: write the column itself first.
+	if err := model.DB.Model(&model.Channel{}).Where("id = ?", id).Update("models", channel.Models).Error; err != nil {
+		return err
+	}
 	return channel.Update()
 }
 

@@ -33,13 +33,17 @@ func listModelsMeta(c *gin.Context, keyword, vendor string) {
 		return
 	}
 
+	// lines=multi keeps the models two or more channels serve.
+	multiLine := c.Query("lines") == "multi"
+	filtered := squareState != "" || multiLine
+
 	pageInfo := common.GetPageQuery(c)
-	if squareState != "" && (pageInfo.GetPage() < 1 || pageInfo.GetPageSize() < 1) {
+	if filtered && (pageInfo.GetPage() < 1 || pageInfo.GetPageSize() < 1) {
 		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "Invalid pagination"})
 		return
 	}
 	offset, limit := pageInfo.GetStartIdx(), pageInfo.GetPageSize()
-	if squareState != "" {
+	if filtered {
 		// Visibility depends on live channels and metadata rules. Filter the
 		// enriched candidate set before counting and paginating the results.
 		offset, limit = 0, -1
@@ -57,20 +61,20 @@ func listModelsMeta(c *gin.Context, keyword, vendor string) {
 		common.ApiError(c, err)
 		return
 	}
-	if squareState != "" {
-		filtered := make([]*model.Model, 0, len(modelsMeta))
+	if filtered {
+		kept := make([]*model.Model, 0, len(modelsMeta))
 		for _, metadata := range modelsMeta {
-			if metadata.SquareState == squareState {
-				filtered = append(filtered, metadata)
+			if (squareState == "" || metadata.SquareState == squareState) && (!multiLine || len(metadata.BoundChannels) >= 2) {
+				kept = append(kept, metadata)
 			}
 		}
-		total = int64(len(filtered))
-		start := len(filtered)
-		if pageInfo.GetPage()-1 <= len(filtered)/pageInfo.GetPageSize() {
+		total = int64(len(kept))
+		start := len(kept)
+		if pageInfo.GetPage()-1 <= len(kept)/pageInfo.GetPageSize() {
 			start = (pageInfo.GetPage() - 1) * pageInfo.GetPageSize()
 		}
-		end := min(start+pageInfo.GetPageSize(), len(filtered))
-		modelsMeta = filtered[start:end]
+		end := min(start+pageInfo.GetPageSize(), len(kept))
+		modelsMeta = kept[start:end]
 	}
 
 	vendorCounts, _ := model.GetVendorModelCounts()

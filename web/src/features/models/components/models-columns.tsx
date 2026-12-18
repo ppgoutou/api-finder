@@ -18,6 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { Link } from '@tanstack/react-router'
 import type { ColumnDef } from '@tanstack/react-table'
+import { ChevronDown, ChevronRight } from 'lucide-react'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -47,19 +48,38 @@ import { getLobeIcon } from '@/lib/lobe-icon'
 import { getNameRuleConfig } from '../constants'
 import { formatEndpointsDisplay } from '../lib'
 import { getModelChannelState } from '../lib/model-utils'
-import { MODEL_STATUS, type Model, type Vendor } from '../types'
+import { routeModeLabel } from '../lib/route-modes'
+import {
+  MODEL_STATUS,
+  type Model,
+  type ModelLinesView,
+  type Vendor,
+} from '../types'
 import { DataTableRowActions } from './data-table-row-actions'
 import { DescriptionCell } from './description-cell'
 import { ModelAvailabilityToggle } from './model-availability-toggle'
-import { ModelSquareStatus } from './model-square-status'
+import { ModelSquareSwitch } from './model-square-switch'
 import { useModels } from './models-provider'
 
 const EMPTY_VENDORS: Vendor[] = []
 
+/** The supplier lines of the models on the page, and which rows show them. */
+export type ModelLinesState = {
+  lines?: Record<string, ModelLinesView>
+  expanded: ReadonlySet<string>
+  onToggle: (modelName: string) => void
+}
+
+const NO_LINES: ModelLinesState = {
+  expanded: new Set(),
+  onToggle: () => {},
+}
+
 export function useModelsColumns(
   vendors: Vendor[] = EMPTY_VENDORS,
   pricing?: ModelPricingConfig,
-  pricingState?: 'loading' | 'error'
+  pricingState?: 'loading' | 'error',
+  linesState: ModelLinesState = NO_LINES
 ): ColumnDef<Model>[] {
   const { t } = useTranslation()
   const canPrice = useCanEditModelPricing()
@@ -102,7 +122,7 @@ export function useModelsColumns(
       {
         accessorKey: 'model_name',
         header: t('Model'),
-        size: 310,
+        size: 340,
         minSize: 250,
         enableHiding: false,
         meta: { mobileTitle: true },
@@ -110,16 +130,43 @@ export function useModelsColumns(
           const model = row.original
           const vendor = vendorMap.get(model.vendor_id ?? 0)
           const iconKey = model.icon || vendor?.icon || model.model_name[0]
+          const hasLines = (model.bound_channels?.length ?? 0) > 0
+          const open = linesState.expanded.has(model.model_name)
           return (
-            <div className='flex max-w-[320px] min-w-0 items-start gap-2.5 py-1'>
+            <div className='flex max-w-[340px] min-w-0 items-start gap-2 py-1'>
+              <Button
+                variant='ghost'
+                size='icon'
+                className='mt-0.5 size-6 shrink-0'
+                disabled={!hasLines}
+                aria-expanded={hasLines ? open : undefined}
+                aria-label={t('Supplier lines of {{model}}', {
+                  model: model.model_name,
+                })}
+                onClick={() => linesState.onToggle(model.model_name)}
+              >
+                {open ? <ChevronDown /> : <ChevronRight />}
+              </Button>
               <span className='mt-1 flex size-6 shrink-0 items-center justify-center'>
                 {getLobeIcon(iconKey, 24)}
               </span>
               <div className='min-w-0 flex-1'>
+                {model.display_name && (
+                  <p
+                    className='truncate text-sm font-medium'
+                    title={t('Display name')}
+                  >
+                    {model.display_name}
+                  </p>
+                )}
                 <div className='flex min-w-0 items-center gap-1'>
                   <Button
                     variant='link'
-                    className='text-foreground h-auto min-w-0 shrink justify-start p-0 font-mono text-sm'
+                    className={
+                      model.display_name
+                        ? 'text-muted-foreground h-auto min-w-0 shrink justify-start p-0 font-mono text-xs'
+                        : 'text-foreground h-auto min-w-0 shrink justify-start p-0 font-mono text-sm'
+                    }
                     title={model.model_name}
                     render={
                       <Link
@@ -135,14 +182,6 @@ export function useModelsColumns(
                     className='size-6 shrink-0'
                   />
                 </div>
-                {model.display_name && (
-                  <p
-                    className='truncate text-xs font-medium'
-                    title={t('Display name')}
-                  >
-                    {model.display_name}
-                  </p>
-                )}
                 <div className='text-muted-foreground mt-1 flex min-w-0 items-center gap-2 text-xs'>
                   <span className='truncate' title={vendor?.name}>
                     {model.id > 0
@@ -219,12 +258,46 @@ export function useModelsColumns(
         },
       },
       {
+        id: 'lines',
+        header: t('Lines'),
+        size: 140,
+        enableSorting: false,
+        meta: { mobileHidden: true, label: t('Lines') },
+        cell: ({ row }) => {
+          const view = linesState.lines?.[row.original.model_name]
+          const count =
+            view?.lines.length ?? row.original.bound_channels?.length ?? 0
+          if (count === 0) {
+            return <span className='text-muted-foreground'>—</span>
+          }
+          const paused = view?.lines.filter((line) => line.paused).length ?? 0
+          return (
+            <div className='min-w-0 text-sm'>
+              <span className='font-medium'>
+                {count === 1 ? t('One line') : t('{{count}} lines', { count })}
+              </span>
+              {count > 1 && view && (
+                <span className='text-muted-foreground'>
+                  {' · '}
+                  {t(routeModeLabel(view.mode))}
+                </span>
+              )}
+              {paused > 0 && (
+                <div className='text-warning text-xs'>
+                  {t('{{count}} paused', { count: paused })}
+                </div>
+              )}
+            </div>
+          )
+        },
+      },
+      {
         accessorKey: 'square_state',
         header: t('Model square visibility'),
-        size: 115,
+        size: 140,
         enableSorting: false,
         meta: { mobileBadge: true },
-        cell: ({ row }) => <ModelSquareStatus model={row.original} />,
+        cell: ({ row }) => <ModelSquareSwitch model={row.original} />,
       },
       {
         id: 'connections',
@@ -403,5 +476,14 @@ export function useModelsColumns(
         meta: { mobileHidden: true },
       },
     ]
-  }, [t, canPrice, vendorMap, priceMap, pricingState, setCurrentRow, setOpen])
+  }, [
+    t,
+    canPrice,
+    vendorMap,
+    priceMap,
+    pricingState,
+    linesState,
+    setCurrentRow,
+    setOpen,
+  ])
 }

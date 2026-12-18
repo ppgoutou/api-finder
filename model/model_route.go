@@ -128,6 +128,38 @@ func lookupModelRoute(modelName string) (ModelRoute, bool) {
 	return route, true
 }
 
+// PausedRouteLines lists the channels the admin paused for a model. A paused
+// line never serves the model, whatever its route mode, including the
+// default one that otherwise follows channel priority.
+func PausedRouteLines(modelName string) map[int]bool {
+	routes := modelRoutes.Load()
+	if routes == nil {
+		return nil
+	}
+	route, ok := (*routes)[modelName]
+	if !ok {
+		return nil
+	}
+	paused := make(map[int]bool)
+	for _, line := range route.Lines {
+		if line.Off {
+			paused[line.ChannelID] = true
+		}
+	}
+	return paused
+}
+
+// hasStoredRoute reports whether the model has any stored route, a default
+// one holding only paused lines included.
+func hasStoredRoute(modelName string) bool {
+	routes := modelRoutes.Load()
+	if routes == nil {
+		return false
+	}
+	_, ok := (*routes)[modelName]
+	return ok
+}
+
 type routeChoice struct {
 	channelID int
 	weight    int

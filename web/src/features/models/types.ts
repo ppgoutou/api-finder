@@ -114,6 +114,8 @@ export interface GetModelsParams {
  */
 export interface SearchModelsParams {
   square_state?: ModelSquareState
+  /** 'multi' keeps the models two or more channels serve. */
+  lines?: 'multi'
   include_channel_models?: boolean
   keyword?: string
   vendor?: string // vendor ID to filter by
@@ -680,6 +682,28 @@ export type ModelRouteView = {
    * attempts use them, one list per attempt.
    */
   orders: { group: string; order: number[][] }[]
+}
+
+/** One supplier line behind a model on the model list. Admin only. */
+export type ModelLineView = {
+  channel_id: number
+  channel_name: string
+  enabled: boolean
+  groups: string[]
+  /** The name the supplier knows the model by. */
+  upstream_model: string
+  /** Supply cost of the reference request, in the site's price unit. */
+  cost?: number
+  success: { successes: number; total: number }
+  /** A paused line takes none of the model's requests. */
+  paused: boolean
+  /** The attempt the line gets now inside its groups, from 1; 0 when it does not serve. */
+  position: number
+}
+
+export type ModelLinesView = {
+  mode: ModelRouteMode
+  lines: ModelLineView[]
 }
 
 /** One merged model name and what the merge changed. */
