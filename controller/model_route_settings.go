@@ -1,0 +1,92 @@
+package controller
+
+import (
+	"net/http"
+	"strconv"
+
+	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/setting/system_setting"
+
+	"github.com/gin-gonic/gin"
+)
+
+// modelRouteSettings gathers every knob of routing and the model auto pause
+// in one place for the routes page.
+type modelRouteSettings struct {
+	// RetryTimes is how many more channels a failed request tries, after the
+	// first attempt.
+	RetryTimes           int `json:"retry_times"`
+	SuccessWindowMinutes int `json:"success_window_minutes"`
+
+	BreakerEnabled          bool `json:"breaker_enabled"`
+	BreakerFailureThreshold int  `json:"breaker_failure_threshold"`
+	BreakerMinMinutes       int  `json:"breaker_min_minutes"`
+	BreakerPauseMinutes     int  `json:"breaker_pause_minutes"`
+	BreakerResetMinutes     int  `json:"breaker_reset_minutes"`
+	BreakerMinUsers         int  `json:"breaker_min_users"`
+	BreakerNotifyEnabled    bool `json:"breaker_notify_enabled"`
+}
+
+func currentModelRouteSettings() modelRouteSettings {
+	breaker := system_setting.GetModelBreakerSettings()
+	return modelRouteSettings{
+		RetryTimes:              common.RetryTimes,
+		SuccessWindowMinutes:    system_setting.GetModelRouteSettings().SuccessWindow(),
+		BreakerEnabled:          breaker.Enabled,
+		BreakerFailureThreshold: breaker.Threshold(),
+		BreakerMinMinutes:       int(breaker.MinSpan().Minutes()),
+		BreakerPauseMinutes:     int(breaker.Pause().Minutes()),
+		BreakerResetMinutes:     int(breaker.ResetGap().Minutes()),
+		BreakerMinUsers:         breaker.MinUsers,
+		BreakerNotifyEnabled:    breaker.NotifyEnabled,
+	}
+}
+
+// options lists the stored option of each setting.
+func (s modelRouteSettings) options() map[string]string {
+	return map[string]string{
+		"RetryTimes": strconv.Itoa(s.RetryTimes),
+		"model_route_setting.success_window_minutes": strconv.Itoa(s.SuccessWindowMinutes),
+		"model_breaker_setting.enabled":              strconv.FormatBool(s.BreakerEnabled),
+		"model_breaker_setting.failure_threshold":    strconv.Itoa(s.BreakerFailureThreshold),
+		"model_breaker_setting.min_minutes":          strconv.Itoa(s.BreakerMinMinutes),
+		"model_breaker_setting.pause_minutes":        strconv.Itoa(s.BreakerPauseMinutes),
+		"model_breaker_setting.reset_minutes":        strconv.Itoa(s.BreakerResetMinutes),
+		"model_breaker_setting.min_users":            strconv.Itoa(s.BreakerMinUsers),
+		"model_breaker_setting.notify_enabled":       strconv.FormatBool(s.BreakerNotifyEnabled),
+	}
+}
+
+func (s modelRouteSettings) valid() bool {
+	return s.RetryTimes >= 0 && s.RetryTimes <= 99 &&
+		s.SuccessWindowMinutes >= 10 && s.SuccessWindowMinutes <= system_setting.MaxModelRouteSuccessWindowMinutes &&
+		s.BreakerFailureThreshold >= 1 && s.BreakerMinMinutes >= 0 &&
+		s.BreakerPauseMinutes >= 1 && s.BreakerResetMinutes >= 1 && s.BreakerMinUsers >= 0
+}
+
+// GetModelRouteSettings returns the routing and auto pause settings.
+func GetModelRouteSettings(c *gin.Context) {
+	common.ApiSuccess(c, currentModelRouteSettings())
+}
+
+// UpdateModelRouteSettings saves the routing and auto pause settings that
+// changed.
+func UpdateModelRouteSettings(c *gin.Context) {
+	var request modelRouteSettings
+	if err := common.DecodeJson(c.Request.Body, &request); err != nil || !request.valid() {
+		common.ApiErrorStatus(c, http.StatusBadRequest, common.NewMessage("Invalid route settings"))
+		return
+	}
+	current := currentModelRouteSettings().options()
+	for key, value := range request.options() {
+		if current[key] == value {
+			continue
+		}
+		if err := model.UpdateOption(key, value); err != nil {
+			common.ApiError(c, err)
+			return
+		}
+	}
+	common.ApiSuccess(c, currentModelRouteSettings())
+}

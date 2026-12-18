@@ -459,6 +459,8 @@ func SetApiRouter(router *gin.Engine) {
 			modelsRoute.GET("/missing", controller.GetMissingModels)
 			modelsRoute.GET("/onboarding", controller.GetModelOnboarding)
 			modelsRoute.GET("/routes", middleware.RootAuth(), controller.GetModelRoutes)
+			modelsRoute.GET("/route-settings", middleware.RootAuth(), controller.GetModelRouteSettings)
+			modelsRoute.PUT("/route-settings", middleware.RootAuth(), controller.UpdateModelRouteSettings)
 			modelsRoute.PUT("/routes", middleware.RootAuth(), controller.SetModelRoute)
 			modelsRoute.GET("/lines", middleware.RootAuth(), controller.GetModelLines)
 			modelsRoute.POST("/lines/pause", middleware.RootAuth(), controller.PauseModelLine)

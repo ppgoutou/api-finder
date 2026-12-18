@@ -252,7 +252,7 @@ func (b *modelBreaker) record(channelID int, modelName string, userID int, outco
 			pause.probeAt = time.Time{}
 			pause.nextProbe = now.Add(settings.Pause())
 		}
-		if pair == nil || (!pair.open() && now.Sub(pair.lastAt) > system_setting.ModelBreakerResetGap) {
+		if pair == nil || (!pair.open() && now.Sub(pair.lastAt) > settings.ResetGap()) {
 			pair = &modelBreakerPair{firstAt: now, users: map[int]struct{}{}}
 			b.pairs[key] = pair
 		}
