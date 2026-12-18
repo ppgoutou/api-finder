@@ -9661,6 +9661,8 @@
     "Confirm and create": "確認建立",
     "This group already has a partner price": "該分組已有大客戶價",
     "This partner price was changed elsewhere. Reload and try again.": "這個大客戶價已在別處被修改，請重新整理後再試。",
-    "Partner margin": "大客戶毛利率"
+    "Partner margin": "大客戶毛利率",
+    "Pays off from {{seconds}} s": "滿 {{seconds}} 秒回本",
+    "This supplier bills by {{fields}}. The task plugin turns that usage into the billing fields of this model, so this line has its own cost and is not compared with the model price. Syncing would replace the model price, so it is not offered.": "該供應商按 {{fields}} 計費。任務插件會把這部分用量換算成本模型的計費項，所以這條線路單獨計算成本，不和模型售價比較。同步會替換模型售價，因此不提供同步。"
   }
 }

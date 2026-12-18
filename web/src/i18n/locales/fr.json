@@ -9661,6 +9661,8 @@
     "Confirm and create": "Confirmer et créer",
     "This group already has a partner price": "Ce groupe a déjà un prix partenaire",
     "This partner price was changed elsewhere. Reload and try again.": "Ce prix partenaire a été modifié ailleurs. Rechargez et réessayez.",
-    "Partner margin": "Marge partenaire"
+    "Partner margin": "Marge partenaire",
+    "Pays off from {{seconds}} s": "Rentable à partir de {{seconds}} s",
+    "This supplier bills by {{fields}}. The task plugin turns that usage into the billing fields of this model, so this line has its own cost and is not compared with the model price. Syncing would replace the model price, so it is not offered.": "Ce fournisseur facture par {{fields}}. Le plugin de tâche convertit cet usage dans les champs de facturation de ce modèle : cette ligne a donc son propre coût et n'est pas comparée au prix du modèle. Synchroniser remplacerait le prix du modèle, l'option n'est donc pas proposée."
   }
 }

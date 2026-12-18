@@ -9661,6 +9661,8 @@
     "Confirm and create": "Xác nhận và tạo",
     "This group already has a partner price": "Nhóm này đã có giá đối tác",
     "This partner price was changed elsewhere. Reload and try again.": "Giá đối tác này đã được sửa ở nơi khác. Hãy tải lại và thử lại.",
-    "Partner margin": "Biên lợi nhuận đối tác"
+    "Partner margin": "Biên lợi nhuận đối tác",
+    "Pays off from {{seconds}} s": "Hòa vốn từ {{seconds}} giây",
+    "This supplier bills by {{fields}}. The task plugin turns that usage into the billing fields of this model, so this line has its own cost and is not compared with the model price. Syncing would replace the model price, so it is not offered.": "Nhà cung cấp này tính phí theo {{fields}}. Plugin tác vụ quy đổi mức sử dụng đó sang các trường tính phí của mô hình này, nên tuyến này có chi phí riêng và không được so với giá bán của mô hình. Đồng bộ sẽ thay thế giá bán của mô hình nên không được cung cấp."
   }
 }

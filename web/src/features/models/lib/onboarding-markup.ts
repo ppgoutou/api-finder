@@ -40,6 +40,7 @@ import type {
   UpstreamApplyMarkup,
   UpstreamModelLine,
 } from '../types'
+import { undeclaredUsageKeys } from './onboarding'
 
 /**
  * Joins the usage fields of a row whose fields share one unit price; the
@@ -546,6 +547,78 @@ export type LineCostRow = {
   latest?: number
   /** What the default group pays for this tier now. */
   sale?: number
+  /**
+   * What the sale price is per. It differs from the cost's unit on a line
+   * whose plugin converts usage, such as a supplier pricing per video under a
+   * model priced per second.
+   */
+  saleUnit?: MarkupRow['unit']
+}
+
+/**
+ * The usage fields a supplier line bills by that the model does not, when
+ * the line already billed by them when last handled: its task plugin turns
+ * that usage into the model's own fields, so the line has a cost of its own
+ * and is not compared with the model price. Empty for other lines, including
+ * a supplier that has just started billing new fields.
+ */
+export function convertedLineFields(
+  baseline: Record<string, unknown> | undefined,
+  latest: Record<string, unknown> | undefined,
+  schema: BillingUsageSchema | undefined
+): string[] {
+  const fields = undeclaredUsageKeys(
+    latest?.['billing_setting.billing_expr'],
+    schema
+  )
+  if (fields.length === 0) return []
+  const handled = undeclaredUsageKeys(
+    baseline?.['billing_setting.billing_expr'],
+    schema
+  )
+  return fields.every((field) => handled.includes(field)) ? fields : []
+}
+
+/**
+ * A model's usage schema with the count fields a converted line's supplier
+ * bills by, so that line's tiers read per video or per image. Undefined when
+ * the line bills by anything else the schema lacks.
+ */
+function convertedLineSchema(
+  expression: string,
+  schema: BillingUsageSchema
+): BillingUsageSchema | undefined {
+  const fields = undeclaredUsageKeys(expression, schema)
+  const counted = [VIDEO_COUNT_FIELD, IMAGE_COUNT_FIELD]
+  if (
+    fields.length === 0 ||
+    !fields.every((field) => counted.includes(field))
+  ) {
+    return undefined
+  }
+  return {
+    ...schema,
+    ...Object.fromEntries(
+      fields.map((field) => [field, { type: 'number', unit: 'count' } as const])
+    ),
+  }
+}
+
+/**
+ * The shortest request, in seconds, a line priced per video earns back on a
+ * model priced per second at the same tier; undefined for other rows.
+ */
+export function lineBreakEvenSeconds(row: LineCostRow): number | undefined {
+  const cost = row.latest ?? row.baseline
+  if (
+    cost === undefined ||
+    !row.sale ||
+    row.row.unit !== 'video' ||
+    row.saleUnit !== 'second'
+  ) {
+    return undefined
+  }
+  return Math.ceil(cost / row.sale)
 }
 
 /**
@@ -564,22 +637,27 @@ export function lineCostRows(
     entry.usage_examples ?? entry.plugin_variants?.[0]?.usage_examples
   const rowsOf = (pricing: Record<string, unknown> | undefined) => {
     if (!pricing) return []
-    const expression = pricing['billing_setting.billing_expr']
-    const tiers = markupRows(
-      typeof expression === 'string' ? expression : undefined,
-      entry.usage_schema,
-      examples
-    )
+    const value = pricing['billing_setting.billing_expr']
+    const expression = typeof value === 'string' ? value : undefined
+    let tiers = markupRows(expression, entry.usage_schema, examples)
+    if (tiers.length === 0 && expression && entry.usage_schema) {
+      const schema = convertedLineSchema(expression, entry.usage_schema)
+      if (schema) tiers = markupRows(expression, schema, examples)
+    }
     return tiers.length > 0 ? tiers : fixedPriceRows(pricing, undefined)
   }
   const saleRows = entryMarkupRows(entry, markup)
   const sale = new Map(
     saleRows.map((row) => [
       row.tier,
-      row.supply * priceFactor +
-        ((row.source
-          ? markup?.tiers?.[row.tier]?.per_second
-          : markup?.per_request) ?? 0),
+      {
+        amount:
+          row.supply * priceFactor +
+          ((row.source
+            ? markup?.tiers?.[row.tier]?.per_second
+            : markup?.per_request) ?? 0),
+        unit: row.unit,
+      },
     ])
   )
   // A model and a line of one tier each price the same thing whatever the
@@ -599,7 +677,10 @@ export function lineCostRows(
     if (known) known.baseline = row.supply
     else rows.set(row.tier, { row, baseline: row.supply })
   }
-  for (const [tier, item] of rows) item.sale = sale.get(tier)
+  for (const [tier, item] of rows) {
+    item.sale = sale.get(tier)?.amount
+    item.saleUnit = sale.get(tier)?.unit
+  }
   return [...rows.values()]
 }
 
@@ -622,7 +703,13 @@ export function tierLineCosts(
     if (!line.serving || line.gone) continue
     for (const item of lineCostRows(entry, markup, line, priceFactor)) {
       const cost = item.latest ?? item.baseline
-      if (cost === undefined) continue
+      // A cost per video does not bound a price per second.
+      if (
+        cost === undefined ||
+        (item.saleUnit !== undefined && item.row.unit !== item.saleUnit)
+      ) {
+        continue
+      }
       const list = costs.get(item.row.tier) ?? []
       list.push({ channelName: line.channel_name, cost })
       costs.set(item.row.tier, list)
