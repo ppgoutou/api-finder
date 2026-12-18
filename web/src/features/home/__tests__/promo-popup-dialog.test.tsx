@@ -568,3 +568,48 @@ describe('promo popup model cover', () => {
     )
   })
 })
+
+describe('promo popup deals of several models', () => {
+  it('names each model once when it has several price options', async () => {
+    mockSettings(
+      JSON.stringify({
+        enabled: true,
+        cards: [
+          {
+            kind: 'list',
+            title: 'Seedance 2.6 is live',
+            deals: [
+              {
+                model_name: 'Seedance 2.6',
+                sale_price: '¥0.55',
+                price_option: '720p',
+              },
+              {
+                model_name: 'Seedance 2.6',
+                sale_price: '¥1.35',
+                price_option: '1080p',
+              },
+              {
+                model_name: 'Seedance 2.6 Flash',
+                sale_price: '¥0.10',
+                price_option: '720p',
+              },
+              {
+                model_name: 'Seedance 2.6 Flash',
+                sale_price: '¥0.39',
+                price_option: '1080p',
+              },
+            ],
+          },
+        ],
+      })
+    )
+    renderPopup()
+
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getAllByText('Seedance 2.6')).toHaveLength(1)
+    expect(within(dialog).getAllByText('Seedance 2.6 Flash')).toHaveLength(1)
+    expect(within(dialog).getAllByText('720p')).toHaveLength(2)
+    expect(within(dialog).getByText('¥1.35')).toBeVisible()
+  })
+})

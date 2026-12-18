@@ -24,6 +24,7 @@ import {
   emptyPromoCard,
   getPromoCardCover,
   getPromoDescriptionSize,
+  getPromoModelGroups,
   getPromoPriceRatio,
   getPromoSingleModel,
   isPromoPopupPage,
@@ -358,6 +359,38 @@ describe('promo single-model deals', () => {
     expect(getPromoSingleModel(dealsCard([{}]))).toBeNull()
     expect(
       getPromoSingleModel(dealsCard([{}, { modelName: 'Wan 3.0' }]))
+    ).toBeNull()
+  })
+
+  it('names each of several models once with its options beside it', () => {
+    const groups = getPromoModelGroups(
+      dealsCard([
+        { modelName: 'seedance-2.6', salePrice: '¥0.55', priceOption: '720p' },
+        { modelName: 'seedance-2.6', salePrice: '¥1.35', priceOption: '1080p' },
+        { modelName: 'flash', salePrice: '¥0.10', priceOption: '720p' },
+        { modelName: 'flash', salePrice: '¥0.39', priceOption: '1080p' },
+      ])
+    )
+
+    expect(
+      groups?.map((group) => ({
+        model: group.modelName,
+        options: group.tiles.map((tile) => tile.label),
+        lowest: group.tiles.map((tile) => tile.lowest),
+      }))
+    ).toEqual([
+      {
+        model: 'seedance-2.6',
+        options: ['720p', '1080p'],
+        lowest: [true, false],
+      },
+      { model: 'flash', options: ['720p', '1080p'], lowest: [true, false] },
+    ])
+  })
+
+  it('leaves deals of all-different models ungrouped', () => {
+    expect(
+      getPromoModelGroups(dealsCard([{}, { modelName: 'Wan 3.0' }]))
     ).toBeNull()
   })
 })
