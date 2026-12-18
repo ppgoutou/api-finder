@@ -1182,6 +1182,31 @@ describe('OnboardingMarkupTable with several supplier lines', () => {
     line(16, 'Gone', videoExpr(5, 5), { gone: true }),
   ]
 
+  it('matches a supplier flat price to a model of one tier under another name', () => {
+    const single = `tier("720p", u("videos") * 2)`
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <OnboardingMarkupTable
+          entry={pricingEntry(single, {
+            usage_schema: { videos: { type: 'number', unit: 'count' } },
+          })}
+          markup={{ base_expr: single, tiers: {} }}
+          priceFactor={2}
+          groupRatios={{ default: 2 }}
+          categories={[]}
+          lines={[
+            line(13, 'AM', `tier("default", u("videos") * 1.3)`),
+            line(14, 'MF', single),
+          ]}
+        />
+      </QueryClientProvider>
+    )
+
+    // Sale 4: MF at 2 earns 50%, AM at 1.3 earns 67.5%.
+    expect(screen.getByText('50% – 67.5%')).toBeTruthy()
+    expect(screen.getByText('Lowest on MF')).toBeTruthy()
+  })
+
   it('shows each tier margin range and the line that earns least', () => {
     renderLines(lines)
     const row720 = screen
