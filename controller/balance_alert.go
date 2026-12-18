@@ -368,6 +368,13 @@ func runBalanceAlertCheck(ctx context.Context) balanceAlertSummary {
 		common.SysLog(common.LogText("failed to load upstream balance history: %s", err.Error()))
 		history = map[int][]balanceReading{}
 	}
+	pausing := map[int]bool{}
+	for _, monitor := range settings.Monitors {
+		if monitor.PauseBelow > 0 {
+			pausing[monitor.ChannelId] = true
+		}
+	}
+	service.KeepUpstreamLowBalance(pausing)
 	for _, monitor := range settings.Monitors {
 		if ctx.Err() != nil {
 			break
@@ -382,6 +389,19 @@ func runBalanceAlertCheck(ctx context.Context) balanceAlertSummary {
 				// The wallet was topped up: stop answering this channel's
 				// submissions locally before the pause runs out.
 				service.ClearUpstreamWalletBreaker(monitor.ChannelId)
+			}
+			if monitor.PauseBelow > 0 && service.SetUpstreamLowBalance(monitor.ChannelId, balance < monitor.PauseBelow) {
+				key := i18n.MsgBalanceAlertLinePaused
+				if balance >= monitor.PauseBelow {
+					key = i18n.MsgBalanceAlertLineResumed
+				}
+				text := i18n.Translate(balanceAlertLanguage, key, map[string]any{
+					"System": common.SystemName, "Name": result.ChannelName, "Id": monitor.ChannelId,
+					"Balance": formatBalanceAmount(balance), "PauseBelow": formatBalanceAmount(monitor.PauseBelow), "Unit": monitor.Unit,
+				})
+				if err := service.SendFeishuText(settings.FeishuWebhookURL, settings.FeishuSignSecret, text); err != nil {
+					common.SysLog(common.LogText("failed to send balance alert for channel %d: %s", monitor.ChannelId, err.Error()))
+				}
 			}
 			reading := balanceReading{ChannelId: monitor.ChannelId, Upstream: result.upstream, Time: now.Unix()}
 			summary.Readings = append(summary.Readings, reading)

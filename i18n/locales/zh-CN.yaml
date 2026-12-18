@@ -162,6 +162,8 @@ user_error.moderation_music_copyright: "生成的音频可能涉及音乐版权�
 # 上游余额提醒（飞书机器人）
 balance_alert.low: "【{{.System}}】上游余额不足\n渠道：{{.Name}}（#{{.Id}}）\n当前余额：{{.Balance}} {{.Unit}}\n提醒阈值：{{.Threshold}} {{.Unit}}\n请尽快充值。"
 balance_alert.recovered: "【{{.System}}】上游余额已恢复\n渠道：{{.Name}}（#{{.Id}}）\n当前余额：{{.Balance}} {{.Unit}}\n提醒阈值：{{.Threshold}} {{.Unit}}"
+balance_alert.line_paused: "【{{.System}}】上游余额低于暂停线，线路已暂停\n渠道：{{.Name}}（#{{.Id}}）\n当前余额：{{.Balance}} {{.Unit}}\n暂停线：{{.PauseBelow}} {{.Unit}}\n新请求改走其他线路；没有其他线路的模型仍走这里。充值后自动恢复。"
+balance_alert.line_resumed: "【{{.System}}】上游余额已回到暂停线以上，线路已恢复\n渠道：{{.Name}}（#{{.Id}}）\n当前余额：{{.Balance}} {{.Unit}}\n暂停线：{{.PauseBelow}} {{.Unit}}"
 balance_alert.check_failed: "【{{.System}}】上游余额连续 {{.Count}} 次查询失败\n渠道：{{.Name}}（#{{.Id}}）\n错误：{{.Error}}"
 balance_alert.test: "【{{.System}}】测试消息：上游余额提醒已接通。"
 balance_alert.report: "【{{.System}}】上游余额播报\n{{.Lines}}"

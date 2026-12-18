@@ -1,6 +1,10 @@
 package system_setting
 
-import "github.com/QuantumNous/new-api/setting/config"
+import (
+	"time"
+
+	"github.com/QuantumNous/new-api/setting/config"
+)
 
 // ModelRouteSettings are the routing knobs shared by every model.
 type ModelRouteSettings struct {
@@ -21,6 +25,13 @@ type ModelRouteSettings struct {
 	// MarginAlertPerHour sends a Feishu notice when a model's requests
 	// refused by the margin floor in one hour reach it; 0 turns it off.
 	MarginAlertPerHour int `json:"margin_alert_per_hour"`
+	// BackupSharePercent sends this share of a cost-first or success-first
+	// route's requests to one of its other lines first, so their success
+	// rates stay known; 0 turns it off.
+	BackupSharePercent int `json:"backup_share_percent"`
+	// MaxWaitSeconds stops retrying a request once this long has passed
+	// since it arrived; 0 lets the retry count alone decide.
+	MaxWaitSeconds int `json:"max_wait_seconds"`
 }
 
 const (
@@ -36,6 +47,9 @@ const (
 	DefaultModelRouteCostTolerancePercent    = 10
 	MaxModelRouteCostTolerancePercent        = 100
 	DefaultModelRouteMarginAlertPerHour      = 5
+	DefaultModelRouteBackupSharePercent      = 2
+	MaxModelRouteBackupSharePercent          = 20
+	MaxModelRouteMaxWaitSeconds              = 3600
 )
 
 var modelRouteSettings = ModelRouteSettings{
@@ -46,6 +60,7 @@ var modelRouteSettings = ModelRouteSettings{
 	SuccessFloorMinRequests: DefaultModelRouteSuccessFloorMinRequests,
 	CostTolerancePercent:    DefaultModelRouteCostTolerancePercent,
 	MarginAlertPerHour:      DefaultModelRouteMarginAlertPerHour,
+	BackupSharePercent:      DefaultModelRouteBackupSharePercent,
 }
 
 func init() {
@@ -85,4 +100,15 @@ func (s *ModelRouteSettings) SuccessFloorRequests() int {
 // be and still count as equally cheap, as a fraction, 0 when off.
 func (s *ModelRouteSettings) CostTolerance() float64 {
 	return float64(min(max(s.CostTolerancePercent, 0), MaxModelRouteCostTolerancePercent)) / 100
+}
+
+// BackupShare is the share of a route's requests that start on a backup
+// line, as a fraction, 0 when off.
+func (s *ModelRouteSettings) BackupShare() float64 {
+	return float64(min(max(s.BackupSharePercent, 0), MaxModelRouteBackupSharePercent)) / 100
+}
+
+// MaxWait is how long a request may keep retrying, 0 when unlimited.
+func (s *ModelRouteSettings) MaxWait() time.Duration {
+	return time.Duration(min(max(s.MaxWaitSeconds, 0), MaxModelRouteMaxWaitSeconds)) * time.Second
 }

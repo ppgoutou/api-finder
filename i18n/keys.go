@@ -93,6 +93,8 @@ const (
 // Upstream balance alerts sent to the Feishu bot, always in zh-CN
 const (
 	MsgBalanceAlertLow         = "balance_alert.low"
+	MsgBalanceAlertLinePaused  = "balance_alert.line_paused"
+	MsgBalanceAlertLineResumed = "balance_alert.line_resumed"
 	MsgBalanceAlertRecovered   = "balance_alert.recovered"
 	MsgBalanceAlertCheckFailed = "balance_alert.check_failed"
 	MsgBalanceAlertTest        = "balance_alert.test"

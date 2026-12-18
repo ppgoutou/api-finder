@@ -28,6 +28,10 @@ type modelRouteSettings struct {
 	// MarginAlertPerHour is the hourly margin refusals of one model that
 	// send a Feishu notice; 0 is off.
 	MarginAlertPerHour int `json:"margin_alert_per_hour"`
+	// BackupSharePercent starts this share of ranked routes' requests on a
+	// backup line; MaxWaitSeconds stops retrying after this long. 0 is off.
+	BackupSharePercent int `json:"backup_share_percent"`
+	MaxWaitSeconds     int `json:"max_wait_seconds"`
 
 	BreakerEnabled          bool `json:"breaker_enabled"`
 	BreakerFailureThreshold int  `json:"breaker_failure_threshold"`
@@ -49,6 +53,8 @@ func currentModelRouteSettings() modelRouteSettings {
 		SuccessFloorMinRequests: routes.SuccessFloorRequests(),
 		CostTolerancePercent:    routes.CostTolerancePercent,
 		MarginAlertPerHour:      routes.MarginAlertPerHour,
+		BackupSharePercent:      routes.BackupSharePercent,
+		MaxWaitSeconds:          routes.MaxWaitSeconds,
 		BreakerEnabled:          breaker.Enabled,
 		BreakerFailureThreshold: breaker.Threshold(),
 		BreakerMinMinutes:       int(breaker.MinSpan().Minutes()),
@@ -69,6 +75,8 @@ func (s modelRouteSettings) options() map[string]string {
 		"model_route_setting.success_floor_min_requests": strconv.Itoa(s.SuccessFloorMinRequests),
 		"model_route_setting.cost_tolerance_percent":     strconv.Itoa(s.CostTolerancePercent),
 		"model_route_setting.margin_alert_per_hour":      strconv.Itoa(s.MarginAlertPerHour),
+		"model_route_setting.backup_share_percent":       strconv.Itoa(s.BackupSharePercent),
+		"model_route_setting.max_wait_seconds":           strconv.Itoa(s.MaxWaitSeconds),
 		"model_breaker_setting.enabled":                  strconv.FormatBool(s.BreakerEnabled),
 		"model_breaker_setting.failure_threshold":        strconv.Itoa(s.BreakerFailureThreshold),
 		"model_breaker_setting.min_minutes":              strconv.Itoa(s.BreakerMinMinutes),
@@ -86,6 +94,8 @@ func (s modelRouteSettings) valid() bool {
 		s.SuccessFloorPercent >= 0 && s.SuccessFloorPercent <= 100 && s.SuccessFloorMinRequests >= 1 &&
 		s.CostTolerancePercent >= 0 && s.CostTolerancePercent <= system_setting.MaxModelRouteCostTolerancePercent &&
 		s.MarginAlertPerHour >= 0 &&
+		s.BackupSharePercent >= 0 && s.BackupSharePercent <= system_setting.MaxModelRouteBackupSharePercent &&
+		s.MaxWaitSeconds >= 0 && s.MaxWaitSeconds <= system_setting.MaxModelRouteMaxWaitSeconds &&
 		s.BreakerFailureThreshold >= 1 && s.BreakerMinMinutes >= 0 &&
 		s.BreakerPauseMinutes >= 1 && s.BreakerResetMinutes >= 1 && s.BreakerMinUsers >= 0
 }

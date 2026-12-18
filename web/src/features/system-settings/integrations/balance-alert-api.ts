@@ -28,6 +28,8 @@ export interface BalanceAlertMonitor {
   /** Upstream number ÷ divisor = balance in `unit`; 1 keeps it. */
   divisor: number
   unit: string
+  /** Requests skip this line while its balance reads under this; 0 is off. */
+  pause_below: number
 }
 
 /** One monitor's result from "Check balances now". */
@@ -69,6 +71,7 @@ export function parseBalanceAlertMonitors(
       threshold: Number(item.threshold) || 0,
       divisor: Number(item.divisor) > 0 ? Number(item.divisor) : 1,
       unit: String(item.unit ?? ''),
+      pause_below: Number(item.pause_below) || 0,
     }))
 }
 

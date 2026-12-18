@@ -93,7 +93,9 @@ func GetModelLines(c *gin.Context) {
 	views := make(map[string]modelLinesView, len(names))
 	for _, name := range names {
 		route := routes[name]
-		paused := model.PausedRouteLines(name)
+		// Lines paused for every group; a group's own paused lines only
+		// leave its own order.
+		paused := model.PausedRouteLines(name, "")
 		view := modelLinesView{Mode: route.Mode, Lines: []modelLineView{}}
 		byGroup := make(map[string][]int)
 		priorities := make(map[int]int64)
@@ -133,14 +135,14 @@ func GetModelLines(c *gin.Context) {
 			line := &view.Lines[i]
 			line.Routable = line.Enabled && slices.ContainsFunc(line.Groups, func(group string) bool { return enabledInGroup[group] > 1 })
 		}
-		order := route
-		if order.Mode == model.RouteModeDefault {
-			order = model.ModelRoute{Mode: model.RouteModeFailover}
-		}
 		// A request only picks among its own group's lines, so a line's
 		// attempt is counted inside each group it serves; it shows its
 		// earliest one.
-		for _, candidates := range byGroup {
+		for group, candidates := range byGroup {
+			order := route.ForGroup(group)
+			if order.Mode == model.RouteModeDefault {
+				order = model.ModelRoute{Mode: model.RouteModeFailover, Lines: order.Lines}
+			}
 			for at, tier := range model.ModelRouteOrder(order, name, candidates, func(id int) int64 { return priorities[id] }) {
 				for _, id := range tier {
 					index := slices.IndexFunc(view.Lines, func(line modelLineView) bool { return line.ChannelID == id })
@@ -196,10 +198,14 @@ func decodeModelLineRequest(c *gin.Context) (modelLineRequest, bool) {
 // paused lines and goes when it pauses none.
 func saveModelRoute(name string, route model.ModelRoute) error {
 	routes := model.GetModelRoutes()
-	if route.Mode == model.RouteModeDefault {
+	if len(route.GroupRoutes) == 0 {
+		route.GroupRoutes = nil
+	}
+	// A group's own route reads the line list, so the list stays whole.
+	if route.Mode == model.RouteModeDefault && route.GroupRoutes == nil {
 		route.Lines = pausedOnly(route.Lines)
 	}
-	if route.Mode == model.RouteModeDefault && len(route.Lines) == 0 {
+	if route.Mode == model.RouteModeDefault && len(route.Lines) == 0 && route.GroupRoutes == nil {
 		delete(routes, name)
 	} else {
 		routes[name] = route

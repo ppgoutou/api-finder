@@ -1234,11 +1234,14 @@ func TestTaskRequestMovesToAnotherLineWhenItsPluginRefusesIt(t *testing.T) {
 		code     string
 		served   []int
 		wantErr  string
+		// wallet refuses with the supplier's answer for our empty wallet.
+		wallet bool
 	}{
 		{name: "another line takes what the first plugin refused", refusing: []int{1}, code: "plugin_request_invalid", served: []int{1, 2}},
 		{name: "usage the first plugin refused moves too", refusing: []int{1}, code: "plugin_usage_invalid", served: []int{1, 2}},
 		{name: "every line refuses", refusing: []int{1, 2}, code: "plugin_request_invalid", served: []int{1, 2}, wantErr: "plugin_request_invalid"},
 		{name: "a rejection that is not the plugin's stays", refusing: []int{1}, code: "model_price_error", served: []int{1}, wantErr: "model_price_error"},
+		{name: "our empty wallet at one supplier moves to another line", refusing: []int{1}, wallet: true, served: []int{1, 2}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			events := make([]string, 0, 3)
@@ -1263,6 +1266,11 @@ func TestTaskRequestMovesToAnotherLineWhenItsPluginRefusesIt(t *testing.T) {
 			outcome, taskErr := executeTaskSubmissionWith(c, info, func(c *gin.Context, _ *relaycommon.RelayInfo) (*relay.TaskSubmitResult, *dto.TaskError) {
 				id := common.GetContextKeyInt(c, constant.ContextKeyChannelId)
 				served = append(served, id)
+				if slices.Contains(tc.refusing, id) && tc.wallet {
+					t.Cleanup(func() { service.ClearUpstreamWalletBreaker(id) })
+					return nil, &dto.TaskError{Code: "fail_to_fetch_task", StatusCode: http.StatusPaymentRequired,
+						Message: `{"success":false,"code":"INSUFFICIENT_BALANCE","message":"余额不足","detail":null}`}
+				}
 				if slices.Contains(tc.refusing, id) {
 					return nil, service.TaskErrorWrapperLocal(errors.New("fit-model resolution must be one of 720p, 1080p"), tc.code, http.StatusBadRequest)
 				}

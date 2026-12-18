@@ -161,6 +161,8 @@ user_error.moderation_music_copyright: "The generated audio was blocked because 
 # Upstream balance alerts (Feishu bot)
 balance_alert.low: "[{{.System}}] Upstream balance is low\nChannel: {{.Name}} (#{{.Id}})\nBalance: {{.Balance}} {{.Unit}}\nAlert threshold: {{.Threshold}} {{.Unit}}\nPlease top up soon."
 balance_alert.recovered: "[{{.System}}] Upstream balance is back above the threshold\nChannel: {{.Name}} (#{{.Id}})\nBalance: {{.Balance}} {{.Unit}}\nAlert threshold: {{.Threshold}} {{.Unit}}"
+balance_alert.line_paused: "[{{.System}}] Upstream balance under the pause line; line paused\nChannel: {{.Name}} (#{{.Id}})\nBalance: {{.Balance}} {{.Unit}}\nPause line: {{.PauseBelow}} {{.Unit}}\nNew requests go to other lines; a model with no other line still uses this one. It resumes after a top-up."
+balance_alert.line_resumed: "[{{.System}}] Upstream balance back above the pause line; line resumed\nChannel: {{.Name}} (#{{.Id}})\nBalance: {{.Balance}} {{.Unit}}\nPause line: {{.PauseBelow}} {{.Unit}}"
 balance_alert.check_failed: "[{{.System}}] Upstream balance check failed {{.Count}} times in a row\nChannel: {{.Name}} (#{{.Id}})\nError: {{.Error}}"
 balance_alert.test: "[{{.System}}] Test message: upstream balance alerts are connected."
 balance_alert.report: "[{{.System}}] Upstream balance report\n{{.Lines}}"

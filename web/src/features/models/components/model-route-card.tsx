@@ -43,6 +43,7 @@ import { useSystemConfigStore } from '@/stores/system-config-store'
 import { ROUTE_MODES } from '../lib/route-modes'
 import type {
   ModelRoute,
+  ModelRouteGroup,
   ModelRouteLine,
   ModelRouteLineView,
   ModelRouteMode,
@@ -51,6 +52,9 @@ import type {
 
 /** The select value of the default mode, which the route stores as ''. */
 const DEFAULT_MODE = 'default'
+
+/** The select value of a group that follows the model's route. */
+const FOLLOW_ROUTE = 'follow'
 
 const MODES = ROUTE_MODES
 
@@ -73,10 +77,24 @@ function draftOf(
     )
     .sort((a, b) => b.priority - a.priority || a.channel_id - b.channel_id)
     .map((line) => ({ channel_id: line.channel_id }))
+  const lines = [...saved, ...unlisted]
+  // A group can only turn off a line the route lists.
+  const groupRoutes = Object.fromEntries(
+    Object.entries(view.route.group_routes ?? {}).map(([group, rule]) => [
+      group,
+      {
+        ...rule,
+        off: rule.off?.filter((id) =>
+          lines.some((line) => line.channel_id === id)
+        ),
+      },
+    ])
+  )
   return {
     mode: view.route.mode,
-    lines: [...saved, ...unlisted],
+    lines,
     min_margin_percent: view.route.min_margin_percent,
+    group_routes: Object.keys(groupRoutes).length ? groupRoutes : undefined,
   }
 }
 
@@ -109,6 +127,18 @@ export function ModelRouteCard(props: {
   const rows = draft.lines
   const mode = MODES.find((item) => item.value === draft.mode) ?? MODES[0]
   const routed = draft.mode !== ''
+
+  const groups = props.view.orders.map((item) => item.group)
+  const setGroupRoute = (group: string, rule?: ModelRouteGroup) =>
+    setDraft((current) => {
+      const next = { ...current.group_routes }
+      if (rule) next[group] = rule
+      else delete next[group]
+      return {
+        ...current,
+        group_routes: Object.keys(next).length ? next : undefined,
+      }
+    })
 
   const update = (channelId: number, change: Partial<ModelRouteLine>) =>
     setDraft((current) => ({
@@ -348,6 +378,106 @@ export function ModelRouteCard(props: {
                 .join(' → ') || t('No line available')}
             </p>
           ))
+        )}
+        {groups.length > 1 && (
+          <div className='space-y-2'>
+            <p className='text-sm font-medium'>{t('Route by group')}</p>
+            {groups.map((group) => {
+              const rule = draft.group_routes?.[group]
+              let selected = FOLLOW_ROUTE
+              if (rule) selected = rule.mode === '' ? DEFAULT_MODE : rule.mode
+              const groupLines = rows.filter((line) =>
+                byId.get(line.channel_id)?.groups.includes(group)
+              )
+              return (
+                <div
+                  key={group}
+                  className='flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md border px-3 py-2 text-sm'
+                >
+                  <span className='font-mono'>{group}</span>
+                  <Select
+                    value={selected}
+                    items={[
+                      { value: FOLLOW_ROUTE, label: t('Same as the route') },
+                      ...MODES.map((item) => ({
+                        value: item.value === '' ? DEFAULT_MODE : item.value,
+                        label: t(item.label),
+                      })),
+                    ]}
+                    onValueChange={(value) => {
+                      if (!value) return
+                      if (value === FOLLOW_ROUTE) {
+                        setGroupRoute(group)
+                        return
+                      }
+                      setGroupRoute(group, {
+                        mode: (value === DEFAULT_MODE
+                          ? ''
+                          : value) as ModelRouteMode,
+                        off: rule?.off,
+                      })
+                    }}
+                  >
+                    <SelectTrigger
+                      className='h-8 w-52'
+                      aria-label={t('Route mode of group {{group}}', {
+                        group,
+                      })}
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={FOLLOW_ROUTE}>
+                        {t('Same as the route')}
+                      </SelectItem>
+                      {MODES.map((item) => (
+                        <SelectItem
+                          key={item.value || DEFAULT_MODE}
+                          value={item.value || DEFAULT_MODE}
+                        >
+                          {t(item.label)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {rule &&
+                    groupLines.map((line) => {
+                      const name =
+                        byId.get(line.channel_id)?.channel_name ??
+                        `#${line.channel_id}`
+                      return (
+                        <span
+                          key={line.channel_id}
+                          className='flex items-center gap-1.5'
+                        >
+                          <Switch
+                            aria-label={t('Use {{name}} in group {{group}}', {
+                              name,
+                              group,
+                            })}
+                            disabled={line.off}
+                            checked={
+                              !line.off && !rule.off?.includes(line.channel_id)
+                            }
+                            onCheckedChange={(checked) =>
+                              setGroupRoute(group, {
+                                ...rule,
+                                off: checked
+                                  ? rule.off?.filter(
+                                      (id) => id !== line.channel_id
+                                    )
+                                  : [...(rule.off ?? []), line.channel_id],
+                              })
+                            }
+                          />
+                          {name}
+                        </span>
+                      )
+                    })}
+                </div>
+              )
+            })}
+          </div>
         )}
         {exclusive.length > 0 && (
           <p className='text-muted-foreground text-sm'>

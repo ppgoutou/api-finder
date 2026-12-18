@@ -3,13 +3,17 @@ package service
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
+	"slices"
 	"strconv"
 	"sync"
 	"time"
 
 	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/constant"
 	taskdto "github.com/QuantumNous/new-api/dto"
+	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/pkg/usererror"
 
 	"github.com/gin-gonic/gin"
@@ -102,4 +106,78 @@ func SetUpstreamWalletRetryAfter(c *gin.Context, taskErr *taskdto.TaskError) {
 		return
 	}
 	c.Header("Retry-After", strconv.Itoa(int(upstreamWalletPause/time.Second)))
+}
+
+// upstreamLowBalance holds the channels whose supplier wallet the balance
+// monitor last read under the monitor's pause line.
+var upstreamLowBalance = struct {
+	sync.Mutex
+	channels map[int]bool
+}{channels: map[int]bool{}}
+
+// SetUpstreamLowBalance records a balance reading against the pause line,
+// and reports whether the channel's state changed.
+func SetUpstreamLowBalance(channelId int, low bool) bool {
+	upstreamLowBalance.Lock()
+	defer upstreamLowBalance.Unlock()
+	if upstreamLowBalance.channels[channelId] == low {
+		return false
+	}
+	if low {
+		upstreamLowBalance.channels[channelId] = true
+	} else {
+		delete(upstreamLowBalance.channels, channelId)
+	}
+	return true
+}
+
+// KeepUpstreamLowBalance forgets the low readings of channels no monitor
+// pauses any more.
+func KeepUpstreamLowBalance(watched map[int]bool) {
+	upstreamLowBalance.Lock()
+	defer upstreamLowBalance.Unlock()
+	maps.DeleteFunc(upstreamLowBalance.channels, func(channelId int, _ bool) bool { return !watched[channelId] })
+}
+
+// upstreamWalletPausedChannels are the channels to keep requests off for
+// their supplier wallet: under the pause line, or just refused for it.
+func upstreamWalletPausedChannels() []int {
+	paused := map[int]bool{}
+	upstreamLowBalance.Lock()
+	maps.Copy(paused, upstreamLowBalance.channels)
+	upstreamLowBalance.Unlock()
+	b := defaultUpstreamWalletBreaker
+	b.mu.Lock()
+	now := b.now()
+	for channelId, until := range b.until {
+		if now.Before(until) {
+			paused[channelId] = true
+		}
+	}
+	b.mu.Unlock()
+	return slices.Sorted(maps.Keys(paused))
+}
+
+// AddUpstreamWalletFilter keeps a request off the lines whose supplier
+// wallet is low or empty, as long as another line of its group can take it.
+// A request with no other line still goes there: a low wallet may still pay
+// for it, and an empty one answers it locally.
+func AddUpstreamWalletFilter(c *gin.Context, group string, modelName string) {
+	paused := upstreamWalletPausedChannels()
+	if c == nil || len(paused) == 0 {
+		return
+	}
+	constraints := GetChannelConstraints(c)
+	filter := taskdto.ChannelFilter{Kind: taskdto.FilterUpstreamWallet, ExcludedChannelIds: paused}
+	filters := append(slices.Clone(constraints.Filters), filter)
+	groups := []string{group}
+	if group == "auto" {
+		groups = GetRequestAutoGroups(c, common.GetContextKeyString(c, constant.ContextKeyUserGroup))
+	}
+	if slices.ContainsFunc(groups, func(candidate string) bool {
+		next, err := model.GetRandomSatisfiedChannel(candidate, modelName, 0, filters)
+		return err == nil && next != nil
+	}) {
+		constraints.AddFilter(filter)
+	}
 }

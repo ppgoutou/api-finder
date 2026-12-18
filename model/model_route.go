@@ -58,6 +58,59 @@ type ModelRoute struct {
 	// MinMarginPercent replaces the routing settings' margin floor for this
 	// model; nil follows it.
 	MinMarginPercent *int `json:"min_margin_percent,omitempty"`
+	// GroupRoutes gives the requests of a user group their own mode and turns
+	// lines off for them alone, such as a stable line only for VIP.
+	GroupRoutes map[string]ModelRouteGroup `json:"group_routes,omitempty"`
+}
+
+// ModelRouteGroup is one user group's own take on a model's route: its mode
+// and the lines it does not use, on top of the lines paused for everyone.
+type ModelRouteGroup struct {
+	Mode string `json:"mode"`
+	Off  []int  `json:"off,omitempty"`
+}
+
+// ForGroup is the route requests of a user group follow: the group's own
+// mode and paused lines when it has them, the model's route otherwise.
+func (r ModelRoute) ForGroup(group string) ModelRoute {
+	override, ok := r.GroupRoutes[group]
+	if !ok {
+		return r
+	}
+	lines := make([]ModelRouteLine, 0, len(r.Lines))
+	for _, line := range r.Lines {
+		line.Off = line.Off || slices.Contains(override.Off, line.ChannelID)
+		lines = append(lines, line)
+	}
+	r.Mode, r.Lines, r.GroupRoutes = override.Mode, lines, nil
+	return r
+}
+
+// routed reports whether some group's requests follow a route mode.
+func (r ModelRoute) routed() bool {
+	if r.Mode != RouteModeDefault {
+		return true
+	}
+	for _, override := range r.GroupRoutes {
+		if override.Mode != RouteModeDefault {
+			return true
+		}
+	}
+	return false
+}
+
+// pricesPerRequest reports whether some group's requests follow a
+// cost-first route, the only mode that reads a request's usage.
+func (r ModelRoute) pricesPerRequest() bool {
+	if r.Mode == RouteModeCost {
+		return true
+	}
+	for _, override := range r.GroupRoutes {
+		if override.Mode == RouteModeCost {
+			return true
+		}
+	}
+	return false
 }
 
 var (
@@ -117,7 +170,7 @@ func GetModelRouteCostExprs() map[string]map[int]string {
 // with a line priced by usage, the only routes that read a request's usage.
 func RoutesPricePerRequest(modelName string) bool {
 	route, ok := lookupModelRoute(modelName)
-	if !ok || route.Mode != RouteModeCost {
+	if !ok || !route.pricesPerRequest() {
 		return false
 	}
 	exprs := modelRouteCostExprs.Load()
@@ -294,6 +347,16 @@ func ValidateModelRoutes(routes map[string]ModelRoute) error {
 		if margin := route.MinMarginPercent; margin != nil && (*margin < 0 || *margin > system_setting.MaxModelRouteMinMarginPercent) {
 			return fmt.Errorf("model %s: minimum margin %d%% is out of range", name, *margin)
 		}
+		for group, override := range route.GroupRoutes {
+			if strings.TrimSpace(group) == "" || !slices.Contains(routeModes, override.Mode) {
+				return fmt.Errorf("model %s: invalid route of group %q", name, group)
+			}
+			for _, id := range override.Off {
+				if !seen[id] {
+					return fmt.Errorf("model %s: group %s turns off channel %d the route does not list", name, group, id)
+				}
+			}
+		}
 	}
 	return nil
 }
@@ -327,30 +390,34 @@ func GetModelRouteCosts() map[string]map[int]float64 {
 	return map[string]map[int]float64{}
 }
 
+// lookupModelRoute is the model's stored route when some group's requests
+// follow a route mode.
 func lookupModelRoute(modelName string) (ModelRoute, bool) {
 	routes := modelRoutes.Load()
 	if routes == nil {
 		return ModelRoute{}, false
 	}
 	route, ok := (*routes)[modelName]
-	if !ok || route.Mode == RouteModeDefault {
+	if !ok || !route.routed() {
 		return ModelRoute{}, false
 	}
 	return route, true
 }
 
-// PausedRouteLines lists the channels the admin paused for a model. A paused
-// line never serves the model, whatever its route mode, including the
-// default one that otherwise follows channel priority.
-func PausedRouteLines(modelName string) map[int]bool {
+// PausedRouteLines lists the channels the admin paused for a model's
+// requests in a user group. A paused line never serves them, whatever the
+// route mode, including the default one that otherwise follows channel
+// priority.
+func PausedRouteLines(modelName string, group string) map[int]bool {
 	routes := modelRoutes.Load()
 	if routes == nil {
 		return nil
 	}
-	route, ok := (*routes)[modelName]
+	stored, ok := (*routes)[modelName]
 	if !ok {
 		return nil
 	}
+	route := stored.ForGroup(group)
 	paused := make(map[int]bool)
 	for _, line := range route.Lines {
 		if line.Off {
@@ -376,30 +443,40 @@ type routeChoice struct {
 	weight    int
 }
 
-// modelRouteTiers orders the candidate channels of a model by its stored
-// route; ok is false when the model has none.
-func modelRouteTiers(modelName string, candidates []int, priority func(int) int64, usage map[string]any) (tiers [][]routeChoice, ok bool) {
-	route, ok := lookupModelRoute(modelName)
+// modelRouteTiers orders the candidate channels of a model by the route its
+// requests in a user group follow; ok is false when they follow none.
+func modelRouteTiers(modelName string, group string, candidates []int, priority func(int) int64, filters []dto.ChannelFilter) (tiers [][]routeChoice, ok bool) {
+	stored, ok := lookupModelRoute(modelName)
 	if !ok {
 		return nil, false
 	}
-	return routeTiers(route, modelName, candidates, priority, usage), true
+	route := stored.ForGroup(group)
+	if route.Mode == RouteModeDefault {
+		return nil, false
+	}
+	usage, draw := routeRequestFacts(filters)
+	return routeTiers(route, modelName, candidates, priority, usage, draw), true
 }
 
-// routeUsage is the request usage a route-usage filter carries, if any.
-func routeUsage(filters []dto.ChannelFilter) map[string]any {
+// routeRequestFacts is what the request's filters tell a route: its usage,
+// if known, and its draw for the backup share, -1 when it has none.
+func routeRequestFacts(filters []dto.ChannelFilter) (usage map[string]any, draw float64) {
+	draw = -1
 	for _, filter := range filters {
-		if filter.Kind == dto.FilterRouteUsage {
-			return filter.RouteUsage
+		switch filter.Kind {
+		case dto.FilterRouteUsage:
+			usage = filter.RouteUsage
+		case dto.FilterRouteDraw:
+			draw = filter.RouteDraw
 		}
 	}
-	return nil
+	return usage, draw
 }
 
 // ModelRouteOrder is the channel order a route gives the candidates now: one
 // group of channel ids per retry.
 func ModelRouteOrder(route ModelRoute, modelName string, candidates []int, priority func(int) int64) [][]int {
-	tiers := routeTiers(route, modelName, candidates, priority, nil)
+	tiers := routeTiers(route, modelName, candidates, priority, nil, -1)
 	order := make([][]int, 0, len(tiers))
 	for _, tier := range tiers {
 		ids := make([]int, 0, len(tier))
@@ -415,8 +492,10 @@ func ModelRouteOrder(route ModelRoute, modelName string, candidates []int, prior
 // retry uses the n-th tier, as it uses the n-th priority level without a
 // route. Lines the route lists come first in the mode's order; a candidate it
 // does not list yet, such as a channel added later, follows by its channel
-// priority; an off line is dropped.
-func routeTiers(route ModelRoute, modelName string, candidates []int, priority func(int) int64, usage map[string]any) (tiers [][]routeChoice) {
+// priority; an off line is dropped. A request whose draw falls in the backup
+// share of a cost-first or success-first route starts on one of the other
+// listed lines, and goes on to the first one on its retry.
+func routeTiers(route ModelRoute, modelName string, candidates []int, priority func(int) int64, usage map[string]any, draw float64) (tiers [][]routeChoice) {
 	listed := make([]ModelRouteLine, 0, len(route.Lines))
 	known := make(map[int]bool, len(route.Lines))
 	for _, line := range route.Lines {
@@ -442,6 +521,12 @@ func routeTiers(route ModelRoute, modelName string, candidates []int, priority f
 		slices.SortStableFunc(listed, func(a, b ModelRouteLine) int {
 			return cmp.Compare(ModelRouteSuccess(b.ChannelID, modelName).Score(), ModelRouteSuccess(a.ChannelID, modelName).Score())
 		})
+	}
+	if share := system_setting.GetModelRouteSettings().BackupShare(); (route.Mode == RouteModeCost || route.Mode == RouteModeSuccess) &&
+		len(listed) > 1 && draw >= 0 && draw < share {
+		backup := 1 + min(int(draw/share*float64(len(listed)-1)), len(listed)-2)
+		chosen := listed[backup]
+		listed = slices.Insert(slices.Delete(listed, backup, backup+1), 0, chosen)
 	}
 
 	if route.Mode == RouteModeWeighted && len(listed) > 0 {

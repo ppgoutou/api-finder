@@ -40,6 +40,8 @@ const settings: ModelRouteSettings = {
   success_floor_percent: 80,
   success_floor_min_requests: 10,
   cost_tolerance_percent: 10,
+  backup_share_percent: 2,
+  max_wait_seconds: 0,
   breaker_enabled: true,
   breaker_failure_threshold: 10,
   breaker_min_minutes: 5,
@@ -111,7 +113,7 @@ const views: ModelRouteView[] = [
         priority: 0,
         weight: 0,
         success: { successes: 0, total: 0 },
-        groups: ['default'],
+        groups: ['default', 'vip'],
         routable: true,
       },
       {
@@ -121,11 +123,14 @@ const views: ModelRouteView[] = [
         priority: 0,
         weight: 0,
         success: { successes: 0, total: 0 },
-        groups: ['default'],
+        groups: ['default', 'vip'],
         routable: true,
       },
     ],
-    orders: [{ group: 'default', order: [[5], [4]] }],
+    orders: [
+      { group: 'default', order: [[5], [4]] },
+      { group: 'vip', order: [[5], [4]] },
+    ],
   },
 ]
 
@@ -174,7 +179,9 @@ describe('ModelRoutesSection', () => {
       card.getByText('Not routed, the only line of its group: Private (vip)')
     ).toBeTruthy()
     expect(card.queryByRole('switch', { name: 'Use Private' })).toBeNull()
-    expect(within(modelCard('image')).getByText('Far → East')).toBeTruthy()
+    expect(within(modelCard('image')).getAllByText('Far → East')).toHaveLength(
+      2
+    )
   })
 
   it('lists only the models with a route when that filter is picked', async () => {
@@ -246,6 +253,34 @@ describe('ModelRoutesSection', () => {
     expect(
       (card.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled
     ).toBe(true)
+  })
+
+  it('saves a group’s own mode and the lines it turns off', async () => {
+    const put = renderSection()
+    await screen.findByText('image')
+    const card = within(modelCard('image'))
+    expect(
+      card.queryByRole('switch', { name: 'Use East in group vip' })
+    ).toBeNull()
+
+    await userEvent.click(
+      card.getByRole('combobox', { name: 'Route mode of group vip' })
+    )
+    await userEvent.click(
+      await screen.findByRole('option', { name: 'Primary and backup' })
+    )
+    await userEvent.click(
+      card.getByRole('switch', { name: 'Use East in group vip' })
+    )
+    await userEvent.click(card.getByRole('button', { name: 'Save' }))
+    await waitFor(() =>
+      expect(put).toHaveBeenCalledWith('/api/models/routes', {
+        model_name: 'image',
+        mode: 'cost',
+        lines: [{ channel_id: 4 }, { channel_id: 5 }],
+        group_routes: { vip: { mode: 'failover', off: [4] } },
+      })
+    )
   })
 })
 

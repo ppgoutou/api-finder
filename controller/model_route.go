@@ -214,13 +214,13 @@ func GetModelRoutes(c *gin.Context) {
 			view.Lines = append(view.Lines, line)
 			priorities[channel.Id] = channel.GetPriority()
 		}
-		route := view.Route
-		if route.Mode == model.RouteModeDefault {
-			// Without a route the channels' own priority decides; show it as
-			// the failover order it amounts to, less the paused lines.
-			route = model.ModelRoute{Mode: model.RouteModeFailover, Lines: pausedOnly(route.Lines)}
-		}
 		for _, group := range slices.Sorted(maps.Keys(shared)) {
+			route := view.Route.ForGroup(group)
+			if route.Mode == model.RouteModeDefault {
+				// Without a route the channels' own priority decides; show it
+				// as the failover order it amounts to, less the paused lines.
+				route = model.ModelRoute{Mode: model.RouteModeFailover, Lines: pausedOnly(route.Lines)}
+			}
 			candidates := make([]int, 0, len(shared[group]))
 			for _, channel := range shared[group] {
 				if channel.Status == common.ChannelStatusEnabled {
