@@ -9601,6 +9601,10 @@
     "This model has no catalog details yet": "このモデルにはまだ詳細情報がありません",
     "Sync already stops selling a dropped tier: it leaves the model card and its requests are refused. To also remove it from what the plugin declares, copy the instruction below and send it to Claude.": "同期すると、削除された区分はすでに販売停止になります：モデルカードから消え、その区分のリクエストは拒否されます。プラグインの宣言からも外す場合は、下の指示をコピーして Claude に送ってください。",
     "Not routed": "ルーティング対象外",
-    "Each in its own group": "グループ別"
+    "Each in its own group": "グループ別",
+    "Show {{model}} in the model square?": "{{model}} をモデル広場に表示しますか？",
+    "Hide {{model}} from the model square?": "{{model}} をモデル広場から非表示にしますか？",
+    "Visitors see it in the model square.": "訪問者がモデル広場でこのモデルを見られるようになります。",
+    "Visitors no longer see it in the model square. It stays callable.": "訪問者はモデル広場で見られなくなりますが、呼び出しは引き続き可能です。"
   }
 }

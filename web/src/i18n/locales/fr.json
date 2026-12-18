@@ -9601,6 +9601,10 @@
     "This model has no catalog details yet": "Ce modèle n'a pas encore de fiche",
     "Sync already stops selling a dropped tier: it leaves the model card and its requests are refused. To also remove it from what the plugin declares, copy the instruction below and send it to Claude.": "La synchronisation retire déjà de la vente un palier supprimé : il quitte la carte du modèle et ses requêtes sont refusées. Pour le retirer aussi de ce que le plugin déclare, copiez l'instruction ci-dessous et envoyez-la à Claude.",
     "Not routed": "Hors routage",
-    "Each in its own group": "Groupes distincts"
+    "Each in its own group": "Groupes distincts",
+    "Show {{model}} in the model square?": "Afficher {{model}} dans la vitrine des modèles ?",
+    "Hide {{model}} from the model square?": "Masquer {{model}} de la vitrine des modèles ?",
+    "Visitors see it in the model square.": "Les visiteurs le verront dans la vitrine des modèles.",
+    "Visitors no longer see it in the model square. It stays callable.": "Les visiteurs ne le verront plus dans la vitrine, mais il reste appelable."
   }
 }

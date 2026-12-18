@@ -954,6 +954,49 @@ it('expands a model into its supplier lines and pauses or takes one down', async
   )
 })
 
+it('asks before showing or hiding a model in the model square', async () => {
+  await renderList([
+    {
+      ...metadata,
+      id: 21,
+      model_name: 'shown-MF',
+      status: 1,
+      square_state: 'visible',
+      configured_channel_count: 1,
+      bound_channels: [{ name: 'North', type: 61 }],
+    },
+  ])
+  const put = vi
+    .spyOn(api, 'put')
+    .mockResolvedValue({ data: { success: true } })
+  const user = userEvent.setup()
+  await user.click(
+    screen.getByRole('switch', { name: 'Hide from model square' })
+  )
+  let dialog = await screen.findByRole('alertdialog')
+  expect(dialog).toHaveTextContent('Hide shown-MF from the model square?')
+  await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+  expect(put).not.toHaveBeenCalled()
+
+  await user.click(
+    screen.getByRole('switch', { name: 'Hide from model square' })
+  )
+  dialog = await screen.findByRole('alertdialog')
+  await user.click(within(dialog).getByRole('button', { name: 'Hide' }))
+  await waitFor(() =>
+    expect(put).toHaveBeenCalledWith('/api/models/?status_only=true', {
+      id: 21,
+      status: 0,
+      unavailable_reason: '',
+    })
+  )
+  // The row menu no longer repeats what the switch does.
+  await user.click(screen.getByRole('button', { name: 'Open menu' }))
+  expect(
+    screen.queryByRole('menuitem', { name: /model square/ })
+  ).not.toBeInTheDocument()
+})
+
 it('does not route lines that each sit in their own group', async () => {
   await renderList(
     [

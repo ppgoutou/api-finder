@@ -9601,6 +9601,10 @@
     "This model has no catalog details yet": "У этой модели ещё нет карточки",
     "Sync already stops selling a dropped tier: it leaves the model card and its requests are refused. To also remove it from what the plugin declares, copy the instruction below and send it to Claude.": "Синхронизация уже снимает с продажи удалённый уровень: он исчезает с карточки модели, а запросы на него отклоняются. Чтобы убрать его и из объявлений плагина, скопируйте инструкцию ниже и отправьте её Claude.",
     "Not routed": "Без маршрутизации",
-    "Each in its own group": "Разные группы"
+    "Each in its own group": "Разные группы",
+    "Show {{model}} in the model square?": "Показать {{model}} на витрине моделей?",
+    "Hide {{model}} from the model square?": "Скрыть {{model}} с витрины моделей?",
+    "Visitors see it in the model square.": "Посетители увидят её на витрине моделей.",
+    "Visitors no longer see it in the model square. It stays callable.": "Посетители больше не увидят её на витрине, но вызывать её по-прежнему можно."
   }
 }
