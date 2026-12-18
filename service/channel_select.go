@@ -3,8 +3,10 @@ package service
 import (
 	"errors"
 	"fmt"
+	"math"
 	"math/rand"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -435,8 +437,9 @@ func RouteWaitExceeded(c *gin.Context) bool {
 
 // requestRouteUsage reads the usage a request asks for from the top-level
 // text and number fields of a JSON body, with `duration` standing in for
-// `seconds`; nil when the body is not JSON. A field it lacks counts one unit
-// wherever the usage is priced.
+// `seconds` and numeric text read as a number; nil when the body is not JSON.
+// A number field it lacks counts one unit wherever the usage is priced; a
+// text option it lacks is tried at each of its values (RouteUsageVariants).
 func requestRouteUsage(c *gin.Context) map[string]any {
 	storage, err := common.GetBodyStorage(c)
 	if err != nil {
@@ -450,7 +453,13 @@ func requestRouteUsage(c *gin.Context) map[string]any {
 	gjson.ParseBytes(body).ForEach(func(key, value gjson.Result) bool {
 		switch value.Type {
 		case gjson.String:
-			usage[key.String()] = strings.ToLower(strings.TrimSpace(value.String()))
+			// OpenAI's video API sends seconds as text, such as "8".
+			text := strings.ToLower(strings.TrimSpace(value.String()))
+			if number, err := strconv.ParseFloat(text, 64); err == nil && !math.IsNaN(number) && !math.IsInf(number, 0) {
+				usage[key.String()] = number
+			} else {
+				usage[key.String()] = text
+			}
 		case gjson.Number:
 			usage[key.String()] = value.Float()
 		}
