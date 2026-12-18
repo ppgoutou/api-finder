@@ -437,39 +437,53 @@ export type PromoSingleModel = {
 }
 
 /**
- * The model of a deals card whose deals all sell the same model, with one
- * tile per price option, so the card names the model once; null when the
- * card has fewer than two deals or sells more than one model.
+ * The deals of a card grouped by model, in the order the models first
+ * appear, with one tile per price option, so each model is named once; null
+ * when no model has more than one deal.
  */
-export function getPromoSingleModel(card: PromoCard): PromoSingleModel | null {
-  const first = card.deals[0]
-  if (card.deals.length < 2 || !first?.modelName) return null
-  if (card.deals.some((deal) => deal.modelName !== first.modelName)) {
-    return null
-  }
-  // A followed unit reads `/second · 720p`; the option moves into the label.
-  const tiles = card.deals.map((deal) => {
+export function getPromoModelGroups(
+  card: PromoCard
+): PromoSingleModel[] | null {
+  const groups: PromoSingleModel[] = []
+  for (const deal of card.deals) {
+    if (!deal.modelName) return null
+    // A followed unit reads `/second · 720p`; the option moves into the label.
     const separator = deal.unit.indexOf(' · ')
-    const unit = separator < 0 ? deal.unit : deal.unit.slice(0, separator)
-    const option = separator < 0 ? '' : deal.unit.slice(separator + 3)
-    return {
-      label: deal.priceOption || option,
+    const tile: PromoOptionTile = {
+      label:
+        deal.priceOption ||
+        (separator < 0 ? '' : deal.unit.slice(separator + 3)),
       salePrice: deal.salePrice,
       originalPrice: deal.originalPrice,
-      unit,
+      unit: separator < 0 ? deal.unit : deal.unit.slice(0, separator),
       lowest: false,
     }
-  })
-  const amounts = tiles.map((tile) => readPromoAmount(tile.salePrice))
-  const known = amounts.filter((amount) => amount !== null)
-  if (known.length === amounts.length && new Set(known).size > 1) {
-    tiles[amounts.indexOf(Math.min(...known))].lowest = true
+    const group = groups.find((item) => item.modelName === deal.modelName)
+    if (group) {
+      group.tiles.push(tile)
+      if (!group.icon) group.icon = deal.icon
+    } else {
+      groups.push({ modelName: deal.modelName, icon: deal.icon, tiles: [tile] })
+    }
   }
-  return {
-    modelName: first.modelName,
-    icon: card.deals.find((deal) => deal.icon)?.icon ?? '',
-    tiles,
+  if (groups.length === card.deals.length) return null
+  for (const group of groups) {
+    const amounts = group.tiles.map((tile) => readPromoAmount(tile.salePrice))
+    const known = amounts.filter((amount) => amount !== null)
+    if (known.length === amounts.length && new Set(known).size > 1) {
+      group.tiles[amounts.indexOf(Math.min(...known))].lowest = true
+    }
   }
+  return groups
+}
+
+/**
+ * The model of a deals card whose deals all sell the same model; null when
+ * the card has fewer than two deals or sells more than one model.
+ */
+export function getPromoSingleModel(card: PromoCard): PromoSingleModel | null {
+  const groups = getPromoModelGroups(card)
+  return groups?.length === 1 ? groups[0] : null
 }
 
 /** Bonus as a share of pay plus bonus; null when the text has no numbers. */

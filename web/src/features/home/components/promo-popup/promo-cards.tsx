@@ -48,7 +48,7 @@ import {
   getPromoBonusShare,
   getPromoDescriptionSize,
   getPromoPriceRatio,
-  getPromoSingleModel,
+  getPromoModelGroups,
   PROMO_DEFAULT_HREF,
   type PromoCard,
   type PromoSingleModel,
@@ -410,13 +410,105 @@ function SingleModelDeals(props: {
   )
 }
 
+/**
+ * The deals of several models: each model named once, its price options
+ * side by side under the name.
+ */
+function ModelGroupDeals(props: {
+  groups: PromoSingleModel[]
+  href: string
+  onNavigate?: MouseEventHandler<HTMLAnchorElement>
+}) {
+  const { t } = useTranslation()
+  const displayName = useModelDisplayName()
+  return (
+    <ul className='flex min-h-0 flex-1 flex-col gap-2'>
+      {props.groups.map((group) => (
+        <li
+          key={group.modelName}
+          data-slot='promo-model-group'
+          className='bg-surface-muted dark:bg-muted flex min-h-0 flex-1 flex-col justify-center gap-1.5 rounded-xl px-4 py-2.5 max-sm:px-3 max-sm:py-2'
+        >
+          <span className='flex min-w-0 items-center gap-2'>
+            {group.icon && (
+              <span className='shrink-0' aria-hidden>
+                {getLobeIcon(group.icon, 20)}
+              </span>
+            )}
+            <span className='min-w-0 truncate font-mono text-sm font-semibold'>
+              {displayName(group.modelName)}
+            </span>
+          </span>
+          <span
+            className='grid gap-2'
+            style={{
+              gridTemplateColumns: `repeat(${group.tiles.length}, minmax(0, 1fr))`,
+            }}
+          >
+            {group.tiles.map((tile) => {
+              const ratio = getPromoPriceRatio(
+                tile.salePrice,
+                tile.originalPrice
+              )
+              return (
+                <a
+                  key={`${tile.label}:${tile.unit}:${tile.salePrice}`}
+                  href={props.href}
+                  onClick={props.onNavigate}
+                  className={cn(
+                    'bg-background dark:bg-card hover:ring-brand/40 relative flex min-w-0 flex-col rounded-lg px-3 py-1.5 ring-1 ring-transparent transition-shadow max-sm:px-2',
+                    tile.lowest && 'ring-2 ring-amber-400 hover:ring-amber-400'
+                  )}
+                >
+                  {tile.label && (
+                    <span className='text-muted-foreground truncate text-xs font-semibold'>
+                      {tile.label}
+                      {tile.lowest && (
+                        <span className='text-ink ml-1.5 rounded bg-amber-400 px-1 text-[10px] font-bold'>
+                          {t('Lowest')}
+                        </span>
+                      )}
+                    </span>
+                  )}
+                  <span className='flex min-w-0 items-baseline gap-1 whitespace-nowrap'>
+                    <span
+                      className={cn(
+                        'text-xl leading-7 font-bold max-sm:text-lg max-sm:leading-6',
+                        SALE_TEXT_CLASS
+                      )}
+                    >
+                      {tile.salePrice}
+                    </span>
+                    {tile.unit && (
+                      <span className='text-muted-foreground truncate text-xs'>
+                        {tile.unit}
+                      </span>
+                    )}
+                  </span>
+                  {ratio !== null && (
+                    <span className='text-muted-foreground truncate text-[11px] line-through'>
+                      {tile.originalPrice}
+                    </span>
+                  )}
+                </a>
+              )
+            })}
+          </span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 function ListPromoCard(props: PromoCardProps) {
   const { t } = useTranslation()
   const displayName = useModelDisplayName()
   const card = props.card
   const endLabel = useEndDateLabel(card.endsAt)
   const href = card.href || PROMO_DEFAULT_HREF.list
-  const single = getPromoSingleModel(card)
+  // A model with several price options is named once, its options beside it.
+  const groups = getPromoModelGroups(card)
+  const single = groups?.length === 1 ? groups[0] : null
   // Up to two models get large price tiles; more share the height in slim rows.
   const roomy = single !== null || card.deals.length <= 2
   return (
@@ -456,13 +548,21 @@ function ListPromoCard(props: PromoCardProps) {
         )}
       </div>
       <div className='flex min-h-0 flex-1 flex-col gap-3 px-8 pt-4 pb-6 max-sm:gap-2 max-sm:px-4 max-sm:pt-3 max-sm:pb-4'>
-        {single ? (
+        {single && (
           <SingleModelDeals
             model={single}
             href={href}
             onNavigate={props.onNavigate}
           />
-        ) : (
+        )}
+        {groups && !single && (
+          <ModelGroupDeals
+            groups={groups}
+            href={href}
+            onNavigate={props.onNavigate}
+          />
+        )}
+        {!groups && (
           <ul className='flex min-h-0 flex-1 flex-col gap-2'>
             {card.deals.map((deal) => {
               const ratio = getPromoPriceRatio(
