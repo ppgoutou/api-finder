@@ -45,12 +45,13 @@ func TestModelRouteSettingsSaveEveryKnob(t *testing.T) {
 	_, current := call(GetModelRouteSettings, http.MethodGet, "")
 	assert.Equal(t, 60, current.SuccessWindowMinutes, "the success window defaults to an hour")
 	assert.Equal(t, 120, current.BreakerResetMinutes)
+	assert.Equal(t, 15, current.MinMarginPercent, "routed models keep at least a 15% margin by default")
 
-	code, saved := call(UpdateModelRouteSettings, http.MethodPut, `{"retry_times":3,"success_window_minutes":30,
+	code, saved := call(UpdateModelRouteSettings, http.MethodPut, `{"retry_times":3,"success_window_minutes":30,"min_margin_percent":20,
 		"breaker_enabled":false,"breaker_failure_threshold":4,"breaker_min_minutes":2,"breaker_pause_minutes":15,
 		"breaker_reset_minutes":20,"breaker_min_users":2,"breaker_notify_enabled":false}`)
 	require.Equal(t, http.StatusOK, code)
-	assert.Equal(t, modelRouteSettings{RetryTimes: 3, SuccessWindowMinutes: 30, BreakerFailureThreshold: 4,
+	assert.Equal(t, modelRouteSettings{RetryTimes: 3, SuccessWindowMinutes: 30, MinMarginPercent: 20, BreakerFailureThreshold: 4,
 		BreakerMinMinutes: 2, BreakerPauseMinutes: 15, BreakerResetMinutes: 20, BreakerMinUsers: 2}, saved)
 	assert.Equal(t, 3, common.RetryTimes)
 	assert.Equal(t, 20*time.Minute, system_setting.GetModelBreakerSettings().ResetGap())
@@ -62,6 +63,11 @@ func TestModelRouteSettingsSaveEveryKnob(t *testing.T) {
 		"breaker_failure_threshold":4,"breaker_pause_minutes":15,"breaker_reset_minutes":20}`)
 	assert.Equal(t, http.StatusBadRequest, code, "a window under ten minutes is refused")
 	assert.Equal(t, 30, system_setting.GetModelRouteSettings().SuccessWindow())
+
+	code, _ = call(UpdateModelRouteSettings, http.MethodPut, `{"retry_times":3,"success_window_minutes":30,"min_margin_percent":95,
+		"breaker_failure_threshold":4,"breaker_pause_minutes":15,"breaker_reset_minutes":20}`)
+	assert.Equal(t, http.StatusBadRequest, code, "a floor no line could meet is refused")
+	assert.InDelta(t, 0.2, system_setting.GetModelRouteSettings().MinMargin(), 1e-9)
 }
 
 // TestRouteSuccessFollowsTheWindow counts outcomes in the current window and

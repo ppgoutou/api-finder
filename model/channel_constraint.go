@@ -13,6 +13,7 @@ var filterEvalOrder = []dto.ChannelFilterKind{
 	dto.FilterResponsesWebSocket,
 	dto.FilterModelBreaker,
 	dto.FilterLineRejected,
+	dto.FilterRouteMargin,
 }
 
 // ChannelSatisfiesFilters reports whether ch passes every filter.
@@ -111,7 +112,7 @@ func channelMatchesFilter(ch *Channel, modelName string, filter dto.ChannelFilte
 			return setting.BindsTaskPlugin(filter.TaskPluginKey) || slices.ContainsFunc(filter.TaskPluginKeys, setting.BindsTaskPlugin)
 		}
 		return slices.Contains(filter.TaskPluginChannelTypes, ch.Type)
-	case dto.FilterModelBreaker, dto.FilterLineRejected:
+	case dto.FilterModelBreaker, dto.FilterLineRejected, dto.FilterRouteMargin:
 		return !slices.Contains(filter.ExcludedChannelIds, ch.Id)
 	case dto.FilterResponsesWebSocket:
 		if !ch.GetSetting().ResponsesWebSocketEnabled {

@@ -9577,6 +9577,8 @@
     "These apply to every model. Each model’s own route mode and line order are set on its card below.": "すべてのモデルに適用されます。各モデルのルーティング方式とライン順は、下のカードで設定します。",
     "After a failed attempt, how many more lines a request tries. 0 does not retry.": "失敗後に、さらにいくつのラインで再試行するか。0 は再試行しません。",
     "Success window (minutes)": "成功率の集計期間（分）",
+    "Minimum margin (%)": "最低粗利率（%）",
+    "A model with a route never sends a request to a line that earns less than this on it, backups and retries included. When no line qualifies, the request fails and is not charged. 0 turns this off.": "ルートを設定したモデルは、その注文の粗利がこの値を下回る回線に注文を送りません（予備回線と再試行も同様）。条件を満たす回線がない場合、注文は失敗し、課金されません。0 で無効。",
     "How far back line success rates and success-first routes look, 10 to 1440.": "ラインの成功率と成功率優先ルーティングが参照する期間。10〜1440。",
     "When a supplier keeps answering that it has no source for a model, that line is paused and requests go to its other lines. Statuses an administrator sets by hand are always kept.": "仕入先がモデルの在庫なしを返し続けると、そのラインを停止し、他のラインへ回します。管理者が手動で設定した状態は保持されます。",
     "Count resets after (minutes)": "カウントのリセット（分）",

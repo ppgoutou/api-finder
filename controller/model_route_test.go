@@ -7,8 +7,12 @@ import (
 	"testing"
 
 	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/constant"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/service"
+	"github.com/QuantumNous/new-api/setting/config"
+	"github.com/QuantumNous/new-api/setting/ratio_setting"
+	"github.com/QuantumNous/new-api/setting/system_setting"
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
@@ -217,4 +221,81 @@ func TestModelRoutesPickChannelsByTheChosenMode(t *testing.T) {
 	assert.False(t, ok, "a channel that does not serve the model is refused")
 	ok, _ = call(SetModelRoute, http.MethodPut, `{"model_name":"video","mode":"fastest"}`)
 	assert.False(t, ok, "an unknown mode is refused")
+}
+
+// TestRouteMarginFloorKeepsLossMakingLinesOff routes one model over a line
+// priced per second and a line priced per video, and checks a request only
+// reaches lines that earn the margin floor on it at the customer's own price.
+func TestRouteMarginFloorKeepsLossMakingLinesOff(t *testing.T) {
+	modelManagementDB(t, "sqlite", "")
+	routeSettings := *system_setting.GetModelRouteSettings()
+	t.Cleanup(func() {
+		*system_setting.GetModelRouteSettings() = routeSettings
+		_ = model.LoadModelRoutes("")
+		_ = model.LoadModelRouteCosts("")
+		_ = model.LoadModelRouteCostExprs("")
+		_ = ratio_setting.UpdateGroupRatioByJSONString(`{"default":1,"vip":1,"svip":1}`)
+	})
+	common.MemoryCacheEnabled = false
+	for id := 1; id <= 2; id++ {
+		channel := &model.Channel{Id: id, Type: 1, Key: "k", Status: common.ChannelStatusEnabled,
+			Name: string(rune('a' + id)), Group: "default,cheap", Models: "clip"}
+		require.NoError(t, model.DB.Create(channel).Error)
+		require.NoError(t, channel.AddAbilities(nil))
+	}
+	// The customer pays 0.12 a second. Loaded straight into the setting: the
+	// option check wants a task plugin that declares seconds.
+	billing := config.GlobalConfig.Get("billing_setting")
+	previousBilling, err := config.ConfigToMap(billing)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = config.UpdateConfigFromMap(billing, previousBilling) })
+	require.NoError(t, config.UpdateConfigFromMap(billing, map[string]string{
+		"billing_mode": `{"clip":"tiered_expr"}`,
+		"billing_expr": `{"clip":"u(\"seconds\") * 0.12"}`,
+	}))
+	require.NoError(t, ratio_setting.UpdateGroupRatioByJSONString(`{"default":1,"cheap":0.5}`))
+	// Line 1 costs 0.1 a second, line 2 costs 0.5 a video.
+	require.NoError(t, model.LoadModelRoutes(`{"clip":{"mode":"cost","lines":[{"channel_id":1},{"channel_id":2}]}}`))
+	require.NoError(t, model.LoadModelRouteCosts(`{"clip":{"1":0.1,"2":0.5}}`))
+	require.NoError(t, model.LoadModelRouteCostExprs(`{"clip":{"1":"u(\"seconds\") * 0.1"}}`))
+
+	request := func(group, body string) *gin.Context {
+		t.Helper()
+		context, _ := gin.CreateTestContext(httptest.NewRecorder())
+		context.Request = httptest.NewRequest(http.MethodPost, "/v1/videos", strings.NewReader(body))
+		context.Request.Header.Set("Content-Type", "application/json")
+		common.SetContextKey(context, constant.ContextKeyUserGroup, group)
+		common.SetContextKey(context, constant.ContextKeyUsingGroup, group)
+		service.AddRouteUsageFilter(context, "clip")
+		service.AddRouteMarginFilter(context, "clip")
+		return context
+	}
+	attempts := func(group string, context *gin.Context) []int {
+		t.Helper()
+		picked := []int{}
+		for retry := range 2 {
+			channel, err := model.GetRandomSatisfiedChannel(group, "clip", retry, service.GetChannelConstraints(context).Filters)
+			require.NoError(t, err)
+			if channel != nil {
+				picked = append(picked, channel.Id)
+			}
+		}
+		return picked
+	}
+
+	long := request("default", `{"model":"clip","seconds":10}`)
+	assert.Equal(t, []int{2, 1}, attempts("default", long), "a long order earns the floor on both lines and goes to the cheaper one first")
+	assert.False(t, service.RouteMarginExcluded(long))
+
+	short := request("default", `{"model":"clip","duration":3}`)
+	assert.Equal(t, []int{1, 1}, attempts("default", short), "a short order would lose money on the per-video line, so neither the first try nor a retry goes there")
+	assert.True(t, service.RouteMarginExcluded(short))
+
+	cheap := request("cheap", `{"model":"clip","seconds":3}`)
+	assert.Empty(t, attempts("cheap", cheap), "at a group price no line can serve above the floor, the request gets no line")
+	assert.True(t, service.RouteMarginExcluded(cheap), "and is marked so it fails with its own text")
+
+	system_setting.GetModelRouteSettings().MinMarginPercent = 0
+	off := request("cheap", `{"model":"clip","seconds":3}`)
+	assert.Equal(t, []int{1, 2}, attempts("cheap", off), "a floor of 0 turns the check off: both lines serve again, cheaper first")
 }

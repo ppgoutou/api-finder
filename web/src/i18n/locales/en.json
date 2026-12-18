@@ -9577,6 +9577,8 @@
     "These apply to every model. Each model’s own route mode and line order are set on its card below.": "These apply to every model. Each model’s own route mode and line order are set on its card below.",
     "After a failed attempt, how many more lines a request tries. 0 does not retry.": "After a failed attempt, how many more lines a request tries. 0 does not retry.",
     "Success window (minutes)": "Success window (minutes)",
+    "Minimum margin (%)": "Minimum margin (%)",
+    "A model with a route never sends a request to a line that earns less than this on it, backups and retries included. When no line qualifies, the request fails and is not charged. 0 turns this off.": "A model with a route never sends a request to a line that earns less than this on it, backups and retries included. When no line qualifies, the request fails and is not charged. 0 turns this off.",
     "How far back line success rates and success-first routes look, 10 to 1440.": "How far back line success rates and success-first routes look, 10 to 1440.",
     "When a supplier keeps answering that it has no source for a model, that line is paused and requests go to its other lines. Statuses an administrator sets by hand are always kept.": "When a supplier keeps answering that it has no source for a model, that line is paused and requests go to its other lines. Statuses an administrator sets by hand are always kept.",
     "Count resets after (minutes)": "Count resets after (minutes)",

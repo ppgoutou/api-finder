@@ -395,20 +395,28 @@ func AppendUsedChannel(c *gin.Context, channelID int) {
 
 // AddRouteUsageFilter hands a cost-first route the usage the request asks
 // for, so its lines are ranked by what this request costs on each: a
-// supplier can be the cheaper one at 720p and the dearer one at 1080p. The
-// usage is read from the top-level text and number fields of a JSON body,
-// with `duration` standing in for `seconds`; anything else counts one unit.
+// supplier can be the cheaper one at 720p and the dearer one at 1080p.
 func AddRouteUsageFilter(c *gin.Context, modelName string) {
 	if c == nil || !model.RoutesPricePerRequest(modelName) {
 		return
 	}
+	if usage := requestRouteUsage(c); usage != nil {
+		GetChannelConstraints(c).AddFilter(dto.ChannelFilter{Kind: dto.FilterRouteUsage, RouteUsage: usage})
+	}
+}
+
+// requestRouteUsage reads the usage a request asks for from the top-level
+// text and number fields of a JSON body, with `duration` standing in for
+// `seconds`; nil when the body is not JSON. A field it lacks counts one unit
+// wherever the usage is priced.
+func requestRouteUsage(c *gin.Context) map[string]any {
 	storage, err := common.GetBodyStorage(c)
 	if err != nil {
-		return
+		return nil
 	}
 	body, err := storage.Bytes()
 	if err != nil || !gjson.ValidBytes(body) {
-		return
+		return nil
 	}
 	usage := map[string]any{}
 	gjson.ParseBytes(body).ForEach(func(key, value gjson.Result) bool {
@@ -425,7 +433,7 @@ func AddRouteUsageFilter(c *gin.Context, modelName string) {
 			usage["seconds"] = duration
 		}
 	}
-	GetChannelConstraints(c).AddFilter(dto.ChannelFilter{Kind: dto.FilterRouteUsage, RouteUsage: usage})
+	return usage
 }
 
 // ExcludeRejectingLine keeps the rest of a task request off a line whose

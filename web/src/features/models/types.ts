@@ -692,6 +692,8 @@ export type ModelRouteSettings = {
   retry_times: number
   /** How far back success rates and success-first routes look. */
   success_window_minutes: number
+  /** Least margin a routed model's request may earn on its line; 0 is off. */
+  min_margin_percent: number
   breaker_enabled: boolean
   breaker_failure_threshold: number
   breaker_min_minutes: number

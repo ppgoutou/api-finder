@@ -23,6 +23,7 @@ distributor.token_model_forbidden: "該權杖無權使用模型 {{.Model}}，請
 distributor.model_name_required: "請選擇模型。"
 distributor.model_unavailable: "模型 {{.Model}} 已下架。平台已上架更多模型，請取得最新模型清單後改用其他模型。本次未扣費。"
 distributor.model_unavailable_reason: "模型 {{.Model}} 已暫停服務：{{.Reason}}。請改用其他模型。本次未扣費。"
+distributor.route_margin_unavailable: "模型 {{.Model}} 暫時無法依這次的參數生成，請調整解析度或時長後重試，或更換模型。本次未扣費。"
 distributor.invalid_playground_request: "無效的playground請求，{{.Error}}"
 distributor.group_access_denied: "無權存取該分組"
 distributor.model_not_offered: "模型 {{.Model}} 已下架或不存在。平台已上架更多模型，請取得最新模型清單後選擇可用模型。本次未扣費。"

@@ -9577,6 +9577,8 @@
     "These apply to every model. Each model’s own route mode and line order are set on its card below.": "Áp dụng cho mọi mô hình. Chế độ định tuyến và thứ tự tuyến của từng mô hình đặt ở thẻ bên dưới.",
     "After a failed attempt, how many more lines a request tries. 0 does not retry.": "Sau khi thất bại, yêu cầu thử thêm bao nhiêu tuyến. 0 là không thử lại.",
     "Success window (minutes)": "Khoảng tính tỷ lệ thành công (phút)",
+    "Minimum margin (%)": "Biên lợi nhuận tối thiểu (%)",
+    "A model with a route never sends a request to a line that earns less than this on it, backups and retries included. When no line qualifies, the request fails and is not charged. 0 turns this off.": "Mô hình có tuyến không bao giờ gửi yêu cầu tới tuyến có biên lợi nhuận thấp hơn mức này, kể cả tuyến dự phòng và lần thử lại. Nếu không tuyến nào đạt, yêu cầu thất bại và không bị tính phí. Đặt 0 để tắt.",
     "How far back line success rates and success-first routes look, 10 to 1440.": "Khoảng thời gian tính tỷ lệ thành công và định tuyến ưu tiên thành công, từ 10 đến 1440.",
     "When a supplier keeps answering that it has no source for a model, that line is paused and requests go to its other lines. Statuses an administrator sets by hand are always kept.": "Khi nhà cung cấp liên tục báo hết nguồn cho mô hình, tuyến đó bị tạm dừng và yêu cầu chuyển sang tuyến khác. Trạng thái do quản trị viên đặt thủ công luôn được giữ.",
     "Count resets after (minutes)": "Đặt lại bộ đếm sau (phút)",

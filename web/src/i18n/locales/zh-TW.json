@@ -9577,6 +9577,8 @@
     "These apply to every model. Each model’s own route mode and line order are set on its card below.": "以下設定對所有模型生效。每個模型自己的路由方式和線路順序，在下方該模型的卡片裡設定。",
     "After a failed attempt, how many more lines a request tries. 0 does not retry.": "一次請求失敗後，最多再換幾條線路重試。0 表示不重試。",
     "Success window (minutes)": "成功率統計視窗（分鐘）",
+    "Minimum margin (%)": "最低毛利率（%）",
+    "A model with a route never sends a request to a line that earns less than this on it, backups and retries included. When no line qualifies, the request fails and is not charged. 0 turns this off.": "設定了路由的模型，不會把訂單交給這一單毛利低於此值的線路，備用線路和重試也一樣。沒有線路達標時訂單直接失敗，不扣費。填 0 關閉。",
     "How far back line success rates and success-first routes look, 10 to 1440.": "線路成功率和「成功率優先」路由統計最近多長時間，10 到 1440。",
     "When a supplier keeps answering that it has no source for a model, that line is paused and requests go to its other lines. Statuses an administrator sets by hand are always kept.": "供應商持續回傳某模型無貨時，暫停這條線路，請求改走其他線路。管理員手動設定的狀態始終保留。",
     "Count resets after (minutes)": "計數清零間隔（分鐘）",
