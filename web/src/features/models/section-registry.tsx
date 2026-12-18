@@ -19,7 +19,9 @@ For commercial licensing, please contact support@quantumnous.com
 import { createSectionRegistry } from '@/features/system-settings/utils/section-registry'
 
 /**
- * Models page section definitions
+ * Models page section definitions. The io.net deployments section is not
+ * listed: this site serves every model through supplier APIs, so it has no
+ * use for it. Its components stay in the feature folder.
  */
 const MODELS_SECTIONS = [
   {
@@ -51,11 +53,6 @@ const MODELS_SECTIONS = [
     id: 'categories',
     titleKey: 'Categories',
     build: () => null,
-  },
-  {
-    id: 'deployments',
-    titleKey: 'Deployments',
-    build: () => null, // Content is rendered directly in the page component
   },
 ] as const
 
