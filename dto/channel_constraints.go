@@ -42,6 +42,13 @@ const (
 	// FilterModelBreaker keeps a request off the channels where its model is
 	// paused for being out of stock upstream.
 	FilterModelBreaker ChannelFilterKind = "model_breaker"
+	// FilterLineRejected keeps a task request off the lines whose plugin
+	// already refused it, so it moves on to another supplier's line.
+	FilterLineRejected ChannelFilterKind = "line_rejected"
+	// FilterRouteUsage removes no channel: it carries the request's usage
+	// facts, so a cost-first route ranks its lines by what this request
+	// costs on each of them.
+	FilterRouteUsage ChannelFilterKind = "route_usage"
 )
 
 type ChannelFilter struct {
@@ -51,6 +58,7 @@ type ChannelFilter struct {
 	TaskPluginKeys         []string
 	TaskPluginChannelTypes []int
 	ExcludedChannelIds     []int
+	RouteUsage             map[string]any
 }
 
 type ChannelConstraints struct {

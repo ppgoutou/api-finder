@@ -12,6 +12,8 @@ import (
 	"time"
 
 	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/dto"
+	"github.com/QuantumNous/new-api/pkg/billingexpr"
 	"github.com/QuantumNous/new-api/setting/system_setting"
 )
 
@@ -21,6 +23,10 @@ import (
 const (
 	ModelRoutesOption     = "ModelRoutes"
 	ModelRouteCostsOption = "ModelRouteCosts"
+	// ModelRouteCostExprsOption holds the supply price expression of each
+	// line priced by usage, so a cost-first route can price the request it
+	// is routing (its resolution, its length) on every line.
+	ModelRouteCostExprsOption = "ModelRouteCostExprs"
 )
 
 // Route modes. A model without a route, or with the default mode, follows
@@ -50,8 +56,9 @@ type ModelRoute struct {
 }
 
 var (
-	modelRoutes     atomic.Pointer[map[string]ModelRoute]
-	modelRouteCosts atomic.Pointer[map[string]map[int]float64]
+	modelRoutes         atomic.Pointer[map[string]ModelRoute]
+	modelRouteCosts     atomic.Pointer[map[string]map[int]float64]
+	modelRouteCostExprs atomic.Pointer[map[string]map[int]string]
 )
 
 // LoadModelRoutes replaces the routes in use with the stored option value.
@@ -79,6 +86,87 @@ func LoadModelRouteCosts(raw string) error {
 	}
 	modelRouteCosts.Store(&costs)
 	return nil
+}
+
+// LoadModelRouteCostExprs replaces the line supply expressions used to price
+// each request on a cost-first route.
+func LoadModelRouteCostExprs(raw string) error {
+	exprs := map[string]map[int]string{}
+	if strings.TrimSpace(raw) != "" {
+		if err := common.UnmarshalJsonStr(raw, &exprs); err != nil {
+			return err
+		}
+	}
+	modelRouteCostExprs.Store(&exprs)
+	return nil
+}
+
+func GetModelRouteCostExprs() map[string]map[int]string {
+	if exprs := modelRouteCostExprs.Load(); exprs != nil {
+		return maps.Clone(*exprs)
+	}
+	return map[string]map[int]string{}
+}
+
+// RoutesPricePerRequest reports whether the model has a cost-first route
+// with a line priced by usage, the only routes that read a request's usage.
+func RoutesPricePerRequest(modelName string) bool {
+	route, ok := lookupModelRoute(modelName)
+	if !ok || route.Mode != RouteModeCost {
+		return false
+	}
+	exprs := modelRouteCostExprs.Load()
+	return exprs != nil && len((*exprs)[modelName]) > 0
+}
+
+// ExpressionRequestCost prices one request on a usage expression. A usage
+// field the facts lack counts one unit; token expressions are priced on 1M
+// input and 1M output tokens.
+func ExpressionRequestCost(expression string, facts map[string]any) (float64, bool) {
+	used := billingexpr.UsedUsageKeys(expression)
+	usage := maps.Clone(facts)
+	if usage == nil {
+		usage = map[string]any{}
+	}
+	for key := range used {
+		if _, ok := usage[key]; !ok {
+			usage[key] = 1.0
+		}
+	}
+	cost, _, err := billingexpr.RunExprWithRequest(expression,
+		billingexpr.TokenParams{P: 1_000_000, C: 1_000_000, Len: 1_000_000},
+		billingexpr.RequestInput{Usage: usage})
+	if err != nil || cost < 0 {
+		return 0, false
+	}
+	if len(used) == 0 {
+		cost /= 1_000_000
+	}
+	return cost, true
+}
+
+// routeLineCosts is what each line of the model costs: the request's own
+// price on lines priced by usage when the request's usage is known, the
+// reference request's cost otherwise.
+func routeLineCosts(modelName string, usage map[string]any) map[int]float64 {
+	costs := GetModelRouteCosts()[modelName]
+	if usage == nil {
+		return costs
+	}
+	exprs := modelRouteCostExprs.Load()
+	if exprs == nil || len((*exprs)[modelName]) == 0 {
+		return costs
+	}
+	priced := maps.Clone(costs)
+	if priced == nil {
+		priced = map[int]float64{}
+	}
+	for channelID, expression := range (*exprs)[modelName] {
+		if cost, ok := ExpressionRequestCost(expression, usage); ok {
+			priced[channelID] = cost
+		}
+	}
+	return priced
 }
 
 func ValidateModelRoutes(routes map[string]ModelRoute) error {
@@ -168,18 +256,28 @@ type routeChoice struct {
 
 // modelRouteTiers orders the candidate channels of a model by its stored
 // route; ok is false when the model has none.
-func modelRouteTiers(modelName string, candidates []int, priority func(int) int64) (tiers [][]routeChoice, ok bool) {
+func modelRouteTiers(modelName string, candidates []int, priority func(int) int64, usage map[string]any) (tiers [][]routeChoice, ok bool) {
 	route, ok := lookupModelRoute(modelName)
 	if !ok {
 		return nil, false
 	}
-	return routeTiers(route, modelName, candidates, priority), true
+	return routeTiers(route, modelName, candidates, priority, usage), true
+}
+
+// routeUsage is the request usage a route-usage filter carries, if any.
+func routeUsage(filters []dto.ChannelFilter) map[string]any {
+	for _, filter := range filters {
+		if filter.Kind == dto.FilterRouteUsage {
+			return filter.RouteUsage
+		}
+	}
+	return nil
 }
 
 // ModelRouteOrder is the channel order a route gives the candidates now: one
 // group of channel ids per retry.
 func ModelRouteOrder(route ModelRoute, modelName string, candidates []int, priority func(int) int64) [][]int {
-	tiers := routeTiers(route, modelName, candidates, priority)
+	tiers := routeTiers(route, modelName, candidates, priority, nil)
 	order := make([][]int, 0, len(tiers))
 	for _, tier := range tiers {
 		ids := make([]int, 0, len(tier))
@@ -196,7 +294,7 @@ func ModelRouteOrder(route ModelRoute, modelName string, candidates []int, prior
 // route. Lines the route lists come first in the mode's order; a candidate it
 // does not list yet, such as a channel added later, follows by its channel
 // priority; an off line is dropped.
-func routeTiers(route ModelRoute, modelName string, candidates []int, priority func(int) int64) (tiers [][]routeChoice) {
+func routeTiers(route ModelRoute, modelName string, candidates []int, priority func(int) int64, usage map[string]any) (tiers [][]routeChoice) {
 	listed := make([]ModelRouteLine, 0, len(route.Lines))
 	known := make(map[int]bool, len(route.Lines))
 	for _, line := range route.Lines {
@@ -217,7 +315,7 @@ func routeTiers(route ModelRoute, modelName string, candidates []int, priority f
 
 	switch route.Mode {
 	case RouteModeCost:
-		costs := GetModelRouteCosts()[modelName]
+		costs := routeLineCosts(modelName, usage)
 		slices.SortStableFunc(listed, func(a, b ModelRouteLine) int {
 			costA, knownA := costs[a.ChannelID]
 			costB, knownB := costs[b.ChannelID]

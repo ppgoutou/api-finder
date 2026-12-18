@@ -157,7 +157,7 @@ func GetRandomSatisfiedChannel(
 			return channel.GetPriority()
 		}
 		return 0
-	}); routed {
+	}, routeUsage(filters)); routed {
 		if len(tiers) == 0 {
 			return nil, nil
 		}

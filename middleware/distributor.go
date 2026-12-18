@@ -123,6 +123,9 @@ func Distribute() func(c *gin.Context) {
 				return
 			}
 		}
+		if shouldSelectChannel && modelRequest.Model != "" {
+			service.AddRouteUsageFilter(c, modelRequest.Model)
+		}
 		if pinned || shouldSelectChannel {
 			usingGroup := common.GetContextKeyString(c, constant.ContextKeyUsingGroup)
 			var selectErr *service.ChannelSelectError

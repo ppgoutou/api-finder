@@ -59,11 +59,13 @@ func routeChannels() ([]*model.Channel, error) {
 
 // modelRouteCosts works out each serving line's supply cost of one reference
 // request per model: the model's first usage example, or one unit of every
-// usage field its expression reads.
-func modelRouteCosts(rows []upstreamPriceChannel, snapshots map[string]upstreamPriceSnapshot) (map[string]map[int]float64, map[string]string) {
+// usage field its expression reads. exprs keeps the supply expression of the
+// lines priced by usage, for pricing each request on them.
+func modelRouteCosts(rows []upstreamPriceChannel, snapshots map[string]upstreamPriceSnapshot) (costs map[string]map[int]float64, examples map[string]string, exprs map[string]map[int]string) {
 	generation := jsplugin.DefaultRegistry.Generation()
-	costs := make(map[string]map[int]float64)
-	examples := make(map[string]string)
+	costs = make(map[string]map[int]float64)
+	examples = make(map[string]string)
+	exprs = make(map[string]map[int]string)
 	for name, lines := range upstreamModelLines(rows, snapshots, nil) {
 		facts := map[string]any{}
 		if plugin, ok := generation.GetByModel(name); ok {
@@ -88,9 +90,15 @@ func modelRouteCosts(rows []upstreamPriceChannel, snapshots map[string]upstreamP
 				costs[name] = make(map[int]float64)
 			}
 			costs[name][line.ChannelID] = cost
+			if expression, ok := pricing["billing_setting.billing_expr"].(string); ok && len(billingexpr.UsedUsageKeys(expression)) > 0 {
+				if exprs[name] == nil {
+					exprs[name] = make(map[int]string)
+				}
+				exprs[name][line.ChannelID] = expression
+			}
 		}
 	}
-	return costs, examples
+	return costs, examples, exprs
 }
 
 // referenceRequestCost prices one request: a per-request price as it is, an
@@ -98,22 +106,7 @@ func modelRouteCosts(rows []upstreamPriceChannel, snapshots map[string]upstreamP
 // lack. Token expressions are priced on 1M input and 1M output tokens.
 func referenceRequestCost(pricing model.PricingValues, facts map[string]any) (float64, bool) {
 	if expression, ok := pricing["billing_setting.billing_expr"].(string); ok && strings.TrimSpace(expression) != "" {
-		usage := maps.Clone(facts)
-		for key := range billingexpr.UsedUsageKeys(expression) {
-			if _, ok := usage[key]; !ok {
-				usage[key] = 1.0
-			}
-		}
-		cost, _, err := billingexpr.RunExprWithRequest(expression,
-			billingexpr.TokenParams{P: 1_000_000, C: 1_000_000, Len: 1_000_000},
-			billingexpr.RequestInput{Usage: usage})
-		if err != nil || cost < 0 {
-			return 0, false
-		}
-		if len(billingexpr.UsedUsageKeys(expression)) == 0 {
-			cost /= 1_000_000
-		}
-		return cost, true
+		return model.ExpressionRequestCost(expression, facts)
 	}
 	if price, ok := pricing["ModelPrice"].(float64); ok {
 		return price, true
@@ -124,13 +117,19 @@ func referenceRequestCost(pricing model.PricingValues, facts map[string]any) (fl
 // refreshModelRouteCosts stores the line costs cost-first routes rank by,
 // when they changed.
 func refreshModelRouteCosts(rows []upstreamPriceChannel, snapshots map[string]upstreamPriceSnapshot) {
-	costs, _ := modelRouteCosts(rows, snapshots)
-	if maps.EqualFunc(costs, model.GetModelRouteCosts(), maps.Equal) {
-		return
+	costs, _, exprs := modelRouteCosts(rows, snapshots)
+	if !maps.EqualFunc(costs, model.GetModelRouteCosts(), maps.Equal) {
+		saveRouteOption(model.ModelRouteCostsOption, costs)
 	}
-	encoded, err := common.Marshal(costs)
+	if !maps.EqualFunc(exprs, model.GetModelRouteCostExprs(), maps.Equal) {
+		saveRouteOption(model.ModelRouteCostExprsOption, exprs)
+	}
+}
+
+func saveRouteOption(key string, value any) {
+	encoded, err := common.Marshal(value)
 	if err == nil {
-		err = model.UpdateOption(model.ModelRouteCostsOption, string(encoded))
+		err = model.UpdateOption(key, string(encoded))
 	}
 	if err != nil {
 		common.SysError(common.LogText("failed to save model route costs: %s", err.Error()))
@@ -153,7 +152,7 @@ func GetModelRoutes(c *gin.Context) {
 	}
 	snapshots := readOnboardingOption[map[string]upstreamPriceSnapshot](onboardingPriceSnapshotOption)
 	rows := upstreamPriceChannelRows(priceChannels)
-	costs, examples := modelRouteCosts(rows, snapshots)
+	costs, examples, _ := modelRouteCosts(rows, snapshots)
 	refreshModelRouteCosts(rows, snapshots)
 
 	serving := make(map[string][]*model.Channel)
