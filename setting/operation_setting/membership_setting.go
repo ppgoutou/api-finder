@@ -2,6 +2,7 @@ package operation_setting
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/QuantumNous/new-api/setting/config"
 )
@@ -28,6 +29,12 @@ type MembershipSetting struct {
 	// 0 hides the row. They describe the request limits, not enforce them.
 	StandardConcurrency int `json:"standard_concurrency"`
 	VipConcurrency      int `json:"vip_concurrency"`
+	// PartnerGroups lists, comma-separated, the groups of large customers who
+	// buy at a negotiated price set on their group. Users in them get no
+	// promotion: no invitation rebate either way, no top-up bonus or
+	// discount, no welcome gift and no check-in reward. These groups must stay
+	// out of the VIP pairs so a top-up never moves such a user off that price.
+	PartnerGroups string `json:"partner_groups"`
 }
 
 var membershipSetting = MembershipSetting{
@@ -81,4 +88,36 @@ func (s *MembershipSetting) GroupPairs() []MembershipGroupPair {
 		valid = append(valid, pair)
 	}
 	return valid
+}
+
+// PartnerGroupList returns the partner groups, trimmed, without empties.
+func (s *MembershipSetting) PartnerGroupList() []string {
+	var groups []string
+	for group := range strings.SplitSeq(s.PartnerGroups, ",") {
+		if group = strings.TrimSpace(group); group != "" && !slices.Contains(groups, group) {
+			groups = append(groups, group)
+		}
+	}
+	return groups
+}
+
+// PartnerGroupInPairs returns a partner group that also appears in a VIP
+// pair, as a standard or a VIP group, or "" when there is none.
+func (s *MembershipSetting) PartnerGroupInPairs() string {
+	paired := []string{s.BaseGroup, s.VipGroup}
+	for base, vip := range s.ExtraGroupPairs {
+		paired = append(paired, base, vip)
+	}
+	for _, group := range s.PartnerGroupList() {
+		if slices.Contains(paired, group) {
+			return group
+		}
+	}
+	return ""
+}
+
+// IsPartnerGroup reports whether users in group are large customers kept out
+// of every promotion.
+func IsPartnerGroup(group string) bool {
+	return group != "" && slices.Contains(membershipSetting.PartnerGroupList(), group)
 }

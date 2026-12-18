@@ -97,9 +97,7 @@ func opsPaymentTotals(payments []opsPayment) map[int]opsUserPayment {
 func opsLoadUserSources(query OpsDashboardQuery, result *OpsDashboard, payments []opsPayment) error {
 	cohort := func() *gorm.DB {
 		users := DB.Model(&User{}).Where("created_at >= ? AND created_at <= ?", query.Start, query.End)
-		if query.ExcludeInternal {
-			users = users.Where("role < ?", common.RoleAdminUser)
-		}
+		users = query.filterUsers(users)
 		return users
 	}
 	var users []struct {

@@ -15,6 +15,7 @@ import (
 	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/setting"
 	"github.com/QuantumNous/new-api/setting/billing_setting"
+	"github.com/QuantumNous/new-api/setting/config"
 	"github.com/QuantumNous/new-api/setting/console_setting"
 	"github.com/QuantumNous/new-api/setting/model_setting"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
@@ -255,6 +256,17 @@ func UpdateOption(c *gin.Context) {
 		quota, err := strconv.Atoi(strings.TrimSpace(option.Value.(string)))
 		if err != nil || quota < 0 {
 			common.ApiErrorT(c, "Minimum withdrawal must be 0 or more")
+			return
+		}
+	case "membership_setting.base_group", "membership_setting.vip_group", "membership_setting.extra_group_pairs", "membership_setting.partner_groups":
+		candidate := *operation_setting.GetMembershipSetting()
+		field := strings.TrimPrefix(option.Key, "membership_setting.")
+		if err := config.UpdateConfigFromMap(&candidate, map[string]string{field: option.Value.(string)}); err != nil {
+			common.ApiErrorT(c, "Invalid parameters")
+			return
+		}
+		if group := candidate.PartnerGroupInPairs(); group != "" {
+			common.ApiErrorT(c, "Partner group {{group}} is also in a VIP group pair. Remove it from the pairs first, or a top-up would move these users off their negotiated price.", map[string]any{"group": group})
 			return
 		}
 	case "AffWithdrawEnabled":

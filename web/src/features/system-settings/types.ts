@@ -391,6 +391,7 @@ export type BillingSettings = {
   'membership_setting.vip_support_telegram': string
   'membership_setting.standard_concurrency': number
   'membership_setting.vip_concurrency': number
+  'membership_setting.partner_groups': string
   'welcome_gift_setting.enabled': boolean
   'welcome_gift_setting.start_time': number
   'welcome_gift_setting.end_time': number

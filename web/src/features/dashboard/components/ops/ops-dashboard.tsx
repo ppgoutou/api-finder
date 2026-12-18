@@ -53,6 +53,7 @@ export function OpsDashboard() {
   const [custom, setCustom] = useState<OpsCustomRange>({})
   const [channel, setChannel] = useState(OPS_CHANNEL_ALL)
   const [excludeInternal, setExcludeInternal] = useState(true)
+  const [excludePartners, setExcludePartners] = useState(false)
   const customIssue = rangeKey === 'custom' ? opsCustomRangeIssue(custom) : null
 
   const query = useQuery({
@@ -65,6 +66,7 @@ export function OpsDashboard() {
         customEnd: custom.end?.getTime(),
         channel,
         excludeInternal,
+        excludePartners,
       },
     ],
     // The clock is read per request, so every fetch reaches up to the present
@@ -82,6 +84,7 @@ export function OpsDashboard() {
           ...period,
           channel,
           exclude_internal: excludeInternal,
+          exclude_partners: excludePartners,
           tz_offset_minutes: -now.getTimezoneOffset(),
         })
       )
@@ -156,6 +159,8 @@ export function OpsDashboard() {
       onChannelChange={setChannel}
       excludeInternal={excludeInternal}
       onExcludeInternalChange={setExcludeInternal}
+      excludePartners={excludePartners}
+      onExcludePartnersChange={setExcludePartners}
       onRefresh={() => void query.refetch()}
       refreshing={query.isFetching || customIssue != null}
     />

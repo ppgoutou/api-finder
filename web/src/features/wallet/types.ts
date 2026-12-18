@@ -282,6 +282,8 @@ export interface UserWalletData {
   aff_count: number
   /** User group */
   group: string
+  /** In a partner group: a large customer kept out of every promotion */
+  partner?: boolean
 }
 
 /**

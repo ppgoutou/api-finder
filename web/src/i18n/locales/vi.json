@@ -9605,6 +9605,11 @@
     "Show {{model}} in the model square?": "Hiển thị {{model}} trên quảng trường mô hình?",
     "Hide {{model}} from the model square?": "Ẩn {{model}} khỏi quảng trường mô hình?",
     "Visitors see it in the model square.": "Khách truy cập sẽ thấy mô hình này trên quảng trường mô hình.",
-    "Visitors no longer see it in the model square. It stays callable.": "Khách truy cập không còn thấy mô hình này trên quảng trường, nhưng vẫn gọi được."
+    "Visitors no longer see it in the model square. It stays callable.": "Khách truy cập không còn thấy mô hình này trên quảng trường, nhưng vẫn gọi được.",
+    "Partner group {{group}} is also in a VIP group pair. Remove it from the pairs first, or a top-up would move these users off their negotiated price.": "Nhóm đối tác {{group}} cũng nằm trong một cặp nhóm VIP. Hãy xóa nó khỏi các cặp trước, nếu không sau khi nạp tiền những người dùng này sẽ mất giá thỏa thuận.",
+    "Partner groups": "Nhóm đối tác",
+    "Comma-separated groups of large customers on a negotiated price. Users in them get no invitation rebate, top-up bonus or discount, welcome gift or check-in reward, and do not see the VIP program. Keep these groups out of the VIP pairs.": "Các nhóm khách hàng lớn dùng giá thỏa thuận, phân cách bằng dấu phẩy. Người dùng trong các nhóm này không tạo hoa hồng giới thiệu, không nhận thưởng hay giảm giá khi nạp, quà chào mừng hoặc thưởng điểm danh, và không thấy chương trình VIP. Không đưa các nhóm này vào cặp VIP.",
+    "Exclude partner customers": "Loại trừ khách hàng đối tác",
+    "Your account is on a partner price, so it does not take part in the affiliate program.": "Tài khoản của bạn dùng giá đối tác nên không tham gia chương trình giới thiệu."
   }
 }

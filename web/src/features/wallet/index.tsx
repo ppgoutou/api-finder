@@ -440,31 +440,35 @@ export function Wallet(props: WalletProps) {
               onPurchaseSuccess={fetchUser}
             />
 
-            <section
-              aria-label={t('Referral Program')}
-              className={cn(
-                'bg-card rounded-card overflow-hidden border',
-                WALLET_SURFACE_CLASS
-              )}
-            >
-              <AffiliateRewardsCard
-                user={user}
-                affiliateCode={affiliateCode}
-                affiliateLink={affiliateLink}
-                summary={affiliateSummary}
-                onTransfer={() => setTransferDialogOpen(true)}
-                onWithdraw={() => setWithdrawDialogOpen(true)}
-                complianceConfirmed={
-                  topupInfo?.payment_compliance_confirmed !== false
-                }
-                loading={affiliateLoading}
-                className='rounded-none border-0 border-b'
-              />
-              <AffiliateActivityTabs
-                holdDays={affiliateSummary?.hold_days}
-                withdrawEnabled={affiliateSummary?.withdraw_enabled}
-              />
-            </section>
+            {/* Partners earn no rebate; one with a balance left can still
+                move it out. */}
+            {!(user?.partner && !user.aff_quota) && (
+              <section
+                aria-label={t('Referral Program')}
+                className={cn(
+                  'bg-card rounded-card overflow-hidden border',
+                  WALLET_SURFACE_CLASS
+                )}
+              >
+                <AffiliateRewardsCard
+                  user={user}
+                  affiliateCode={affiliateCode}
+                  affiliateLink={affiliateLink}
+                  summary={affiliateSummary}
+                  onTransfer={() => setTransferDialogOpen(true)}
+                  onWithdraw={() => setWithdrawDialogOpen(true)}
+                  complianceConfirmed={
+                    topupInfo?.payment_compliance_confirmed !== false
+                  }
+                  loading={affiliateLoading}
+                  className='rounded-none border-0 border-b'
+                />
+                <AffiliateActivityTabs
+                  holdDays={affiliateSummary?.hold_days}
+                  withdrawEnabled={affiliateSummary?.withdraw_enabled}
+                />
+              </section>
+            )}
           </CardStaggerContainer>
         </SectionPageLayout.Content>
       </SectionPageLayout>

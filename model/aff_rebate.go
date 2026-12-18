@@ -50,16 +50,17 @@ type AffRebate struct {
 // added to inviteeId in tx. The share stays pending for AffRebateHoldDays so
 // a refund inside that window takes it back before it reaches the wallet.
 // It returns nil when nothing is owed: rebates are off, compliance is
-// unconfirmed, the invitee has no live inviter, or the share rounds to zero.
+// unconfirmed, the invitee has no live inviter, either side is in a partner
+// group, or the share rounds to zero.
 func creditAffRebate(tx *gorm.DB, inviteeId int, sourceType string, sourceRef string, sourceQuota int) (*AffRebate, error) {
 	if !operation_setting.IsPaymentComplianceConfirmed() {
 		return nil, nil
 	}
 	var invitee User
-	if err := tx.Select("id", "inviter_id", "created_at").First(&invitee, inviteeId).Error; err != nil {
+	if err := tx.Select("id", "inviter_id", "created_at", "group").First(&invitee, inviteeId).Error; err != nil {
 		return nil, err
 	}
-	if invitee.InviterId == 0 || invitee.InviterId == inviteeId {
+	if invitee.InviterId == 0 || invitee.InviterId == inviteeId || operation_setting.IsPartnerGroup(invitee.Group) {
 		return nil, nil
 	}
 	now := common.GetTimestamp()
@@ -67,12 +68,12 @@ func creditAffRebate(tx *gorm.DB, inviteeId int, sourceType string, sourceRef st
 	if percent <= 0 {
 		return nil, nil
 	}
-	var inviterCount int64
-	if err := tx.Model(&User{}).Where("id = ?", invitee.InviterId).Count(&inviterCount).Error; err != nil {
+	var inviters []User
+	if err := tx.Select("id", "group").Where("id = ?", invitee.InviterId).Limit(1).Find(&inviters).Error; err != nil {
 		return nil, err
 	}
-	if inviterCount == 0 {
-		// The inviter account was deleted; nobody is left to pay.
+	// A deleted inviter leaves nobody to pay, and a partner earns no rebate.
+	if len(inviters) == 0 || operation_setting.IsPartnerGroup(inviters[0].Group) {
 		return nil, nil
 	}
 	rebateQuota := int(decimal.NewFromInt(int64(sourceQuota)).

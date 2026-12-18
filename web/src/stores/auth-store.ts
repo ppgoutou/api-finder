@@ -46,6 +46,8 @@ export interface AuthUser {
   aff_quota?: number
   aff_history_quota?: number
   inviter_id?: number
+  /** In a partner group: a large customer kept out of every promotion */
+  partner?: boolean
   github_id?: string
   discord_id?: string
   oidc_id?: string

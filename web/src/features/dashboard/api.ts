@@ -93,6 +93,7 @@ export async function getOpsDashboard(params: {
   end_timestamp?: number
   channel: string
   exclude_internal: boolean
+  exclude_partners: boolean
   tz_offset_minutes: number
 }) {
   const res = await api.get<{

@@ -237,6 +237,7 @@ const BILLING_SECTIONS = [
           standardConcurrency:
             settings['membership_setting.standard_concurrency'],
           vipConcurrency: settings['membership_setting.vip_concurrency'],
+          partnerGroups: settings['membership_setting.partner_groups'] ?? '',
         }}
       />
     ),

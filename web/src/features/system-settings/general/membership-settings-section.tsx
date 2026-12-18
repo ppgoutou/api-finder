@@ -58,6 +58,8 @@ const schema = z.object({
   vipSupportTelegram: z.string().trim(),
   standardConcurrency: z.coerce.number().int().min(0),
   vipConcurrency: z.coerce.number().int().min(0),
+  // Comma-separated groups of large customers on a negotiated price.
+  partnerGroups: z.string().trim(),
 })
 
 type Values = z.infer<typeof schema>
@@ -74,6 +76,9 @@ const OPTION_KEYS: Record<keyof Values, string> = {
   vipSupportTelegram: 'membership_setting.vip_support_telegram',
   standardConcurrency: 'membership_setting.standard_concurrency',
   vipConcurrency: 'membership_setting.vip_concurrency',
+  // Saved last, so pairs that drop a group are saved before it becomes a
+  // partner group.
+  partnerGroups: 'membership_setting.partner_groups',
 }
 
 function isGroupPairsJson(value: string): boolean {
@@ -172,7 +177,8 @@ export function MembershipSettingsSection(props: { defaultValues: Values }) {
       | 'singleTopUpUsd'
       | 'vipSupportTelegram'
       | 'standardConcurrency'
-      | 'vipConcurrency',
+      | 'vipConcurrency'
+      | 'partnerGroups',
     label: string,
     description: string,
     numeric?: boolean
@@ -306,6 +312,14 @@ export function MembershipSettingsSection(props: { defaultValues: Values }) {
                 )
               )}
             </>
+          )}
+
+          {renderInput(
+            'partnerGroups',
+            t('Partner groups'),
+            t(
+              'Comma-separated groups of large customers on a negotiated price. Users in them get no invitation rebate, top-up bonus or discount, welcome gift or check-in reward, and do not see the VIP program. Keep these groups out of the VIP pairs.'
+            )
           )}
         </SettingsForm>
       </Form>

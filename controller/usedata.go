@@ -65,6 +65,7 @@ func GetOpsDashboard(c *gin.Context) {
 		Now:             now,
 		Channel:         c.DefaultQuery("channel", model.OpsChannelAll),
 		ExcludeInternal: c.Query("exclude_internal") != "false",
+		ExcludePartners: c.Query("exclude_partners") == "true",
 		TZOffsetMinutes: tzOffsetMinutes,
 	})
 	if err != nil {

@@ -55,6 +55,8 @@ export function OpsFilterBar(props: {
   onChannelChange: (channel: string) => void
   excludeInternal: boolean
   onExcludeInternalChange: (exclude: boolean) => void
+  excludePartners: boolean
+  onExcludePartnersChange: (exclude: boolean) => void
   onRefresh: () => void
   refreshing: boolean
 }) {
@@ -116,6 +118,15 @@ export function OpsFilterBar(props: {
           }
         />
         {t('Exclude admin accounts')}
+      </Label>
+      <Label className='cursor-pointer text-sm font-normal'>
+        <Checkbox
+          checked={props.excludePartners}
+          onCheckedChange={(checked) =>
+            props.onExcludePartnersChange(checked === true)
+          }
+        />
+        {t('Exclude partner customers')}
       </Label>
       <Button
         variant='ghost'

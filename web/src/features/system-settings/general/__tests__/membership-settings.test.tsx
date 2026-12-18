@@ -51,6 +51,7 @@ function Fixture(props: { extraGroupPairs: string }) {
             vipSupportTelegram: '',
             standardConcurrency: 10,
             vipConcurrency: 100,
+            partnerGroups: '',
           }}
         />
       </SettingsPageProvider>

@@ -136,6 +136,7 @@ const defaultBillingSettings: BillingSettings = {
   'membership_setting.vip_support_telegram': '',
   'membership_setting.standard_concurrency': 10,
   'membership_setting.vip_concurrency': 100,
+  'membership_setting.partner_groups': '',
   'welcome_gift_setting.enabled': false,
   'welcome_gift_setting.start_time': 0,
   'welcome_gift_setting.end_time': 0,

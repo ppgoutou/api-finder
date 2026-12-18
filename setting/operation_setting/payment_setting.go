@@ -34,3 +34,16 @@ func IsPaymentComplianceConfirmed() bool {
 	return paymentSetting.ComplianceConfirmed &&
 		paymentSetting.ComplianceTermsVersion == CurrentComplianceTermsVersion
 }
+
+// AmountDiscountFor returns the preset discount a top-up of amount gets for a
+// user in group, or 1 when none applies. Partner groups already buy at a
+// negotiated price, so they get no discount.
+func (s *PaymentSetting) AmountDiscountFor(group string, amount int) float64 {
+	if IsPartnerGroup(group) {
+		return 1
+	}
+	if discount, ok := s.AmountDiscount[amount]; ok && discount > 0 {
+		return discount
+	}
+	return 1
+}

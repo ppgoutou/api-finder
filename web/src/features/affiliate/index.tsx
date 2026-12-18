@@ -60,6 +60,7 @@ const PANEL =
 export function AffiliatePage() {
   const { t } = useTranslation()
   const { data: program, isLoading } = useAffiliateProgram()
+  const partner = useAuthStore((state) => Boolean(state.auth.user?.partner))
 
   let content = (
     <div className='mx-auto max-w-4xl space-y-4 px-6 pt-32'>
@@ -76,6 +77,15 @@ export function AffiliatePage() {
   }
   if (program && program.rebate_percent > 0) {
     content = <AffiliateContent program={program} />
+  }
+  if (partner) {
+    content = (
+      <p className='px-6 pt-32 pb-24 text-center text-white/60'>
+        {t(
+          'Your account is on a partner price, so it does not take part in the affiliate program.'
+        )}
+      </p>
+    )
   }
   return (
     <PublicLayout
