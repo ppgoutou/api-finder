@@ -8,6 +8,7 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
+	"github.com/QuantumNous/new-api/pkg/billingexpr"
 	"github.com/QuantumNous/new-api/pkg/jsplugin"
 	"github.com/QuantumNous/new-api/relaykit/dto"
 	"github.com/QuantumNous/new-api/setting/billing_setting"
@@ -523,17 +524,25 @@ func GetSupportedEndpointMap() map[string]common.EndpointInfo {
 }
 
 // variantsMatchModel reports whether every plugin variant prices the model
-// exactly as the model's own price does: same mode, same expression, same
-// usage fields.
+// exactly as the model's own price does: same mode, same expression, and the
+// same declaration of each usage field that expression reads. Fields the
+// price never reads do not change what a request costs.
 func variantsMatchModel(pricing Pricing) bool {
 	if len(pricing.BillingPluginVariants) == 0 {
 		return false
 	}
+	used := billingexpr.UsedUsageKeys(pricing.BillingExpr)
 	first := pricing.BillingPluginVariants[0]
 	for _, variant := range pricing.BillingPluginVariants {
-		if variant.BillingMode != pricing.BillingMode || variant.BillingExpr != pricing.BillingExpr ||
-			!reflect.DeepEqual(variant.BillingUsageSchema, first.BillingUsageSchema) {
+		if variant.BillingMode != pricing.BillingMode || variant.BillingExpr != pricing.BillingExpr {
 			return false
+		}
+		for key := range used {
+			declared, ok := variant.BillingUsageSchema[key]
+			expected, expectedOK := first.BillingUsageSchema[key]
+			if ok != expectedOK || !reflect.DeepEqual(declared, expected) {
+				return false
+			}
 		}
 	}
 	return true
