@@ -9601,6 +9601,10 @@
     "This model has no catalog details yet": "这个模型还没有填写资料",
     "Sync already stops selling a dropped tier: it leaves the model card and its requests are refused. To also remove it from what the plugin declares, copy the instruction below and send it to Claude.": "「同步」已经会停售上游去掉的档位：卡片不再显示，提交该档位的请求会被拒绝。如果还想把它从插件声明里去掉，复制下面的指令发给 Claude。",
     "Not routed": "不参与路由",
-    "Each in its own group": "分属不同分组"
+    "Each in its own group": "分属不同分组",
+    "Show {{model}} in the model square?": "在模型广场展示 {{model}}？",
+    "Hide {{model}} from the model square?": "从模型广场隐藏 {{model}}？",
+    "Visitors see it in the model square.": "访客会在模型广场看到这个模型。",
+    "Visitors no longer see it in the model square. It stays callable.": "访客在模型广场看不到这个模型，但仍然可以调用。"
   }
 }

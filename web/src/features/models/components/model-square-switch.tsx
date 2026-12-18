@@ -20,6 +20,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Switch } from '@/components/ui/switch'
 
 import { handleDisableModel, handleEnableModel } from '../lib'
@@ -30,12 +31,15 @@ import { ModelSquareStatus } from './model-square-status'
  * Shows or hides a model in the model square. Hidden models stay callable.
  * A temporarily unavailable model keeps its switch locked: hiding it would
  * drop the unavailable mark and let calls through again. A warning state the
- * switch cannot show, such as no serving channel, keeps its badge.
+ * switch cannot show, such as no serving channel, keeps its badge. Each
+ * change is confirmed first, since it changes what every visitor sees.
  */
 export function ModelSquareSwitch(props: { model: Model }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const [pending, setPending] = useState(false)
+  // The state the admin asked for, waiting for confirmation.
+  const [asked, setAsked] = useState<boolean | null>(null)
   const model = props.model
   const warning =
     model.square_state === 'unavailable' || model.square_state === 'partial'
@@ -51,7 +55,9 @@ export function ModelSquareSwitch(props: { model: Model }) {
     if (show) await handleEnableModel(model.id, queryClient)
     else await handleDisableModel(model.id, queryClient)
     setPending(false)
+    setAsked(null)
   }
+  const name = model.model_name
 
   return (
     <div className='flex min-w-0 items-center gap-2'>
@@ -61,9 +67,33 @@ export function ModelSquareSwitch(props: { model: Model }) {
         disabled={pending || locked}
         aria-label={title}
         title={title}
-        onCheckedChange={(checked) => void toggle(checked)}
+        onCheckedChange={(checked) => setAsked(checked)}
       />
       {warning && <ModelSquareStatus model={model} />}
+      <ConfirmDialog
+        open={asked !== null}
+        onOpenChange={(open) => {
+          if (!open && !pending) setAsked(null)
+        }}
+        title={
+          asked
+            ? t('Show {{model}} in the model square?', { model: name })
+            : t('Hide {{model}} from the model square?', { model: name })
+        }
+        desc={
+          asked
+            ? t('Visitors see it in the model square.')
+            : t(
+                'Visitors no longer see it in the model square. It stays callable.'
+              )
+        }
+        confirmText={asked ? t('Show') : t('Hide')}
+        isLoading={pending}
+        disabled={pending}
+        handleConfirm={() => {
+          if (asked !== null) void toggle(asked)
+        }}
+      />
     </div>
   )
 }

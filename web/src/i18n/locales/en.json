@@ -9601,6 +9601,10 @@
     "This model has no catalog details yet": "This model has no catalog details yet",
     "Sync already stops selling a dropped tier: it leaves the model card and its requests are refused. To also remove it from what the plugin declares, copy the instruction below and send it to Claude.": "Sync already stops selling a dropped tier: it leaves the model card and its requests are refused. To also remove it from what the plugin declares, copy the instruction below and send it to Claude.",
     "Not routed": "Not routed",
-    "Each in its own group": "Each in its own group"
+    "Each in its own group": "Each in its own group",
+    "Show {{model}} in the model square?": "Show {{model}} in the model square?",
+    "Hide {{model}} from the model square?": "Hide {{model}} from the model square?",
+    "Visitors see it in the model square.": "Visitors see it in the model square.",
+    "Visitors no longer see it in the model square. It stays callable.": "Visitors no longer see it in the model square. It stays callable."
   }
 }

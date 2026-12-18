@@ -9601,6 +9601,10 @@
     "This model has no catalog details yet": "Mô hình này chưa có thông tin chi tiết",
     "Sync already stops selling a dropped tier: it leaves the model card and its requests are refused. To also remove it from what the plugin declares, copy the instruction below and send it to Claude.": "Đồng bộ đã ngừng bán bậc bị gỡ: nó rời thẻ mô hình và yêu cầu cho bậc đó bị từ chối. Để gỡ nó khỏi khai báo của plugin, hãy sao chép chỉ dẫn bên dưới và gửi cho Claude.",
     "Not routed": "Không định tuyến",
-    "Each in its own group": "Mỗi nhóm một tuyến"
+    "Each in its own group": "Mỗi nhóm một tuyến",
+    "Show {{model}} in the model square?": "Hiển thị {{model}} trên quảng trường mô hình?",
+    "Hide {{model}} from the model square?": "Ẩn {{model}} khỏi quảng trường mô hình?",
+    "Visitors see it in the model square.": "Khách truy cập sẽ thấy mô hình này trên quảng trường mô hình.",
+    "Visitors no longer see it in the model square. It stays callable.": "Khách truy cập không còn thấy mô hình này trên quảng trường, nhưng vẫn gọi được."
   }
 }
