@@ -30,6 +30,7 @@ import { api } from '@/lib/api'
 
 import { OnboardingMarkupTable } from '../components/onboarding/onboarding-markup-table'
 import { UpstreamPriceDialog } from '../components/onboarding/onboarding-upstream-price-dialog'
+import { WithdrawnDescriptionDialog } from '../components/withdrawn-description-dialog'
 import {
   batchAdjustment,
   comparePriceRows,
@@ -37,6 +38,7 @@ import {
   markupRows,
   officialSecondPrice,
   onboardingOfficialPricing,
+  optionsWithdrawnBy,
   tierMarkups,
 } from '../lib/onboarding-markup'
 import type { OnboardingMarkup } from '../types'
@@ -577,6 +579,9 @@ describe('UpstreamPriceDialog', () => {
       'no longer has these tiers: 480p·video'
     )
     expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getByRole('note').textContent).toContain(
+      'Syncing also stops selling these options: 720p.'
+    )
     expect(screen.queryByRole('radio')).toBeNull()
     expect(
       screen.queryByRole('button', { name: 'Apply upstream price' })
@@ -635,6 +640,79 @@ describe('UpstreamPriceDialog', () => {
     expect(
       screen.getByRole('button', { name: 'Keep current price' })
     ).toBeTruthy()
+  })
+})
+
+describe('optionsWithdrawnBy', () => {
+  const resolutions: BillingUsageSchema = {
+    seconds: { type: 'number', unit: 'second' },
+    resolution: { enum: ['480p', '720p', '1080p'] },
+    video_input: { enum: ['none', 'video'] },
+  }
+  const priced = (expr: string) => ({ 'billing_setting.billing_expr': expr })
+
+  it('names the values the latest price dropped, not ones it never named', () => {
+    expect(
+      optionsWithdrawnBy(
+        resolutions,
+        ['480p', '720p', '1080p', '480p·video'],
+        priced(
+          'u("resolution") == "720p" ? tier("720p", u("seconds") * 2) : tier("480p", u("seconds") * 1)'
+        )
+      )
+    ).toEqual(['1080p'])
+  })
+
+  it('leaves a field alone when the latest price does not tell it apart', () => {
+    expect(
+      optionsWithdrawnBy(
+        resolutions,
+        ['480p', '1080p'],
+        priced('tier("default", u("seconds") * 1)')
+      )
+    ).toEqual([])
+  })
+})
+
+describe('WithdrawnDescriptionDialog', () => {
+  it('saves the rewritten description once the admin confirms it', async () => {
+    const user = userEvent.setup()
+    const post = vi.spyOn(api, 'post').mockResolvedValue({
+      data: {
+        success: true,
+        data: { description: '480p or 1080p', suggestion: '480p only' },
+      },
+    })
+    const put = vi
+      .spyOn(api, 'put')
+      .mockResolvedValue({ data: { success: true } })
+    const onClose = vi.fn()
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <WithdrawnDescriptionDialog
+          modelName='video'
+          withdrawn={['1080p']}
+          onClose={onClose}
+        />
+      </QueryClientProvider>
+    )
+
+    const text = (await screen.findByRole('textbox', {
+      name: 'Description',
+    })) as HTMLTextAreaElement
+    expect(text.value).toBe('480p only')
+    expect(post).toHaveBeenCalledWith(
+      '/api/models/onboarding/upstream_prices/withdrawn_description',
+      { model_name: 'video' }
+    )
+    await user.type(text, '.')
+    await user.click(screen.getByRole('button', { name: 'Save description' }))
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(put).toHaveBeenCalledWith(
+      '/api/models/onboarding/upstream_prices/withdrawn_description',
+      { model_name: 'video', description: '480p only.' }
+    )
   })
 })
 

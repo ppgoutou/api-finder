@@ -482,6 +482,8 @@ func SetApiRouter(router *gin.Engine) {
 				upstreamPricesRoute.POST("/acknowledge", controller.AcknowledgeOnboardingUpstreamPrices)
 				upstreamPricesRoute.POST("/apply", controller.ApplyOnboardingUpstreamPrice)
 				upstreamPricesRoute.POST("/takedown", controller.TakeDownOnboardingUpstreamModel)
+				upstreamPricesRoute.POST("/withdrawn_description", controller.SuggestWithdrawnDescription)
+				upstreamPricesRoute.PUT("/withdrawn_description", controller.SaveWithdrawnDescription)
 				upstreamPricesRoute.PUT("/markup", controller.SetOnboardingPriceMarkup)
 				upstreamPricesRoute.PUT("/token", controller.SetOnboardingUpstreamPricingToken)
 			}

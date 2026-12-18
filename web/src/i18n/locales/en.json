@@ -9556,11 +9556,21 @@
     "If another supplier line still serves this model, it only leaves this line and stays on sale. Otherwise the model is disabled: it leaves the price page and new requests are refused without charge. Both can be undone.": "If another supplier line still serves this model, it only leaves this line and stays on sale. Otherwise the model is disabled: it leaves the price page and new requests are refused without charge. Both can be undone.",
     "Update the plugin first": "Update the plugin first",
     "The new upstream price charges usage the plugin does not report yet, so it cannot be synced from here. Copy the instruction below and send it to Claude to update the plugin.": "The new upstream price charges usage the plugin does not report yet, so it cannot be synced from here. Copy the instruction below and send it to Claude to update the plugin.",
-    "Customers can request a tier as long as the plugin declares it, so taking a tier down needs a plugin update. Copy the instruction below and send it to Claude to update the plugin.": "Customers can request a tier as long as the plugin declares it, so taking a tier down needs a plugin update. Copy the instruction below and send it to Claude to update the plugin.",
     "Copy instruction": "Copy instruction",
     "Instruction for Claude": "Instruction for Claude",
     "Supplier channel {{channel}} now charges model {{model}} by usage fields its task plugin does not declare: {{fields}}. Please update the task plugin this channel uses: declare these fields in the usage schema of this model and report them at settlement, raise the plugin version, then upload and activate it. Do not change other models.": "Supplier channel {{channel}} now charges model {{model}} by usage fields its task plugin does not declare: {{fields}}. Please update the task plugin this channel uses: declare these fields in the usage schema of this model and report them at settlement, raise the plugin version, then upload and activate it. Do not change other models.",
     "Supplier channel {{channel}} no longer offers these tiers of model {{model}}: {{tiers}}. Please update the task plugin this channel uses: stop declaring these tiers for this model in its request limits, usage schema and usage examples, raise the plugin version, then upload and activate it. Do not change other models.": "Supplier channel {{channel}} no longer offers these tiers of model {{model}}: {{tiers}}. Please update the task plugin this channel uses: stop declaring these tiers for this model in its request limits, usage schema and usage examples, raise the plugin version, then upload and activate it. Do not change other models.",
-    "This channel does not serve the model": "This channel does not serve the model"
+    "This channel does not serve the model": "This channel does not serve the model",
+    "Syncing also stops selling these options: {{options}}. They leave the model card, requests for them are refused without charge, and you are asked to confirm an updated description.": "Syncing also stops selling these options: {{options}}. They leave the model card, requests for them are refused without charge, and you are asked to confirm an updated description.",
+    "Update the description": "Update the description",
+    "{{model}} no longer sells: {{options}}. The model card and requests already follow; check that the description does too.": "{{model}} no longer sells: {{options}}. The model card and requests already follow; check that the description does too.",
+    "Keep the current description": "Keep the current description",
+    "Save description": "Save description",
+    "Description saved": "Description saved",
+    "Rewriting the description...": "Rewriting the description...",
+    "This is a rewritten version for every language. Check it and edit it before saving.": "This is a rewritten version for every language. Check it and edit it before saving.",
+    "No rewrite was produced, so this is the current description. Remove the withdrawn options by hand.": "No rewrite was produced, so this is the current description. Remove the withdrawn options by hand.",
+    "This model has no catalog details yet": "This model has no catalog details yet",
+    "Sync already stops selling a dropped tier: it leaves the model card and its requests are refused. To also remove it from what the plugin declares, copy the instruction below and send it to Claude.": "Sync already stops selling a dropped tier: it leaves the model card and its requests are refused. To also remove it from what the plugin declares, copy the instruction below and send it to Claude."
   }
 }

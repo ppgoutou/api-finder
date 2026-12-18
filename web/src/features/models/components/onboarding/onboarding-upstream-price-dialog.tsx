@@ -52,6 +52,7 @@ import {
   keepSalePriceMarkup,
   markupRowCondition,
   markupTiersMissing,
+  optionsWithdrawnBy,
   type PriceComparisonRow,
 } from '../../lib/onboarding-markup'
 import type {
@@ -179,6 +180,17 @@ export function UpstreamPriceDialog(props: {
       ),
     }
   }
+  // Options that stop being sold with this price, told before syncing.
+  const withdrawing =
+    latest && canApply
+      ? optionsWithdrawnBy(
+          schema,
+          rows
+            .filter((row) => row.currentSupply !== undefined)
+            .map((row) => row.row.tier),
+          latest
+        )
+      : []
   let applyLabel = reshaped ? t('Sync') : t('Apply upstream price')
   if (props.applying) applyLabel = t('Saving...')
   const pluginInstruction =
@@ -305,6 +317,14 @@ export function UpstreamPriceDialog(props: {
               )}
             </p>
           )}
+          {withdrawing.length > 0 && (
+            <p role='note' className='text-warning text-sm'>
+              {t(
+                'Syncing also stops selling these options: {{options}}. They leave the model card, requests for them are refused without charge, and you are asked to confirm an updated description.',
+                { options: withdrawing.join(', ') }
+              )}
+            </p>
+          )}
           {latest &&
             undeclared.length === 0 &&
             missingTiers.length > 0 &&
@@ -367,7 +387,7 @@ export function UpstreamPriceDialog(props: {
                 'The new upstream price charges usage the plugin does not report yet, so it cannot be synced from here. Copy the instruction below and send it to Claude to update the plugin.'
               )
             : t(
-                'Customers can request a tier as long as the plugin declares it, so taking a tier down needs a plugin update. Copy the instruction below and send it to Claude to update the plugin.'
+                'Sync already stops selling a dropped tier: it leaves the model card and its requests are refused. To also remove it from what the plugin declares, copy the instruction below and send it to Claude.'
               )
         }
         footer={

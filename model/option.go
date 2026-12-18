@@ -86,6 +86,7 @@ func InitOptionMap() {
 	common.OptionMap["OnboardingUpstreamPriceSnapshot"] = ""
 	common.OptionMap[ModelRoutesOption] = ""
 	common.OptionMap[ModelRouteCostsOption] = ""
+	common.OptionMap[ModelWithdrawnOptionsOption] = ""
 	common.OptionMap[OnboardingIgnoredModelsOption] = ""
 	common.OptionMap["Footer"] = common.Footer
 	common.OptionMap["SystemName"] = common.SystemName
@@ -756,6 +757,9 @@ func updateOptionMap(key string, value string) (err error) {
 		err = LoadModelRoutes(value)
 	case ModelRouteCostsOption:
 		err = LoadModelRouteCosts(value)
+	case ModelWithdrawnOptionsOption:
+		err = LoadModelWithdrawnOptions(value)
+		InvalidatePricingCache()
 	case "WaffoPayMethods":
 		// WaffoPayMethods is read directly from OptionMap via setting.GetWaffoPayMethods().
 		// The value is already stored in OptionMap at the top of this function (line: common.OptionMap[key] = value).

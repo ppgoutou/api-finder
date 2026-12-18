@@ -859,6 +859,8 @@ func upstreamPriceReport(rows []upstreamPriceChannel) (gin.H, error) {
 		"lines":        upstreamModelLines(rows, snapshots, changes),
 		"markups":      readOnboardingOption[map[string]onboardingMarkup](onboardingMarkupOption),
 		"price_factor": ratio_setting.PublicPriceFactor(),
+		// Option values no longer sold, per model: usage field → values.
+		"withdrawn_options": model.GetModelWithdrawnOptions(),
 	}, nil
 }
 
@@ -1218,6 +1220,12 @@ func ApplyOnboardingUpstreamPrice(c *gin.Context) {
 		common.ApiError(c, err)
 		return
 	}
+	// The price the supplier charged before this one: what the markup was
+	// built on, or the configured price of a model without a markup.
+	previousExpr := readOnboardingOption[map[string]onboardingMarkup](onboardingMarkupOption)[name].BaseExpr
+	if previousExpr == "" {
+		previousExpr, _ = local.Entries[0].Configured["billing_setting.billing_expr"].(string)
+	}
 	pricing, markup, err := markedUpPricing(name, price.Pricing, request.Markup)
 	if err != nil {
 		common.ApiErrorStatus(c, http.StatusBadRequest, common.NewMessage(err.Error()))
@@ -1226,6 +1234,24 @@ func ApplyOnboardingUpstreamPrice(c *gin.Context) {
 	if err := applyUpstreamModelPrice(name, local.Entries[0], pricing); err != nil {
 		common.ApiError(c, err)
 		return
+	}
+	// Options the supplier stopped pricing stop being sold with the price.
+	latestExpr, _ := price.Pricing["billing_setting.billing_expr"].(string)
+	withdrawn := maps.Clone(model.GetModelWithdrawnOptions())
+	if withdrawn == nil {
+		withdrawn = map[string]map[string][]string{}
+	}
+	left := withdrawnOptionsAfter(local.Entries[0].UsageSchema, withdrawn[name], previousExpr, latestExpr)
+	if !maps.EqualFunc(left, withdrawn[name], slices.Equal[[]string]) {
+		if len(left) == 0 {
+			delete(withdrawn, name)
+		} else {
+			withdrawn[name] = left
+		}
+		if err := writeOnboardingOption(model.ModelWithdrawnOptionsOption, withdrawn); err != nil {
+			common.ApiError(c, err)
+			return
+		}
 	}
 	if markup != nil {
 		markup.ChannelID = price.ChannelID
@@ -1250,7 +1276,7 @@ func ApplyOnboardingUpstreamPrice(c *gin.Context) {
 		common.ApiError(c, err)
 		return
 	}
-	recordManageAudit(c, "model.pricing.update", map[string]any{"models": []string{name}, "source": "upstream", "channel_id": price.ChannelID, "keep_final": request.Markup != nil})
+	recordManageAudit(c, "model.pricing.update", map[string]any{"models": []string{name}, "source": "upstream", "channel_id": price.ChannelID, "keep_final": request.Markup != nil, "withdrawn_options": left})
 	respondUpstreamPriceReport(c, rows)
 }
 

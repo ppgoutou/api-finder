@@ -430,6 +430,8 @@ export type UpstreamPriceReport = {
   markups?: Record<string, OnboardingMarkup>
   /** The default group ratio customers pay. */
   price_factor?: number
+  /** Option values no longer sold, per model: usage field → values. */
+  withdrawn_options?: Record<string, Record<string, string[]>>
 }
 
 export interface UpstreamPriceReportResponse {

@@ -9556,11 +9556,21 @@
     "If another supplier line still serves this model, it only leaves this line and stays on sale. Otherwise the model is disabled: it leaves the price page and new requests are refused without charge. Both can be undone.": "Nếu còn tuyến nhà cung cấp khác phục vụ mô hình này, nó chỉ rời tuyến này và vẫn được bán. Nếu không, mô hình bị tắt: rời trang giá và yêu cầu mới bị từ chối, không tính phí. Cả hai đều hoàn tác được.",
     "Update the plugin first": "Cần cập nhật plugin trước",
     "The new upstream price charges usage the plugin does not report yet, so it cannot be synced from here. Copy the instruction below and send it to Claude to update the plugin.": "Giá thượng nguồn mới tính phí theo mức dùng mà plugin chưa báo cáo, nên không thể đồng bộ tại đây. Sao chép chỉ dẫn bên dưới và gửi cho Claude để cập nhật plugin.",
-    "Customers can request a tier as long as the plugin declares it, so taking a tier down needs a plugin update. Copy the instruction below and send it to Claude to update the plugin.": "Khách vẫn yêu cầu được một bậc khi plugin còn khai báo nó, nên gỡ một bậc cần cập nhật plugin. Sao chép chỉ dẫn bên dưới và gửi cho Claude để cập nhật plugin.",
     "Copy instruction": "Sao chép chỉ dẫn",
     "Instruction for Claude": "Chỉ dẫn cho Claude",
     "Supplier channel {{channel}} now charges model {{model}} by usage fields its task plugin does not declare: {{fields}}. Please update the task plugin this channel uses: declare these fields in the usage schema of this model and report them at settlement, raise the plugin version, then upload and activate it. Do not change other models.": "Kênh nhà cung cấp {{channel}} hiện tính phí mô hình {{model}} theo các trường sử dụng mà plugin tác vụ chưa khai báo: {{fields}}. Hãy cập nhật plugin tác vụ của kênh này: khai báo các trường này trong usageSchema của mô hình và báo cáo chúng khi quyết toán, tăng phiên bản plugin, rồi tải lên và kích hoạt. Không thay đổi các mô hình khác.",
     "Supplier channel {{channel}} no longer offers these tiers of model {{model}}: {{tiers}}. Please update the task plugin this channel uses: stop declaring these tiers for this model in its request limits, usage schema and usage examples, raise the plugin version, then upload and activate it. Do not change other models.": "Kênh nhà cung cấp {{channel}} không còn cung cấp các bậc này của mô hình {{model}}: {{tiers}}. Hãy cập nhật plugin tác vụ của kênh này: bỏ khai báo các bậc này cho mô hình trong modelLimits, usageSchema và ví dụ sử dụng, tăng phiên bản plugin, rồi tải lên và kích hoạt. Không thay đổi các mô hình khác.",
-    "This channel does not serve the model": "Kênh này không phục vụ mô hình"
+    "This channel does not serve the model": "Kênh này không phục vụ mô hình",
+    "Syncing also stops selling these options: {{options}}. They leave the model card, requests for them are refused without charge, and you are asked to confirm an updated description.": "Đồng bộ cũng ngừng bán các tùy chọn: {{options}}. Chúng rời thẻ mô hình, yêu cầu cho chúng bị từ chối không tính phí, sau đó bạn được yêu cầu xác nhận mô tả đã cập nhật.",
+    "Update the description": "Cập nhật mô tả",
+    "{{model}} no longer sells: {{options}}. The model card and requests already follow; check that the description does too.": "{{model}} không còn bán: {{options}}. Thẻ mô hình và yêu cầu đã theo; hãy kiểm tra mô tả cũng vậy.",
+    "Keep the current description": "Giữ mô tả hiện tại",
+    "Save description": "Lưu mô tả",
+    "Description saved": "Đã lưu mô tả",
+    "Rewriting the description...": "Đang viết lại mô tả...",
+    "This is a rewritten version for every language. Check it and edit it before saving.": "Đây là bản viết lại cho mọi ngôn ngữ. Hãy kiểm tra và chỉnh sửa trước khi lưu.",
+    "No rewrite was produced, so this is the current description. Remove the withdrawn options by hand.": "Không tạo được bản viết lại, đây là mô tả hiện tại. Hãy tự gỡ các tùy chọn đã ngừng bán.",
+    "This model has no catalog details yet": "Mô hình này chưa có thông tin chi tiết",
+    "Sync already stops selling a dropped tier: it leaves the model card and its requests are refused. To also remove it from what the plugin declares, copy the instruction below and send it to Claude.": "Đồng bộ đã ngừng bán bậc bị gỡ: nó rời thẻ mô hình và yêu cầu cho bậc đó bị từ chối. Để gỡ nó khỏi khai báo của plugin, hãy sao chép chỉ dẫn bên dưới và gửi cho Claude."
   }
 }
