@@ -802,6 +802,8 @@ export type PartnerPricingReport = {
   group_names: string[]
   /** Users in each group; a group with none is left out. */
   user_counts?: Record<string, number>
+  /** The models on sale in each group, as its pricing list shows them. */
+  live_models?: Record<string, string[]>
   /** Models whose price is still their supply price plus a markup. */
   supply: Record<string, OnboardingMarkup>
   price_factor: number

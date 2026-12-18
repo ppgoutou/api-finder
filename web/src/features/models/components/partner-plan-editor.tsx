@@ -111,8 +111,11 @@ export function PartnerPlanEditor(props: PartnerPlanEditorProps) {
     const changedModels = new Set(
       changes.flatMap((change) => ('model' in change ? [change.model] : []))
     )
+    // Only models on sale to the partner, those of the group it shares.
+    const live = new Set(props.report.live_models?.[draft.channel_group] ?? [])
     for (const entry of props.entries) {
       const name = entry.model_name
+      if (!live.has(name)) continue
       const ownMargin = draft.models?.[name]
       const rows = partnerPriceRows(
         entry,
