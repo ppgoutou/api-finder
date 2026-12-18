@@ -60,7 +60,7 @@ import {
 import { ModelsDialogs } from '../components/models-dialogs'
 import { ModelsProvider } from '../components/models-provider'
 import { ModelsTable } from '../components/models-table'
-import type { Model } from '../types'
+import type { Model, ModelLinesView } from '../types'
 
 const metadata: Model = {
   id: 7,
@@ -123,6 +123,7 @@ async function renderList(
     waitForPricing?: boolean
     initialUrl?: string
     total?: number
+    lines?: Record<string, ModelLinesView>
   } = {}
 ) {
   useAuthStore.getState().auth.setUser({ id: 1, username: 'admin', role: 100 })
@@ -134,6 +135,9 @@ async function renderList(
           data: { items, total: options.total ?? items.length },
         },
       }
+    }
+    if (url === '/api/models/lines') {
+      return { data: { success: true, data: options.lines ?? {} } }
     }
     if (url === '/api/models/7') {
       return { data: { success: true, data: metadata } }
@@ -222,7 +226,6 @@ it('requests channel models and distinguishes catalog policy from availability u
   expect(warning?.querySelector('svg')).toBeInTheDocument()
   expect(warning).not.toHaveClass('text-success')
   expect(screen.getAllByText('Missing metadata')).toHaveLength(2)
-  expect(screen.getAllByText('Channels 0 · Groups 0')).toHaveLength(3)
   expect(
     screen.queryByText(
       'No channel is configured. This model will not appear in the model square.'
@@ -302,7 +305,7 @@ it('keeps channel rows individually selectable and disables metadata mutations f
   ).toBeEnabled()
 })
 
-it('keeps long model names and translated channel labels truncated inside their existing cells', async () => {
+it('keeps long model names and translated labels truncated inside their existing cells', async () => {
   const longName =
     'provider/very-long-channel-model-with-detailed-version-and-context-window'
   await renderList([
@@ -312,22 +315,12 @@ it('keeps long model names and translated channel labels truncated inside their 
   expect(screen.getByText(longName)).toHaveClass('truncate')
   expect(screen.getByText('Add metadata')).toHaveClass('truncate')
   await act(async () => {
-    await i18n.changeLanguage('fr')
-  })
-  const label = screen.getAllByText(
-    i18n.t('Channels {{channels}} · Groups {{groups}}', {
-      channels: 0,
-      groups: 0,
-    })
-  )[0]
-  expect(label).toHaveClass('whitespace-normal', 'sm:truncate')
-  expect(label).toHaveAttribute('tabindex', '0')
-  await act(async () => {
     await i18n.changeLanguage('zhCN')
   })
   expect(screen.getByText('缺元数据')).toBeVisible()
-  expect(screen.getByText('已隐藏')).toBeVisible()
-  expect(screen.getAllByText('渠道 0 · 分组 0')).toHaveLength(2)
+  expect(
+    screen.getByRole('switch', { name: '在模型广场显示' })
+  ).not.toBeChecked()
 })
 
 it('prefills and creates metadata only when the user explicitly saves it', async () => {
@@ -372,9 +365,6 @@ it('keeps prices and channel explanations readable in the mobile card and detail
   })
   expect(within(price).getByText('1.25')).toHaveClass('whitespace-normal')
   expect(within(price).getByText('USD / 1M tokens')).toHaveClass(
-    'whitespace-normal'
-  )
-  expect(screen.getByText('Channels 0 · Groups 0')).toHaveClass(
     'whitespace-normal'
   )
   const user = userEvent.setup()
@@ -441,15 +431,22 @@ it('uses backend square states for success, warning, hidden, and partial rows in
     expect(badge?.querySelector('svg')).toBeInTheDocument()
     expect(badge).not.toHaveClass('text-success')
   }
+  // Models with metadata get a switch; channel-only rows keep the badge.
+  expect(
+    screen.getAllByRole('switch', { name: 'Hide from model square' })
+  ).toHaveLength(3)
+  expect(
+    screen.getByRole('switch', { name: 'Show in model square' })
+  ).not.toBeChecked()
   const displayed = screen.getAllByText('Displayed')
-  expect(displayed).toHaveLength(2)
+  expect(displayed).toHaveLength(1)
   for (const label of displayed) {
     expect(label.closest('[data-slot="status-badge"]')).toHaveClass(
       'text-success'
     )
   }
   const hidden = screen.getAllByText('Listing hidden')
-  expect(hidden).toHaveLength(2)
+  expect(hidden).toHaveLength(1)
   for (const label of hidden) {
     expect(label.closest('[data-slot="status-badge"]')).toHaveClass(
       'text-muted-foreground'
@@ -460,8 +457,8 @@ it('uses backend square states for success, warning, hidden, and partial rows in
   })
   expect(screen.getByText('无法展示')).toBeVisible()
   expect(screen.getByText('部分展示')).toBeVisible()
-  expect(screen.getAllByText('正常展示')).toHaveLength(2)
-  expect(screen.getAllByText('已隐藏')).toHaveLength(2)
+  expect(screen.getAllByText('正常展示')).toHaveLength(1)
+  expect(screen.getAllByText('已隐藏')).toHaveLength(1)
   for (const label of ['无法展示', '部分展示']) {
     expect(screen.getByText(label)).toHaveClass('truncate')
   }
@@ -792,7 +789,7 @@ it('filters actual visibility independently of policy and restores filters throu
   expect(router.state.location.search).toMatchObject({ status: ['enabled'] })
 })
 
-it('keeps all columns and shows status instead of tags', async () => {
+it('shows lines and status, keeps channel and sync columns behind the column menu, and no tags', async () => {
   await renderList([
     {
       ...channel,
@@ -801,10 +798,13 @@ it('keeps all columns and shows status instead of tags', async () => {
       enable_groups: ['default', 'premium'],
     },
   ])
-  expect(screen.getByText('Channels 1 · Groups 2')).toBeVisible()
+  expect(screen.getByText('One line')).toBeVisible()
   expect(
-    screen.getByRole('columnheader', { name: 'Sync policy' })
-  ).toBeVisible()
+    screen.queryByRole('columnheader', { name: 'Sync policy' })
+  ).not.toBeInTheDocument()
+  expect(
+    screen.queryByRole('columnheader', { name: 'Channels and groups' })
+  ).not.toBeInTheDocument()
   expect(screen.getByRole('columnheader', { name: 'Status' })).toBeVisible()
   expect(
     screen.queryByRole('columnheader', { name: 'Tags' })
@@ -862,3 +862,150 @@ it.each([
     }
   }
 )
+
+it('expands a model into its supplier lines and pauses or takes one down', async () => {
+  const served: Model = {
+    ...metadata,
+    id: 11,
+    model_name: 'clip-MF',
+    display_name: 'Clip 2',
+    square_state: 'visible',
+    configured_channel_count: 2,
+    bound_channels: [
+      { name: 'North', type: 61 },
+      { name: 'South', type: 61 },
+    ],
+  }
+  const line = {
+    enabled: true,
+    groups: ['default'],
+    success: { successes: 9, total: 10 },
+    paused: false,
+  }
+  const { get } = await renderList([served], {
+    lines: {
+      'clip-MF': {
+        mode: 'failover',
+        lines: [
+          {
+            ...line,
+            channel_id: 1,
+            channel_name: 'North',
+            upstream_model: 'N-clip',
+            cost: 1,
+            position: 1,
+          },
+          {
+            ...line,
+            channel_id: 2,
+            channel_name: 'South',
+            upstream_model: 'S-clip',
+            position: 2,
+          },
+        ],
+      },
+    },
+  })
+  expect(get).toHaveBeenCalledWith('/api/models/lines', {
+    params: new URLSearchParams([['model', 'clip-MF']]),
+  })
+  expect(screen.getByText('Clip 2')).toBeVisible()
+  expect(await screen.findByText('2 lines')).toBeVisible()
+  expect(screen.getByText(/Primary and backup/)).toBeVisible()
+  expect(screen.queryByText('N-clip')).not.toBeInTheDocument()
+
+  const user = userEvent.setup()
+  const toggle = screen.getByRole('button', {
+    name: 'Supplier lines of clip-MF',
+  })
+  expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  await user.click(toggle)
+  expect(
+    screen.getByRole('button', { name: 'Supplier lines of clip-MF' })
+  ).toHaveAttribute('aria-expanded', 'true')
+  const north = screen.getByText('N-clip').closest('tr') as HTMLElement
+  expect(within(north).getByText(/Primary/)).toBeVisible()
+  expect(within(north).getByText('90% (9/10)')).toBeVisible()
+  expect(screen.getByText('S-clip')).toBeVisible()
+
+  const post = vi
+    .spyOn(api, 'post')
+    .mockResolvedValue({ data: { success: true } })
+  await user.click(within(north).getByRole('button', { name: 'Pause routing' }))
+  expect(post).toHaveBeenCalledWith('/api/models/lines/pause', {
+    model_name: 'clip-MF',
+    channel_id: 1,
+    paused: true,
+  })
+  expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+
+  const south = screen.getByText('S-clip').closest('tr') as HTMLElement
+  await user.click(within(south).getByRole('button', { name: 'Take down' }))
+  const dialog = await screen.findByRole('alertdialog')
+  expect(dialog).toHaveTextContent('Take clip-MF off South?')
+  expect(post).toHaveBeenCalledTimes(1)
+  await user.click(within(dialog).getByRole('button', { name: 'Take down' }))
+  await waitFor(() =>
+    expect(post).toHaveBeenCalledWith('/api/models/lines/remove', {
+      model_name: 'clip-MF',
+      channel_id: 2,
+    })
+  )
+})
+
+it('asks before pausing the only line that serves a model', async () => {
+  await renderList(
+    [
+      {
+        ...metadata,
+        id: 12,
+        model_name: 'solo-MF',
+        square_state: 'visible',
+        configured_channel_count: 1,
+        bound_channels: [{ name: 'North', type: 61 }],
+      },
+    ],
+    {
+      lines: {
+        'solo-MF': {
+          mode: '',
+          lines: [
+            {
+              channel_id: 1,
+              channel_name: 'North',
+              enabled: true,
+              groups: ['default'],
+              upstream_model: 'N-solo',
+              success: { successes: 0, total: 0 },
+              paused: false,
+              position: 1,
+            },
+          ],
+        },
+      },
+    }
+  )
+  const post = vi
+    .spyOn(api, 'post')
+    .mockResolvedValue({ data: { success: true } })
+  const user = userEvent.setup()
+  await user.click(
+    screen.getByRole('button', { name: 'Supplier lines of solo-MF' })
+  )
+  await user.click(screen.getByRole('button', { name: 'Pause routing' }))
+  const dialog = await screen.findByRole('alertdialog')
+  expect(dialog).toHaveTextContent(
+    'This is the only line serving the model. While it is paused, calls to the model fail.'
+  )
+  expect(post).not.toHaveBeenCalled()
+  await user.click(
+    within(dialog).getByRole('button', { name: 'Pause routing' })
+  )
+  await waitFor(() =>
+    expect(post).toHaveBeenCalledWith('/api/models/lines/pause', {
+      model_name: 'solo-MF',
+      channel_id: 1,
+      paused: true,
+    })
+  )
+})

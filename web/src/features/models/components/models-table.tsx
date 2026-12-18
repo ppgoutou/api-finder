@@ -18,11 +18,17 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
-import { useMemo } from 'react'
+import type { Row } from '@tanstack/react-table'
+import { Fragment, useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { DataTablePage, useDataTable } from '@/components/data-table'
+import {
+  DataTablePage,
+  DataTableRow,
+  useDataTable,
+} from '@/components/data-table'
 import { ErrorState } from '@/components/error-state'
+import { TableCell, TableRow } from '@/components/ui/table'
 import { useModelPricing } from '@/features/model-pricing/api'
 import { useMediaQuery } from '@/hooks'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
@@ -31,12 +37,13 @@ import {
   requireServerSuccess,
 } from '@/lib/server-error-message'
 
-import { getModels, searchModels, getVendors } from '../api'
+import { getModelLines, getModels, searchModels, getVendors } from '../api'
 import { DEFAULT_PAGE_SIZE } from '../constants'
 import { modelsQueryKeys, vendorsQueryKeys } from '../lib'
-import type { ModelSquareState } from '../types'
+import type { Model, ModelSquareState } from '../types'
 import { DataTableBulkActions } from './data-table-bulk-actions'
-import { useModelsColumns } from './models-columns'
+import { ModelLinesPanel } from './model-lines-panel'
+import { useModelsColumns, type ModelLinesState } from './models-columns'
 import { useModels } from './models-provider'
 
 const route = getRouteApi('/_authenticated/models/$section')
@@ -68,6 +75,7 @@ export function ModelsTable() {
       { columnId: 'square_state', searchKey: 'square_state', type: 'array' },
       { columnId: 'vendor_id', searchKey: 'vendor', type: 'array' },
       { columnId: 'sync_official', searchKey: 'sync', type: 'array' },
+      { columnId: 'lines', searchKey: 'lines', type: 'array' },
     ],
   })
 
@@ -81,6 +89,9 @@ export function ModelsTable() {
   )?.[0]
   const vendorFilter =
     (columnFilters.find((f) => f.id === 'vendor_id')?.value as string[]) || []
+  const multiLine = (
+    columnFilters.find((f) => f.id === 'lines')?.value as string[] | undefined
+  )?.includes('multi')
   const syncFilter =
     (columnFilters.find((f) => f.id === 'sync_official')?.value as string[]) ||
     []
@@ -126,7 +137,8 @@ export function ModelsTable() {
     activeVendorFilter ||
     statusFilterValue ||
     squareState ||
-    syncFilterValue
+    syncFilterValue ||
+    multiLine
   )
 
   // Fetch models data
@@ -139,6 +151,7 @@ export function ModelsTable() {
       status: statusFilterValue,
       square_state: squareState,
       sync_official: syncFilterValue,
+      lines: multiLine ? 'multi' : undefined,
       p: pagination.pageIndex + 1,
       page_size: pagination.pageSize,
     }),
@@ -152,6 +165,7 @@ export function ModelsTable() {
             status: statusFilterValue,
             square_state: squareState,
             sync_official: syncFilterValue,
+            lines: multiLine ? 'multi' : undefined,
             p: pagination.pageIndex + 1,
             page_size: pagination.pageSize,
           })
@@ -167,7 +181,7 @@ export function ModelsTable() {
     },
   })
 
-  const models = data?.data?.items || []
+  const models = useMemo(() => data?.data?.items ?? [], [data?.data?.items])
   const totalCount = data?.data?.total || 0
   const vendorCounts = data?.data?.vendor_counts
 
@@ -181,7 +195,39 @@ export function ModelsTable() {
   let pricingState: 'loading' | 'error' | undefined
   if (pricingQuery.isError) pricingState = 'error'
   else if (pricingQuery.isLoading) pricingState = 'loading'
-  const columns = useModelsColumns(vendors, pricingQuery.data, pricingState)
+  // The supplier lines of the models on the page that channels serve.
+  const lineNames = useMemo(
+    () =>
+      models
+        .filter((item) => (item.bound_channels?.length ?? 0) > 0)
+        .map((item) => item.model_name),
+    [models]
+  )
+  const linesQuery = useQuery({
+    queryKey: modelsQueryKeys.lines(lineNames),
+    queryFn: async () =>
+      requireServerSuccess(await getModelLines(lineNames)).data ?? {},
+    enabled: lineNames.length > 0,
+  })
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set())
+  const onToggle = useCallback((name: string) => {
+    setExpanded((current) => {
+      const next = new Set(current)
+      if (next.has(name)) next.delete(name)
+      else next.add(name)
+      return next
+    })
+  }, [])
+  const linesState = useMemo<ModelLinesState>(
+    () => ({ lines: linesQuery.data, expanded, onToggle }),
+    [linesQuery.data, expanded, onToggle]
+  )
+  const columns = useModelsColumns(
+    vendors,
+    pricingQuery.data,
+    pricingState,
+    linesState
+  )
 
   // React Table instance
   const { table } = useDataTable({
@@ -199,6 +245,8 @@ export function ModelsTable() {
       created_time: false,
       updated_time: false,
       status: false,
+      connections: false,
+      sync_official: false,
     },
     columnFilters,
     pagination,
@@ -284,6 +332,12 @@ export function ModelsTable() {
             singleSelect: true,
           },
           {
+            columnId: 'lines',
+            title: t('Lines'),
+            options: [{ label: t('Multiple lines'), value: 'multi' }],
+            singleSelect: true,
+          },
+          {
             columnId: 'sync_official',
             title: t('Sync policy'),
             options: [
@@ -295,6 +349,31 @@ export function ModelsTable() {
         ],
       }}
       bulkActions={<DataTableBulkActions table={table} />}
+      renderRow={(row: Row<Model>, helpers) => (
+        <Fragment key={row.id}>
+          <DataTableRow
+            row={row}
+            getColumnClassName={(columnId, part) =>
+              part === 'cell' ? helpers.getCellClassName(columnId) : undefined
+            }
+            cellRenderColumns={table.options.columns}
+          />
+          {expanded.has(row.original.model_name) && (
+            <TableRow className='hover:bg-transparent'>
+              <TableCell
+                colSpan={row.getVisibleCells().length}
+                className='p-0 pb-2 pl-10'
+              >
+                <ModelLinesPanel
+                  modelName={row.original.model_name}
+                  view={linesQuery.data?.[row.original.model_name]}
+                  loading={linesQuery.isLoading}
+                />
+              </TableCell>
+            </TableRow>
+          )}
+        </Fragment>
+      )}
     />
   )
 }

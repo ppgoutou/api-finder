@@ -123,18 +123,60 @@ func TestModelRoutesPickChannelsByTheChosenMode(t *testing.T) {
 		require.NoError(t, err)
 		require.NotNil(t, channel)
 		assert.Equal(t, 4, channel.Id, "another group keeps its own channel whatever the route says")
+
+		save(`{"model_name":"video","mode":""}`)
+		ok, data := call(PauseModelLine, http.MethodPost, `{"model_name":"video","channel_id":1,"paused":true}`)
+		require.True(t, ok, data)
+		assert.Equal(t, []int{2, 3, 3}, attempts(), "a paused line takes no requests, also when the channels' priority decides")
+		ok, data = call(PauseModelLine, http.MethodPost, `{"model_name":"video","channel_id":1,"paused":false}`)
+		require.True(t, ok, data)
+		assert.Equal(t, []int{1, 2, 3}, attempts(), "a resumed line serves again")
+		assert.NotContains(t, model.GetModelRoutes(), "video", "a default route that pauses nothing is not kept")
 	}
 
-	ok, data := call(GetModelRoutes, http.MethodGet, "")
+	ok, data := call(PauseModelLine, http.MethodPost, `{"model_name":"video","channel_id":3,"paused":true}`)
+	require.True(t, ok, data)
+	recorder := httptest.NewRecorder()
+	context, _ := gin.CreateTestContext(recorder)
+	context.Request = httptest.NewRequest(http.MethodGet, "/?model=video", nil)
+	GetModelLines(context)
+	var listed struct {
+		Data map[string]modelLinesView `json:"data"`
+	}
+	require.NoError(t, common.Unmarshal(recorder.Body.Bytes(), &listed))
+	lines := listed.Data["video"].Lines
+	require.Len(t, lines, 4)
+	positions := map[int]int{}
+	for _, line := range lines {
+		positions[line.ChannelID] = line.Position
+		assert.Equal(t, line.ChannelID == 3, line.Paused)
+	}
+	assert.Equal(t, map[int]int{1: 1, 2: 2, 4: 1, 3: 0}, positions, "serving lines are numbered in the order their group tries them; a paused one is not")
+	assert.Equal(t, 3, lines[3].ChannelID, "a paused line is listed last")
+	assert.Equal(t, 1, lines[0].ChannelID)
+	require.NotNil(t, lines[0].Cost)
+	assert.Equal(t, 0.5, *lines[0].Cost)
+
+	ok, data = call(RemoveModelLine, http.MethodPost, `{"model_name":"video","channel_id":3}`)
+	require.True(t, ok, data)
+	removed, err := model.GetChannelById(3, true)
+	require.NoError(t, err)
+	assert.NotContains(t, removed.GetModels(), "video", "taking a line down takes the model off the channel")
+	assert.NotContains(t, model.GetModelRoutes(), "video", "and out of the model's route")
+	ok, _ = call(PauseModelLine, http.MethodPost, `{"model_name":"video","channel_id":3,"paused":true}`)
+	assert.False(t, ok, "a channel that no longer serves the model cannot be paused")
+
+	save(`{"model_name":"video","mode":""}`)
+	ok, data = call(GetModelRoutes, http.MethodGet, "")
 	require.True(t, ok)
 	views := data.([]any)
 	require.Len(t, views, 1, "a model whose lines sit in different groups has nothing to route")
 	view := views[0].(map[string]any)
 	assert.Equal(t, "video", view["model_name"])
-	assert.Equal(t, []any{map[string]any{"group": "default", "order": []any{[]any{1.0, 2.0}}}}, view["orders"])
-	lines := view["lines"].([]any)
-	require.Len(t, lines, 4)
-	for _, line := range lines {
+	assert.Equal(t, []any{map[string]any{"group": "default", "order": []any{[]any{1.0}, []any{2.0}}}}, view["orders"], "no route tries the lines by channel priority")
+	routeLines := view["lines"].([]any)
+	require.Len(t, routeLines, 3, "the taken-down line is gone")
+	for _, line := range routeLines {
 		entry := line.(map[string]any)
 		assert.Equal(t, entry["channel_id"] != 4.0, entry["routable"], "the single-group channel is not a line to route")
 	}

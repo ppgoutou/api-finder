@@ -605,11 +605,13 @@ describe('temporary unavailability', () => {
 
     expect(screen.getByText('Available')).toBeVisible()
     await user.click(
-      screen.getByRole('button', { name: 'Mark temporarily unavailable' })
+      screen.getByRole('switch', { name: 'Mark temporarily unavailable' })
     )
     expect(put).not.toHaveBeenCalled()
     const dialog = await screen.findByRole('alertdialog')
-    expect(dialog).toHaveTextContent('Mark example-model temporarily unavailable?')
+    expect(dialog).toHaveTextContent(
+      'Mark example-model temporarily unavailable?'
+    )
     await user.click(
       within(dialog).getByRole('button', {
         name: 'Mark temporarily unavailable',
@@ -637,7 +639,7 @@ describe('temporary unavailability', () => {
 
     expect(screen.getByText('Temporarily unavailable')).toBeVisible()
     await user.click(
-      screen.getByRole('button', { name: 'Mark available again' })
+      screen.getByRole('switch', { name: 'Mark available again' })
     )
     const dialog = await screen.findByRole('alertdialog')
     await user.click(
@@ -658,7 +660,7 @@ describe('temporary unavailability', () => {
     renderToggle(model)
 
     await user.click(
-      screen.getByRole('button', { name: 'Mark temporarily unavailable' })
+      screen.getByRole('switch', { name: 'Mark temporarily unavailable' })
     )
     await user.click(await screen.findByRole('button', { name: 'Cancel' }))
 

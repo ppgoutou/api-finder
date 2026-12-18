@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"math/rand"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -142,8 +143,14 @@ func GetRandomSatisfiedChannel(
 	}
 
 	routeModel := model
-	if _, routed := lookupModelRoute(routeModel); !routed {
+	if !hasStoredRoute(routeModel) {
 		routeModel = ratio_setting.RoutingMatchModelName(model)
+	}
+	if paused := PausedRouteLines(routeModel); len(paused) > 0 {
+		channels = slices.DeleteFunc(slices.Clone(channels), func(id int) bool { return paused[id] })
+		if len(channels) == 0 {
+			return nil, nil
+		}
 	}
 	if tiers, routed := modelRouteTiers(routeModel, channels, func(id int) int64 {
 		if channel, ok := channelsIDM[id]; ok {

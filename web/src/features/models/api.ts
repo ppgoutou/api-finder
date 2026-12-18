@@ -44,6 +44,7 @@ import type {
   ListDeploymentsResponse,
   ModelRoute,
   ModelRouteView,
+  ModelLinesView,
   ModelMerge,
   ModelMergePreview,
   ModelMergeRequest,
@@ -319,6 +320,43 @@ export async function getModelMerges(): Promise<{
   data?: Record<string, ModelMerge>
 }> {
   const res = await api.get('/api/models/merges')
+  return res.data
+}
+
+/**
+ * The supplier lines behind each named model, with cost, recent results and
+ * order. Admin only: it shows supply prices.
+ */
+export async function getModelLines(names: string[]): Promise<{
+  success: boolean
+  message?: string
+  data?: Record<string, ModelLinesView>
+}> {
+  const params = new URLSearchParams(names.map((name) => ['model', name]))
+  const res = await api.get('/api/models/lines', { params })
+  return res.data
+}
+
+/**
+ * Stop or resume one supplier line of a model without touching its channel
+ */
+export async function pauseModelLine(request: {
+  model_name: string
+  channel_id: number
+  paused: boolean
+}): Promise<{ success: boolean; message?: string }> {
+  const res = await api.post('/api/models/lines/pause', request)
+  return res.data
+}
+
+/**
+ * Take a model off one channel
+ */
+export async function removeModelLine(request: {
+  model_name: string
+  channel_id: number
+}): Promise<{ success: boolean; message?: string }> {
+  const res = await api.post('/api/models/lines/remove', request)
   return res.data
 }
 
