@@ -57,19 +57,35 @@ func AddRouteMarginFilter(c *gin.Context, modelName string) {
 	if usage == nil {
 		return
 	}
-	costs, _ := model.RouteRequestLineCosts(modelName, usage)
-	if len(costs) == 0 {
-		return
-	}
-	charge, ok := routeRequestCharge(c, modelName, usage)
-	if !ok || charge <= 0 {
-		return
+	// A request that leaves an option such as the resolution out is served at
+	// the plugin's default, which it does not show, so a line must earn the
+	// floor at every value: its margin here is its lowest one.
+	margins := map[int]float64{}
+	lowestCharge := 0.0
+	for _, variant := range model.RouteUsageVariants(modelName, usage) {
+		costs, _ := model.RouteRequestLineCosts(modelName, variant)
+		if len(costs) == 0 {
+			return
+		}
+		charge, ok := routeRequestCharge(c, modelName, variant)
+		if !ok || charge <= 0 {
+			return
+		}
+		if lowestCharge == 0 || charge < lowestCharge {
+			lowestCharge = charge
+		}
+		for channelID, cost := range costs {
+			margin := 1 - cost/charge
+			if previous, seen := margins[channelID]; !seen || margin < previous {
+				margins[channelID] = margin
+			}
+		}
 	}
 	decision := &RouteMarginDecision{Floor: floor}
-	excluded := make([]int, 0, len(costs))
-	for _, channelID := range slices.Sorted(maps.Keys(costs)) {
-		line := RouteMarginLine{ChannelID: channelID, Margin: math.Round((1-costs[channelID]/charge)*10000) / 10000}
-		if costs[channelID] > charge*(1-floor) {
+	excluded := make([]int, 0, len(margins))
+	for _, channelID := range slices.Sorted(maps.Keys(margins)) {
+		line := RouteMarginLine{ChannelID: channelID, Margin: math.Round(margins[channelID]*10000) / 10000}
+		if margins[channelID] < floor {
 			line.Excluded = true
 			excluded = append(excluded, channelID)
 		}
@@ -79,7 +95,7 @@ func AddRouteMarginFilter(c *gin.Context, modelName string) {
 		return
 	}
 	c.Set(contextKeyRouteMargin, decision)
-	logger.LogInfo(c, common.LogText("route margin floor keeps %s off channels %v: request price %.6f, floor %.0f%%", modelName, excluded, charge, floor*100))
+	logger.LogInfo(c, common.LogText("route margin floor keeps %s off channels %v: request price %.6f, floor %.0f%%", modelName, excluded, lowestCharge, floor*100))
 	GetChannelConstraints(c).AddFilter(dto.ChannelFilter{Kind: dto.FilterRouteMargin, ExcludedChannelIds: excluded})
 }
 

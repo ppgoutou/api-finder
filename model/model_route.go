@@ -14,6 +14,8 @@ import (
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/dto"
 	"github.com/QuantumNous/new-api/pkg/billingexpr"
+	"github.com/QuantumNous/new-api/pkg/jsplugin"
+	"github.com/QuantumNous/new-api/setting/billing_setting"
 	"github.com/QuantumNous/new-api/setting/system_setting"
 )
 
@@ -148,9 +150,80 @@ func ExpressionRequestCost(expression string, facts map[string]any) (float64, bo
 	return cost, true
 }
 
+// RouteUsageVariants is the request's usage once for each value a text usage
+// field it leaves out can take, such as every resolution when it names none.
+// The plugin that serves it fills in its own default, which the request does
+// not show, so a line has to hold on each of them. The values are the field's
+// declared options and the ones the model's price or its lines' costs test.
+// The request's usage alone when it names every such field.
+func RouteUsageVariants(modelName string, usage map[string]any) []map[string]any {
+	options := map[string][]string{}
+	addOption := func(key, value string) {
+		value = strings.ToLower(strings.TrimSpace(value))
+		if _, named := usage[key]; !named && value != "" && !slices.Contains(options[key], value) {
+			options[key] = append(options[key], value)
+		}
+	}
+	expressions := []string{}
+	if expression, ok := billing_setting.GetBillingExpr(modelName); ok {
+		expressions = append(expressions, expression)
+	}
+	if exprs := modelRouteCostExprs.Load(); exprs != nil {
+		for _, channelID := range slices.Sorted(maps.Keys((*exprs)[modelName])) {
+			expressions = append(expressions, (*exprs)[modelName][channelID])
+		}
+	}
+	for _, expression := range expressions {
+		for key, values := range billingexpr.UsageTextValues(expression) {
+			for _, value := range values {
+				addOption(key, value)
+			}
+		}
+	}
+	if len(options) > 0 {
+		for _, pricing := range GetPricing() {
+			if pricing.ModelName != modelName {
+				continue
+			}
+			schemas := []map[string]jsplugin.UsageFieldSchema{pricing.BillingUsageSchema}
+			for _, variant := range pricing.BillingPluginVariants {
+				schemas = append(schemas, variant.BillingUsageSchema)
+			}
+			for _, schema := range schemas {
+				for key, field := range schema {
+					if _, tested := options[key]; tested {
+						for _, value := range field.Enum {
+							addOption(key, value)
+						}
+					}
+				}
+			}
+			break
+		}
+	}
+
+	variants := []map[string]any{usage}
+	for _, key := range slices.Sorted(maps.Keys(options)) {
+		expanded := make([]map[string]any, 0, len(variants)*len(options[key]))
+		for _, variant := range variants {
+			for _, value := range options[key] {
+				next := maps.Clone(variant)
+				if next == nil {
+					next = map[string]any{}
+				}
+				next[key] = value
+				expanded = append(expanded, next)
+			}
+		}
+		variants = expanded
+	}
+	return variants
+}
+
 // routeLineCosts is what each line of the model costs: the request's own
 // price on lines priced by usage when the request's usage is known, the
-// reference request's cost otherwise.
+// reference request's cost otherwise. Where the request leaves an option
+// out, a line costs what its dearest value of that option does.
 func routeLineCosts(modelName string, usage map[string]any) map[int]float64 {
 	costs := GetModelRouteCosts()[modelName]
 	if usage == nil {
@@ -164,11 +237,21 @@ func routeLineCosts(modelName string, usage map[string]any) map[int]float64 {
 	if priced == nil {
 		priced = map[int]float64{}
 	}
-	for channelID, expression := range (*exprs)[modelName] {
-		if cost, ok := ExpressionRequestCost(expression, usage); ok {
-			priced[channelID] = cost
+	requestPriced := map[int]float64{}
+	// The usage as sent is priced too: an option it leaves out then takes an
+	// expression's last branch, a value no option list may name.
+	for _, variant := range append(RouteUsageVariants(modelName, usage), usage) {
+		for channelID, expression := range (*exprs)[modelName] {
+			cost, ok := ExpressionRequestCost(expression, variant)
+			if !ok {
+				continue
+			}
+			if previous, seen := requestPriced[channelID]; !seen || cost > previous {
+				requestPriced[channelID] = cost
+			}
 		}
 	}
+	maps.Copy(priced, requestPriced)
 	return priced
 }
 

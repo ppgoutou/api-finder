@@ -3,6 +3,7 @@ package billingexpr
 import (
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 	"sync"
 
@@ -345,6 +346,37 @@ func UsedUsageKeys(exprStr string) map[string]bool {
 		return entry.usedUsageKeys
 	}
 	return nil
+}
+
+// UsageTextValues returns, per usage key, the text literals the expression
+// compares u("key") with (== or !=), such as the "720p" and "1080p" of a
+// resolution tier. Nil when the expression does not parse.
+func UsageTextValues(exprStr string) map[string][]string {
+	_, body := ParseExprVersion(exprStr)
+	tree, err := parser.Parse(body)
+	if err != nil {
+		return nil
+	}
+	values := map[string][]string{}
+	add := func(call ast.Node, literal ast.Node) {
+		name, args := calledFunction(call)
+		if name != "u" || len(args) != 1 {
+			return
+		}
+		key, ok := args[0].(*ast.StringNode)
+		text, isText := literal.(*ast.StringNode)
+		if ok && isText && !slices.Contains(values[key.Value], text.Value) {
+			values[key.Value] = append(values[key.Value], text.Value)
+		}
+	}
+	ast.Find(tree.Node, func(node ast.Node) bool {
+		if binary, ok := node.(*ast.BinaryNode); ok && (binary.Operator == "==" || binary.Operator == "!=") {
+			add(binary.Left, binary.Right)
+			add(binary.Right, binary.Left)
+		}
+		return false
+	})
+	return values
 }
 
 // InvalidateCache clears the compiled-expression cache.
