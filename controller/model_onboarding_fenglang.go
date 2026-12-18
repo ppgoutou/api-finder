@@ -45,9 +45,11 @@ type fenglangPricing struct {
 // fetchFenglangPricing reads fenglang's price list and account discount and
 // turns them into supplier rows shaped like new-api /api/pricing rows: one
 // per-resolution expression per orderable model, in yuan before the
-// discount. A model is keyed by the channel model that names it (fenglang
-// "seedance-2.0" is served as "seedance-2.0-YH"), or by its own name when
-// the channel does not serve it.
+// discount. A model is keyed by the channel model that sells it: the one
+// the plugin maps to it in meta.upstreamModels (a name shared with other
+// suppliers, such as "kling-4.5-MF" for "kling-4.5-preview"), else the one
+// it names (fenglang "seedance-2.0" is served as "seedance-2.0-YH"), or by
+// its own name when the channel does not serve it.
 func fetchFenglangPricing(ctx context.Context, baseURL, key string, served []string) (map[string]map[string]any, map[string]any, *upstreamCurrency, *upstreamKeyGroup, error) {
 	var prices fenglangPricing
 	if err := getFenglang(ctx, baseURL, "/pricing", key, &prices); err != nil {
@@ -87,7 +89,11 @@ func fetchFenglangPricing(ctx context.Context, baseURL, key string, served []str
 		}
 		names := make([]string, 0, 1)
 		for _, name := range served {
-			if fenglangServedModel(name, prices.Models.Video, prices.Models.Image) == upstream {
+			sells := fenglangServedModel(name, prices.Models.Video, prices.Models.Image)
+			if meta != nil && meta.UpstreamModels[strings.TrimSpace(name)] != "" {
+				sells = meta.UpstreamModel(strings.TrimSpace(name))
+			}
+			if sells == upstream {
 				names = append(names, strings.TrimSpace(name))
 			}
 		}
