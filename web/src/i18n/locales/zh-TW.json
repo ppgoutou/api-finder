@@ -9628,6 +9628,10 @@
     "Create the customer’s group with a group ratio first, move the customer into it, then add it here.": "先在分組倍率裡新建客戶分組，把客戶移入該分組，再在這裡新增。",
     "Enter a margin from 0% to 90%": "請輸入 0% 到 90% 之間的毛利率",
     "A partner group pays each model’s supply price / (1 − margin) and uses the channels of the group it shares. Groups not listed here keep their usual prices and channels. Models whose price was set by hand have no supply price here and keep the standard price.": "大客戶分組按每個模型的供貨價 ÷（1 − 毛利率）計費，並使用所選分組的渠道。未在此列出的分組保持原有價格和渠道。手動定價的模型這裡沒有供貨價，按標準價計費。",
-    "Create the group with a group ratio first": "請先在分組倍率裡建立該分組"
+    "Create the group with a group ratio first": "請先在分組倍率裡建立該分組",
+    "Use standard price": "改為原價",
+    "Back to partner price": "恢復大客戶價",
+    "Left at the standard price": "已改為原價的模型",
+    "You took these models off the partner price. The customer pays the standard price for them.": "這些模型已從大客戶價中移除，客戶按原價付費。"
   }
 }

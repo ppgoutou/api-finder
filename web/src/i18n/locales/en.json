@@ -9628,6 +9628,10 @@
     "Create the customer’s group with a group ratio first, move the customer into it, then add it here.": "Create the customer’s group with a group ratio first, move the customer into it, then add it here.",
     "Enter a margin from 0% to 90%": "Enter a margin from 0% to 90%",
     "A partner group pays each model’s supply price / (1 − margin) and uses the channels of the group it shares. Groups not listed here keep their usual prices and channels. Models whose price was set by hand have no supply price here and keep the standard price.": "A partner group pays each model’s supply price / (1 − margin) and uses the channels of the group it shares. Groups not listed here keep their usual prices and channels. Models whose price was set by hand have no supply price here and keep the standard price.",
-    "Create the group with a group ratio first": "Create the group with a group ratio first"
+    "Create the group with a group ratio first": "Create the group with a group ratio first",
+    "Use standard price": "Use standard price",
+    "Back to partner price": "Back to partner price",
+    "Left at the standard price": "Left at the standard price",
+    "You took these models off the partner price. The customer pays the standard price for them.": "You took these models off the partner price. The customer pays the standard price for them."
   }
 }

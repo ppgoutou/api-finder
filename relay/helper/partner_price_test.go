@@ -45,7 +45,7 @@ func setPartnerPricingFixture(t *testing.T, markups string, options map[string]s
 	prices, err := common.Marshal(modelPrices)
 	require.NoError(t, err)
 	require.NoError(t, ratio_setting.UpdateModelPriceByJSONString(string(prices)))
-	options["partner_pricing_setting.groups"] = `{"bigco":{"margin":0.28,"channel_group":"default","models":{"partner-own-margin":0.5}}}`
+	options["partner_pricing_setting.groups"] = `{"bigco":{"margin":0.28,"channel_group":"default","models":{"partner-own-margin":0.5},"standard_models":["partner-standard"]}}`
 	require.NoError(t, config.GlobalConfig.LoadFromDB(options))
 }
 
@@ -67,10 +67,12 @@ func TestPartnerMarginPricingFixedPrice(t *testing.T) {
 	require.NoError(t, err)
 	markups := `{"partner-fixed":{"base_price":0.04,"per_request":0.013},` +
 		`"partner-own-margin":{"base_price":0.04,"per_request":0.013},` +
+		`"partner-standard":{"base_price":0.04,"per_request":0.013},` +
 		`"partner-hand-priced":{"base_price":0.04,"per_request":0.013}}`
 	setPartnerPricingFixture(t, markups, map[string]string{}, map[string]float64{
 		"partner-fixed":       sale,
 		"partner-own-margin":  sale,
+		"partner-standard":    sale,
 		"partner-hand-priced": 0.06,
 	})
 
@@ -84,6 +86,7 @@ func TestPartnerMarginPricingFixedPrice(t *testing.T) {
 		{name: "partner pays supply over one minus margin", model: "partner-fixed", group: "bigco", wantQuota: 0.04 / 0.72 * common.QuotaPerUnit, wantRatio: 1 / 0.72},
 		{name: "model margin overrides the group margin", model: "partner-own-margin", group: "bigco", wantQuota: 0.04 / 0.5 * common.QuotaPerUnit, wantRatio: 2},
 		{name: "a price edited by hand keeps the site price of the shared lines", model: "partner-hand-priced", group: "bigco", wantQuota: 0.06 * 1.3 * common.QuotaPerUnit, wantRatio: 1.3},
+		{name: "a model left at the standard price keeps the site price", model: "partner-standard", group: "bigco", wantQuota: sale * 1.3 * common.QuotaPerUnit, wantRatio: 1.3},
 		{name: "other groups keep the site price", model: "partner-fixed", group: "default", wantQuota: sale * 1.3 * common.QuotaPerUnit, wantRatio: 1.3},
 	}
 	for _, tt := range tests {

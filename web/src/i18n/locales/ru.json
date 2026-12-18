@@ -9628,6 +9628,10 @@
     "Create the customer’s group with a group ratio first, move the customer into it, then add it here.": "Сначала создайте группу клиента с коэффициентом группы, переведите в неё клиента, затем добавьте её здесь.",
     "Enter a margin from 0% to 90%": "Введите маржу от 0% до 90%",
     "A partner group pays each model’s supply price / (1 − margin) and uses the channels of the group it shares. Groups not listed here keep their usual prices and channels. Models whose price was set by hand have no supply price here and keep the standard price.": "Группа партнёра платит закупочную цену каждой модели / (1 − маржа) и использует каналы выбранной группы. Группы, которых здесь нет, сохраняют свои цены и каналы. У моделей с ручной ценой здесь нет закупочной цены, и они остаются по стандартной цене.",
-    "Create the group with a group ratio first": "Сначала создайте группу с коэффициентом группы"
+    "Create the group with a group ratio first": "Сначала создайте группу с коэффициентом группы",
+    "Use standard price": "Обычная цена",
+    "Back to partner price": "Вернуть партнёрскую цену",
+    "Left at the standard price": "Оставлены по обычной цене",
+    "You took these models off the partner price. The customer pays the standard price for them.": "Эти модели исключены из партнёрской цены. Клиент платит обычную цену."
   }
 }

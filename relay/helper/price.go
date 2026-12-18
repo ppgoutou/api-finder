@@ -78,7 +78,7 @@ func PartnerSupplyPrice(info *relaycommon.RelayInfo, modelName string) (model.On
 		return model.OnboardingMarkup{}, 0, false
 	}
 	pricing, ok := operation_setting.GetPartnerPricing(info.UserGroup)
-	if !ok {
+	if !ok || !pricing.PricesModel(modelName) {
 		return model.OnboardingMarkup{}, 0, false
 	}
 	supply, ok := model.GetCurrentSupplyPrice(modelName)

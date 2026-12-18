@@ -9628,6 +9628,10 @@
     "Create the customer’s group with a group ratio first, move the customer into it, then add it here.": "Créez d’abord le groupe du client avec un ratio de groupe, placez-y le client, puis ajoutez-le ici.",
     "Enter a margin from 0% to 90%": "Saisissez une marge de 0 % à 90 %",
     "A partner group pays each model’s supply price / (1 − margin) and uses the channels of the group it shares. Groups not listed here keep their usual prices and channels. Models whose price was set by hand have no supply price here and keep the standard price.": "Un groupe partenaire paie le prix d’achat de chaque modèle / (1 − marge) et utilise les canaux du groupe qu’il partage. Les groupes absents d’ici gardent leurs prix et canaux. Les modèles au prix fixé à la main n’ont pas de prix d’achat ici et restent au prix standard.",
-    "Create the group with a group ratio first": "Créez d’abord le groupe avec un ratio de groupe"
+    "Create the group with a group ratio first": "Créez d’abord le groupe avec un ratio de groupe",
+    "Use standard price": "Utiliser le prix standard",
+    "Back to partner price": "Revenir au prix partenaire",
+    "Left at the standard price": "Laissés au prix standard",
+    "You took these models off the partner price. The customer pays the standard price for them.": "Vous avez retiré ces modèles du prix partenaire. Le client paie le prix standard."
   }
 }

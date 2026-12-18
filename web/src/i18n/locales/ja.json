@@ -9628,6 +9628,10 @@
     "Create the customer’s group with a group ratio first, move the customer into it, then add it here.": "まずグループ倍率で顧客のグループを作成し、顧客をそのグループに移してから、ここで追加してください。",
     "Enter a margin from 0% to 90%": "0% から 90% の粗利率を入力してください",
     "A partner group pays each model’s supply price / (1 − margin) and uses the channels of the group it shares. Groups not listed here keep their usual prices and channels. Models whose price was set by hand have no supply price here and keep the standard price.": "大口顧客グループは各モデルの仕入れ価格 ÷（1 − 粗利率）で課金され、指定グループのチャネルを利用します。ここにないグループは従来の価格とチャネルのままです。手動で価格を設定したモデルは仕入れ価格がないため標準価格になります。",
-    "Create the group with a group ratio first": "まずグループ倍率でこのグループを作成してください"
+    "Create the group with a group ratio first": "まずグループ倍率でこのグループを作成してください",
+    "Use standard price": "通常価格に戻す",
+    "Back to partner price": "パートナー価格に戻す",
+    "Left at the standard price": "通常価格のモデル",
+    "You took these models off the partner price. The customer pays the standard price for them.": "これらのモデルはパートナー価格から外されています。顧客は通常価格を支払います。"
   }
 }
