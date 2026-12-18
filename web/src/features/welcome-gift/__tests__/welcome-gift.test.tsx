@@ -23,7 +23,13 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router'
-import { render, screen, waitFor } from '@testing-library/react'
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
@@ -34,9 +40,12 @@ import { useStudioHandoff } from '@/stores/studio-handoff-store'
 import { WelcomeGift } from '../components/welcome-gift'
 import { FIRST_VIDEO_MODEL } from '../lib/first-video'
 
-function mockStatus(eligible: boolean) {
+function mockStatus(eligible: boolean, firstVideoPending = false) {
   vi.spyOn(api, 'get').mockResolvedValue({
-    data: { success: true, data: { eligible, draw: null } },
+    data: {
+      success: true,
+      data: { eligible, draw: null, first_video_pending: firstVideoPending },
+    },
   })
 }
 
@@ -137,4 +146,57 @@ test('using a credit prize opens the video page with a first video filled in', a
     expect(router.state.location.pathname).toBe('/video-studio')
   )
   expect(router.state.location.search).toEqual({ kind: 'video' })
+})
+
+test('a user who drew but made nothing yet is reminded of a first video', async () => {
+  mockStatus(false, true)
+  const user = userEvent.setup()
+  const router = renderGift()
+
+  const reminder = await screen.findByRole('region', {
+    name: 'Your first video',
+  })
+  await user.click(
+    within(reminder).getByRole('button', { name: 'Make my first video' })
+  )
+
+  expect(useStudioHandoff.getState().handoff?.firstVideo).toBe(true)
+  await waitFor(() =>
+    expect(router.state.location.pathname).toBe('/video-studio')
+  )
+  expect(
+    screen.queryByRole('region', { name: 'Your first video' })
+  ).not.toBeInTheDocument()
+})
+
+test('closing the first-video reminder keeps it closed for the visit', async () => {
+  mockStatus(false, true)
+  const user = userEvent.setup()
+  renderGift()
+
+  const reminder = await screen.findByRole('region', {
+    name: 'Your first video',
+  })
+  await user.click(within(reminder).getByRole('button', { name: 'Not now' }))
+
+  expect(
+    screen.queryByRole('region', { name: 'Your first video' })
+  ).not.toBeInTheDocument()
+  expect(useStudioHandoff.getState().handoff).toBeNull()
+  cleanup()
+  renderGift()
+  await waitFor(() => expect(api.get).toHaveBeenCalledTimes(2))
+  expect(
+    screen.queryByRole('region', { name: 'Your first video' })
+  ).not.toBeInTheDocument()
+})
+
+test('a user who already made something sees no first-video reminder', async () => {
+  mockStatus(false, false)
+  renderGift()
+
+  await waitFor(() => expect(api.get).toHaveBeenCalled())
+  expect(
+    screen.queryByRole('region', { name: 'Your first video' })
+  ).not.toBeInTheDocument()
 })

@@ -17,10 +17,13 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, render, screen } from '@testing-library/react'
-import { beforeEach, expect, test, vi } from 'vitest'
+import { act, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 import { firstVideoHandoff } from '@/features/welcome-gift/lib/first-video'
+import { api } from '@/lib/api'
+import { useAuthStore } from '@/stores/auth-store'
 import { useStudioHandoff } from '@/stores/studio-handoff-store'
 
 import { VideoStudio } from '..'
@@ -44,6 +47,9 @@ beforeEach(() => {
   window.localStorage.clear()
   useStudioHandoff.getState().set(null)
   Element.prototype.scrollIntoView = vi.fn()
+})
+afterEach(() => {
+  vi.restoreAllMocks()
 })
 
 function renderStudio() {
@@ -96,4 +102,36 @@ test('a work without the first-video mark shows no first-video note', () => {
     'a red kite over the sea'
   )
   expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+})
+
+test('a user who drew the gift but made nothing sees a first-video offer that fills the composer', async () => {
+  const state = useAuthStore.getState()
+  useAuthStore.setState({
+    auth: { ...state.auth, user: { ...state.auth.user, id: 42 } as never },
+  })
+  vi.spyOn(api, 'get').mockImplementation(async (url: string) =>
+    url === '/api/user/welcome-gift'
+      ? {
+          data: {
+            success: true,
+            data: { eligible: false, draw: null, first_video_pending: true },
+          },
+        }
+      : { data: { success: true, data: null } }
+  )
+  const user = userEvent.setup()
+  renderStudio()
+
+  const offer = await screen.findByRole('region', { name: 'Your first video' })
+  await user.click(
+    within(offer).getByRole('button', { name: 'Make my first video' })
+  )
+
+  expect(screen.getByTestId('composer-prompt')).not.toHaveTextContent(/^$/)
+  expect(screen.getByRole('alert')).toHaveTextContent(
+    'Your first video is filled in'
+  )
+  expect(
+    screen.queryByRole('region', { name: 'Your first video' })
+  ).not.toBeInTheDocument()
 })

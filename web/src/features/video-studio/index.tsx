@@ -26,6 +26,7 @@ import { Main } from '@/components/layout'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { QuickTopupDialog } from '@/features/wallet/components/quick-topup-dialog'
+import { FirstVideoOffer } from '@/features/welcome-gift'
 import { TopupReturnNotice } from '@/features/wallet/components/topup-return-notice'
 import { PX_SHOW_LINKS_ENABLED, pxShowUrl } from '@/lib/partner-links'
 import { cn } from '@/lib/utils'
@@ -208,6 +209,9 @@ export function VideoStudio() {
                 <TabsTrigger value='chat'>{t('Text chat')}</TabsTrigger>
               </TabsList>
             </Tabs>
+            {tab === 'video' && !editedDraft?.firstVideo && (
+              <FirstVideoOffer placement='studio' />
+            )}
             {tab === 'video' && editedDraft?.firstVideo && (
               <Alert variant='info' className='w-full max-w-5xl'>
                 <AlertDescription>

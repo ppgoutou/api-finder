@@ -16,6 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+export { FirstVideoOffer } from './components/first-video-offer'
 export { WelcomeGift } from './components/welcome-gift'
 export { WelcomeGiftDialog } from './components/welcome-gift-dialog'
 export type { WelcomeGiftPrize } from './types'

@@ -33,7 +33,12 @@ export type WelcomeGiftDraw = {
 export type WelcomeGiftStatusResponse = {
   success: boolean
   message?: string
-  data?: { eligible: boolean; draw: WelcomeGiftDraw | null }
+  data?: {
+    eligible: boolean
+    draw: WelcomeGiftDraw | null
+    /** Drew the gift but has not been charged for anything yet. */
+    first_video_pending?: boolean
+  }
 }
 
 export type WelcomeGiftDrawResponse = {
