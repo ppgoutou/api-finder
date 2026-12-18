@@ -71,6 +71,7 @@ import { OnboardingMarkupTable } from './onboarding/onboarding-markup-table'
 import { UpstreamPriceDialog } from './onboarding/onboarding-upstream-price-dialog'
 import { PriceOtherBody } from './price-other-body'
 import { PriceUpstreamLines } from './price-upstream-lines'
+import { WithdrawnDescriptionDialog } from './withdrawn-description-dialog'
 
 /** The filter value that lists every priced model. */
 const ALL = '__all__'
@@ -228,9 +229,19 @@ export function PricesSection(props: {
       channel_id: number
       markup?: UpstreamApplyMarkup
     }) => requireServerSuccess(await applyUpstreamPrice(request)).data,
-    onSuccess: async (next) => {
+    onSuccess: async (next, request) => {
+      // Options the sync withdrew leave the description out of date.
+      const flat = (source: UpstreamPriceReport | undefined) =>
+        Object.values(
+          source?.withdrawn_options?.[request.model_name] ?? {}
+        ).flat()
+      const before = flat(report.data)
+      const added = flat(next).filter((value) => !before.includes(value))
       storeReport(next)
       setReview(null)
+      if (added.length > 0) {
+        setDescribing({ modelName: request.model_name, withdrawn: added })
+      }
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['model-pricing-config'] }),
         queryClient.invalidateQueries({ queryKey: ['pricing'] }),
@@ -238,6 +249,10 @@ export function PricesSection(props: {
       toast.success(t('Model pricing saved'))
     },
   })
+  const [describing, setDescribing] = useState<{
+    modelName: string
+    withdrawn: string[]
+  } | null>(null)
   const takeDown = useMutation({
     mutationFn: async (request: { model_name: string; channel_id: number }) =>
       requireServerSuccess(await takeDownUpstreamModel(request)).data,
@@ -613,6 +628,13 @@ export function PricesSection(props: {
               { onSuccess: () => setFirstPrice(null) }
             )
           }
+        />
+      )}
+      {describing && (
+        <WithdrawnDescriptionDialog
+          modelName={describing.modelName}
+          withdrawn={describing.withdrawn}
+          onClose={() => setDescribing(null)}
         />
       )}
       {review && reviewLine && (

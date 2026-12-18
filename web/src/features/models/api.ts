@@ -468,6 +468,36 @@ export async function takeDownUpstreamModel(request: {
 }
 
 /**
+ * A model's description and, when the description LLM is set up, a version
+ * rewritten for the options that are no longer sold
+ */
+export async function suggestWithdrawnDescription(modelName: string): Promise<{
+  success: boolean
+  message?: string
+  data?: { description: string; suggestion: string }
+}> {
+  const res = await api.post(
+    '/api/models/onboarding/upstream_prices/withdrawn_description',
+    { model_name: modelName }
+  )
+  return res.data
+}
+
+/**
+ * Save the description confirmed after options were withdrawn
+ */
+export async function saveWithdrawnDescription(request: {
+  model_name: string
+  description: string
+}): Promise<{ success: boolean; message?: string }> {
+  const res = await api.put(
+    '/api/models/onboarding/upstream_prices/withdrawn_description',
+    request
+  )
+  return res.data
+}
+
+/**
  * Set one model's price to its latest upstream price
  */
 export async function applyUpstreamPrice(request: {

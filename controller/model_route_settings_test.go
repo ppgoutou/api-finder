@@ -44,7 +44,7 @@ func TestModelRouteSettingsSaveEveryKnob(t *testing.T) {
 
 	_, current := call(GetModelRouteSettings, http.MethodGet, "")
 	assert.Equal(t, 60, current.SuccessWindowMinutes, "the success window defaults to an hour")
-	assert.Equal(t, 10, current.BreakerResetMinutes)
+	assert.Equal(t, 120, current.BreakerResetMinutes)
 
 	code, saved := call(UpdateModelRouteSettings, http.MethodPut, `{"retry_times":3,"success_window_minutes":30,
 		"breaker_enabled":false,"breaker_failure_threshold":4,"breaker_min_minutes":2,"breaker_pause_minutes":15,

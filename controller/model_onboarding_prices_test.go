@@ -1747,3 +1747,34 @@ func TestSupplierChargesMatchesTheNameWhenTheSupplierReportsNoTokenIds(t *testin
 	require.NoError(t, err)
 	assert.Equal(t, int64(400), quota)
 }
+
+func TestWithdrawnOptionsFollowTheSupplierPrice(t *testing.T) {
+	schema := map[string]jsplugin.UsageFieldSchema{
+		"resolution":  {Enum: []string{"480p", "720p", "1080p"}},
+		"video_input": {Enum: []string{"none", "video"}},
+		"seconds":     {Type: "number"},
+	}
+	three := `u("resolution") == "1080p" ? tier("1080p", u("seconds") * 3) : u("resolution") == "720p" ? tier("720p", u("seconds") * 2) : tier("480p", u("seconds") * 1)`
+	two := `u("resolution") == "720p" ? tier("720p", u("seconds") * 2) : tier("480p", u("seconds") * 1)`
+	cases := []struct {
+		name             string
+		withdrawn        map[string][]string
+		previous, latest string
+		want             map[string][]string
+	}{
+		{"a tier the supplier dropped is withdrawn", nil, three, two, map[string][]string{"resolution": {"1080p"}}},
+		{"an earlier withdrawal stays while the price still lacks it", map[string][]string{"resolution": {"1080p"}}, two, two, map[string][]string{"resolution": {"1080p"}}},
+		{"a tier the supplier prices again is sold again", map[string][]string{"resolution": {"1080p"}}, two, three, map[string][]string{}},
+		{"a single price withdraws every option its label leaves out", nil, `tier("480p", u("videos") * 3)`, `tier("480p", u("videos") * 3)`, map[string][]string{"resolution": {"720p", "1080p"}}},
+		{"a value no tier ever named is left alone", nil,
+			`u("video_input") == "video" ? tier("480p·video", u("seconds") * 2) : tier("480p", u("seconds") * 1)`,
+			`u("video_input") == "video" ? tier("480p·video", u("seconds") * 3) : tier("480p", u("seconds") * 1)`,
+			map[string][]string{}},
+		{"a price that no longer tells the field apart sells it whole", map[string][]string{"resolution": {"1080p"}}, two, `tier("default", u("seconds") * 1)`, map[string][]string{}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.want, withdrawnOptionsAfter(schema, tc.withdrawn, tc.previous, tc.latest))
+		})
+	}
+}

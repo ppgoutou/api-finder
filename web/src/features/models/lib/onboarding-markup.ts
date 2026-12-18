@@ -398,6 +398,37 @@ export function markupTiersMissing(
   return tiers.filter((tier) => !present.has(tier))
 }
 
+/**
+ * The option values that stop being sold when the supplier price becomes
+ * latest: values the current tiers name and the latest ones do not, in a
+ * field the latest price still names another value of. A latest price with a
+ * single tier leaves out every value its label does not name. The server
+ * decides; this is what the admin is told before syncing.
+ */
+export function optionsWithdrawnBy(
+  schema: BillingUsageSchema | undefined,
+  currentTiers: string[],
+  latest: Record<string, unknown>
+): string[] {
+  const expression = latest['billing_setting.billing_expr']
+  if (typeof expression !== 'string') return []
+  const labels = [...expression.matchAll(/\btier\(\s*"([^"]*)"/g)].map(
+    (match) => match[1]
+  )
+  const partsOf = (tiers: string[]) =>
+    new Set(tiers.flatMap((tier) => tier.split('·').map((part) => part.trim())))
+  const after = partsOf(labels)
+  const before = partsOf(currentTiers)
+  const singlePrice = new Set(labels).size === 1
+  return Object.values(schema ?? {}).flatMap((field) => {
+    const values = field.enum ?? []
+    if (!values.some((value) => after.has(value))) return []
+    return values.filter(
+      (value) => !after.has(value) && (singlePrice || before.has(value))
+    )
+  })
+}
+
 export type PriceComparisonRow = {
   row: MarkupRow
   currentSupply?: number
