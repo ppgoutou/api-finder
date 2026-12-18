@@ -798,6 +798,8 @@ export type PartnerPricing = {
 export type PartnerPricingReport = {
   groups: Record<string, PartnerPricing>
   group_names: string[]
+  /** Users in each group; a group with none is left out. */
+  user_counts?: Record<string, number>
   /** Models whose price is still their supply price plus a markup. */
   supply: Record<string, OnboardingMarkup>
   price_factor: number

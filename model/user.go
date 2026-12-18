@@ -1856,3 +1856,30 @@ func FillMissingRegisterCountry(userId int, country string) {
 		}
 	})
 }
+
+// CountUsersByGroup counts the users of each of the given groups. A group
+// with no users is left out.
+func CountUsersByGroup(groups []string) (map[string]int64, error) {
+	counts := map[string]int64{}
+	if len(groups) == 0 {
+		return counts, nil
+	}
+	var rows []struct {
+		Group string
+		Total int64
+	}
+	// group is a reserved word: let GORM quote it for the database in use.
+	groupCol := clause.Column{Name: "group"}
+	err := DB.Model(&User{}).
+		Select("?, count(*) AS total", groupCol).
+		Where(clause.IN{Column: groupCol, Values: lo.ToAnySlice(groups)}).
+		Clauses(clause.GroupBy{Columns: []clause.Column{groupCol}}).
+		Scan(&rows).Error
+	if err != nil {
+		return nil, err
+	}
+	for _, row := range rows {
+		counts[row.Group] = row.Total
+	}
+	return counts, nil
+}
