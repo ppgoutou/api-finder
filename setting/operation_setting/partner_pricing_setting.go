@@ -25,6 +25,9 @@ type PartnerPricing struct {
 	ChannelGroup string `json:"channel_group"`
 	// Models gives some models their own margin.
 	Models map[string]float64 `json:"models,omitempty"`
+	// StandardModels are left out of margin pricing: the customer pays the
+	// standard price of the group whose channels serve them.
+	StandardModels []string `json:"standard_models,omitempty"`
 }
 
 // PartnerPricingSetting holds the margin-priced partner groups by name.
@@ -52,6 +55,17 @@ func GetPartnerPricing(group string) (PartnerPricing, bool) {
 	return pricing, ok
 }
 
+// PricesModel tells whether a model is priced at a margin for this group,
+// rather than left at the standard price.
+func (pricing PartnerPricing) PricesModel(modelName string) bool {
+	for _, standard := range pricing.StandardModels {
+		if standard == modelName {
+			return false
+		}
+	}
+	return true
+}
+
 // ModelMargin is the gross margin a model is priced at for this group.
 func (pricing PartnerPricing) ModelMargin(modelName string) float64 {
 	if margin, ok := pricing.Models[modelName]; ok {
@@ -74,6 +88,11 @@ func ValidatePartnerPricing(groups map[string]PartnerPricing, groupExists func(s
 		for modelName, margin := range pricing.Models {
 			if err := validateMargin(margin); err != nil {
 				return fmt.Errorf("group %s, model %s: %w", name, modelName, err)
+			}
+		}
+		for _, modelName := range pricing.StandardModels {
+			if strings.TrimSpace(modelName) == "" {
+				return fmt.Errorf("group %s: a standard-price model has no name", name)
 			}
 		}
 		if pricing.ChannelGroup == "" || pricing.ChannelGroup == name || !groupExists(pricing.ChannelGroup) {

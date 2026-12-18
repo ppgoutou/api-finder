@@ -126,8 +126,10 @@ export function PartnerPricingSection() {
 
   const views = useMemo(() => {
     const priced: ModelView[] = []
+    const removed: ModelView[] = []
     const standard: string[] = []
-    if (!current || !report.data) return { priced, standard }
+    if (!current || !report.data) return { priced, removed, standard }
+    const leftOut = new Set(current.standard_models ?? [])
     for (const entry of pricing.data?.entries ?? []) {
       const ownMargin = current.models?.[entry.model_name]
       const rows = partnerPriceRows(
@@ -136,11 +138,19 @@ export function PartnerPricingSection() {
         ownMargin ?? current.margin,
         report.data.price_factor
       )
-      if (rows.length > 0) priced.push({ entry, rows, ownMargin })
-      else standard.push(entry.model_name)
+      if (rows.length === 0) {
+        standard.push(entry.model_name)
+      } else if (leftOut.has(entry.model_name)) {
+        removed.push({ entry, rows, ownMargin })
+      } else {
+        priced.push({ entry, rows, ownMargin })
+      }
     }
-    priced.sort((a, b) => a.entry.model_name.localeCompare(b.entry.model_name))
-    return { priced, standard: standard.sort() }
+    const byName = (a: ModelView, b: ModelView) =>
+      a.entry.model_name.localeCompare(b.entry.model_name)
+    priced.sort(byName)
+    removed.sort(byName)
+    return { priced, removed, standard: standard.sort() }
   }, [current, pricing.data, report.data])
 
   if (report.isError || pricing.isError) {
@@ -185,6 +195,17 @@ export function PartnerPricingSection() {
       models[modelName] = margin
     }
     saveGroup(group, { ...current, models })
+  }
+
+  const setStandardPrice = (modelName: string, standard: boolean) => {
+    if (!group || !current) return
+    const others = (current.standard_models ?? []).filter(
+      (name) => name !== modelName
+    )
+    saveGroup(group, {
+      ...current,
+      standard_models: standard ? [...others, modelName].sort() : others,
+    })
   }
 
   const columns: StaticDataTableColumn<ModelView>[] = [
@@ -262,6 +283,40 @@ export function PartnerPricingSection() {
           </div>
         )
       },
+    },
+    {
+      id: 'standard-price',
+      header: '',
+      cell: (view) => (
+        <Button
+          size='sm'
+          variant='ghost'
+          disabled={save.isPending}
+          onClick={() => setStandardPrice(view.entry.model_name, true)}
+        >
+          {t('Use standard price')}
+        </Button>
+      ),
+    },
+  ]
+
+  const removedColumns: StaticDataTableColumn<ModelView>[] = [
+    columns[0],
+    columns[1],
+    columns[3],
+    {
+      id: 'restore',
+      header: '',
+      cell: (view) => (
+        <Button
+          size='sm'
+          variant='outline'
+          disabled={save.isPending}
+          onClick={() => setStandardPrice(view.entry.model_name, false)}
+        >
+          {t('Back to partner price')}
+        </Button>
+      ),
     },
   ]
 
@@ -440,6 +495,20 @@ export function PartnerPricingSection() {
             data={views.priced}
             getRowKey={(view) => view.entry.model_name}
           />
+          {views.removed.length > 0 && (
+            <TitledCard
+              title={t('Left at the standard price')}
+              description={t(
+                'You took these models off the partner price. The customer pays the standard price for them.'
+              )}
+            >
+              <StaticDataTable
+                columns={removedColumns}
+                data={views.removed}
+                getRowKey={(view) => view.entry.model_name}
+              />
+            </TitledCard>
+          )}
           {views.standard.length > 0 && (
             <TitledCard
               title={t('Charged the standard price')}

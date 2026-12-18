@@ -9628,6 +9628,10 @@
     "Create the customer’s group with a group ratio first, move the customer into it, then add it here.": "Trước tiên tạo nhóm của khách hàng với hệ số nhóm, chuyển khách hàng vào nhóm đó, rồi thêm nhóm tại đây.",
     "Enter a margin from 0% to 90%": "Nhập biên lợi nhuận từ 0% đến 90%",
     "A partner group pays each model’s supply price / (1 − margin) and uses the channels of the group it shares. Groups not listed here keep their usual prices and channels. Models whose price was set by hand have no supply price here and keep the standard price.": "Nhóm đối tác trả giá nhập của từng mô hình / (1 − biên lợi nhuận) và dùng kênh của nhóm được chọn. Các nhóm không có ở đây giữ nguyên giá và kênh. Mô hình định giá thủ công không có giá nhập ở đây và tính theo giá tiêu chuẩn.",
-    "Create the group with a group ratio first": "Hãy tạo nhóm với hệ số nhóm trước"
+    "Create the group with a group ratio first": "Hãy tạo nhóm với hệ số nhóm trước",
+    "Use standard price": "Dùng giá chuẩn",
+    "Back to partner price": "Trở lại giá đối tác",
+    "Left at the standard price": "Giữ giá chuẩn",
+    "You took these models off the partner price. The customer pays the standard price for them.": "Bạn đã bỏ các mô hình này khỏi giá đối tác. Khách hàng trả giá chuẩn."
   }
 }

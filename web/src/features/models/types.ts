@@ -791,6 +791,8 @@ export type PartnerPricing = {
   channel_group: string
   /** Models with their own margin. */
   models?: Record<string, number>
+  /** Models left out of margin pricing, charged the standard price. */
+  standard_models?: string[]
 }
 
 export type PartnerPricingReport = {
