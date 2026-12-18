@@ -9572,6 +9572,15 @@
     "Count resets after (minutes)": "Сброс счётчика через (минуты)",
     "When no failure comes for this long, the count starts over.": "Если за это время нет новых ошибок, счётчик обнуляется.",
     "Recent success": "Недавняя успешность",
-    "The line with the best recent success rate goes first; a failed attempt moves to the next.": "Первой идёт линия с лучшей недавней успешностью; при ошибке — следующая."
+    "The line with the best recent success rate goes first; a failed attempt moves to the next.": "Первой идёт линия с лучшей недавней успешностью; при ошибке — следующая.",
+    "Edit price": "Изменить цену",
+    "Use supplier price": "Взять цену поставщика",
+    "Price by hand": "Задать вручную",
+    "All pricing": "Любая тарификация",
+    "Priced from supplier": "По цене поставщика",
+    "Priced another way": "Другая тарификация",
+    "Not priced": "Без цены",
+    "Not priced yet. Price it from the supplier’s price, or by hand.": "Цены пока нет. Возьмите цену поставщика или задайте вручную.",
+    "Not priced yet, and no supplier price was read. Fetch the latest price, or price it by hand.": "Цены нет, и цена поставщика не получена. Получите последнюю цену или задайте вручную."
   }
 }

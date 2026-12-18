@@ -9572,6 +9572,15 @@
     "Count resets after (minutes)": "カウントのリセット（分）",
     "When no failure comes for this long, the count starts over.": "この間に失敗がなければ、カウントは最初からになります。",
     "Recent success": "最近の成功率",
-    "The line with the best recent success rate goes first; a failed attempt moves to the next.": "最近の成功率が最も高いラインを優先し、失敗したら次へ移ります。"
+    "The line with the best recent success rate goes first; a failed attempt moves to the next.": "最近の成功率が最も高いラインを優先し、失敗したら次へ移ります。",
+    "Edit price": "価格を編集",
+    "Use supplier price": "仕入先価格で設定",
+    "Price by hand": "手動で設定",
+    "All pricing": "すべての価格設定",
+    "Priced from supplier": "仕入先価格ベース",
+    "Priced another way": "その他の価格設定",
+    "Not priced": "未設定",
+    "Not priced yet. Price it from the supplier’s price, or by hand.": "まだ価格がありません。仕入先価格から設定するか、手動で設定してください。",
+    "Not priced yet, and no supplier price was read. Fetch the latest price, or price it by hand.": "まだ価格がなく、仕入先価格も取得していません。最新価格を取得するか、手動で設定してください。"
   }
 }
