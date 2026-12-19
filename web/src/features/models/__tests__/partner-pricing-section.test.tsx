@@ -135,34 +135,60 @@ describe('PartnerPricingSection', () => {
     expect(screen.queryByText(/not-on-sale/)).toBeNull()
   })
 
-  it('previews a model margin and saves it only after confirming', async () => {
-    const put = mockApi()
+  it('previews a changed partner price and saves it only after confirming', async () => {
+    const bigco = {
+      margin: 0.28,
+      channel_group: 'default',
+      prices: { 'image-a': { base_price: 0.05 } },
+    }
+    const put = mockApi({ ...report.groups, bigco })
     renderSection()
     await openPartner('bigco')
 
-    const input = await screen.findByLabelText('image-a Model margin (%)')
-    await userEvent.type(input, '40{Enter}')
-    // 0.036 / (1 - 0.4) = 0.06, shown before anything is saved.
-    expect(screen.getByText('$0.0600/image')).toBeTruthy()
+    const input = await screen.findByLabelText(
+      'image-a Per image Partner price'
+    )
+    expect((input as HTMLInputElement).value).toBe('0.0500')
+    await userEvent.clear(input)
+    await userEvent.type(input, '0.06{Enter}')
+    // The margin over the 0.036 supply price, shown before anything is saved.
+    expect(screen.getByText('40.00%')).toBeTruthy()
     expect(put).not.toHaveBeenCalled()
 
     const dialog = await confirmSave()
-    expect(within(dialog).getByText('image-a · Model margin')).toBeTruthy()
-    expect(within(dialog).getByText('40%')).toBeTruthy()
+    expect(within(dialog).getByText('image-a · Partner price')).toBeTruthy()
+    expect(within(dialog).getByText('$0.0600/image')).toBeTruthy()
 
     await waitFor(() => expect(put).toHaveBeenCalled())
-    expect(put.mock.calls[0]).toEqual([
-      '/api/models/partner_pricing',
-      {
-        group: 'bigco',
-        pricing: {
-          margin: 0.28,
-          channel_group: 'default',
-          models: { 'image-a': 0.4 },
-        },
-        previous: { margin: 0.28, channel_group: 'default' },
+    expect(put.mock.calls[0][1]).toEqual({
+      group: 'bigco',
+      pricing: {
+        margin: 0.28,
+        channel_group: 'default',
+        prices: { 'image-a': { base_price: 0.05, per_request: 0.01 } },
       },
-    ])
+      previous: bigco,
+    })
+  })
+
+  it('refuses a partner price under the minimum margin', async () => {
+    const bigco = {
+      margin: 0.28,
+      channel_group: 'default',
+      prices: { 'image-a': { base_price: 0.05 } },
+    }
+    mockApi({ ...report.groups, bigco })
+    renderSection()
+    await openPartner('bigco')
+
+    const input = await screen.findByLabelText(
+      'image-a Per image Partner price'
+    )
+    await userEvent.clear(input)
+    // 0.036 / 0.04 earns only 10%, under the 28% minimum.
+    await userEvent.type(input, '0.04{Enter}')
+    expect(screen.queryByText(/unsaved changes/)).toBeNull()
+    expect(screen.getByText('28.00%')).toBeTruthy()
   })
 
   it('keeps one partner’s edits away from another partner', async () => {

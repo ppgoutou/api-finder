@@ -36,6 +36,7 @@ import type {
 
 import type {
   OnboardingMarkup,
+  PartnerPrice,
   TierMarkup,
   UpstreamApplyMarkup,
   UpstreamModelLine,
@@ -743,32 +744,93 @@ export function marginAdjustment(
 }
 
 export type PartnerPriceRow = {
+  /** The tier of the partner's price; its supply is the price's own base. */
   row: MarkupRow
-  /** What the default group pays for this tier now. */
-  standard: number
-  /** What the margin-priced partner pays: supply over one minus margin. */
+  /** What the tier costs: its supply price; absent when none is known. */
+  cost?: number
+  /** The site's standard price of the tier; absent when none is known. */
+  standard?: number
+  /** What the partner pays for the tier. */
   partner: number
+  /** Whether the price is set; a model not priced yet shows its future price. */
+  set: boolean
 }
 
 /**
- * Each tier of a model priced on its supply price: the standard price next to
- * a partner's price at the given gross margin. A model whose price is no
- * longer its supply price plus its markup has no markup here and no rows.
+ * The tiers of a partner's price for a model, each with its cost and the
+ * site's standard price. A set price shows as set, with the admin's changes
+ * added; a model not priced yet shows the price it will be set at, its supply
+ * price / (1 − margin). No rows for a model with neither.
  */
 export function partnerPriceRows(
   entry: ModelPricingEntry,
-  markup: OnboardingMarkup | undefined,
+  supply: OnboardingMarkup | undefined,
   margin: number,
-  priceFactor: number
+  priceFactor: number,
+  price?: PartnerPrice
 ): PartnerPriceRow[] {
-  if (!markup || margin < 0 || margin >= 1) return []
-  return entryMarkupRows(entry, markup).map((row) => ({
+  const supplyRows = supply ? entryMarkupRows(entry, supply) : []
+  const standardOf = (tier: string) => {
+    const found = supplyRows.find((row) => row.tier === tier)
+    if (!found || !supply) return undefined
+    const added = found.source
+      ? supply.tiers?.[found.tier]?.per_second
+      : supply.per_request
+    return found.supply * priceFactor + (added ?? 0)
+  }
+  if (price) {
+    return entryMarkupRows(entry, { ...price, tiers: price.tiers ?? null }).map(
+      (row) => ({
+        row,
+        cost: supplyRows.find((item) => item.tier === row.tier)?.supply,
+        standard: standardOf(row.tier),
+        partner:
+          row.supply +
+          ((row.source
+            ? price.tiers?.[row.tier]?.per_second
+            : price.per_request) ?? 0),
+        set: true,
+      })
+    )
+  }
+  if (margin < 0 || margin >= 1) return []
+  return supplyRows.map((row) => ({
     row,
-    standard:
-      row.supply * priceFactor +
-      ((row.source
-        ? markup.tiers?.[row.tier]?.per_second
-        : markup.per_request) ?? 0),
+    cost: row.supply,
+    standard: standardOf(row.tier),
     partner: row.supply / (1 - margin),
+    set: false,
   }))
+}
+
+/**
+ * The price with one tier's partner price changed to `partner`, in USD per
+ * unit; the change is kept as an amount on top of the price's base.
+ */
+export function withPartnerTierPrice(
+  price: PartnerPrice,
+  row: MarkupRow,
+  partner: number
+): PartnerPrice {
+  const change = Number((partner - row.supply).toFixed(10))
+  if (!row.source) {
+    const next = { ...price }
+    if (change === 0) delete next.per_request
+    else next.per_request = change
+    return next
+  }
+  const tiers = { ...price.tiers }
+  if (change === 0) {
+    delete tiers[row.tier]
+  } else {
+    tiers[row.tier] = {
+      field: row.field,
+      per_second: change,
+      ...(row.tokensPerSecond ? { tokens_per_second: row.tokensPerSecond } : {}),
+    }
+  }
+  const next = { ...price }
+  if (Object.keys(tiers).length > 0) next.tiers = tiers
+  else delete next.tiers
+  return next
 }

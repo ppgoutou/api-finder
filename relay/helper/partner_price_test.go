@@ -16,9 +16,14 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// setPartnerPricingFixture prices group "bigco" at a 28% margin, with the
-// site's default group ratio 1.3 as the markup factor, and the given markups
-// and configured prices.
+// partnerGroupsFixture is group "bigco" at a 28% margin, one model at its own
+// 50%, one left at the standard price and one priced at a fixed $0.07 since.
+const partnerGroupsFixture = `{"bigco":{"margin":0.28,"channel_group":"default","models":{"partner-own-margin":0.5},` +
+	`"standard_models":["partner-standard"],"prices":{"partner-set":{"base_price":0.07}}}}`
+
+// setPartnerPricingFixture prices group "bigco" as partnerGroupsFixture, with
+// the site's default group ratio 1.3 as the markup factor, and the given
+// markups and configured prices.
 func setPartnerPricingFixture(t *testing.T, markups string, options map[string]string, modelPrices map[string]float64) {
 	t.Helper()
 	saved := map[string]string{}
@@ -45,7 +50,7 @@ func setPartnerPricingFixture(t *testing.T, markups string, options map[string]s
 	prices, err := common.Marshal(modelPrices)
 	require.NoError(t, err)
 	require.NoError(t, ratio_setting.UpdateModelPriceByJSONString(string(prices)))
-	options["partner_pricing_setting.groups"] = `{"bigco":{"margin":0.28,"channel_group":"default","models":{"partner-own-margin":0.5},"standard_models":["partner-standard"]}}`
+	options["partner_pricing_setting.groups"] = partnerGroupsFixture
 	require.NoError(t, config.GlobalConfig.LoadFromDB(options))
 }
 
@@ -68,8 +73,10 @@ func TestPartnerMarginPricingFixedPrice(t *testing.T) {
 	markups := `{"partner-fixed":{"base_price":0.04,"per_request":0.013},` +
 		`"partner-own-margin":{"base_price":0.04,"per_request":0.013},` +
 		`"partner-standard":{"base_price":0.04,"per_request":0.013},` +
-		`"partner-hand-priced":{"base_price":0.04,"per_request":0.013}}`
+		`"partner-hand-priced":{"base_price":0.04,"per_request":0.013},` +
+		`"partner-set":{"base_price":0.04,"per_request":0.013}}`
 	setPartnerPricingFixture(t, markups, map[string]string{}, map[string]float64{
+		"partner-set":         sale,
 		"partner-fixed":       sale,
 		"partner-own-margin":  sale,
 		"partner-standard":    sale,
@@ -83,8 +90,9 @@ func TestPartnerMarginPricingFixedPrice(t *testing.T) {
 		wantQuota float64
 		wantRatio float64
 	}{
-		{name: "partner pays supply over one minus margin", model: "partner-fixed", group: "bigco", wantQuota: 0.04 / 0.72 * common.QuotaPerUnit, wantRatio: 1 / 0.72},
-		{name: "model margin overrides the group margin", model: "partner-own-margin", group: "bigco", wantQuota: 0.04 / 0.5 * common.QuotaPerUnit, wantRatio: 2},
+		{name: "a model not priced yet costs supply over one minus margin", model: "partner-fixed", group: "bigco", wantQuota: 0.04 / 0.72 * common.QuotaPerUnit, wantRatio: 1},
+		{name: "a set price is charged whatever the supply price", model: "partner-set", group: "bigco", wantQuota: 0.07 * common.QuotaPerUnit, wantRatio: 1},
+		{name: "model margin overrides the group margin before pricing", model: "partner-own-margin", group: "bigco", wantQuota: 0.04 / 0.5 * common.QuotaPerUnit, wantRatio: 1},
 		{name: "a price edited by hand keeps the site price of the shared lines", model: "partner-hand-priced", group: "bigco", wantQuota: 0.06 * 1.3 * common.QuotaPerUnit, wantRatio: 1.3},
 		{name: "a model left at the standard price keeps the site price", model: "partner-standard", group: "bigco", wantQuota: sale * 1.3 * common.QuotaPerUnit, wantRatio: 1.3},
 		{name: "other groups keep the site price", model: "partner-fixed", group: "default", wantQuota: sale * 1.3 * common.QuotaPerUnit, wantRatio: 1.3},
@@ -133,7 +141,8 @@ func TestPartnerMarginPricingTieredExpr(t *testing.T) {
 		wantExpr  string
 		wantRatio float64
 	}{
-		{name: "partner is charged the supply expression", model: "partner-tiered", group: "bigco", wantExpr: supply, wantRatio: 1 / 0.72},
+		{name: "partner is charged the supply expression over one minus margin", model: "partner-tiered", group: "bigco",
+			wantExpr: `len > 1000000 ? tier("video", u("seconds") * 0.13888888888888889) : tier("base", p * 2.7777777777777778)`, wantRatio: 1},
 		{name: "a stale markup keeps the configured expression", model: "partner-stale", group: "bigco", wantExpr: `tier("base", p * 9)`, wantRatio: 1.3},
 		{name: "other groups keep the sale expression", model: "partner-tiered", group: "default", wantExpr: sale, wantRatio: 1.3},
 	}
