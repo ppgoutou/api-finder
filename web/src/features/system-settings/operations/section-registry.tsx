@@ -121,10 +121,12 @@ const OPERATIONS_SECTIONS = [
       <ModelBreakerSettingsSection
         defaultValues={{
           enabled: settings['model_breaker_setting.enabled'] ?? true,
-          failure_threshold:
-            settings['model_breaker_setting.failure_threshold'] || 10,
-          min_minutes: settings['model_breaker_setting.min_minutes'] ?? 5,
-          pause_minutes: settings['model_breaker_setting.pause_minutes'] || 10,
+          request_failure_threshold:
+            settings['model_breaker_setting.request_failure_threshold'] || 6,
+          min_span_minutes:
+            settings['model_breaker_setting.min_span_minutes'] ?? 3,
+          retest_minutes:
+            settings['model_breaker_setting.retest_minutes'] || 30,
           min_users: settings['model_breaker_setting.min_users'] ?? 0,
           notify_enabled:
             settings['model_breaker_setting.notify_enabled'] ?? true,

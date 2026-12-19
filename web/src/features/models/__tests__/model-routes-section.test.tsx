@@ -43,12 +43,16 @@ const settings: ModelRouteSettings = {
   backup_share_percent: 2,
   max_wait_seconds: 0,
   breaker_enabled: true,
-  breaker_failure_threshold: 10,
-  breaker_generation_failure_threshold: 4,
-  breaker_min_minutes: 5,
-  breaker_pause_minutes: 10,
+  breaker_failure_threshold: 6,
+  breaker_min_minutes: 3,
   breaker_reset_minutes: 10,
   breaker_min_users: 0,
+  breaker_slow_failure_threshold: 6,
+  breaker_slow_min_users: 2,
+  breaker_slow_min_minutes: 60,
+  breaker_slow_reset_minutes: 1440,
+  breaker_pause_minutes: 30,
+  breaker_takedown_hint_hours: 24,
   breaker_notify_enabled: true,
 }
 
@@ -315,7 +319,8 @@ describe('routing settings', () => {
     await user.click(
       within(dialog).getByRole('switch', { name: 'Enable model auto pause' })
     )
-    const reset = within(dialog).getByRole('spinbutton', {
+    // The fast rule's reset comes before the slow rule's.
+    const [reset] = within(dialog).getAllByRole('spinbutton', {
       name: 'Count resets after (minutes)',
     })
     fireEvent.change(reset, { target: { value: '20' } })

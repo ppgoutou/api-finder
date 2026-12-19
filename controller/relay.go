@@ -205,7 +205,7 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 		}
 
 		if newAPIError == nil {
-			service.RecordModelBreakerOutcome(channel.Id, relayInfo.OriginModelName, relayInfo.UserId, service.ModelBreakerSuccess)
+			service.RecordModelBreakerAttempt(c, channel.Id, relayInfo.OriginModelName, relayInfo.UserId, service.ModelBreakerSuccess)
 			model.RecordModelRouteOutcome(channel.Id, relayInfo.OriginModelName, true)
 			service.MarkRequestPolicySuccess(c, relayInfo.StreamStatus)
 			relayInfo.LastError = nil
@@ -214,7 +214,8 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 
 		newAPIError = service.NormalizeViolationFeeError(newAPIError)
 		relayInfo.LastError = newAPIError
-		service.RecordModelBreakerOutcome(channel.Id, relayInfo.OriginModelName, relayInfo.UserId, service.ClassifyModelBreakerOutcome(newAPIError.Error(), false))
+		service.RecordModelBreakerAttempt(c, channel.Id, relayInfo.OriginModelName, relayInfo.UserId,
+			service.ClassifyModelBreakerOutcome(newAPIError.Error(), newAPIError.StatusCode, string(newAPIError.GetErrorCode()), false))
 		// A route counts only failures on the supplier's side, not requests
 		// the client got wrong.
 		if newAPIError.StatusCode >= http.StatusInternalServerError || newAPIError.StatusCode == http.StatusTooManyRequests {
@@ -646,11 +647,12 @@ func executeTaskSubmissionWith(
 			if result.Immediate != nil && result.Immediate.Status == model.TaskStatusSuccess {
 				outcome = service.ModelBreakerSuccess
 			}
-			service.RecordModelBreakerOutcome(channel.Id, relayInfo.OriginModelName, relayInfo.UserId, outcome)
+			service.RecordModelBreakerAttempt(c, channel.Id, relayInfo.OriginModelName, relayInfo.UserId, outcome)
 			diagnostics.attemptSucceeded(retryParam.GetRetry()+1, result)
 			break
 		}
-		service.RecordModelBreakerOutcome(channel.Id, relayInfo.OriginModelName, relayInfo.UserId, service.ClassifyModelBreakerOutcome(taskErr.Message, taskErr.LocalError))
+		service.RecordModelBreakerAttempt(c, channel.Id, relayInfo.OriginModelName, relayInfo.UserId,
+			service.ClassifyModelBreakerOutcome(taskErr.Message, taskErr.StatusCode, taskErr.Code, taskErr.LocalError))
 		if !taskErr.LocalError {
 			model.RecordModelRouteOutcome(channel.Id, relayInfo.OriginModelName, false)
 		}

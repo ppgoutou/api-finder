@@ -130,6 +130,7 @@ const (
 	MsgModelBreakerChannelPausedGeneration = "model_breaker.channel_paused_generation"
 	MsgModelBreakerRecovered               = "model_breaker.recovered"
 	MsgModelBreakerChannelRecovered        = "model_breaker.channel_recovered"
+	MsgModelBreakerTakedownHint            = "model_breaker.takedown_hint"
 	MsgTaskErrorAlertSummary               = "task_error_alert.summary"
 	MsgTaskSubmitGuardAlert                = "task_submit_guard.alert"
 	MsgTaskSubmitGuardActionEnforce        = "task_submit_guard.action_enforce"

@@ -56,12 +56,20 @@ const (
 	// ModelBreakerSuccess is a finished result: a reply, or a task that
 	// ended with its output. It clears every count of the line.
 	ModelBreakerSuccess ModelBreakerOutcome = iota
+	// ModelBreakerOutOfStock is a supplier answer that it has no source for
+	// the model.
 	ModelBreakerOutOfStock
-	// ModelBreakerOther is any other failure: it neither counts toward a
-	// trip nor resets the count.
+	// ModelBreakerSubmitFailed is any other request the supplier failed for a
+	// reason that is not the customer's own: unavailable, busy, connection
+	// failed, an answer no rule recognizes.
+	ModelBreakerSubmitFailed
+	// ModelBreakerOther is any other failure: the customer's own request, our
+	// wallet or key at the supplier (the wallet breaker's job), or a line
+	// that cannot take this kind of request. It neither counts toward a trip
+	// nor resets the count.
 	ModelBreakerOther
-	// ModelBreakerAccepted is a task the supplier took: proof of stock, but
-	// not yet of a result, so it leaves the generation failure count alone.
+	// ModelBreakerAccepted is a task the supplier took: proof that the line
+	// takes requests, but not yet of a result.
 	ModelBreakerAccepted
 	// ModelBreakerGenerationFailed is a task the supplier took and then
 	// failed for a reason that is not the customer's own.
@@ -72,7 +80,11 @@ const (
 type modelBreakerCause int
 
 const (
-	modelBreakerCauseStock modelBreakerCause = iota
+	// modelBreakerCauseSubmit: the supplier refused or failed requests, so a
+	// task it takes again ends the pause.
+	modelBreakerCauseSubmit modelBreakerCause = iota
+	// modelBreakerCauseGeneration: the supplier took tasks and failed them,
+	// so only a task that ends well ends the pause.
 	modelBreakerCauseGeneration
 )
 
@@ -81,18 +93,22 @@ type modelBreakerKey struct {
 	model     string
 }
 
-// modelBreakerPair is one model on one channel. It counts "no source"
-// answers and generation failures apart: each kind trips on its own.
+type modelBreakerFailure struct {
+	at     time.Time
+	userID int
+}
+
+// modelBreakerMaxFailures bounds the failures kept per line; the oldest go
+// first, which only shortens the span the slow rule sees.
+const modelBreakerMaxFailures = 200
+
+// modelBreakerPair is one model on one channel.
 type modelBreakerPair struct {
-	failures int
-	firstAt  time.Time
-	lastAt   time.Time
-
-	genFailures int
-	genFirstAt  time.Time
-	genLastAt   time.Time
-
-	users map[int]struct{}
+	// failures since the last success, oldest first.
+	failures []modelBreakerFailure
+	// trip is what the failures added up to when the pair tripped, for the
+	// notice.
+	trip  modelBreakerTrip
 	cause modelBreakerCause
 	// openUntil is set while the pair is tripped; after it one request may
 	// test the channel again.
@@ -102,11 +118,63 @@ type modelBreakerPair struct {
 
 func (p *modelBreakerPair) open() bool { return !p.openUntil.IsZero() }
 
+// modelBreakerTrip is the run of failures that met a rule.
+type modelBreakerTrip struct {
+	slow     bool
+	failures int
+	span     time.Duration
+	users    int
+}
+
+// modelBreakerTripOf checks the failures of a line, oldest first, against
+// the fast rule and then the slow rule.
+func modelBreakerTripOf(failures []modelBreakerFailure, settings *system_setting.ModelBreakerSettings) (modelBreakerTrip, bool) {
+	if len(failures) == 0 {
+		return modelBreakerTrip{}, false
+	}
+	// The fast rule sees the failures since the last gap longer than its
+	// reset gap.
+	first := len(failures) - 1
+	for first > 0 && failures[first].at.Sub(failures[first-1].at) <= settings.ResetGap() {
+		first--
+	}
+	fast := modelBreakerRun(failures[first:], false)
+	minUsers := settings.MinUsers
+	if fast.failures >= settings.Threshold() && fast.span >= settings.MinSpan() && (minUsers <= 1 || fast.users >= minUsers) {
+		return fast, true
+	}
+	if threshold := settings.SlowThreshold(); threshold > 0 {
+		slow := modelBreakerRun(failures, true)
+		if slow.failures >= threshold && slow.span >= settings.SlowMinSpan() && slow.users >= settings.SlowMinUsers {
+			return slow, true
+		}
+	}
+	return modelBreakerTrip{}, false
+}
+
+func modelBreakerRun(failures []modelBreakerFailure, slow bool) modelBreakerTrip {
+	users := map[int]struct{}{}
+	for _, failure := range failures {
+		if failure.userID > 0 {
+			users[failure.userID] = struct{}{}
+		}
+	}
+	return modelBreakerTrip{
+		slow:     slow,
+		failures: len(failures),
+		span:     failures[len(failures)-1].at.Sub(failures[0].at),
+		users:    len(users),
+	}
+}
+
 // modelBreakerPause is a model paused on every channel that serves it.
 type modelBreakerPause struct {
+	since     time.Time
 	nextProbe time.Time
 	probeAt   time.Time
 	cause     modelBreakerCause
+	// hinted is set once the takedown notice went out.
+	hinted bool
 }
 
 type modelBreakerAdmission struct {
@@ -171,24 +239,81 @@ func RecordModelBreakerOutcome(channelID int, modelName string, userID int, outc
 	defaultModelBreaker.record(channelID, modelName, userID, outcome)
 }
 
-// ClassifyModelBreakerOutcome maps a failed attempt to a breaker outcome. A
-// local error never reached the supplier and says nothing about its stock.
-func ClassifyModelBreakerOutcome(raw string, local bool) ModelBreakerOutcome {
-	if !local && IsUpstreamOutOfStock(raw) {
+// RecordModelBreakerAttempt is RecordModelBreakerOutcome for an attempt of a
+// customer request: a request retried on the same channel counts as one
+// failure there, however many times it was tried.
+func RecordModelBreakerAttempt(c *gin.Context, channelID int, modelName string, userID int, outcome ModelBreakerOutcome) {
+	if modelBreakerCounts(outcome) {
+		counted, _ := c.Get(modelBreakerCountedKey)
+		channels, _ := counted.(map[int]struct{})
+		if _, done := channels[channelID]; done {
+			return
+		}
+		if channels == nil {
+			channels = map[int]struct{}{}
+			c.Set(modelBreakerCountedKey, channels)
+		}
+		channels[channelID] = struct{}{}
+	}
+	defaultModelBreaker.record(channelID, modelName, userID, outcome)
+}
+
+const modelBreakerCountedKey = "model_breaker_counted_channels"
+
+func modelBreakerCounts(outcome ModelBreakerOutcome) bool {
+	return outcome == ModelBreakerOutOfStock || outcome == ModelBreakerSubmitFailed || outcome == ModelBreakerGenerationFailed
+}
+
+// ClassifyModelBreakerOutcome maps a failed attempt to a breaker outcome by
+// the error rules customers' messages come from. A local error never reached
+// the supplier and says nothing about the line.
+func ClassifyModelBreakerOutcome(raw string, statusCode int, code string, local bool) ModelBreakerOutcome {
+	if local {
+		return ModelBreakerOther
+	}
+	if IsUpstreamOutOfStock(raw) {
 		return ModelBreakerOutOfStock
 	}
-	return ModelBreakerOther
+	result := usererror.Classify(usererror.Input{Raw: raw, StatusCode: statusCode, ErrorCode: code})
+	if !modelBreakerLineFault(result) {
+		return ModelBreakerOther
+	}
+	if result.Code == usererror.CodeModelUnavailable {
+		return ModelBreakerOutOfStock
+	}
+	return ModelBreakerSubmitFailed
 }
 
 // ClassifyTaskFailureOutcome maps the fail reason of a task that ended in
 // failure to a breaker outcome: the customer's own prompt, assets or
-// parameters say nothing about the line, anything else counts against it.
+// parameters say nothing about the line, a supplier failure counts against it.
 func ClassifyTaskFailureOutcome(reason string, elapsedSeconds int64) ModelBreakerOutcome {
-	result := usererror.ClassifyTaskFailure(reason, elapsedSeconds)
-	if !result.Unrecognized() && result.AlertSeverity() == usererror.SeverityUser {
+	if !modelBreakerLineFault(usererror.ClassifyTaskFailure(reason, elapsedSeconds)) {
 		return ModelBreakerOther
 	}
 	return ModelBreakerGenerationFailed
+}
+
+// modelBreakerLineFault tells whether an error is the line failing a request
+// it should serve. Left out: the customer's own request; our wallet or key at
+// the supplier, which stops every model of the channel and has its own
+// breaker; cancellations; and a line that cannot take this kind of request
+// (first and last frames, reference video, a material it cannot process),
+// which says nothing about the requests it can take.
+func modelBreakerLineFault(result usererror.Result) bool {
+	if result.Unrecognized() {
+		return true
+	}
+	if result.AlertSeverity() != usererror.SeverityUpstream {
+		return false
+	}
+	switch result.AlertCategory() {
+	case usererror.AlertCategoryNoLine:
+		return result.Code == usererror.CodeModelUnavailable
+	case usererror.AlertCategoryMaterial:
+		return false
+	}
+	return true
 }
 
 // ClearModelBreaker forgets every pause of modelName, after an administrator
@@ -203,9 +328,9 @@ func (b *modelBreaker) load() {
 	}
 	b.loaded = true
 	now := b.now()
-	for name := range b.settings().AutoPaused {
+	for name, since := range b.settings().AutoPaused {
 		// After a restart the first request tests the model at once.
-		b.paused[name] = &modelBreakerPause{nextProbe: now}
+		b.paused[name] = &modelBreakerPause{since: time.Unix(since, 0), nextProbe: now}
 	}
 }
 
@@ -261,14 +386,11 @@ func (b *modelBreaker) record(channelID int, modelName string, userID int, outco
 	pair := b.pairs[key]
 	pause := b.paused[modelName]
 
-	if outcome == ModelBreakerGenerationFailed && settings.GenerationThreshold() == 0 {
-		outcome = ModelBreakerOther
-	}
 	if outcome == ModelBreakerAccepted {
-		// Stock is back for a line or model that was out of it; a line paused
+		// The line takes requests again after refusing them; a line paused
 		// for failed generations waits for a task that ends well.
-		if (pause != nil && pause.cause == modelBreakerCauseStock) ||
-			(pause == nil && pair != nil && pair.open() && pair.cause == modelBreakerCauseStock) {
+		if (pause != nil && pause.cause == modelBreakerCauseSubmit) ||
+			(pause == nil && pair != nil && pair.open() && pair.cause == modelBreakerCauseSubmit) {
 			outcome = ModelBreakerSuccess
 		}
 	}
@@ -286,17 +408,11 @@ func (b *modelBreaker) record(channelID int, modelName string, userID int, outco
 		}
 
 	case ModelBreakerAccepted:
-		if pair == nil || pair.open() {
-			break
-		}
-		pair.failures = 0
-		if pair.genFailures == 0 {
-			delete(b.pairs, key)
-		}
+		// Taken but not finished: the task's end reports to the breaker.
 
 	case ModelBreakerOther:
-		// Neither proof of stock nor of its absence: free a test slot so the
-		// next request tests instead.
+		// Neither proof that the line works nor that it fails: free a test
+		// slot so the next request tests instead.
 		if pair != nil {
 			pair.probeAt = time.Time{}
 		}
@@ -304,66 +420,45 @@ func (b *modelBreaker) record(channelID int, modelName string, userID int, outco
 			pause.probeAt = time.Time{}
 		}
 
-	case ModelBreakerOutOfStock, ModelBreakerGenerationFailed:
-		cause := modelBreakerCauseStock
+	case ModelBreakerOutOfStock, ModelBreakerSubmitFailed, ModelBreakerGenerationFailed:
+		cause := modelBreakerCauseSubmit
 		if outcome == ModelBreakerGenerationFailed {
 			cause = modelBreakerCauseGeneration
 		}
 		if pause != nil {
 			pause.probeAt = time.Time{}
-			pause.nextProbe = now.Add(settings.Pause())
+			pause.nextProbe = now.Add(settings.Retest())
+			if hint := settings.TakedownHint(); hint > 0 && !pause.hinted && now.Sub(pause.since) >= hint {
+				pause.hinted = true
+				notices = append(notices, modelBreakerTakedownHintText(channelID, modelName, now.Sub(pause.since)))
+			}
 		}
 		if pair == nil {
-			pair = &modelBreakerPair{users: map[int]struct{}{}}
+			pair = &modelBreakerPair{}
 			b.pairs[key] = pair
 		}
-		var count int
-		var since time.Time
-		if cause == modelBreakerCauseStock {
-			if pair.failures > 0 && !pair.open() && now.Sub(pair.lastAt) > settings.ResetGap() {
-				pair.failures = 0
-			}
-			if pair.failures == 0 {
-				pair.firstAt = now
-			}
-			pair.failures++
-			pair.lastAt = now
-			count, since = pair.failures, pair.firstAt
-		} else {
-			if pair.genFailures > 0 && !pair.open() && now.Sub(pair.genLastAt) > settings.ResetGap() {
-				pair.genFailures = 0
-			}
-			if pair.genFailures == 0 {
-				pair.genFirstAt = now
-			}
-			pair.genFailures++
-			pair.genLastAt = now
-			count, since = pair.genFailures, pair.genFirstAt
+		if n := len(pair.failures); n > 0 && now.Sub(pair.failures[n-1].at) > settings.SlowResetGap() {
+			pair.failures = pair.failures[:0]
 		}
-		if userID > 0 {
-			pair.users[userID] = struct{}{}
+		pair.failures = append(pair.failures, modelBreakerFailure{at: now, userID: userID})
+		if len(pair.failures) > modelBreakerMaxFailures {
+			pair.failures = pair.failures[len(pair.failures)-modelBreakerMaxFailures:]
 		}
 		if pair.open() {
 			// A test failed: pause again.
 			pair.probeAt = time.Time{}
-			pair.openUntil = now.Add(settings.Pause())
+			pair.openUntil = now.Add(settings.Retest())
 			break
 		}
-		if settings.MinUsers > 1 && len(pair.users) < settings.MinUsers {
+		trip, tripped := modelBreakerTripOf(pair.failures, settings)
+		if !tripped {
 			break
 		}
-		// Failed generations already take minutes each, so they need no
-		// minimum span; "no source" answers come in bursts and do.
-		if cause == modelBreakerCauseStock && (count < settings.Threshold() || now.Sub(since) < settings.MinSpan()) {
-			break
-		}
-		if cause == modelBreakerCauseGeneration && count < settings.GenerationThreshold() {
-			break
-		}
-		pair.openUntil = now.Add(settings.Pause())
+		pair.openUntil = now.Add(settings.Retest())
 		pair.cause = cause
+		pair.trip = trip
 		if pause == nil && b.allServingOpen(modelName) {
-			b.paused[modelName] = &modelBreakerPause{nextProbe: now.Add(settings.Pause()), cause: cause}
+			b.paused[modelName] = &modelBreakerPause{since: now, nextProbe: now.Add(settings.Retest()), cause: cause}
 			snapshot = b.pausedSnapshot()
 			markModel = true
 			notices = append(notices, modelBreakerPausedText(channelID, modelName, pair, settings))
@@ -504,34 +599,39 @@ func modelBreakerArgs(channelID int, modelName string, pair *modelBreakerPair, s
 		"System":  common.SystemName,
 		"Model":   modelName,
 		"Channel": modelBreakerChannelName(channelID),
-		"Pause":   int(settings.Pause() / time.Minute),
+		"Pause":   int(settings.Retest() / time.Minute),
 	}
 	if pair != nil {
-		args["Failures"] = pair.failures
-		args["Minutes"] = max(int(pair.lastAt.Sub(pair.firstAt)/time.Minute), 1)
-		if pair.cause == modelBreakerCauseGeneration {
-			args["Failures"] = pair.genFailures
-			args["Minutes"] = max(int(pair.genLastAt.Sub(pair.genFirstAt)/time.Minute), 1)
-		}
-		args["Users"] = len(pair.users)
+		args["Failures"] = pair.trip.failures
+		args["Minutes"] = max(int(pair.trip.span/time.Minute), 1)
+		args["Users"] = pair.trip.users
 	}
 	return args
 }
 
-func modelBreakerPausedText(channelID int, modelName string, pair *modelBreakerPair, settings *system_setting.ModelBreakerSettings) string {
-	key := i18n.MsgModelBreakerPaused
+// modelBreakerPausedKey picks the notice for a pause by what failed: tasks
+// the supplier took, or the requests themselves.
+func modelBreakerPausedKey(pair *modelBreakerPair, modelKey, generationKey string) string {
 	if pair.cause == modelBreakerCauseGeneration {
-		key = i18n.MsgModelBreakerPausedGeneration
+		return generationKey
 	}
+	return modelKey
+}
+
+func modelBreakerPausedText(channelID int, modelName string, pair *modelBreakerPair, settings *system_setting.ModelBreakerSettings) string {
+	key := modelBreakerPausedKey(pair, i18n.MsgModelBreakerPaused, i18n.MsgModelBreakerPausedGeneration)
 	return i18n.Translate(modelBreakerNoticeLanguage, key, modelBreakerArgs(channelID, modelName, pair, settings))
 }
 
 func modelBreakerChannelPausedText(channelID int, modelName string, pair *modelBreakerPair, settings *system_setting.ModelBreakerSettings) string {
-	key := i18n.MsgModelBreakerChannelPaused
-	if pair.cause == modelBreakerCauseGeneration {
-		key = i18n.MsgModelBreakerChannelPausedGeneration
-	}
+	key := modelBreakerPausedKey(pair, i18n.MsgModelBreakerChannelPaused, i18n.MsgModelBreakerChannelPausedGeneration)
 	return i18n.Translate(modelBreakerNoticeLanguage, key, modelBreakerArgs(channelID, modelName, pair, settings))
+}
+
+func modelBreakerTakedownHintText(channelID int, modelName string, paused time.Duration) string {
+	args := modelBreakerArgs(channelID, modelName, nil, system_setting.GetModelBreakerSettings())
+	args["Hours"] = int(paused / time.Hour)
+	return i18n.Translate(modelBreakerNoticeLanguage, i18n.MsgModelBreakerTakedownHint, args)
 }
 
 func modelBreakerRecoveredText(channelID int, modelName string) string {

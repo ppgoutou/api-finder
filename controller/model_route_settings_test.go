@@ -45,6 +45,14 @@ func TestModelRouteSettingsSaveEveryKnob(t *testing.T) {
 	_, current := call(GetModelRouteSettings, http.MethodGet, "")
 	assert.Equal(t, 60, current.SuccessWindowMinutes, "the success window defaults to an hour")
 	assert.Equal(t, 120, current.BreakerResetMinutes)
+	assert.Equal(t, 6, current.BreakerFailureThreshold, "six failed requests pause a line by default")
+	assert.Equal(t, 3, current.BreakerMinMinutes)
+	assert.Equal(t, 6, current.BreakerSlowFailureThreshold)
+	assert.Equal(t, 2, current.BreakerSlowMinUsers)
+	assert.Equal(t, 60, current.BreakerSlowMinMinutes)
+	assert.Equal(t, 1440, current.BreakerSlowResetMinutes)
+	assert.Equal(t, 30, current.BreakerPauseMinutes)
+	assert.Equal(t, 24, current.BreakerTakedownHintHours)
 	assert.Equal(t, 15, current.MinMarginPercent, "routed models keep at least a 15% margin by default")
 	assert.Equal(t, 80, current.SuccessFloorPercent)
 	assert.Equal(t, 10, current.SuccessFloorMinRequests)
@@ -57,13 +65,17 @@ func TestModelRouteSettingsSaveEveryKnob(t *testing.T) {
 		"success_floor_percent":70,"success_floor_min_requests":4,"cost_tolerance_percent":0,"margin_alert_per_hour":3,
 		"backup_share_percent":5,"max_wait_seconds":300,
 		"breaker_enabled":false,"breaker_failure_threshold":4,"breaker_min_minutes":2,"breaker_pause_minutes":15,
-		"breaker_reset_minutes":20,"breaker_min_users":2,"breaker_notify_enabled":false}`)
+		"breaker_reset_minutes":20,"breaker_min_users":2,"breaker_slow_failure_threshold":0,"breaker_slow_reset_minutes":0,
+		"breaker_takedown_hint_hours":0,"breaker_notify_enabled":false}`)
 	require.Equal(t, http.StatusOK, code)
 	assert.Equal(t, modelRouteSettings{RetryTimes: 3, SuccessWindowMinutes: 30, MinMarginPercent: 20,
 		SuccessFloorPercent: 70, SuccessFloorMinRequests: 4, MarginAlertPerHour: 3, BackupSharePercent: 5, MaxWaitSeconds: 300, BreakerFailureThreshold: 4,
-		BreakerMinMinutes: 2, BreakerPauseMinutes: 15, BreakerResetMinutes: 20, BreakerMinUsers: 2}, saved)
+		BreakerMinMinutes: 2, BreakerPauseMinutes: 15, BreakerResetMinutes: 20, BreakerMinUsers: 2,
+		BreakerSlowMinUsers: 0, BreakerSlowMinMinutes: 0, BreakerSlowResetMinutes: 1440}, saved)
 	assert.Equal(t, 3, common.RetryTimes)
 	assert.Equal(t, 20*time.Minute, system_setting.GetModelBreakerSettings().ResetGap())
+	assert.Zero(t, system_setting.GetModelBreakerSettings().SlowThreshold(), "0 turns the slow rule off")
+	assert.Zero(t, system_setting.GetModelBreakerSettings().TakedownHint(), "0 turns the takedown notice off")
 	var stored model.Option
 	require.NoError(t, model.DB.First(&stored, "key = ?", "model_route_setting.success_window_minutes").Error)
 	assert.Equal(t, "30", stored.Value, "settings are stored, so they survive a restart")

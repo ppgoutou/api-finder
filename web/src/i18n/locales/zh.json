@@ -9695,6 +9695,17 @@
     "This partner price was changed elsewhere. Reload and try again.": "这个大客户价已在别处被修改，请刷新后重试。",
     "Partner margin": "大客户毛利率",
     "Pays off from {{seconds}} s": "满 {{seconds}} 秒回本",
-    "This supplier bills by {{fields}}. The task plugin turns that usage into the billing fields of this model, so this line has its own cost and is not compared with the model price. Syncing would replace the model price, so it is not offered.": "该供应商按 {{fields}} 计费。任务插件会把这部分用量换算成本模型的计费项，所以这条线路单独计算成本，不和模型售价比较。同步会替换模型售价，因此不提供同步。"
+    "This supplier bills by {{fields}}. The task plugin turns that usage into the billing fields of this model, so this line has its own cost and is not compared with the model price. Syncing would replace the model price, so it is not offered.": "该供应商按 {{fields}} 计费。任务插件会把这部分用量换算成本模型的计费项，所以这条线路单独计算成本，不和模型售价比较。同步会替换模型售价，因此不提供同步。",
+    "When a supplier keeps failing a model’s requests for reasons that are not the customer’s own (no source, unavailable, busy, failed generations), that line is paused and requests go to its other lines; a model with no other line is marked temporarily unavailable. A request retried on the same line counts once. Statuses an administrator sets by hand are always kept.": "上游因非用户原因（无货、不可用、繁忙、生成失败等）持续失败时，暂停该线路，请求改走模型的其他线路；没有其他线路的模型会被标记为暂不可用。同一请求在同一线路上的重试只计一次。管理员手动设置的状态始终保留。",
+    "Failed requests in a row": "连续失败请求数",
+    "How many requests a line fails in a row, with no success between them, pause the model on that line.": "一条线路连续失败多少个请求（中间没有成功）后，暂停该模型在这条线路上的服务。",
+    "Slow failures (rarely used models)": "慢性故障（低频模型）",
+    "Pauses a model whose failures come hours apart. 0 turns it off.": "针对失败间隔以小时计的模型。填 0 关闭。",
+    "How many different users the failures must come from.": "失败需要来自多少个不同用户。",
+    "The time from the first to the last of those failures.": "第一次到最后一次失败之间的时长。",
+    "When no failure comes for this long, the count starts over. No shorter than the count reset above.": "这么长时间没有新的失败，计数重新开始。不能短于上面的计数重置时间。",
+    "Suggest takedown after (hours)": "建议下架提醒（小时）",
+    "Sends one notice when a model has stayed paused this long with every test failing. 0 turns it off.": "模型熔断持续这么久且所有试探都失败时，发送一次建议下架提醒。填 0 关闭。",
+    "When a supplier keeps failing a model’s requests for reasons that are not the customer’s own, requests for it go to its other channels. When no channel is left, the model is marked temporarily unavailable and requests are refused at once instead of failing upstream. One real request is let through after each pause to test it, and the model is listed again on its own once that succeeds. The customer’s own errors, our wallet at the supplier, and requests a line cannot take do not count. The slow rule for rarely used models and the takedown notice are in the routing settings of the models page.": "上游因非用户原因持续失败时，该模型的请求改走其他渠道；没有渠道可用时，模型会被标记为暂不可用，新请求直接拒绝，不再到上游失败。每次暂停后放行一个真实请求试探，成功后自动恢复上线。用户自身的错误、我们在上游的余额问题、线路不支持的请求都不计入。低频模型的慢性规则和建议下架提醒在模型页的路由设置里。"
   }
 }

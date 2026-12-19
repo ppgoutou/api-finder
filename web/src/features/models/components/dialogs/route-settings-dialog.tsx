@@ -55,11 +55,15 @@ const schema = z.object({
   max_wait_seconds: z.number().int().min(0).max(3600),
   breaker_enabled: z.boolean(),
   breaker_failure_threshold: z.number().int().min(1),
-  breaker_generation_failure_threshold: z.number().int().min(0),
   breaker_min_minutes: z.number().int().min(0),
-  breaker_pause_minutes: z.number().int().min(1),
   breaker_reset_minutes: z.number().int().min(1),
   breaker_min_users: z.number().int().min(0),
+  breaker_slow_failure_threshold: z.number().int().min(0),
+  breaker_slow_min_users: z.number().int().min(0),
+  breaker_slow_min_minutes: z.number().int().min(0),
+  breaker_slow_reset_minutes: z.number().int().min(1),
+  breaker_pause_minutes: z.number().int().min(1),
+  breaker_takedown_hint_hours: z.number().int().min(0),
   breaker_notify_enabled: z.boolean(),
 })
 
@@ -242,32 +246,20 @@ export function RouteSettingsDialog(props: {
             {switchField(
               'breaker_enabled',
               'Enable model auto pause',
-              'When a supplier keeps answering that it has no source for a model, or keeps failing the tasks it takes, that line is paused and requests go to its other lines. Statuses an administrator sets by hand are always kept.'
+              'When a supplier keeps failing a model’s requests for reasons that are not the customer’s own (no source, unavailable, busy, failed generations), that line is paused and requests go to its other lines; a model with no other line is marked temporarily unavailable. A request retried on the same line counts once. Statuses an administrator sets by hand are always kept.'
             )}
             <div className='grid gap-4 sm:grid-cols-2'>
               {numberField(
                 'breaker_failure_threshold',
                 1,
-                'Failures in a row',
-                'How many no-source failures in a row, with no success between them, pause the model on that channel.'
-              )}
-              {numberField(
-                'breaker_generation_failure_threshold',
-                0,
-                'Failed generations in a row',
-                'How many tasks a channel takes and then fails in a row, for reasons that are not the customer’s own, pause the model on that channel. 0 turns it off.'
+                'Failed requests in a row',
+                'How many requests a line fails in a row, with no success between them, pause the model on that line.'
               )}
               {numberField(
                 'breaker_min_minutes',
                 0,
                 'Failing for at least (minutes)',
                 'The time from the first to the last of those failures, so a burst from one script does not pause the model.'
-              )}
-              {numberField(
-                'breaker_pause_minutes',
-                1,
-                'Test again after (minutes)',
-                'How long a paused model waits before one request is let through to test it.'
               )}
               {numberField(
                 'breaker_reset_minutes',
@@ -280,6 +272,49 @@ export function RouteSettingsDialog(props: {
                 0,
                 'From at least (users)',
                 'How many different users the failures must come from. 0 or 1 does not check.'
+              )}
+            </div>
+            <h4 className='text-sm font-medium'>
+              {t('Slow failures (rarely used models)')}
+            </h4>
+            <div className='grid gap-4 sm:grid-cols-2'>
+              {numberField(
+                'breaker_slow_failure_threshold',
+                0,
+                'Failed requests in a row',
+                'Pauses a model whose failures come hours apart. 0 turns it off.'
+              )}
+              {numberField(
+                'breaker_slow_min_users',
+                0,
+                'From at least (users)',
+                'How many different users the failures must come from.'
+              )}
+              {numberField(
+                'breaker_slow_min_minutes',
+                0,
+                'Failing for at least (minutes)',
+                'The time from the first to the last of those failures.'
+              )}
+              {numberField(
+                'breaker_slow_reset_minutes',
+                1,
+                'Count resets after (minutes)',
+                'When no failure comes for this long, the count starts over. No shorter than the count reset above.'
+              )}
+            </div>
+            <div className='grid gap-4 sm:grid-cols-2'>
+              {numberField(
+                'breaker_pause_minutes',
+                1,
+                'Test again after (minutes)',
+                'How long a paused model waits before one request is let through to test it.'
+              )}
+              {numberField(
+                'breaker_takedown_hint_hours',
+                0,
+                'Suggest takedown after (hours)',
+                'Sends one notice when a model has stayed paused this long with every test failing. 0 turns it off.'
               )}
             </div>
             {switchField(
