@@ -49,9 +49,9 @@ const OPTION_PREFIX = 'model_breaker_setting.'
 
 const modelBreakerSchema = z.object({
   enabled: z.boolean(),
-  failure_threshold: z.number().int().min(1),
-  min_minutes: z.number().int().min(0),
-  pause_minutes: z.number().int().min(1),
+  request_failure_threshold: z.number().int().min(1),
+  min_span_minutes: z.number().int().min(0),
+  retest_minutes: z.number().int().min(1),
   min_users: z.number().int().min(0),
   notify_enabled: z.boolean(),
 })
@@ -64,22 +64,22 @@ type ModelBreakerSettingsSectionProps = {
 
 const FIELDS = [
   'enabled',
-  'failure_threshold',
-  'min_minutes',
-  'pause_minutes',
+  'request_failure_threshold',
+  'min_span_minutes',
+  'retest_minutes',
   'min_users',
   'notify_enabled',
 ] as const
 
 type NumberFieldName =
-  | 'failure_threshold'
-  | 'min_minutes'
-  | 'pause_minutes'
+  | 'request_failure_threshold'
+  | 'min_span_minutes'
+  | 'retest_minutes'
   | 'min_users'
 
 /**
- * Pauses a model on a channel after the supplier keeps saying it has no
- * source for it, and lists it again once a test request succeeds.
+ * Pauses a model on a channel after the supplier keeps failing its
+ * requests, and lists it again once a test request succeeds.
  */
 export function ModelBreakerSettingsSection(
   props: ModelBreakerSettingsSectionProps
@@ -152,7 +152,7 @@ export function ModelBreakerSettingsSection(
     <SettingsSection title={t('Model auto pause')}>
       <p className='text-muted-foreground text-sm'>
         {t(
-          'When a supplier keeps answering that it has no source for a model, requests for it go to its other channels. When no channel is left, the model is marked temporarily unavailable and requests are refused at once instead of failing upstream. One real request is let through after each pause to test it, and the model is listed again on its own once that succeeds. Only answers that clearly mean no stock count; ordinary 502, 503, 504 and timeouts do not.'
+          'When a supplier keeps failing a model’s requests for reasons that are not the customer’s own, requests for it go to its other channels. When no channel is left, the model is marked temporarily unavailable and requests are refused at once instead of failing upstream. One real request is let through after each pause to test it, and the model is listed again on its own once that succeeds. The customer’s own errors, our wallet at the supplier, and requests a line cannot take do not count. The slow rule for rarely used models and the takedown notice are in the routing settings of the models page.'
         )}
       </p>
       <Form {...form}>
@@ -168,19 +168,19 @@ export function ModelBreakerSettingsSection(
           )}
           <SettingsFormGrid>
             {numberField(
-              'failure_threshold',
+              'request_failure_threshold',
               1,
-              'Failures in a row',
-              'How many no-source failures in a row, with no success between them, pause the model on that channel.'
+              'Failed requests in a row',
+              'How many requests a line fails in a row, with no success between them, pause the model on that line.'
             )}
             {numberField(
-              'min_minutes',
+              'min_span_minutes',
               0,
               'Failing for at least (minutes)',
               'The time from the first to the last of those failures, so a burst from one script does not pause the model.'
             )}
             {numberField(
-              'pause_minutes',
+              'retest_minutes',
               1,
               'Test again after (minutes)',
               'How long a paused model waits before one request is let through to test it.'

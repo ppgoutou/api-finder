@@ -718,11 +718,15 @@ export type ModelRouteSettings = {
   max_wait_seconds: number
   breaker_enabled: boolean
   breaker_failure_threshold: number
-  breaker_generation_failure_threshold: number
   breaker_min_minutes: number
-  breaker_pause_minutes: number
   breaker_reset_minutes: number
   breaker_min_users: number
+  breaker_slow_failure_threshold: number
+  breaker_slow_min_users: number
+  breaker_slow_min_minutes: number
+  breaker_slow_reset_minutes: number
+  breaker_pause_minutes: number
+  breaker_takedown_hint_hours: number
   breaker_notify_enabled: boolean
 }
 

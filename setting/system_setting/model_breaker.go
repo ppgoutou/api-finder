@@ -7,33 +7,45 @@ import (
 )
 
 // ModelBreakerSettings pause one model on one channel after the supplier keeps
-// answering that it has no source for it. While a model is paused on every
-// channel that serves it, the model is marked temporarily unavailable and new
-// requests are refused at once; one real request per pause is let through to
-// find out whether the supplier has stock again.
+// failing the requests sent to it for reasons that are not the customer's own.
+// While a model is paused on every channel that serves it, the model is marked
+// temporarily unavailable and new requests are refused at once; one real
+// request per pause is let through to find out whether it works again.
+//
+// The defaults come from replaying 30 days of production requests
+// (2026-11-19 … 2026-12-18) of models served by one line: they paused every
+// real outage and no line that served its next request.
 type ModelBreakerSettings struct {
 	Enabled bool `json:"enabled"`
-	// FailureThreshold is how many "no source" failures in a row, with no
-	// success between them, trip the breaker.
-	FailureThreshold int `json:"failure_threshold"`
-	// GenerationFailureThreshold is how many tasks in a row a line takes and
-	// then fails, for a reason that is not the customer's own, before it is
-	// paused for the model. 0 turns it off.
-	GenerationFailureThreshold int `json:"generation_failure_threshold"`
-	// MinMinutes is how long those failures must span, first to last, so a
-	// burst from one script does not trip it.
-	MinMinutes int `json:"min_minutes"`
-	// PauseMinutes is how long a tripped model waits before one request is
-	// let through to test it.
-	PauseMinutes int `json:"pause_minutes"`
-	// ResetMinutes restarts the failure count when failures stop for this
-	// long. It is long on purpose: an out-of-stock model may get only a few
-	// requests an hour, and a success in between resets the count anyway.
+	// FailureThreshold is how many requests in a row, with no success between
+	// them, a line must fail before the fast rule pauses it. A request
+	// retried on the same line counts once.
+	FailureThreshold int `json:"request_failure_threshold"`
+	// MinSpanMinutes is how long those failures must span, first to last:
+	// one customer's script failing a burst in a minute or two is not an
+	// outage, and the next request usually succeeds.
+	MinSpanMinutes int `json:"min_span_minutes"`
+	// ResetMinutes restarts the fast rule's count when failures stop for
+	// this long.
 	ResetMinutes int `json:"reset_minutes"`
-	// MinUsers is how many different users the failures must come from;
-	// 0 or 1 does not check.
+	// MinUsers is how many different users the fast rule's failures must
+	// come from; 0 or 1 does not check.
 	MinUsers int `json:"min_users"`
-	// NotifyEnabled sends trips and recoveries to the Feishu bot of the
+	// SlowFailureThreshold is the slow rule, for a model so rarely used that
+	// its failures are hours apart: this many failed requests in a row from
+	// SlowMinUsers users over at least SlowMinSpanMinutes, with gaps of up
+	// to SlowResetMinutes. 0 turns it off.
+	SlowFailureThreshold int `json:"slow_failure_threshold"`
+	SlowMinUsers         int `json:"slow_min_users"`
+	SlowMinSpanMinutes   int `json:"slow_min_span_minutes"`
+	SlowResetMinutes     int `json:"slow_reset_minutes"`
+	// RetestMinutes is how long a paused line or model waits before one
+	// request is let through to test it.
+	RetestMinutes int `json:"retest_minutes"`
+	// TakedownHintHours sends one notice suggesting the model be taken down
+	// once it has stayed paused this long, every test failing. 0 is off.
+	TakedownHintHours int `json:"takedown_hint_hours"`
+	// NotifyEnabled sends pauses and recoveries to the Feishu bot of the
 	// upstream balance alert.
 	NotifyEnabled bool `json:"notify_enabled"`
 	// AutoPaused lists the models this breaker marked unavailable, with the
@@ -43,24 +55,30 @@ type ModelBreakerSettings struct {
 }
 
 const (
-	DefaultModelBreakerFailureThreshold = 10
-	// Four: on 2026-12-19 a line failed muse-video-2-MF four times in seven
-	// minutes, twice in one morning, while the other line served it.
-	DefaultModelBreakerGenerationFailureThreshold = 4
-	DefaultModelBreakerMinMinutes                 = 5
-	DefaultModelBreakerPauseMinutes               = 10
-	DefaultModelBreakerResetMinutes               = 120
+	DefaultModelBreakerFailureThreshold     = 6
+	DefaultModelBreakerMinSpanMinutes       = 3
+	DefaultModelBreakerResetMinutes         = 120
+	DefaultModelBreakerSlowFailureThreshold = 6
+	DefaultModelBreakerSlowMinUsers         = 2
+	DefaultModelBreakerSlowMinSpanMinutes   = 60
+	DefaultModelBreakerSlowResetMinutes     = 24 * 60
+	DefaultModelBreakerRetestMinutes        = 30
+	DefaultModelBreakerTakedownHintHours    = 24
 )
 
 var modelBreakerSettings = ModelBreakerSettings{
-	Enabled:                    true,
-	FailureThreshold:           DefaultModelBreakerFailureThreshold,
-	GenerationFailureThreshold: DefaultModelBreakerGenerationFailureThreshold,
-	MinMinutes:                 DefaultModelBreakerMinMinutes,
-	PauseMinutes:               DefaultModelBreakerPauseMinutes,
-	ResetMinutes:               DefaultModelBreakerResetMinutes,
-	NotifyEnabled:              true,
-	AutoPaused:                 map[string]int64{},
+	Enabled:              true,
+	FailureThreshold:     DefaultModelBreakerFailureThreshold,
+	MinSpanMinutes:       DefaultModelBreakerMinSpanMinutes,
+	ResetMinutes:         DefaultModelBreakerResetMinutes,
+	SlowFailureThreshold: DefaultModelBreakerSlowFailureThreshold,
+	SlowMinUsers:         DefaultModelBreakerSlowMinUsers,
+	SlowMinSpanMinutes:   DefaultModelBreakerSlowMinSpanMinutes,
+	SlowResetMinutes:     DefaultModelBreakerSlowResetMinutes,
+	RetestMinutes:        DefaultModelBreakerRetestMinutes,
+	TakedownHintHours:    DefaultModelBreakerTakedownHintHours,
+	NotifyEnabled:        true,
+	AutoPaused:           map[string]int64{},
 }
 
 func init() {
@@ -71,7 +89,8 @@ func GetModelBreakerSettings() *ModelBreakerSettings {
 	return &modelBreakerSettings
 }
 
-// Threshold is the number of failures in a row that trips the breaker.
+// Threshold is the number of failed requests in a row that trips the fast
+// rule.
 func (s *ModelBreakerSettings) Threshold() int {
 	if s.FailureThreshold <= 0 {
 		return DefaultModelBreakerFailureThreshold
@@ -79,32 +98,51 @@ func (s *ModelBreakerSettings) Threshold() int {
 	return s.FailureThreshold
 }
 
-// MinSpan is how long the failures must last before the breaker trips.
+// MinSpan is how long the fast rule's failures must last.
 func (s *ModelBreakerSettings) MinSpan() time.Duration {
-	if s.MinMinutes < 0 {
-		return DefaultModelBreakerMinMinutes * time.Minute
+	if s.MinSpanMinutes < 0 {
+		return DefaultModelBreakerMinSpanMinutes * time.Minute
 	}
-	return time.Duration(s.MinMinutes) * time.Minute
+	return time.Duration(s.MinSpanMinutes) * time.Minute
 }
 
-// GenerationThreshold is the number of failed generations in a row that
-// trips a line; 0 is off.
-func (s *ModelBreakerSettings) GenerationThreshold() int {
-	return max(s.GenerationFailureThreshold, 0)
-}
-
-// Pause is how long a tripped model waits before it is tested again.
-func (s *ModelBreakerSettings) Pause() time.Duration {
-	if s.PauseMinutes <= 0 {
-		return DefaultModelBreakerPauseMinutes * time.Minute
-	}
-	return time.Duration(s.PauseMinutes) * time.Minute
-}
-
-// ResetGap is how long failures must stop before the count starts over.
+// ResetGap is how long failures must stop before the fast rule starts over.
 func (s *ModelBreakerSettings) ResetGap() time.Duration {
 	if s.ResetMinutes <= 0 {
 		return DefaultModelBreakerResetMinutes * time.Minute
 	}
 	return time.Duration(s.ResetMinutes) * time.Minute
+}
+
+// SlowThreshold is the slow rule's number of failed requests; 0 is off.
+func (s *ModelBreakerSettings) SlowThreshold() int {
+	return max(s.SlowFailureThreshold, 0)
+}
+
+// SlowMinSpan is how long the slow rule's failures must last.
+func (s *ModelBreakerSettings) SlowMinSpan() time.Duration {
+	return time.Duration(max(s.SlowMinSpanMinutes, 0)) * time.Minute
+}
+
+// SlowResetGap is how long failures must stop before the slow rule starts
+// over. It is never shorter than the fast rule's.
+func (s *ModelBreakerSettings) SlowResetGap() time.Duration {
+	if s.SlowResetMinutes <= 0 {
+		return max(DefaultModelBreakerSlowResetMinutes*time.Minute, s.ResetGap())
+	}
+	return max(time.Duration(s.SlowResetMinutes)*time.Minute, s.ResetGap())
+}
+
+// Retest is how long a paused line or model waits before it is tested again.
+func (s *ModelBreakerSettings) Retest() time.Duration {
+	if s.RetestMinutes <= 0 {
+		return DefaultModelBreakerRetestMinutes * time.Minute
+	}
+	return time.Duration(s.RetestMinutes) * time.Minute
+}
+
+// TakedownHint is how long a model stays paused before the takedown notice;
+// 0 is off.
+func (s *ModelBreakerSettings) TakedownHint() time.Duration {
+	return time.Duration(max(s.TakedownHintHours, 0)) * time.Hour
 }

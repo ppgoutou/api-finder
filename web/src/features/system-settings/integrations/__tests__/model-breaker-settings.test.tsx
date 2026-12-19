@@ -32,9 +32,9 @@ import {
 
 const SAVED: ModelBreakerFormValues = {
   enabled: true,
-  failure_threshold: 10,
-  min_minutes: 5,
-  pause_minutes: 10,
+  request_failure_threshold: 6,
+  min_span_minutes: 3,
+  retest_minutes: 30,
   min_users: 0,
   notify_enabled: true,
 }
@@ -74,7 +74,7 @@ test('raising the failure count and requiring two users saves only those two opt
   const user = userEvent.setup()
   renderSettings()
 
-  const failures = screen.getByLabelText('Failures in a row')
+  const failures = screen.getByLabelText('Failed requests in a row')
   await user.tripleClick(failures)
   await user.keyboard('20')
   const users = screen.getByLabelText('From at least (users)')
@@ -84,7 +84,7 @@ test('raising the failure count and requiring two users saves only those two opt
 
   await waitFor(() => expect(api.put).toHaveBeenCalledTimes(2))
   expect(api.put).toHaveBeenCalledWith('/api/option/', {
-    key: 'model_breaker_setting.failure_threshold',
+    key: 'model_breaker_setting.request_failure_threshold',
     value: 20,
   })
   expect(api.put).toHaveBeenCalledWith('/api/option/', {
@@ -97,7 +97,7 @@ test('a failure count of 0 is rejected without saving', async () => {
   const user = userEvent.setup()
   renderSettings()
 
-  const failures = screen.getByLabelText('Failures in a row')
+  const failures = screen.getByLabelText('Failed requests in a row')
   await user.tripleClick(failures)
   await user.keyboard('0')
   await user.click(screen.getByRole('button', { name: 'Save Changes' }))

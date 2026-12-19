@@ -1,10 +1,12 @@
 package service
 
 import (
+	"net/http/httptest"
 	"testing"
 	"time"
 
 	"github.com/QuantumNous/new-api/setting/system_setting"
+	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -26,11 +28,17 @@ func newBreakerFixture(serving ...int) *breakerFixture {
 	f := &breakerFixture{
 		now: time.Date(2026, 12, 17, 16, 0, 0, 0, time.UTC),
 		settings: &system_setting.ModelBreakerSettings{
-			Enabled:          true,
-			FailureThreshold: 10,
-			MinMinutes:       5,
-			PauseMinutes:     10,
-			NotifyEnabled:    true,
+			Enabled:              true,
+			FailureThreshold:     6,
+			MinSpanMinutes:       3,
+			ResetMinutes:         120,
+			SlowFailureThreshold: 6,
+			SlowMinUsers:         2,
+			SlowMinSpanMinutes:   60,
+			SlowResetMinutes:     1440,
+			RetestMinutes:        30,
+			TakedownHintHours:    24,
+			NotifyEnabled:        true,
 		},
 		serving: serving,
 	}
@@ -48,10 +56,10 @@ func newBreakerFixture(serving ...int) *breakerFixture {
 	return f
 }
 
-// fail records n out-of-stock failures on channelID, one every step.
+// fail records n failed requests on channelID, one every step.
 func (f *breakerFixture) fail(channelID int, n int, step time.Duration, userID int) {
 	for range n {
-		f.b.record(channelID, breakerModel, userID, ModelBreakerOutOfStock)
+		f.b.record(channelID, breakerModel, userID, ModelBreakerSubmitFailed)
 		f.now = f.now.Add(step)
 	}
 }
@@ -74,37 +82,85 @@ func TestIsUpstreamOutOfStock(t *testing.T) {
 	}
 }
 
-func TestClassifyModelBreakerOutcomeIgnoresLocalErrors(t *testing.T) {
-	assert.Equal(t, ModelBreakerOutOfStock, ClassifyModelBreakerOutcome("model_not_found", false))
-	assert.Equal(t, ModelBreakerOther, ClassifyModelBreakerOutcome("model_not_found", true))
+func TestClassifyModelBreakerOutcome(t *testing.T) {
+	cases := []struct {
+		raw    string
+		status int
+		code   string
+		local  bool
+		want   ModelBreakerOutcome
+	}{
+		{"model_not_found", 503, "", false, ModelBreakerOutOfStock},
+		{"model_not_found", 503, "", true, ModelBreakerOther},
+		{"status_code=503, error code: 503", 503, "", false, ModelBreakerSubmitFailed},
+		{"status_code=500, something nobody wrote a rule for", 500, "", false, ModelBreakerSubmitFailed},
+		// Our wallet at the supplier: every model of the channel, the wallet breaker's job.
+		{`status_code=402, {"success":false,"code":"INSUFFICIENT_BALANCE","message":"余额不足"}`, 402, "", false, ModelBreakerOther},
+		// The customer's own prompt.
+		{`status_code=400, {"success":false,"code":"SENSITIVE_CONTENT","message":"涉及敏感内容，无法提交，请修改重试。"}`, 400, "", false, ModelBreakerOther},
+		// A line that cannot take first and last frames says nothing about the rest.
+		{"[user_error:no_frames] this line does not take first and last frames", 400, "", false, ModelBreakerOther},
+	}
+	for _, tc := range cases {
+		assert.Equal(t, tc.want, ClassifyModelBreakerOutcome(tc.raw, tc.status, tc.code, tc.local), tc.raw)
+	}
 }
 
-func TestModelBreakerTripsOnlyAfterThresholdAndMinimumSpan(t *testing.T) {
+func TestRecordModelBreakerAttemptCountsARetriedRequestOnce(t *testing.T) {
+	f := newBreakerFixture(14)
+	saved := defaultModelBreaker
+	defaultModelBreaker = f.b
+	t.Cleanup(func() { defaultModelBreaker = saved })
+
+	for range 6 {
+		c, _ := gin.CreateTestContext(httptest.NewRecorder())
+		for range 3 {
+			RecordModelBreakerAttempt(c, 14, breakerModel, 7, ModelBreakerSubmitFailed)
+		}
+		f.now = f.now.Add(time.Minute)
+	}
+
+	require.Len(t, f.b.pairs[modelBreakerKey{channelID: 14, model: breakerModel}].failures, 6)
+	assert.Equal(t, []string{breakerModel}, f.marked, "six requests over five minutes, not eighteen attempts")
+}
+
+// One customer's script failing a burst inside a minute or two is not an
+// outage: on 2026-12-15 gemini-omni-1.2-flash-MF failed 8 tasks in one minute
+// and the next one succeeded.
+func TestModelBreakerIgnoresAShortBurst(t *testing.T) {
 	f := newBreakerFixture(14)
 
-	// Ten failures within 90 seconds: a burst, not an outage.
-	f.fail(14, 10, 10*time.Second, 7)
+	f.fail(14, 8, 10*time.Second, 7)
+
 	assert.Empty(t, f.marked)
 	assert.False(t, f.b.admit(breakerModel).Refuse)
+}
 
-	// The failures keep coming until five minutes have passed.
-	f.fail(14, 25, 10*time.Second, 7)
+// On 2026-12-17 gpt-image-2-MF failed 13 requests in 7 minutes and stayed
+// down for hours.
+func TestModelBreakerPausesAfterSixFailuresOverThreeMinutes(t *testing.T) {
+	f := newBreakerFixture(14)
+
+	f.fail(14, 6, 30*time.Second, 7)
+	assert.Empty(t, f.marked, "six failures over 2.5 minutes")
+
+	f.fail(14, 1, 30*time.Second, 7)
 	require.Equal(t, []string{breakerModel}, f.marked)
 	require.Len(t, f.notices, 1)
-	assert.Contains(t, f.notices[0], breakerModel)
+	assert.Contains(t, f.notices[0], "连续 7 个请求失败")
 	assert.Contains(t, f.saved, breakerModel)
 
 	admission := f.b.admit(breakerModel)
 	assert.True(t, admission.Refuse)
-	assert.GreaterOrEqual(t, admission.RetryAfter, time.Minute)
+	assert.GreaterOrEqual(t, admission.RetryAfter, 29*time.Minute)
 }
 
 func TestModelBreakerSuccessResetsTheCount(t *testing.T) {
 	f := newBreakerFixture(14)
 
-	f.fail(14, 9, time.Minute, 7)
+	f.fail(14, 5, time.Minute, 7)
 	f.b.record(14, breakerModel, 7, ModelBreakerSuccess)
-	f.fail(14, 9, time.Minute, 7)
+	f.fail(14, 5, time.Minute, 7)
 
 	assert.Empty(t, f.marked)
 }
@@ -121,35 +177,58 @@ func TestModelBreakerIgnoresOtherFailures(t *testing.T) {
 	assert.Empty(t, f.b.pairs)
 }
 
-func TestModelBreakerRestartsCountAfterAQuietGap(t *testing.T) {
+func TestModelBreakerFastRuleRestartsAfterAQuietGap(t *testing.T) {
 	f := newBreakerFixture(14)
+	f.settings.SlowFailureThreshold = 0
 
-	f.fail(14, 9, time.Minute, 7)
-	f.now = f.now.Add(system_setting.GetModelBreakerSettings().ResetGap() + time.Minute)
+	f.fail(14, 5, time.Minute, 7)
+	f.now = f.now.Add(121 * time.Minute)
 	f.fail(14, 5, time.Minute, 7)
 
 	assert.Empty(t, f.marked)
-	assert.Equal(t, 5, f.b.pairs[modelBreakerKey{channelID: 14, model: breakerModel}].failures)
 }
 
-// A model few people call still trips: on 2026-12-17 nanobanana-2-MF got 8
-// no-source answers in one minute and 2 more 23 minutes later, with no success.
-func TestModelBreakerTripsOnSparseFailuresWithinTheResetGap(t *testing.T) {
-	f := newBreakerFixture(14)
+// magi-2-12s-AM failed requests of four users hours apart from 2026-12-02
+// 23:06; the slow rule pauses it while the fast rule keeps restarting.
+func TestModelBreakerSlowRulePausesARarelyUsedModel(t *testing.T) {
+	f := newBreakerFixture(13)
 
-	f.fail(14, 8, 8*time.Second, 7)
-	f.now = f.now.Add(23 * time.Minute)
-	f.fail(14, 2, 10*time.Second, 7)
+	for i := range 6 {
+		f.fail(13, 1, 0, 7+i%2)
+		f.now = f.now.Add(3 * time.Hour)
+	}
 
-	assert.Equal(t, []string{breakerModel}, f.marked)
+	require.Equal(t, []string{breakerModel}, f.marked)
+	assert.Contains(t, f.notices[0], "2 个用户")
+}
+
+func TestModelBreakerSlowRuleNeedsTwoUsers(t *testing.T) {
+	f := newBreakerFixture(13)
+
+	for range 10 {
+		f.fail(13, 1, 0, 7)
+		f.now = f.now.Add(3 * time.Hour)
+	}
+
+	assert.Empty(t, f.marked)
+}
+
+func TestModelBreakerSlowRuleForgetsAfterADayOfQuiet(t *testing.T) {
+	f := newBreakerFixture(13)
+
+	f.fail(13, 3, 3*time.Hour, 7)
+	f.now = f.now.Add(25 * time.Hour)
+	f.fail(13, 3, 3*time.Hour, 8)
+
+	assert.Empty(t, f.marked)
 }
 
 func TestModelBreakerProbeSuccessListsTheModelAgain(t *testing.T) {
 	f := newBreakerFixture(14)
-	f.fail(14, 10, time.Minute, 7)
+	f.fail(14, 6, time.Minute, 7)
 	require.Equal(t, []string{breakerModel}, f.marked)
 
-	f.now = f.now.Add(10 * time.Minute)
+	f.now = f.now.Add(30 * time.Minute)
 	first := f.b.admit(breakerModel)
 	second := f.b.admit(breakerModel)
 	assert.True(t, first.Probe)
@@ -167,22 +246,22 @@ func TestModelBreakerProbeSuccessListsTheModelAgain(t *testing.T) {
 
 func TestModelBreakerProbeFailurePausesAgain(t *testing.T) {
 	f := newBreakerFixture(14)
-	f.fail(14, 10, time.Minute, 7)
-	f.now = f.now.Add(10 * time.Minute)
+	f.fail(14, 6, time.Minute, 7)
+	f.now = f.now.Add(30 * time.Minute)
 	require.True(t, f.b.admit(breakerModel).Probe)
 
-	f.b.record(14, breakerModel, 8, ModelBreakerOutOfStock)
+	f.b.record(14, breakerModel, 8, ModelBreakerSubmitFailed)
 
 	admission := f.b.admit(breakerModel)
 	assert.True(t, admission.Refuse)
-	assert.Equal(t, 10*time.Minute, admission.RetryAfter)
+	assert.Equal(t, 30*time.Minute, admission.RetryAfter)
 	assert.Empty(t, f.unmarked)
 }
 
 func TestModelBreakerProbeEndingInAnotherErrorFreesTheSlot(t *testing.T) {
 	f := newBreakerFixture(14)
-	f.fail(14, 10, time.Minute, 7)
-	f.now = f.now.Add(10 * time.Minute)
+	f.fail(14, 6, time.Minute, 7)
+	f.now = f.now.Add(30 * time.Minute)
 	require.True(t, f.b.admit(breakerModel).Probe)
 
 	f.b.record(14, breakerModel, 8, ModelBreakerOther)
@@ -190,10 +269,27 @@ func TestModelBreakerProbeEndingInAnotherErrorFreesTheSlot(t *testing.T) {
 	assert.True(t, f.b.admit(breakerModel).Probe)
 }
 
+// magi-2-AM failed every test from 2026-11-27 and was taken down by hand.
+func TestModelBreakerSuggestsATakedownOnceAfterADay(t *testing.T) {
+	f := newBreakerFixture(13)
+	f.fail(13, 6, time.Minute, 7)
+	require.Len(t, f.notices, 1)
+
+	for range 50 {
+		f.now = f.now.Add(30 * time.Minute)
+		require.True(t, f.b.admit(breakerModel).Probe)
+		f.b.record(13, breakerModel, 8, ModelBreakerSubmitFailed)
+	}
+
+	require.Len(t, f.notices, 2, "one takedown notice, not one per test")
+	assert.Contains(t, f.notices[1], "建议下架")
+	assert.Contains(t, f.notices[1], "24 小时")
+}
+
 func TestModelBreakerPausesOneChannelWhileAnotherServes(t *testing.T) {
 	f := newBreakerFixture(14, 11)
 
-	f.fail(14, 10, time.Minute, 7)
+	f.fail(14, 6, time.Minute, 7)
 
 	assert.Empty(t, f.marked, "channel 11 still serves the model")
 	require.Len(t, f.notices, 1)
@@ -202,7 +298,7 @@ func TestModelBreakerPausesOneChannelWhileAnotherServes(t *testing.T) {
 	assert.Equal(t, []int{14}, admission.Excluded)
 
 	// After the pause one request tests channel 14 instead of skipping it.
-	f.now = f.now.Add(10 * time.Minute)
+	f.now = f.now.Add(30 * time.Minute)
 	assert.Empty(t, f.b.admit(breakerModel).Excluded)
 	assert.Equal(t, []int{14}, f.b.admit(breakerModel).Excluded)
 }
@@ -210,6 +306,7 @@ func TestModelBreakerPausesOneChannelWhileAnotherServes(t *testing.T) {
 func TestModelBreakerRequiresDistinctUsersWhenSet(t *testing.T) {
 	f := newBreakerFixture(14)
 	f.settings.MinUsers = 2
+	f.settings.SlowFailureThreshold = 0
 
 	f.fail(14, 12, time.Minute, 7)
 	assert.Empty(t, f.marked)
@@ -230,7 +327,7 @@ func TestModelBreakerDoesNothingWhenDisabled(t *testing.T) {
 
 func TestModelBreakerClearForgetsAPause(t *testing.T) {
 	f := newBreakerFixture(14)
-	f.fail(14, 10, time.Minute, 7)
+	f.fail(14, 6, time.Minute, 7)
 	require.True(t, f.b.admit(breakerModel).Refuse)
 
 	f.b.clear(breakerModel)
@@ -273,14 +370,14 @@ func TestClassifyTaskFailureOutcomeSkipsCustomerCausedFailures(t *testing.T) {
 
 // On 2026-12-19 channel 13 took muse-video-2-MF four times in seven minutes
 // and failed each, while channel 14 served it.
-func TestModelBreakerPausesALineThatKeepsFailingGenerations(t *testing.T) {
+func TestModelBreakerCountsGenerationFailuresWithSubmitFailures(t *testing.T) {
 	f := newBreakerFixture(13, 14)
-	f.settings.GenerationFailureThreshold = 4
 
-	f.genFail(13, 3, 2*time.Minute, 7)
+	f.genFail(13, 4, 2*time.Minute, 7)
 	assert.Empty(t, f.b.admit(breakerModel).Excluded, "accepted submits between failures do not reset the count")
 
-	f.genFail(13, 1, 2*time.Minute, 7)
+	f.fail(13, 1, time.Minute, 7)
+	f.genFail(13, 1, time.Minute, 7)
 
 	assert.Empty(t, f.marked, "channel 14 still serves the model")
 	require.Len(t, f.notices, 1)
@@ -288,25 +385,12 @@ func TestModelBreakerPausesALineThatKeepsFailingGenerations(t *testing.T) {
 	assert.Equal(t, []int{13}, f.b.admit(breakerModel).Excluded)
 }
 
-func TestModelBreakerGenerationSuccessResetsTheCount(t *testing.T) {
-	f := newBreakerFixture(13, 14)
-	f.settings.GenerationFailureThreshold = 4
-
-	f.genFail(13, 3, time.Minute, 7)
-	f.b.record(13, breakerModel, 7, ModelBreakerSuccess)
-	f.genFail(13, 3, time.Minute, 7)
-
-	assert.Empty(t, f.notices)
-	assert.Empty(t, f.b.admit(breakerModel).Excluded)
-}
-
 func TestModelBreakerGenerationPauseWaitsForAFinishedTask(t *testing.T) {
 	f := newBreakerFixture(13)
-	f.settings.GenerationFailureThreshold = 4
-	f.genFail(13, 4, time.Minute, 7)
+	f.genFail(13, 6, time.Minute, 7)
 	require.Equal(t, []string{breakerModel}, f.marked)
 
-	f.now = f.now.Add(10 * time.Minute)
+	f.now = f.now.Add(30 * time.Minute)
 	require.True(t, f.b.admit(breakerModel).Probe)
 	f.b.record(13, breakerModel, 8, ModelBreakerAccepted)
 	assert.Empty(t, f.unmarked, "taking the test task is not a result")
@@ -316,23 +400,13 @@ func TestModelBreakerGenerationPauseWaitsForAFinishedTask(t *testing.T) {
 	assert.Equal(t, []string{breakerModel}, f.unmarked)
 }
 
-func TestModelBreakerAcceptedTaskEndsAnOutOfStockPause(t *testing.T) {
+func TestModelBreakerAcceptedTaskEndsASubmitPause(t *testing.T) {
 	f := newBreakerFixture(14)
-	f.fail(14, 10, time.Minute, 7)
-	f.now = f.now.Add(10 * time.Minute)
+	f.fail(14, 6, time.Minute, 7)
+	f.now = f.now.Add(30 * time.Minute)
 	require.True(t, f.b.admit(breakerModel).Probe)
 
 	f.b.record(14, breakerModel, 8, ModelBreakerAccepted)
 
 	assert.Equal(t, []string{breakerModel}, f.unmarked)
-}
-
-func TestModelBreakerIgnoresGenerationFailuresWhenOff(t *testing.T) {
-	f := newBreakerFixture(13)
-	f.settings.GenerationFailureThreshold = 0
-
-	f.genFail(13, 10, time.Minute, 7)
-
-	assert.Empty(t, f.marked)
-	assert.Empty(t, f.b.pairs)
 }
