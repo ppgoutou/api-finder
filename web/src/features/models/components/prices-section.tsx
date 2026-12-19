@@ -95,6 +95,9 @@ const REPRICED = 'repriced'
 /** The upstream picker value that lists models whose supplier cost rose. */
 const COST_ROSE = 'cost-rose'
 
+/** The upstream picker value that lists models a supplier dropped. */
+const GONE = 'gone'
+
 /** Whether a serving supplier line of the model waits for review. */
 function hasUpstreamChange(lines: UpstreamModelLine[] | undefined): boolean {
   return (lines ?? []).some(
@@ -196,10 +199,14 @@ export function PricesSection(props: {
 
   const storeReport = (next: UpstreamPriceReport | undefined) => {
     queryClient.setQueryData(modelsQueryKeys.upstreamPrices(), next)
-    // The admin sidebar counts the same rises.
+    // The admin sidebar counts the same rises and gone lines.
     if (next) {
       queryClient.setQueryData(modelsQueryKeys.costRises(), [
-        ...new Set((next.cost_rises ?? []).map((rise) => rise.model_name)),
+        ...new Set(
+          [...(next.cost_rises ?? []), ...(next.gone_lines ?? [])].map(
+            (line) => line.model_name
+          )
+        ),
       ])
     }
   }
@@ -389,9 +396,13 @@ export function PricesSection(props: {
   const costRose = new Set(
     (report.data.cost_rises ?? []).map((rise) => rise.model_name)
   )
+  const gone = new Set(
+    (report.data.gone_lines ?? []).map((line) => line.model_name)
+  )
   const upstreamMatches = (name: string): boolean => {
     if (upstream === REPRICED) return hasUpstreamChange(lines[name])
     if (upstream === COST_ROSE) return costRose.has(name)
+    if (upstream === GONE) return gone.has(name)
     return true
   }
   const shown = priced.filter((model) =>
@@ -429,6 +440,10 @@ export function PricesSection(props: {
     {
       value: COST_ROSE,
       label: t('Supplier cost went up ({{count}})', { count: costRose.size }),
+    },
+    {
+      value: GONE,
+      label: t('Taken down by supplier ({{count}})', { count: gone.size }),
     },
   ]
   const reviewEntry = review

@@ -237,3 +237,6 @@ task_stats.report: "【{{.System}}】任务统计 {{.Period}}\n新提交：{{.Su
 task_stats.failures: "失败原因（上游/系统 {{.Ours}} 条，用户侧 {{.Customer}} 条）：{{.Lines}}\n失败最多的模型：{{.Models}}\n失败最多的渠道：{{.Channels}}\n常见报错：{{.Reasons}}"
 upstream_cost.rise: "【{{.System}}】供应商成本上涨：{{.Count}} 条线路\n{{.Lines}}\n售价没有改动。请到 模型 → 价格 查看，决定是否调价。"
 upstream_cost.rise_line: "· {{.Model}}（{{.Channel}}）：单价最多上涨 {{.Percent}}%"
+upstream_gone.notice: "【{{.System}}】供应商已下架：{{.Count}} 条线路\n{{.Lines}}\n没有自动改动。请到 模型 → 价格 处理：同步或下架。"
+upstream_gone.backup_line: "· {{.Model}}（{{.Channel}}）：还有 {{.Count}} 条线路在供货"
+upstream_gone.only_line: "· {{.Model}}（{{.Channel}}）：唯一线路，客户请求会失败"

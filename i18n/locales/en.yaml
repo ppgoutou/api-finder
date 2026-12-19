@@ -236,3 +236,6 @@ task_stats.report: "[{{.System}}] Task report {{.Period}}\nSubmitted: {{.Submitt
 task_stats.failures: "Failures ({{.Ours}} upstream or system, {{.Customer}} customer):{{.Lines}}\nTop models: {{.Models}}\nTop channels: {{.Channels}}\nCommon errors:{{.Reasons}}"
 upstream_cost.rise: "[{{.System}}] Supplier cost went up on {{.Count}} lines\n{{.Lines}}\nSale prices are unchanged. Review them under Models → Price."
 upstream_cost.rise_line: "· {{.Model}} ({{.Channel}}): unit price up to {{.Percent}}% higher"
+upstream_gone.notice: "[{{.System}}] Supplier took down models on {{.Count}} lines\n{{.Lines}}\nNothing was changed. Sync or take them down under Models → Price."
+upstream_gone.backup_line: "· {{.Model}} ({{.Channel}}): {{.Count}} other lines still serve it"
+upstream_gone.only_line: "· {{.Model}} ({{.Channel}}): the only line, customer requests will fail"

@@ -12,6 +12,7 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
+	"github.com/QuantumNous/new-api/i18n"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/pkg/billingexpr"
 	"github.com/QuantumNous/new-api/pkg/jsplugin"
@@ -1922,4 +1923,75 @@ func TestUpstreamPriceCheckKeepsSalePricesWhenCostsFallAndListsRises(t *testing.
 	assert.Equal(t, []string{"video (supplier)"}, result.Lowered, "a fall below the handled price is handled even after a rise")
 	assert.Equal(t, 1, result.Rises)
 	assert.InDelta(t, videoSale, unitPrice(), 1e-9)
+}
+
+func TestUpstreamPriceCheckListsServingLinesGoneFromTheSupplierList(t *testing.T) {
+	modelManagementDB(t, "sqlite", "")
+	service.InitHttpClient()
+	list := `{"model_name":"video","quota_type":1,"model_price":0.4},{"model_name":"image","quota_type":1,"model_price":0.2}`
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/status":
+			_, _ = w.Write([]byte(`{"success":true,"data":{"quota_display_type":"USD"}}`))
+		case "/api/token/search":
+			_, _ = w.Write([]byte(`{"success":true,"data":{"items":[{"group":"default"}]}}`))
+		default:
+			_, _ = w.Write([]byte(`{"success":true,"group_ratio":{"default":1},"data":[` + list + `]}`))
+		}
+	}))
+	t.Cleanup(upstream.Close)
+	baseURL := upstream.URL
+	require.NoError(t, model.DB.Create(&model.Channel{Id: 1, Type: 1, Key: "k1", Status: common.ChannelStatusEnabled, Name: "supplier", Group: "default", Models: "video,image", BaseURL: &baseURL}).Error)
+	require.NoError(t, writeOnboardingOption(onboardingPricingTokenOption, map[string]string{"1": "t1"}))
+	_, err := checkUpstreamPrices(context.Background())
+	require.NoError(t, err)
+
+	list = `{"model_name":"video","quota_type":1,"model_price":0.4}`
+	result, err := checkUpstreamPrices(context.Background())
+	require.NoError(t, err)
+
+	assert.Equal(t, 1, result.Gone)
+	recorder := httptest.NewRecorder()
+	goneContext, _ := gin.CreateTestContext(recorder)
+	goneContext.Request = httptest.NewRequest(http.MethodGet, "/", nil)
+	GetUpstreamCostRises(goneContext)
+	var response struct {
+		Data struct {
+			Gone   []upstreamGoneLine `json:"gone"`
+			Models []string           `json:"models"`
+		} `json:"data"`
+	}
+	require.NoError(t, common.Unmarshal(recorder.Body.Bytes(), &response))
+	assert.Equal(t, []string{"image"}, response.Data.Models, "the admin badge counts the gone model")
+	assert.Equal(t, []upstreamGoneLine{{ModelName: "image", ChannelID: 1, ChannelName: "supplier"}}, response.Data.Gone)
+
+	// An empty list reads as broken, not as every model taken down.
+	list = ``
+	result, err = checkUpstreamPrices(context.Background())
+	require.NoError(t, err)
+	assert.Zero(t, result.Gone)
+}
+
+func TestUpstreamGoneNoticeAnnouncesEachLineOnce(t *testing.T) {
+	require.NoError(t, i18n.Init())
+	gone := []upstreamGoneLine{
+		{ModelName: "image", ChannelID: 1, ChannelName: "A"},
+		{ModelName: "video", ChannelID: 2, ChannelName: "B", OtherLines: 1},
+	}
+
+	message, notified := upstreamGoneNotice(gone, nil)
+	assert.Contains(t, message, "2 条线路")
+	assert.Contains(t, message, "image（A）：唯一线路，客户请求会失败")
+	assert.Contains(t, message, "video（B）：还有 1 条线路在供货")
+
+	message, again := upstreamGoneNotice(gone, notified)
+	assert.Empty(t, message, "lines already announced stay quiet")
+	assert.Equal(t, notified, again)
+
+	// A handled line leaves the record, so a later drop is announced again.
+	_, notified = upstreamGoneNotice(gone[1:], notified)
+	message, _ = upstreamGoneNotice(gone, notified)
+	assert.Contains(t, message, "1 条线路")
+	assert.Contains(t, message, "image（A）")
+	assert.NotContains(t, message, "video")
 }

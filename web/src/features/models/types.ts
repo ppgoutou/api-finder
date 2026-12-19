@@ -326,6 +326,8 @@ export type OnboardingSyncSummary = {
   lowered_lines?: string[]
   /** Lines whose cost rose and wait for review. */
   cost_rises?: number
+  /** Serving lines the supplier's list dropped. */
+  gone_lines?: number
 }
 
 export type DescriptionLLMConfig = {
@@ -437,6 +439,15 @@ export type UpstreamCostRise = {
   max_rise: number
 }
 
+/** A serving supplier line whose model the supplier's list dropped. */
+export type UpstreamGoneLine = {
+  model_name: string
+  channel_id: number
+  channel_name: string
+  /** The model's other serving lines still listed. */
+  other_lines: number
+}
+
 export type UpstreamPriceReport = {
   channels: UpstreamPriceChannel[]
   changes: UpstreamPriceChange[]
@@ -450,6 +461,8 @@ export type UpstreamPriceReport = {
   withdrawn_options?: Record<string, Record<string, string[]>>
   /** Serving lines whose cost rose and wait for review. */
   cost_rises?: UpstreamCostRise[]
+  /** Serving lines the supplier's list dropped, waiting for review. */
+  gone_lines?: UpstreamGoneLine[]
 }
 
 export interface UpstreamPriceReportResponse {

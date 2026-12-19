@@ -237,3 +237,6 @@ task_stats.report: "【{{.System}}】任務統計 {{.Period}}\n新提交：{{.Su
 task_stats.failures: "失敗原因（上游/系統 {{.Ours}} 筆，使用者端 {{.Customer}} 筆）：{{.Lines}}\n失敗最多的模型：{{.Models}}\n失敗最多的渠道：{{.Channels}}\n常見錯誤：{{.Reasons}}"
 upstream_cost.rise: "【{{.System}}】供應商成本上漲：{{.Count}} 條線路\n{{.Lines}}\n售價沒有改動。請到 模型 → 價格 查看，決定是否調價。"
 upstream_cost.rise_line: "· {{.Model}}（{{.Channel}}）：單價最多上漲 {{.Percent}}%"
+upstream_gone.notice: "【{{.System}}】供應商已下架：{{.Count}} 條線路\n{{.Lines}}\n沒有自動改動。請到 模型 → 價格 處理：同步或下架。"
+upstream_gone.backup_line: "· {{.Model}}（{{.Channel}}）：還有 {{.Count}} 條線路在供貨"
+upstream_gone.only_line: "· {{.Model}}（{{.Channel}}）：唯一線路，客戶請求會失敗"
