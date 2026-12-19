@@ -30,6 +30,8 @@ const (
 	MsgDistributorModelNameRequired            = "distributor.model_name_required"
 	MsgDistributorModelUnavailable             = "distributor.model_unavailable"
 	MsgDistributorModelNotOffered              = "distributor.model_not_offered"
+	MsgDistributorModelVideoEndpoint           = "distributor.model_video_endpoint"
+	MsgDistributorModelImageEndpoint           = "distributor.model_image_endpoint"
 	MsgDistributorModelUnavailableReason       = "distributor.model_unavailable_reason"
 	MsgDistributorRouteMarginUnavailable       = "distributor.route_margin_unavailable"
 	MsgRouteMarginAlert                        = "route_margin.alert"

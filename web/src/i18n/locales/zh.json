@@ -8386,6 +8386,8 @@
     "Model {{model}} is not open yet. Please use another model or contact support.": "模型 {{model}} 暂未开放，请换一个模型或联系客服。",
     "Model {{model}} has been taken down. We have added more models; please get the latest model list and use another model. You were not charged.": "模型 {{model}} 已下架。平台已上新更多模型，请获取最新模型列表后换用其他模型。本次未扣费。",
     "Model {{model}} has been taken down or does not exist. We have added more models; please get the latest model list and choose an available model. You were not charged.": "模型 {{model}} 已下架或不存在。平台已上新更多模型，请获取最新模型列表后选择可用模型。本次未扣费。",
+    "Model {{model}} is a video generation model and cannot be called on this endpoint. Please submit it with POST /v1/videos. You were not charged.": "模型 {{model}} 是视频生成模型，不能用这个接口调用，请改用 POST /v1/videos 提交。本次未扣费。",
+    "Model {{model}} is an image generation model and cannot be called on this endpoint. Please call it with POST /v1/images/generations, or POST /v1/images/edits to edit images. You were not charged.": "模型 {{model}} 是图片生成模型，不能用这个接口调用，请改用 POST /v1/images/generations，改图用 POST /v1/images/edits。本次未扣费。",
     "This line is under maintenance and should be back shortly. You were not charged and your balance is unaffected.": "该线路正在维护，预计稍后恢复。本次未扣费，您的余额不受影响。",
     "The service is busy and this request did not go through. Please try again later.": "服务当前繁忙，本次未成功，请稍后重试。",
     "The service is temporarily unavailable. You were not charged. Please try again later or use another model.": "服务暂时不可用，本次未扣费，请稍后重试或换一个模型。",

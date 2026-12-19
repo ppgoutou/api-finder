@@ -152,6 +152,26 @@ func Distribute() func(c *gin.Context) {
 				// again later".
 				_, pluginClaimed := c.Get(jsplugin.ContextKeyPinnedPlugin)
 				noChannel := selectErr.NoAvailableChannel || selectErr.MessageID == i18n.MsgDistributorGetChannelFailed
+				// A video or image model sent to another endpoint (a chat
+				// client trying it) is neither down nor gone: name the
+				// endpoint that serves it.
+				if noChannel && !pluginClaimed && c.GetString("expected_task_plugin_key") == "" {
+					generation := jsplugin.DefaultRegistry.Generation()
+					declared, _ := generation.CanonicalModel(modelRequest.Model)
+					messageID, code := "", ""
+					switch {
+					case declared == "":
+					case c.Request.URL.Path != "/v1/videos" && len(generation.LookupEndpointCandidates(http.MethodPost, "/v1/videos", declared)) > 0:
+						messageID, code = i18n.MsgDistributorModelVideoEndpoint, "model_video_endpoint"
+					case !strings.HasPrefix(c.Request.URL.Path, "/v1/images/") && len(generation.LookupEndpointCandidates(http.MethodPost, "/v1/images/generations", declared)) > 0:
+						messageID, code = i18n.MsgDistributorModelImageEndpoint, "model_image_endpoint"
+					}
+					if messageID != "" {
+						message := i18n.T(c, messageID, map[string]any{"Model": modelRequest.Model})
+						abortAndRecordRejection(c, http.StatusBadRequest, message, modelRequest.Model, types.ErrorCode(code))
+						return
+					}
+				}
 				if noChannel && !pluginClaimed && len(model.GetModelEnableGroups(modelRequest.Model)) == 0 {
 					message := i18n.T(c, i18n.MsgDistributorModelNotOffered, map[string]any{"Model": modelRequest.Model})
 					abortAndRecordRejection(c, http.StatusNotFound, message, modelRequest.Model, types.ErrorCode("model_not_offered"))
