@@ -19,7 +19,7 @@ import (
 	"github.com/bytedance/gopkg/util/gopool"
 )
 
-const partnerPriceTickInterval = 5 * time.Minute
+const partnerPriceTickInterval = time.Hour
 
 var (
 	partnerPriceTaskOnce sync.Once
@@ -29,8 +29,8 @@ var (
 )
 
 // StartPartnerPriceTask sets the prices of partner models not priced yet and
-// raises partner prices that fell under their margin floor, every few
-// minutes. It runs on the master node only.
+// raises partner prices that fell under their margin floor, every hour.
+// It runs on the master node only.
 func StartPartnerPriceTask() {
 	partnerPriceTaskOnce.Do(func() {
 		if !common.IsMasterNode {
@@ -140,7 +140,7 @@ func updatedPartnerGroups(stored map[string]operation_setting.PartnerPricing, pr
 				delete(ownMargins, name)
 				changed = true
 			}
-			raised, raises, err := model.RaisePartnerPriceToFloor(price, partnerModelCosts(name, supply, hasSupply), partner.Margin)
+			raised, raises, err := model.RaisePartnerPriceToFloor(price, partnerModelCosts(name, supply, hasSupply), partner.ModelFloor(name))
 			if err != nil {
 				common.SysError(common.LogText("partner price of %s for group %s not checked against its floor: %s", name, groupName, err.Error()))
 				continue
@@ -150,7 +150,7 @@ func updatedPartnerGroups(stored map[string]operation_setting.PartnerPricing, pr
 			}
 			prices[name] = raised
 			changed = true
-			notices = append(notices, partnerRaiseNotice(groupName, name, partner.Margin, raises))
+			notices = append(notices, partnerRaiseNotice(groupName, name, partner.ModelFloor(name), raises))
 		}
 		partner.Prices = prices
 		if len(prices) == 0 {

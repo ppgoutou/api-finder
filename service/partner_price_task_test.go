@@ -90,4 +90,14 @@ func TestUpdatedPartnerGroups(t *testing.T) {
 	assert.NotContains(t, prices, "m-new", "a model without a price keeps the standard price")
 	assert.InDelta(t, 0.1, prices["m-own"].BasePrice, 1e-12, "an own margin still prices a model")
 	assert.InDelta(t, 0.11, prices["m-dearer"].BasePrice, 1e-9, "a set price still keeps its floor")
+
+	// A model's own floor replaces the group's: 0.1 earns 18.6% over 0.0814.
+	ownFloor := stored["bigco"]
+	ownFloor.Floors = map[string]float64{"m-dearer": 0.15}
+	groups, notices, _ = updatedPartnerGroups(map[string]operation_setting.PartnerPricing{"bigco": ownFloor}, onSale)
+	assert.InDelta(t, 0.1, groups["bigco"].Prices["m-dearer"].BasePrice, 1e-12, "a price above its own floor stays")
+	assert.Empty(t, notices)
+	ownFloor.Floors = map[string]float64{"m-dearer": 0.3}
+	groups, _, _ = updatedPartnerGroups(map[string]operation_setting.PartnerPricing{"bigco": ownFloor}, onSale)
+	assert.InDelta(t, 0.0814/0.7, groups["bigco"].Prices["m-dearer"].BasePrice, 1e-9, "a price under its own floor rises to it")
 }

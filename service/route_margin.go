@@ -55,7 +55,7 @@ func AddRouteMarginFilter(c *gin.Context, modelName string) {
 	floor, routed := model.ModelRouteMinMargin(modelName)
 	partnerFloor := 0.0
 	if partner, ok := operation_setting.GetPartnerPricing(common.GetContextKeyString(c, constant.ContextKeyUserGroup)); ok && partner.PricesModel(modelName) {
-		partnerFloor = partner.Margin
+		partnerFloor = partner.ModelFloor(modelName)
 	}
 	if !routed || max(floor, partnerFloor) <= 0 {
 		return

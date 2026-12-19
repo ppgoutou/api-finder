@@ -67,7 +67,7 @@ func HandleGroupRatio(ctx *gin.Context, relayInfo *relaycommon.RelayInfo) hostty
 		groupRatioInfo = hosttypes.GroupRatioInfo{
 			GroupRatio: ratio, GroupSpecialRatio: ratio, HasSpecialRatio: true,
 			PartnerGroup:  relayInfo.UserGroup,
-			PartnerMargin: pricing.ModelMargin(relayInfo.GetBillingModelName()),
+			PartnerMargin: pricing.ModelFloor(relayInfo.GetBillingModelName()),
 		}
 	}
 
