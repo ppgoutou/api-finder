@@ -39,6 +39,8 @@ export type PartnerPricingChange =
   | { kind: 'price'; model: string }
   /** standard: the model is now charged the standard price. */
   | { kind: 'standard'; model: string; standard: boolean }
+  /** Whether models without a price of their own pay the standard price. */
+  | { kind: 'standard_by_default'; to: boolean }
 
 /** What saving `after` over `before` changes, in a stable order. */
 export function partnerPricingChanges(
@@ -54,6 +56,12 @@ export function partnerPricingChanges(
       kind: 'channel_group',
       from: before.channel_group,
       to: after.channel_group,
+    })
+  }
+  if (!!before.standard_by_default !== !!after.standard_by_default) {
+    changes.push({
+      kind: 'standard_by_default',
+      to: !!after.standard_by_default,
     })
   }
   const models = new Set([

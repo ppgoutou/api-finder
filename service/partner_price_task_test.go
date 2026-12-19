@@ -81,4 +81,13 @@ func TestUpdatedPartnerGroups(t *testing.T) {
 
 	_, _, changedAgain := updatedPartnerGroups(groups, onSale)
 	assert.False(t, changedAgain, "a second run changes nothing")
+
+	// Standard by default: only models with a price or an own margin are priced.
+	standard := stored["bigco"]
+	standard.StandardByDefault = true
+	groups, _, _ = updatedPartnerGroups(map[string]operation_setting.PartnerPricing{"bigco": standard}, onSale)
+	prices = groups["bigco"].Prices
+	assert.NotContains(t, prices, "m-new", "a model without a price keeps the standard price")
+	assert.InDelta(t, 0.1, prices["m-own"].BasePrice, 1e-12, "an own margin still prices a model")
+	assert.InDelta(t, 0.11, prices["m-dearer"].BasePrice, 1e-9, "a set price still keeps its floor")
 }

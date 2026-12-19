@@ -9678,6 +9678,8 @@
     "Create the group with a group ratio first": "Сначала создайте группу с коэффициентом группы",
     "Use standard price": "Обычная цена",
     "Back to partner price": "Вернуть партнёрскую цену",
+    "Models without their own price": "Модели без своей цены",
+    "Models without their own price pay the standard price": "Модели без своей цены оплачиваются по стандартной цене",
     "Left at the standard price": "Оставлены по обычной цене",
     "You took these models off the partner price. The customer pays the standard price for them.": "Эти модели исключены из партнёрской цены. Клиент платит обычную цену.",
     "The prices shown are your negotiated partner prices.": "Показаны ваши согласованные партнёрские цены.",

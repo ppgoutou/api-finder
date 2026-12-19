@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -720,4 +721,19 @@ func SetupContextForToken(c *gin.Context, token *model.Token, parts ...string) e
 // not from the group it routes in.
 func defaultUsingGroup(userGroup string) string {
 	return operation_setting.PartnerChannelGroup(userGroup)
+}
+
+// partnerUsingGroup is the group whose channels serve a request for a model
+// whose channels are in modelGroups. A margin-priced partner group that has
+// channels of its own for the model, such as the ones a customer had before
+// its partner price, keeps them; otherwise the request stays in usingGroup,
+// the group it shares or the one its key names.
+func partnerUsingGroup(userGroup string, usingGroup string, modelGroups []string) string {
+	if userGroup == usingGroup || usingGroup != operation_setting.PartnerChannelGroup(userGroup) {
+		return usingGroup
+	}
+	if !slices.Contains(modelGroups, userGroup) {
+		return usingGroup
+	}
+	return userGroup
 }

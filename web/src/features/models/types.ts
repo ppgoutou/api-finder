@@ -857,6 +857,8 @@ export type PartnerPricing = {
   prices?: Record<string, PartnerPrice>
   /** Models left out of margin pricing, charged the standard price. */
   standard_models?: string[]
+  /** Only models with a price or an own margin are priced; the rest, new ones included, pay the standard price. */
+  standard_by_default?: boolean
 }
 
 export type PartnerPricingReport = {

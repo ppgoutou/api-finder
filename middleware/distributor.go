@@ -127,6 +127,10 @@ func Distribute() func(c *gin.Context) {
 			}
 		}
 		if shouldSelectChannel && modelRequest.Model != "" {
+			common.SetContextKey(c, constant.ContextKeyUsingGroup, partnerUsingGroup(
+				common.GetContextKeyString(c, constant.ContextKeyUserGroup),
+				common.GetContextKeyString(c, constant.ContextKeyUsingGroup),
+				model.GetModelEnableGroups(modelRequest.Model)))
 			service.AddRouteUsageFilter(c, modelRequest.Model)
 			service.AddRouteMarginFilter(c, modelRequest.Model)
 			service.AddRouteDrawFilter(c, modelRequest.Model)

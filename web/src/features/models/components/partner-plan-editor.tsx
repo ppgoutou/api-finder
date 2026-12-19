@@ -41,6 +41,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { Switch } from '@/components/ui/switch'
 import { TitledCard } from '@/components/ui/titled-card'
 import type { ModelPricingEntry } from '@/features/model-pricing/api'
 import { getCurrencyDisplay } from '@/lib/currency'
@@ -68,7 +69,8 @@ type ModelView = {
 }
 
 /** The key of one tier's price input. */
-const inputKey = (modelName: string, tier: string) => `${modelName}\u0000${tier}`
+const inputKey = (modelName: string, tier: string) =>
+  `${modelName}\u0000${tier}`
 
 /** A margin as shown, in percent with two decimals. */
 const shownMargin = (margin: number) => (margin * 100).toFixed(2)
@@ -145,6 +147,12 @@ export function PartnerPlanEditor(props: PartnerPlanEditorProps) {
     const removed: ModelView[] = []
     const standard: string[] = []
     const leftOut = new Set(draft.standard_models ?? [])
+    // Standard by default: a model without a price or a margin of its own
+    // pays the standard price until it is given one.
+    const notPriced = (name: string) =>
+      !!draft.standard_by_default &&
+      !draft.prices?.[name] &&
+      draft.models?.[name] === undefined
     const changedModels = new Set(
       changes.flatMap((change) => ('model' in change ? [change.model] : []))
     )
@@ -162,7 +170,7 @@ export function PartnerPlanEditor(props: PartnerPlanEditorProps) {
       )
       const view = { entry, rows, changed: changedModels.has(name) }
       if (rows.length === 0) standard.push(name)
-      else if (leftOut.has(name)) removed.push(view)
+      else if (leftOut.has(name) || notPriced(name)) removed.push(view)
       else priced.push(view)
     }
     const byName = (a: ModelView, b: ModelView) =>
@@ -274,9 +282,19 @@ export function PartnerPlanEditor(props: PartnerPlanEditorProps) {
       (name) => name !== modelName
     )
     const next = standard ? [...others, modelName].sort() : others
+    // Standard by default prices only models given a price or a margin of
+    // their own: one taken back is priced once at the group's margin.
+    const ownMargin =
+      !standard &&
+      draft.standard_by_default &&
+      !draft.prices?.[modelName] &&
+      draft.models?.[modelName] === undefined
     updateDraft({
       ...draft,
       standard_models: next.length > 0 ? next : undefined,
+      models: ownMargin
+        ? { ...draft.models, [modelName]: draft.margin }
+        : draft.models,
     })
   }
   const discard = () => {
@@ -316,6 +334,12 @@ export function PartnerPlanEditor(props: PartnerPlanEditorProps) {
           `${change.model} · ${t('Partner price')}`,
           pricesText(props.saved, change.model),
           pricesText(draft, change.model),
+        ]
+      case 'standard_by_default':
+        return [
+          t('Models without their own price'),
+          change.to ? t('Partner price') : t('Standard price'),
+          change.to ? t('Standard price') : t('Partner price'),
         ]
       case 'standard':
         return [
@@ -563,6 +587,20 @@ export function PartnerPlanEditor(props: PartnerPlanEditorProps) {
               ))}
             </SelectContent>
           </Select>
+        </label>
+        <label className='flex items-center gap-2 self-center text-sm'>
+          <Switch
+            checked={!!draft.standard_by_default}
+            onCheckedChange={(checked) =>
+              updateDraft({
+                ...draft,
+                standard_by_default: checked ? true : undefined,
+              })
+            }
+          />
+          <span>
+            {t('Models without their own price pay the standard price')}
+          </span>
         </label>
         <div className='ms-auto flex flex-wrap items-center gap-2'>
           {dirty && (
