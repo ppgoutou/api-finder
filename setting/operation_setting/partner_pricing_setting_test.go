@@ -18,6 +18,8 @@ func TestValidatePartnerPricing(t *testing.T) {
 		{name: "margin over the bound", groups: map[string]PartnerPricing{"bigco": {Margin: 0.95, ChannelGroup: "default"}}, wantErr: true},
 		{name: "negative margin", groups: map[string]PartnerPricing{"bigco": {Margin: -0.1, ChannelGroup: "default"}}, wantErr: true},
 		{name: "model margin over the bound", groups: map[string]PartnerPricing{"bigco": {Margin: 0.28, ChannelGroup: "default", Models: map[string]float64{"m": 1}}}, wantErr: true},
+		{name: "a model floor", groups: map[string]PartnerPricing{"bigco": {Margin: 0.28, ChannelGroup: "default", Floors: map[string]float64{"m": 0.14}}}},
+		{name: "model floor over the bound", groups: map[string]PartnerPricing{"bigco": {Margin: 0.28, ChannelGroup: "default", Floors: map[string]float64{"m": 0.95}}}, wantErr: true},
 		{name: "routes in its own group", groups: map[string]PartnerPricing{"bigco": {Margin: 0.28, ChannelGroup: "bigco"}}, wantErr: true},
 		{name: "routes in a missing group", groups: map[string]PartnerPricing{"bigco": {Margin: 0.28, ChannelGroup: "nowhere"}}, wantErr: true},
 		{name: "a set fixed price", groups: map[string]PartnerPricing{"bigco": {Margin: 0.28, ChannelGroup: "default", Prices: map[string]PartnerPrice{"m": {BasePrice: 0.1}}}}},

@@ -169,7 +169,7 @@ func TestPartnerMarginPricingNamesThePartnerForTheLog(t *testing.T) {
 	ctx, info := partnerRelayInfo("partner-own-margin", "bigco")
 	got := HandleGroupRatio(ctx, info)
 	require.Equal(t, "bigco", got.PartnerGroup)
-	require.InDelta(t, 0.5, got.PartnerMargin, 1e-9)
+	require.InDelta(t, 0.28, got.PartnerMargin, 1e-9, "the log names the minimum margin, not the one a model was first priced at")
 
 	ctx, info = partnerRelayInfo("partner-fixed", "default")
 	require.Empty(t, HandleGroupRatio(ctx, info).PartnerGroup, "other groups are not partners")

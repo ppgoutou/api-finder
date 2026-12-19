@@ -859,6 +859,8 @@ export type PartnerPricing = {
   standard_models?: string[]
   /** Only models with a price or an own margin are priced; the rest, new ones included, pay the standard price. */
   standard_by_default?: boolean
+  /** Models with their own minimum margin, in place of the group's. */
+  floors?: Record<string, number>
 }
 
 export type PartnerPricingReport = {

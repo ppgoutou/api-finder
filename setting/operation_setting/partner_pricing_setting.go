@@ -42,6 +42,9 @@ type PartnerPricing struct {
 	// a price or a margin of its own, models added later included: only the
 	// models given one are priced for the partner.
 	StandardByDefault bool `json:"standard_by_default,omitempty"`
+	// Floors gives some models their own minimum margin, in place of
+	// Margin: the floor their price must keep over their cost.
+	Floors map[string]float64 `json:"floors,omitempty"`
 }
 
 // PartnerPrice is one model's price for a partner, in the shape of a model's
@@ -119,10 +122,20 @@ func (pricing PartnerPricing) PricesModel(modelName string) bool {
 	return ownMargin
 }
 
-// ModelMargin is the gross margin a model is priced at for this group.
+// ModelMargin is the gross margin a model is first priced at for this group:
+// its own margin, else its own floor, else the group's margin.
 func (pricing PartnerPricing) ModelMargin(modelName string) float64 {
 	if margin, ok := pricing.Models[modelName]; ok {
 		return margin
+	}
+	return pricing.ModelFloor(modelName)
+}
+
+// ModelFloor is the minimum margin a model's price must keep for this group:
+// its own floor, else the group's margin.
+func (pricing PartnerPricing) ModelFloor(modelName string) float64 {
+	if floor, ok := pricing.Floors[modelName]; ok {
+		return floor
 	}
 	return pricing.Margin
 }
@@ -141,6 +154,11 @@ func ValidatePartnerPricing(groups map[string]PartnerPricing, groupExists func(s
 		for modelName, margin := range pricing.Models {
 			if err := validateMargin(margin); err != nil {
 				return fmt.Errorf("group %s, model %s: %w", name, modelName, err)
+			}
+		}
+		for modelName, floor := range pricing.Floors {
+			if err := validateMargin(floor); err != nil {
+				return fmt.Errorf("group %s, model %s minimum margin: %w", name, modelName, err)
 			}
 		}
 		for modelName, price := range pricing.Prices {

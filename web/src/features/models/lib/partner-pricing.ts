@@ -35,6 +35,8 @@ export type PartnerPricingChange =
   | { kind: 'channel_group'; from: string; to: string }
   /** A model's own margin; undefined means it follows the group's. */
   | { kind: 'model_margin'; model: string; from?: number; to?: number }
+  /** A model's own minimum margin; undefined means it follows the group's. */
+  | { kind: 'model_floor'; model: string; from?: number; to?: number }
   /** A model's set price changed. */
   | { kind: 'price'; model: string }
   /** standard: the model is now charged the standard price. */
@@ -72,6 +74,15 @@ export function partnerPricingChanges(
     const from = before.models?.[model]
     const to = after.models?.[model]
     if (from !== to) changes.push({ kind: 'model_margin', model, from, to })
+  }
+  const floored = new Set([
+    ...Object.keys(before.floors ?? {}),
+    ...Object.keys(after.floors ?? {}),
+  ])
+  for (const model of [...floored].sort()) {
+    const from = before.floors?.[model]
+    const to = after.floors?.[model]
+    if (from !== to) changes.push({ kind: 'model_floor', model, from, to })
   }
   const priced = new Set([
     ...Object.keys(before.prices ?? {}),
