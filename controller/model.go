@@ -208,10 +208,16 @@ func getModelListGroups(c *gin.Context) (modelListGroups, error) {
 	if tokenGroup != "" {
 		group = tokenGroup
 	}
+	ownerGroups := []string{group}
+	// A margin-priced partner group is served by the group it shares, and by
+	// its own channels for the models they carry: it lists both.
+	if channelGroup := operation_setting.PartnerChannelGroup(group); channelGroup != group {
+		ownerGroups = []string{channelGroup, group}
+	}
 	return modelListGroups{
 		userGroup:   userGroup,
 		tokenGroup:  tokenGroup,
-		ownerGroups: []string{group},
+		ownerGroups: ownerGroups,
 	}, nil
 }
 
