@@ -110,6 +110,12 @@ const (
 // Line every Feishu bot message ends with
 const MsgFeishuSentAt = "feishu.sent_at"
 
+// Supplier cost rise notice: serving lines that cost more, sale price untouched.
+const (
+	MsgUpstreamCostRise     = "upstream_cost.rise"
+	MsgUpstreamCostRiseLine = "upstream_cost.rise_line"
+)
+
 // Payment notices sent to the balance alert's Feishu bot, always in zh-CN
 const (
 	MsgPaymentNotice        = "payment_notice.received"

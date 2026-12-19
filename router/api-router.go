@@ -476,6 +476,7 @@ func SetApiRouter(router *gin.Engine) {
 			upstreamPricesRoute.Use(middleware.RootAuth())
 			{
 				upstreamPricesRoute.GET("", controller.GetOnboardingUpstreamPrices)
+				upstreamPricesRoute.GET("/cost_rises", controller.GetUpstreamCostRises)
 				upstreamPricesRoute.POST("/check", controller.CheckOnboardingUpstreamPrices)
 				upstreamPricesRoute.POST("/sync", controller.StartOnboardingUpstreamSync)
 				upstreamPricesRoute.POST("/draft", controller.DraftOnboardingModel)

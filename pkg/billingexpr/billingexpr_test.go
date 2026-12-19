@@ -1415,3 +1415,42 @@ func TestAddTierUnitPricesRaisesScaledTermsByTheExactDelta(t *testing.T) {
 		})
 	}
 }
+
+func TestTierTermPricesAndPriceShape(t *testing.T) {
+	expression := `u("resolution") == "480p" ? tier("480p", (u("seconds") + u("input_video_seconds")) * 0.3 / 2) : tier("720p", u("seconds") * 0.4 + u("images") * 0.02)`
+	prices, err := billingexpr.TierTermPrices(expression)
+	require.NoError(t, err)
+	got := map[string]map[string]string{}
+	for tier, units := range prices {
+		got[tier] = map[string]string{}
+		for key, price := range units {
+			got[tier][key] = price.String()
+		}
+	}
+	assert.Equal(t, map[string]map[string]string{
+		"480p": {"seconds+input_video_seconds": "0.15"},
+		"720p": {"seconds": "0.4", "images": "0.02"},
+	}, got)
+
+	for _, tc := range []struct {
+		name, other string
+		same        bool
+	}{
+		{"only prices differ", `u("resolution") == "480p" ? tier("480p", (u("seconds") + u("input_video_seconds")) * 0.25 / 2) : tier("720p", u("seconds") * 0.5 + u("images") * 0.01)`, true},
+		{"a divisor differs", `u("resolution") == "480p" ? tier("480p", (u("seconds") + u("input_video_seconds")) * 0.3 / 3) : tier("720p", u("seconds") * 0.4 + u("images") * 0.02)`, false},
+		{"a condition differs", `u("resolution") == "720p" ? tier("480p", (u("seconds") + u("input_video_seconds")) * 0.3 / 2) : tier("720p", u("seconds") * 0.4 + u("images") * 0.02)`, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			shape, err := billingexpr.PriceShape(expression)
+			require.NoError(t, err)
+			other, err := billingexpr.PriceShape(tc.other)
+			require.NoError(t, err)
+			assert.Equal(t, tc.same, shape == other)
+		})
+	}
+
+	_, err = billingexpr.TierTermPrices(`tier("base", u("seconds") * 0.1) + u("images") * 0.02`)
+	assert.Error(t, err, "usage priced outside the tiers")
+	_, err = billingexpr.TierTermPrices(`u("seconds") * 0.1`)
+	assert.Error(t, err, "no tiers")
+}

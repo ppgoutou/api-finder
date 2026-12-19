@@ -43,6 +43,7 @@ import {
 import { useTranslation } from 'react-i18next'
 
 import type { SidebarData } from '@/components/layout/types'
+import { useUpstreamCostRises } from '@/features/models/hooks/use-upstream-cost-rises'
 import {
   useExpiringWorks,
   useRecentTasks,
@@ -62,6 +63,8 @@ export function useSidebarData(): SidebarData {
   const isAdmin = Boolean(userRole && userRole >= ROLE.ADMIN)
   const expiringWorks = useExpiringWorks()
   const { runningCount } = useRecentTasks()
+  // Models whose supplier cost rose and wait for a price review.
+  const costRises = useUpstreamCostRises()
 
   return {
     navGroups: [
@@ -179,6 +182,7 @@ export function useSidebarData(): SidebarData {
             title: t('Models'),
             url: '/models/metadata',
             icon: Box,
+            badge: costRises.length > 0 ? String(costRises.length) : undefined,
           },
           {
             title: t('Users'),

@@ -453,6 +453,35 @@ describe('PricesSection', () => {
       expect(screen.getByText('1 models')).toBeTruthy()
     })
 
+    it('lists only models whose supplier cost went up when asked', async () => {
+      mockApi({
+        ...report,
+        cost_rises: [
+          {
+            model_name: 'video-a',
+            channel_id: 2,
+            channel_name: 'Backup',
+            max_rise: 0.1667,
+          },
+        ],
+      })
+      renderSection()
+      await screen.findByText('Zeta Video')
+
+      await userEvent.click(
+        screen.getByRole('combobox', { name: 'Supplier price' })
+      )
+      await userEvent.click(
+        await screen.findByRole('option', {
+          name: 'Supplier cost went up (1)',
+        })
+      )
+
+      expect(screen.getByText('Zeta Video')).toBeTruthy()
+      expect(screen.queryByText('video-b')).toBeNull()
+      expect(screen.getByText('1 models')).toBeTruthy()
+    })
+
     it('fetches the latest prices of one model or of every model', async () => {
       mockApi(report)
       const post = vi

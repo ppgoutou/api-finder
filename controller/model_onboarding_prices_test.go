@@ -455,12 +455,22 @@ func TestUpstreamPriceCheckReadsFenglangWithTheChannelKey(t *testing.T) {
 	}, local.Entries[0].Configured, "0.24 yuan at rate 8 with a 0.5 discount")
 
 	discount = "0.45"
-	_, err = checkUpstreamPrices(context.Background())
+	result, err = checkUpstreamPrices(context.Background())
 	require.NoError(t, err)
+	assert.Equal(t, []string{"kling-4.5-MF (fenglang)", "seedance-2.0-YH (fenglang)", "seedance-2.0-fast-YH (fenglang)"}, result.Lowered,
+		"a bigger discount lowers every served model's cost")
+	local, err = model.GetModelPricingSnapshot([]string{"seedance-2.0-fast-YH"})
+	require.NoError(t, err)
+	kept, err := billingexpr.TierTermPrices(local.Entries[0].Configured["billing_setting.billing_expr"].(string))
+	require.NoError(t, err)
+	assert.InDelta(t, 0.015, kept["720p"]["seconds"].InexactFloat64(), 1e-9, "customers pay what they paid")
+	assert.InDelta(t, 0.015, kept["720p"]["input_video_seconds"].InexactFloat64(), 1e-9)
+	assert.Equal(t, "input_video_seconds+seconds", readOnboardingOption[map[string]onboardingMarkup](onboardingMarkupOption)["seedance-2.0-fast-YH"].Tiers["720p"].Field,
+		"both terms fell by the same amount, so one markup raises both")
 	snapshot = readOnboardingOption[map[string]upstreamPriceSnapshot](onboardingPriceSnapshotOption)["1"]
 	changes := snapshotChanges(upstreamPriceChannel{ID: 1, models: []string{"seedance-2.0-YH", "seedance-2.0-fast-YH", "kling-4.5-MF"}}, snapshot)
-	require.Len(t, changes, 4, "a new discount reprices every served model and the account row")
-	assert.Equal(t, []upstreamPriceField{{Field: upstreamKeyGroupRatioField, Previous: 0.5, Current: 0.45}}, changes[0].Fields)
+	require.Len(t, changes, 1, "only the account row waits for review")
+	assert.Equal(t, "group_ratio", changes[0].Kind)
 
 	conversion = "7"
 	result, err = checkUpstreamPrices(context.Background())
@@ -1814,4 +1824,102 @@ func TestAdoptServedLinesStartsNewLinesFromTheirLatestPrice(t *testing.T) {
 
 	snapshot.Latest["new-line"]["model_price"] = 0.7
 	assert.Equal(t, 0.5, snapshot.Baseline["new-line"]["model_price"], "the adopted row is a copy")
+}
+
+func TestUpstreamPriceCheckKeepsSalePricesWhenCostsFallAndListsRises(t *testing.T) {
+	modelManagementDB(t, "sqlite", "")
+	service.InitHttpClient()
+	require.NoError(t, model.DB.AutoMigrate(&model.TaskPlugin{}))
+	source := strings.NewReplacer(`"token-video"`, `"second-video"`, `tokens: {type: "number", unit: "token", description: "Billing token unit price"}`, `seconds: {type: "number", unit: "second", description: "Video generation unit price"}`, `tokens: 100000`, `seconds: 5`).Replace(tokenVideoPluginSource)
+	require.NoError(t, model.SaveTaskPlugin(&model.TaskPlugin{Key: "second-video", APIVersion: 1, Version: "1.0.0", Source: model.LongText(source), SourceHash: "second-video-1", Enabled: true}))
+	require.NoError(t, model.ActivateTaskPlugin("second-video", "1.0.0"))
+	require.NoError(t, syncTaskPluginsOnce())
+	t.Cleanup(func() { jsplugin.DefaultRegistry.Unregister("second-video") })
+	videoPrice, imagePrice := "0.1", "0.3"
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/status":
+			_, _ = w.Write([]byte(`{"success":true,"data":{"quota_display_type":"USD"}}`))
+		case "/api/token/search":
+			_, _ = w.Write([]byte(`{"success":true,"data":{"items":[{"group":"default"}]}}`))
+		default:
+			_, _ = w.Write([]byte(`{"success":true,"group_ratio":{"default":1},"data":[
+				{"model_name":"video","billing_mode":"tiered_expr","billing_expr":"tier(\"720p\", u(\"seconds\") * ` + videoPrice + `)"},
+				{"model_name":"image","quota_type":1,"model_price":` + imagePrice + `}]}`))
+		}
+	}))
+	t.Cleanup(upstream.Close)
+	baseURL := upstream.URL
+	require.NoError(t, model.DB.Create(&model.Channel{Id: 1, Type: 1, Key: "k1", Status: common.ChannelStatusEnabled, Name: "supplier", Group: "default", Models: "video,image", BaseURL: &baseURL}).Error)
+	require.NoError(t, writeOnboardingOption(onboardingPricingTokenOption, map[string]string{"1": "t1"}))
+	pricing := func(name string) model.PricingValues {
+		t.Helper()
+		snapshot, err := model.GetModelPricingSnapshot([]string{name})
+		require.NoError(t, err)
+		return snapshot.Entries[0].Configured
+	}
+	unitPrice := func() float64 {
+		t.Helper()
+		prices, err := billingexpr.TierTermPrices(pricing("video")["billing_setting.billing_expr"].(string))
+		require.NoError(t, err)
+		return prices["720p"]["seconds"].InexactFloat64()
+	}
+	factor := markupPriceFactor().InexactFloat64()
+
+	// The first check prices both models at the supplier's price; the video
+	// then sells 0.05 a second above it.
+	_, err := checkUpstreamPrices(context.Background())
+	require.NoError(t, err)
+	recorder := httptest.NewRecorder()
+	markupContext, _ := gin.CreateTestContext(recorder)
+	markupContext.Request = httptest.NewRequest(http.MethodPut, "/", strings.NewReader(`{"model_name":"video","tiers":{"720p":{"field":"seconds","per_second":0.05}}}`))
+	SetOnboardingPriceMarkup(markupContext)
+	require.Contains(t, recorder.Body.String(), `"success":true`)
+	videoSale := unitPrice()
+	require.InDelta(t, 0.1+0.05/factor, videoSale, 1e-9)
+
+	videoPrice, imagePrice = "0.08", "0.2"
+	result, err := checkUpstreamPrices(context.Background())
+	require.NoError(t, err)
+
+	assert.Equal(t, []string{"image (supplier)", "video (supplier)"}, result.Lowered)
+	assert.InDelta(t, videoSale, unitPrice(), 1e-9, "customers pay what they paid")
+	markups := readOnboardingOption[map[string]onboardingMarkup](onboardingMarkupOption)
+	assert.Equal(t, `tier("720p", u("seconds") * 0.08)`, markups["video"].BaseExpr, "the cost is the supplier's new price")
+	assert.InDelta(t, 0.05+0.02*factor, markups["video"].Tiers["720p"].PerSecond, 1e-9)
+	assert.InDelta(t, 0.3, pricing("image")["ModelPrice"], 1e-9)
+	assert.InDelta(t, 0.2, markups["image"].BasePrice, 1e-9)
+	assert.InDelta(t, 0.1*factor, markups["image"].PerRequest, 1e-9)
+	assert.Zero(t, result.Rises)
+
+	videoPrice = "0.09"
+	result, err = checkUpstreamPrices(context.Background())
+	require.NoError(t, err)
+
+	assert.Empty(t, result.Lowered)
+	assert.Equal(t, 1, result.Rises)
+	assert.InDelta(t, videoSale, unitPrice(), 1e-9, "a rise changes nothing by itself")
+	recorder = httptest.NewRecorder()
+	risesContext, _ := gin.CreateTestContext(recorder)
+	risesContext.Request = httptest.NewRequest(http.MethodGet, "/", nil)
+	GetUpstreamCostRises(risesContext)
+	var response struct {
+		Data struct {
+			Rises  []upstreamCostRise `json:"rises"`
+			Models []string           `json:"models"`
+		} `json:"data"`
+	}
+	require.NoError(t, common.Unmarshal(recorder.Body.Bytes(), &response))
+	assert.Equal(t, []string{"video"}, response.Data.Models)
+	require.Len(t, response.Data.Rises, 1)
+	assert.InDelta(t, 0.125, response.Data.Rises[0].MaxRise, 1e-9)
+
+	// A mix of a fall and a rise waits for review too.
+	imagePrice = "0.25"
+	videoPrice = "0.07"
+	result, err = checkUpstreamPrices(context.Background())
+	require.NoError(t, err)
+	assert.Equal(t, []string{"video (supplier)"}, result.Lowered, "a fall below the handled price is handled even after a rise")
+	assert.Equal(t, 1, result.Rises)
+	assert.InDelta(t, videoSale, unitPrice(), 1e-9)
 }

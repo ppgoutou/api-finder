@@ -883,9 +883,12 @@ func upstreamPriceReport(rows []upstreamPriceChannel) (gin.H, error) {
 			prices[entry.ModelName] = price
 		}
 	}
+	lines := upstreamModelLines(rows, snapshots, changes)
 	return gin.H{
 		"channels": rows, "changes": changes, "models": prices,
-		"lines":        upstreamModelLines(rows, snapshots, changes),
+		"lines": lines,
+		// Serving lines whose cost rose and wait for review.
+		"cost_rises":   upstreamCostRises(lines),
 		"markups":      readOnboardingOption[map[string]onboardingMarkup](onboardingMarkupOption),
 		"price_factor": ratio_setting.PublicPriceFactor(),
 		// Option values no longer sold, per model: usage field → values.
@@ -992,6 +995,11 @@ type upstreamPriceCheckResult struct {
 	Adapted []string
 	// Waiting counts pending models whose plugin could not be adapted yet.
 	Waiting int
+	// Lowered lists the lines whose cost fell and were handled keeping the
+	// sale price, as "model (channel)".
+	Lowered []string
+	// Rises counts the lines whose cost rose and wait for review.
+	Rises int
 }
 
 // checkUpstreamPrices fetches every tokened channel's upstream pricing and
@@ -1169,11 +1177,14 @@ func checkUpstreamPricesOf(ctx context.Context, only []string) (upstreamPriceChe
 		}
 		acceptUpstreamBaseline(snapshots, applied)
 	}
+	lowered := lowerUpstreamCosts(rows, snapshots, applied)
 	if err := writeOnboardingOption(onboardingPriceSnapshotOption, snapshots); err != nil {
 		return upstreamPriceCheckResult{}, err
 	}
 	refreshModelRouteCosts(rows, snapshots)
-	return upstreamPriceCheckResult{Rows: rows, Applied: applied, Adapted: adapted, Waiting: waiting}, nil
+	rises := upstreamCostRises(upstreamModelLines(rows, snapshots, nil))
+	notifyUpstreamCostRises(rises, snapshots)
+	return upstreamPriceCheckResult{Rows: rows, Applied: applied, Adapted: adapted, Waiting: waiting, Lowered: lowered, Rises: len(rises)}, nil
 }
 
 // upstreamPriceChannelKey is the first API key of a channel, which suppliers
