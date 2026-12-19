@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/service"
 	"github.com/alicebob/miniredis/v2"
 	"github.com/gin-contrib/static"
 	"github.com/gin-gonic/gin"
@@ -289,4 +290,49 @@ func TestGlobalWebRateLimitCountsFrontendFilesInStaticBucket(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, "1", webCount)
 	})
+}
+
+func TestRefreshRateLimitIsPerSessionAndApartFromLogin(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	useRateLimitMiniRedis(t)
+	previous := []int{common.RefreshRateLimitNum, common.RefreshRateLimitIPNum, common.CriticalRateLimitNum}
+	previousEnable := common.CriticalRateLimitEnable
+	common.RefreshRateLimitNum, common.RefreshRateLimitIPNum, common.CriticalRateLimitNum = 2, 5, 1
+	common.CriticalRateLimitEnable = true
+	t.Cleanup(func() {
+		common.RefreshRateLimitNum, common.RefreshRateLimitIPNum, common.CriticalRateLimitNum = previous[0], previous[1], previous[2]
+		common.CriticalRateLimitEnable = previousEnable
+	})
+
+	router := gin.New()
+	require.NoError(t, router.SetTrustedProxies(nil))
+	ok := func(c *gin.Context) { c.Status(http.StatusNoContent) }
+	router.POST("/refresh", RefreshRateLimit(), ok)
+	router.POST("/login", CriticalRateLimit(), ok)
+	refresh := func(sid string) int {
+		recorder := httptest.NewRecorder()
+		request := httptest.NewRequest(http.MethodPost, "/refresh", nil)
+		request.RemoteAddr = "203.0.113.9:1234"
+		if sid != "" {
+			request.AddCookie(&http.Cookie{Name: service.RefreshCookieName, Value: sid + ".secret"})
+		}
+		router.ServeHTTP(recorder, request)
+		return recorder.Code
+	}
+	first := "6f1c8a52-1f7a-4a58-9d3e-1b2c3d4e5f60"
+	second := "7a2d9b63-2a8b-4b69-8e4f-2c3d4e5f6071"
+
+	assert.Equal(t, http.StatusNoContent, refresh(first))
+	assert.Equal(t, http.StatusNoContent, refresh(first))
+	assert.Equal(t, http.StatusTooManyRequests, refresh(first), "one session is limited")
+	assert.Equal(t, http.StatusNoContent, refresh(second), "another session on the same IP is not")
+
+	login := httptest.NewRecorder()
+	loginRequest := httptest.NewRequest(http.MethodPost, "/login", nil)
+	loginRequest.RemoteAddr = "203.0.113.9:1234"
+	router.ServeHTTP(login, loginRequest)
+	assert.Equal(t, http.StatusNoContent, login.Code, "refreshes do not use the login budget")
+
+	assert.Equal(t, http.StatusNoContent, refresh(""), "no cookie still counts per IP")
+	assert.Equal(t, http.StatusTooManyRequests, refresh(second), "the IP limit caps token guessing")
 }

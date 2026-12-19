@@ -9,6 +9,7 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/logger"
+	"github.com/QuantumNous/new-api/service"
 	"github.com/gin-contrib/static"
 	"github.com/gin-gonic/gin"
 )
@@ -192,6 +193,41 @@ func CriticalRateLimit() func(c *gin.Context) {
 		return rateLimitFactory(common.CriticalRateLimitNum, common.CriticalRateLimitDuration, "CT")
 	}
 	return defNext
+}
+
+// RefreshRateLimit limits session refresh, which every dashboard page load
+// calls: per login session, read from the refresh cookie, and more loosely
+// per IP against guessing refresh tokens. It does not share the login
+// budget, so users behind one IP, or one admin opening many pages, are not
+// logged out by each other's page loads; login keeps CriticalRateLimit.
+func RefreshRateLimit() func(c *gin.Context) {
+	if !common.CriticalRateLimitEnable {
+		return defNext
+	}
+	duration := common.CriticalRateLimitDuration
+	ipLimit := rateLimitFactory(common.RefreshRateLimitIPNum, duration, "RF")
+	return func(c *gin.Context) {
+		ipLimit(c)
+		if c.IsAborted() {
+			return
+		}
+		rawRefreshToken, err := c.Cookie(service.RefreshCookieName)
+		if err != nil {
+			return
+		}
+		sid, ok := service.RefreshTokenSID(rawRefreshToken)
+		if !ok {
+			return
+		}
+		if common.RedisEnabled {
+			userRedisRateLimiter(c, common.RefreshRateLimitNum, duration, fmt.Sprintf("%s:session:RS:%s", redisRateLimitNamespace, sid))
+			return
+		}
+		inMemoryRateLimiter.Init(common.RateLimitKeyExpirationDuration)
+		if !inMemoryRateLimiter.Request("RS:"+sid, common.RefreshRateLimitNum, duration) {
+			writeRateLimited(c, duration)
+		}
+	}
 }
 
 func UserCriticalRateLimit(scope string) func(c *gin.Context) {
