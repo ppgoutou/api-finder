@@ -9678,6 +9678,8 @@
     "Create the group with a group ratio first": "まずグループ倍率でこのグループを作成してください",
     "Use standard price": "通常価格に戻す",
     "Back to partner price": "パートナー価格に戻す",
+    "Models without their own price": "個別価格のないモデル",
+    "Models without their own price pay the standard price": "個別価格のないモデルは標準価格",
     "Left at the standard price": "通常価格のモデル",
     "You took these models off the partner price. The customer pays the standard price for them.": "これらのモデルはパートナー価格から外されています。顧客は通常価格を支払います。",
     "The prices shown are your negotiated partner prices.": "表示中の価格はお客様専用の契約価格です。",

@@ -21,4 +21,10 @@ func TestDefaultUsingGroupSendsMarginPricedPartnersToSharedLines(t *testing.T) {
 	require.Equal(t, "default", defaultUsingGroup("bigco"))
 	require.Equal(t, "solveladigital", defaultUsingGroup("solveladigital"))
 	require.Equal(t, "vip", defaultUsingGroup("vip"))
+
+	// A partner group's own channels serve the models they carry.
+	require.Equal(t, "bigco", partnerUsingGroup("bigco", "default", []string{"default", "bigco"}))
+	require.Equal(t, "default", partnerUsingGroup("bigco", "default", []string{"default"}))
+	require.Equal(t, "vip", partnerUsingGroup("bigco", "vip", []string{"vip", "bigco"}), "a key naming another group keeps it")
+	require.Equal(t, "default", partnerUsingGroup("solveladigital", "default", []string{"default", "solveladigital"}), "only margin-priced groups")
 }

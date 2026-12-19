@@ -38,6 +38,10 @@ type PartnerPricing struct {
 	// StandardModels are left out of margin pricing: the customer pays the
 	// standard price of the group whose channels serve them.
 	StandardModels []string `json:"standard_models,omitempty"`
+	// StandardByDefault charges the standard price for every model without
+	// a price or a margin of its own, models added later included: only the
+	// models given one are priced for the partner.
+	StandardByDefault bool `json:"standard_by_default,omitempty"`
 }
 
 // PartnerPrice is one model's price for a partner, in the shape of a model's
@@ -97,14 +101,22 @@ func PartnerChannelGroup(group string) string {
 }
 
 // PricesModel tells whether a model is priced at a margin for this group,
-// rather than left at the standard price.
+// rather than left at the standard price. With StandardByDefault only the
+// models given a price or a margin of their own are.
 func (pricing PartnerPricing) PricesModel(modelName string) bool {
 	for _, standard := range pricing.StandardModels {
 		if standard == modelName {
 			return false
 		}
 	}
-	return true
+	if !pricing.StandardByDefault {
+		return true
+	}
+	if _, priced := pricing.Prices[modelName]; priced {
+		return true
+	}
+	_, ownMargin := pricing.Models[modelName]
+	return ownMargin
 }
 
 // ModelMargin is the gross margin a model is priced at for this group.
