@@ -38,6 +38,7 @@ import type {
   TierMarkup,
   UpstreamApplyMarkup,
   UpstreamCostRise,
+  UpstreamGoneLine,
   UpstreamPriceReportResponse,
   PrefillGroupsResponse,
   SyncLocale,
@@ -427,13 +428,17 @@ export async function getUpstreamPrices(): Promise<UpstreamPriceReportResponse> 
 }
 
 /**
- * Supplier lines whose cost rose and wait for review, and the models they
- * cover
+ * Supplier lines whose cost rose or whose model the supplier dropped, both
+ * waiting for review, and the models they cover
  */
 export async function getUpstreamCostRises(): Promise<{
   success: boolean
   message?: string
-  data?: { rises: UpstreamCostRise[]; models: string[] }
+  data?: {
+    rises: UpstreamCostRise[]
+    gone: UpstreamGoneLine[]
+    models: string[]
+  }
 }> {
   const res = await api.get('/api/models/onboarding/upstream_prices/cost_rises')
   return res.data

@@ -28,6 +28,22 @@ import (
 // each rise is announced once.
 const onboardingCostRiseNotifiedOption = "OnboardingUpstreamCostRiseNotified"
 
+// onboardingGoneNotifiedOption keeps the serving supplier lines whose model
+// the supplier's list dropped and that were announced, so each is announced
+// once; a line handled or listed again leaves it.
+const onboardingGoneNotifiedOption = "OnboardingUpstreamGoneNotified"
+
+// upstreamGoneLine is a serving supplier line whose model the supplier's
+// latest list no longer has. Nothing is changed for it: the admin syncs or
+// takes it down on the prices page.
+type upstreamGoneLine struct {
+	ModelName   string `json:"model_name"`
+	ChannelID   int    `json:"channel_id"`
+	ChannelName string `json:"channel_name"`
+	// OtherLines counts the model's other serving lines still listed.
+	OtherLines int `json:"other_lines"`
+}
+
 // upstreamCostRise is a serving supplier line that costs more than when it
 // was last handled, while its price kept its shape. Nothing is changed for
 // it: the admin reviews it on the prices page.
@@ -119,6 +135,29 @@ func upstreamCostRises(lines map[string][]upstreamModelLine) []upstreamCostRise 
 		}
 	}
 	return rises
+}
+
+// upstreamGoneLines lists the serving lines whose model the supplier's latest
+// list dropped and that wait for review, in model then channel order. A
+// channel whose latest list is empty is left out: that reads as a broken
+// list rather than every model taken down.
+func upstreamGoneLines(lines map[string][]upstreamModelLine, snapshots map[string]upstreamPriceSnapshot) []upstreamGoneLine {
+	gone := make([]upstreamGoneLine, 0)
+	for _, name := range slices.Sorted(maps.Keys(lines)) {
+		listed := 0
+		for _, line := range lines[name] {
+			if line.Serving && !line.Gone {
+				listed++
+			}
+		}
+		for _, line := range lines[name] {
+			if !line.Serving || !line.Gone || len(snapshots[strconv.Itoa(line.ChannelID)].Latest) == 0 {
+				continue
+			}
+			gone = append(gone, upstreamGoneLine{ModelName: name, ChannelID: line.ChannelID, ChannelName: line.ChannelName, OtherLines: listed})
+		}
+	}
+	return gone
 }
 
 // lowerUpstreamCosts handles every serving line whose cost only fell, so
@@ -376,8 +415,72 @@ func notifyUpstreamCostRises(rises []upstreamCostRise, snapshots map[string]upst
 	})
 }
 
-// GetUpstreamCostRises lists the supplier lines whose cost rose and waits for
-// review; the admin sidebar shows how many models they cover.
+// upstreamGoneNotice builds the Feishu message for the gone lines missing
+// from notified, and the lines to record as notified next. The message is
+// empty when every line was announced before.
+func upstreamGoneNotice(gone []upstreamGoneLine, notified map[string]string) (string, map[string]string) {
+	current := make(map[string]string, len(gone))
+	var text strings.Builder
+	fresh := 0
+	for _, line := range gone {
+		key := strconv.Itoa(line.ChannelID) + "\x00" + line.ModelName
+		current[key] = "1"
+		if notified[key] != "" {
+			continue
+		}
+		fresh++
+		lineKey := i18n.MsgUpstreamGoneOnlyLine
+		if line.OtherLines > 0 {
+			lineKey = i18n.MsgUpstreamGoneBackupLine
+		}
+		text.WriteString("\n")
+		text.WriteString(i18n.Translate(balanceAlertLanguage, lineKey, map[string]any{
+			"Model":   line.ModelName,
+			"Channel": line.ChannelName,
+			"Count":   line.OtherLines,
+		}))
+	}
+	if fresh == 0 {
+		return "", current
+	}
+	return i18n.Translate(balanceAlertLanguage, i18n.MsgUpstreamGone, map[string]any{
+		"System": common.SystemName,
+		"Count":  fresh,
+		"Lines":  strings.TrimPrefix(text.String(), "\n"),
+	}), current
+}
+
+// notifyUpstreamGoneLines sends one Feishu message, through the balance
+// alert bot, for the gone lines not announced yet, and forgets lines that
+// were handled or are listed again. Without a bot nothing is recorded, so
+// the lines are announced once one is set.
+func notifyUpstreamGoneLines(gone []upstreamGoneLine) {
+	bot := system_setting.GetBalanceAlertSettings()
+	if strings.TrimSpace(bot.FeishuWebhookURL) == "" {
+		return
+	}
+	notified := readOnboardingOption[map[string]string](onboardingGoneNotifiedOption)
+	message, current := upstreamGoneNotice(gone, notified)
+	if maps.Equal(current, notified) {
+		return
+	}
+	if err := writeOnboardingOption(onboardingGoneNotifiedOption, current); err != nil {
+		common.SysError(common.LogText("failed to save the notified supplier lines gone from the price list: %s", err.Error()))
+		return
+	}
+	if message == "" {
+		return
+	}
+	gopool.Go(func() {
+		if err := service.SendFeishuText(bot.FeishuWebhookURL, bot.FeishuSignSecret, message); err != nil {
+			common.SysLog(common.LogText("failed to send the supplier gone line notice: %s", err.Error()))
+		}
+	})
+}
+
+// GetUpstreamCostRises lists the supplier lines whose cost rose and the
+// serving lines the supplier's list dropped, both waiting for review; the
+// admin sidebar shows how many models they cover.
 func GetUpstreamCostRises(c *gin.Context) {
 	channels, err := upstreamPriceChannels()
 	if err != nil {
@@ -385,12 +488,19 @@ func GetUpstreamCostRises(c *gin.Context) {
 		return
 	}
 	snapshots := readOnboardingOption[map[string]upstreamPriceSnapshot](onboardingPriceSnapshotOption)
-	rises := upstreamCostRises(upstreamModelLines(upstreamPriceChannelRows(channels), snapshots, nil))
-	models := make([]string, 0, len(rises))
+	lines := upstreamModelLines(upstreamPriceChannelRows(channels), snapshots, nil)
+	rises := upstreamCostRises(lines)
+	gone := upstreamGoneLines(lines, snapshots)
+	models := make([]string, 0, len(rises)+len(gone))
 	for _, rise := range rises {
 		if !slices.Contains(models, rise.ModelName) {
 			models = append(models, rise.ModelName)
 		}
 	}
-	common.ApiSuccess(c, gin.H{"rises": rises, "models": models})
+	for _, line := range gone {
+		if !slices.Contains(models, line.ModelName) {
+			models = append(models, line.ModelName)
+		}
+	}
+	common.ApiSuccess(c, gin.H{"rises": rises, "gone": gone, "models": models})
 }

@@ -888,7 +888,9 @@ func upstreamPriceReport(rows []upstreamPriceChannel) (gin.H, error) {
 		"channels": rows, "changes": changes, "models": prices,
 		"lines": lines,
 		// Serving lines whose cost rose and wait for review.
-		"cost_rises":   upstreamCostRises(lines),
+		"cost_rises": upstreamCostRises(lines),
+		// Serving lines the supplier's list dropped, waiting for review.
+		"gone_lines":   upstreamGoneLines(lines, snapshots),
 		"markups":      readOnboardingOption[map[string]onboardingMarkup](onboardingMarkupOption),
 		"price_factor": ratio_setting.PublicPriceFactor(),
 		// Option values no longer sold, per model: usage field → values.
@@ -1000,6 +1002,8 @@ type upstreamPriceCheckResult struct {
 	Lowered []string
 	// Rises counts the lines whose cost rose and wait for review.
 	Rises int
+	// Gone counts the serving lines the supplier's list dropped.
+	Gone int
 }
 
 // checkUpstreamPrices fetches every tokened channel's upstream pricing and
@@ -1182,9 +1186,12 @@ func checkUpstreamPricesOf(ctx context.Context, only []string) (upstreamPriceChe
 		return upstreamPriceCheckResult{}, err
 	}
 	refreshModelRouteCosts(rows, snapshots)
-	rises := upstreamCostRises(upstreamModelLines(rows, snapshots, nil))
+	lines := upstreamModelLines(rows, snapshots, nil)
+	rises := upstreamCostRises(lines)
 	notifyUpstreamCostRises(rises, snapshots)
-	return upstreamPriceCheckResult{Rows: rows, Applied: applied, Adapted: adapted, Waiting: waiting, Lowered: lowered, Rises: len(rises)}, nil
+	gone := upstreamGoneLines(lines, snapshots)
+	notifyUpstreamGoneLines(gone)
+	return upstreamPriceCheckResult{Rows: rows, Applied: applied, Adapted: adapted, Waiting: waiting, Lowered: lowered, Rises: len(rises), Gone: len(gone)}, nil
 }
 
 // upstreamPriceChannelKey is the first API key of a channel, which suppliers

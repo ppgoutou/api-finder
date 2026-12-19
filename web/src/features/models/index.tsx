@@ -168,9 +168,12 @@ function ModelsContent() {
                       <Badge
                         variant='destructive'
                         className='px-1.5 py-0 text-xs'
-                        aria-label={t('{{count}} models cost more', {
-                          count: costRises.length,
-                        })}
+                        aria-label={t(
+                          '{{count}} models need a supplier review',
+                          {
+                            count: costRises.length,
+                          }
+                        )}
                       >
                         {costRises.length}
                       </Badge>

@@ -94,6 +94,13 @@ export function syncSummaryLines(
       })
     )
   }
+  if (summary.gone_lines) {
+    lines.push(
+      t('{{count}} supplier lines were taken down by the supplier', {
+        count: summary.gone_lines,
+      })
+    )
+  }
   if (summary.adapted_models?.length) {
     lines.push(
       t('Plugins adapted to: {{names}}', {

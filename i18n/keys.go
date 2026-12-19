@@ -116,6 +116,13 @@ const (
 	MsgUpstreamCostRiseLine = "upstream_cost.rise_line"
 )
 
+// Supplier gone notice: serving lines whose model the supplier's list dropped.
+const (
+	MsgUpstreamGone           = "upstream_gone.notice"
+	MsgUpstreamGoneBackupLine = "upstream_gone.backup_line"
+	MsgUpstreamGoneOnlyLine   = "upstream_gone.only_line"
+)
+
 // Payment notices sent to the balance alert's Feishu bot, always in zh-CN
 const (
 	MsgPaymentNotice        = "payment_notice.received"
