@@ -55,6 +55,7 @@ const schema = z.object({
   max_wait_seconds: z.number().int().min(0).max(3600),
   breaker_enabled: z.boolean(),
   breaker_failure_threshold: z.number().int().min(1),
+  breaker_generation_failure_threshold: z.number().int().min(0),
   breaker_min_minutes: z.number().int().min(0),
   breaker_pause_minutes: z.number().int().min(1),
   breaker_reset_minutes: z.number().int().min(1),
@@ -241,7 +242,7 @@ export function RouteSettingsDialog(props: {
             {switchField(
               'breaker_enabled',
               'Enable model auto pause',
-              'When a supplier keeps answering that it has no source for a model, that line is paused and requests go to its other lines. Statuses an administrator sets by hand are always kept.'
+              'When a supplier keeps answering that it has no source for a model, or keeps failing the tasks it takes, that line is paused and requests go to its other lines. Statuses an administrator sets by hand are always kept.'
             )}
             <div className='grid gap-4 sm:grid-cols-2'>
               {numberField(
@@ -249,6 +250,12 @@ export function RouteSettingsDialog(props: {
                 1,
                 'Failures in a row',
                 'How many no-source failures in a row, with no success between them, pause the model on that channel.'
+              )}
+              {numberField(
+                'breaker_generation_failure_threshold',
+                0,
+                'Failed generations in a row',
+                'How many tasks a channel takes and then fails in a row, for reasons that are not the customer’s own, pause the model on that channel. 0 turns it off.'
               )}
               {numberField(
                 'breaker_min_minutes',

@@ -640,7 +640,13 @@ func executeTaskSubmissionWith(
 			break
 		}
 		if taskErr == nil {
-			service.RecordModelBreakerOutcome(channel.Id, relayInfo.OriginModelName, relayInfo.UserId, service.ModelBreakerSuccess)
+			// A task delivered at once has its result; any other is only
+			// taken, and its result reaches the breaker when polling ends it.
+			outcome := service.ModelBreakerAccepted
+			if result.Immediate != nil && result.Immediate.Status == model.TaskStatusSuccess {
+				outcome = service.ModelBreakerSuccess
+			}
+			service.RecordModelBreakerOutcome(channel.Id, relayInfo.OriginModelName, relayInfo.UserId, outcome)
 			diagnostics.attemptSucceeded(retryParam.GetRetry()+1, result)
 			break
 		}

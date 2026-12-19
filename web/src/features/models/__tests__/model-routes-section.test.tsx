@@ -44,6 +44,7 @@ const settings: ModelRouteSettings = {
   max_wait_seconds: 0,
   breaker_enabled: true,
   breaker_failure_threshold: 10,
+  breaker_generation_failure_threshold: 4,
   breaker_min_minutes: 5,
   breaker_pause_minutes: 10,
   breaker_reset_minutes: 10,

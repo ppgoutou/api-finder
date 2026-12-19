@@ -630,6 +630,11 @@ func finalizeTerminalTask(ctx context.Context, adaptor TaskPollingAdaptor, task 
 		routeModel = bc.OriginModelName
 	}
 	model.RecordModelRouteOutcome(task.ChannelId, routeModel, task.Status == model.TaskStatusSuccess)
+	breakerOutcome := ModelBreakerSuccess
+	if task.Status == model.TaskStatusFailure {
+		breakerOutcome = ClassifyTaskFailureOutcome(task.FailReason, task.FinishTime-task.SubmitTime)
+	}
+	RecordModelBreakerOutcome(task.ChannelId, routeModel, task.UserId, breakerOutcome)
 	RecordTaskGenerationTime(ctx, task)
 	billingSettled := settleTaskBillingOnComplete(ctx, adaptor, task, taskResult)
 	if task.Status == model.TaskStatusFailure && !billingSettled && task.Quota != 0 {

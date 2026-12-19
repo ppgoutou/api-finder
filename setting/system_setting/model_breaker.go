@@ -16,6 +16,10 @@ type ModelBreakerSettings struct {
 	// FailureThreshold is how many "no source" failures in a row, with no
 	// success between them, trip the breaker.
 	FailureThreshold int `json:"failure_threshold"`
+	// GenerationFailureThreshold is how many tasks in a row a line takes and
+	// then fails, for a reason that is not the customer's own, before it is
+	// paused for the model. 0 turns it off.
+	GenerationFailureThreshold int `json:"generation_failure_threshold"`
 	// MinMinutes is how long those failures must span, first to last, so a
 	// burst from one script does not trip it.
 	MinMinutes int `json:"min_minutes"`
@@ -40,19 +44,23 @@ type ModelBreakerSettings struct {
 
 const (
 	DefaultModelBreakerFailureThreshold = 10
-	DefaultModelBreakerMinMinutes       = 5
-	DefaultModelBreakerPauseMinutes     = 10
-	DefaultModelBreakerResetMinutes     = 120
+	// Four: on 2026-12-19 a line failed muse-video-2-MF four times in seven
+	// minutes, twice in one morning, while the other line served it.
+	DefaultModelBreakerGenerationFailureThreshold = 4
+	DefaultModelBreakerMinMinutes                 = 5
+	DefaultModelBreakerPauseMinutes               = 10
+	DefaultModelBreakerResetMinutes               = 120
 )
 
 var modelBreakerSettings = ModelBreakerSettings{
-	Enabled:          true,
-	FailureThreshold: DefaultModelBreakerFailureThreshold,
-	MinMinutes:       DefaultModelBreakerMinMinutes,
-	PauseMinutes:     DefaultModelBreakerPauseMinutes,
-	ResetMinutes:     DefaultModelBreakerResetMinutes,
-	NotifyEnabled:    true,
-	AutoPaused:       map[string]int64{},
+	Enabled:                    true,
+	FailureThreshold:           DefaultModelBreakerFailureThreshold,
+	GenerationFailureThreshold: DefaultModelBreakerGenerationFailureThreshold,
+	MinMinutes:                 DefaultModelBreakerMinMinutes,
+	PauseMinutes:               DefaultModelBreakerPauseMinutes,
+	ResetMinutes:               DefaultModelBreakerResetMinutes,
+	NotifyEnabled:              true,
+	AutoPaused:                 map[string]int64{},
 }
 
 func init() {
@@ -77,6 +85,12 @@ func (s *ModelBreakerSettings) MinSpan() time.Duration {
 		return DefaultModelBreakerMinMinutes * time.Minute
 	}
 	return time.Duration(s.MinMinutes) * time.Minute
+}
+
+// GenerationThreshold is the number of failed generations in a row that
+// trips a line; 0 is off.
+func (s *ModelBreakerSettings) GenerationThreshold() int {
+	return max(s.GenerationFailureThreshold, 0)
 }
 
 // Pause is how long a tripped model waits before it is tested again.

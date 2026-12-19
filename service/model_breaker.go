@@ -11,6 +11,7 @@ import (
 	"github.com/QuantumNous/new-api/dto"
 	"github.com/QuantumNous/new-api/i18n"
 	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/pkg/usererror"
 	"github.com/QuantumNous/new-api/setting/system_setting"
 
 	"github.com/bytedance/gopkg/util/gopool"
@@ -52,11 +53,27 @@ func IsUpstreamOutOfStock(raw string) bool {
 type ModelBreakerOutcome int
 
 const (
+	// ModelBreakerSuccess is a finished result: a reply, or a task that
+	// ended with its output. It clears every count of the line.
 	ModelBreakerSuccess ModelBreakerOutcome = iota
 	ModelBreakerOutOfStock
 	// ModelBreakerOther is any other failure: it neither counts toward a
 	// trip nor resets the count.
 	ModelBreakerOther
+	// ModelBreakerAccepted is a task the supplier took: proof of stock, but
+	// not yet of a result, so it leaves the generation failure count alone.
+	ModelBreakerAccepted
+	// ModelBreakerGenerationFailed is a task the supplier took and then
+	// failed for a reason that is not the customer's own.
+	ModelBreakerGenerationFailed
+)
+
+// modelBreakerCause is what tripped a line or paused a model.
+type modelBreakerCause int
+
+const (
+	modelBreakerCauseStock modelBreakerCause = iota
+	modelBreakerCauseGeneration
 )
 
 type modelBreakerKey struct {
@@ -64,12 +81,19 @@ type modelBreakerKey struct {
 	model     string
 }
 
-// modelBreakerPair is one model on one channel.
+// modelBreakerPair is one model on one channel. It counts "no source"
+// answers and generation failures apart: each kind trips on its own.
 type modelBreakerPair struct {
 	failures int
 	firstAt  time.Time
 	lastAt   time.Time
-	users    map[int]struct{}
+
+	genFailures int
+	genFirstAt  time.Time
+	genLastAt   time.Time
+
+	users map[int]struct{}
+	cause modelBreakerCause
 	// openUntil is set while the pair is tripped; after it one request may
 	// test the channel again.
 	openUntil time.Time
@@ -82,6 +106,7 @@ func (p *modelBreakerPair) open() bool { return !p.openUntil.IsZero() }
 type modelBreakerPause struct {
 	nextProbe time.Time
 	probeAt   time.Time
+	cause     modelBreakerCause
 }
 
 type modelBreakerAdmission struct {
@@ -155,6 +180,17 @@ func ClassifyModelBreakerOutcome(raw string, local bool) ModelBreakerOutcome {
 	return ModelBreakerOther
 }
 
+// ClassifyTaskFailureOutcome maps the fail reason of a task that ended in
+// failure to a breaker outcome: the customer's own prompt, assets or
+// parameters say nothing about the line, anything else counts against it.
+func ClassifyTaskFailureOutcome(reason string, elapsedSeconds int64) ModelBreakerOutcome {
+	result := usererror.ClassifyTaskFailure(reason, elapsedSeconds)
+	if !result.Unrecognized() && result.AlertSeverity() == usererror.SeverityUser {
+		return ModelBreakerOther
+	}
+	return ModelBreakerGenerationFailed
+}
+
 // ClearModelBreaker forgets every pause of modelName, after an administrator
 // set its status by hand: their choice wins over the breaker's.
 func ClearModelBreaker(modelName string) {
@@ -225,6 +261,18 @@ func (b *modelBreaker) record(channelID int, modelName string, userID int, outco
 	pair := b.pairs[key]
 	pause := b.paused[modelName]
 
+	if outcome == ModelBreakerGenerationFailed && settings.GenerationThreshold() == 0 {
+		outcome = ModelBreakerOther
+	}
+	if outcome == ModelBreakerAccepted {
+		// Stock is back for a line or model that was out of it; a line paused
+		// for failed generations waits for a task that ends well.
+		if (pause != nil && pause.cause == modelBreakerCauseStock) ||
+			(pause == nil && pair != nil && pair.open() && pair.cause == modelBreakerCauseStock) {
+			outcome = ModelBreakerSuccess
+		}
+	}
+
 	switch outcome {
 	case ModelBreakerSuccess:
 		delete(b.pairs, key)
@@ -237,6 +285,15 @@ func (b *modelBreaker) record(channelID int, modelName string, userID int, outco
 			notices = append(notices, modelBreakerChannelRecoveredText(channelID, modelName))
 		}
 
+	case ModelBreakerAccepted:
+		if pair == nil || pair.open() {
+			break
+		}
+		pair.failures = 0
+		if pair.genFailures == 0 {
+			delete(b.pairs, key)
+		}
+
 	case ModelBreakerOther:
 		// Neither proof of stock nor of its absence: free a test slot so the
 		// next request tests instead.
@@ -247,17 +304,42 @@ func (b *modelBreaker) record(channelID int, modelName string, userID int, outco
 			pause.probeAt = time.Time{}
 		}
 
-	case ModelBreakerOutOfStock:
+	case ModelBreakerOutOfStock, ModelBreakerGenerationFailed:
+		cause := modelBreakerCauseStock
+		if outcome == ModelBreakerGenerationFailed {
+			cause = modelBreakerCauseGeneration
+		}
 		if pause != nil {
 			pause.probeAt = time.Time{}
 			pause.nextProbe = now.Add(settings.Pause())
 		}
-		if pair == nil || (!pair.open() && now.Sub(pair.lastAt) > settings.ResetGap()) {
-			pair = &modelBreakerPair{firstAt: now, users: map[int]struct{}{}}
+		if pair == nil {
+			pair = &modelBreakerPair{users: map[int]struct{}{}}
 			b.pairs[key] = pair
 		}
-		pair.failures++
-		pair.lastAt = now
+		var count int
+		var since time.Time
+		if cause == modelBreakerCauseStock {
+			if pair.failures > 0 && !pair.open() && now.Sub(pair.lastAt) > settings.ResetGap() {
+				pair.failures = 0
+			}
+			if pair.failures == 0 {
+				pair.firstAt = now
+			}
+			pair.failures++
+			pair.lastAt = now
+			count, since = pair.failures, pair.firstAt
+		} else {
+			if pair.genFailures > 0 && !pair.open() && now.Sub(pair.genLastAt) > settings.ResetGap() {
+				pair.genFailures = 0
+			}
+			if pair.genFailures == 0 {
+				pair.genFirstAt = now
+			}
+			pair.genFailures++
+			pair.genLastAt = now
+			count, since = pair.genFailures, pair.genFirstAt
+		}
 		if userID > 0 {
 			pair.users[userID] = struct{}{}
 		}
@@ -267,12 +349,21 @@ func (b *modelBreaker) record(channelID int, modelName string, userID int, outco
 			pair.openUntil = now.Add(settings.Pause())
 			break
 		}
-		if pair.failures < settings.Threshold() || now.Sub(pair.firstAt) < settings.MinSpan() || (settings.MinUsers > 1 && len(pair.users) < settings.MinUsers) {
+		if settings.MinUsers > 1 && len(pair.users) < settings.MinUsers {
+			break
+		}
+		// Failed generations already take minutes each, so they need no
+		// minimum span; "no source" answers come in bursts and do.
+		if cause == modelBreakerCauseStock && (count < settings.Threshold() || now.Sub(since) < settings.MinSpan()) {
+			break
+		}
+		if cause == modelBreakerCauseGeneration && count < settings.GenerationThreshold() {
 			break
 		}
 		pair.openUntil = now.Add(settings.Pause())
+		pair.cause = cause
 		if pause == nil && b.allServingOpen(modelName) {
-			b.paused[modelName] = &modelBreakerPause{nextProbe: now.Add(settings.Pause())}
+			b.paused[modelName] = &modelBreakerPause{nextProbe: now.Add(settings.Pause()), cause: cause}
 			snapshot = b.pausedSnapshot()
 			markModel = true
 			notices = append(notices, modelBreakerPausedText(channelID, modelName, pair, settings))
@@ -418,17 +509,29 @@ func modelBreakerArgs(channelID int, modelName string, pair *modelBreakerPair, s
 	if pair != nil {
 		args["Failures"] = pair.failures
 		args["Minutes"] = max(int(pair.lastAt.Sub(pair.firstAt)/time.Minute), 1)
+		if pair.cause == modelBreakerCauseGeneration {
+			args["Failures"] = pair.genFailures
+			args["Minutes"] = max(int(pair.genLastAt.Sub(pair.genFirstAt)/time.Minute), 1)
+		}
 		args["Users"] = len(pair.users)
 	}
 	return args
 }
 
 func modelBreakerPausedText(channelID int, modelName string, pair *modelBreakerPair, settings *system_setting.ModelBreakerSettings) string {
-	return i18n.Translate(modelBreakerNoticeLanguage, i18n.MsgModelBreakerPaused, modelBreakerArgs(channelID, modelName, pair, settings))
+	key := i18n.MsgModelBreakerPaused
+	if pair.cause == modelBreakerCauseGeneration {
+		key = i18n.MsgModelBreakerPausedGeneration
+	}
+	return i18n.Translate(modelBreakerNoticeLanguage, key, modelBreakerArgs(channelID, modelName, pair, settings))
 }
 
 func modelBreakerChannelPausedText(channelID int, modelName string, pair *modelBreakerPair, settings *system_setting.ModelBreakerSettings) string {
-	return i18n.Translate(modelBreakerNoticeLanguage, i18n.MsgModelBreakerChannelPaused, modelBreakerArgs(channelID, modelName, pair, settings))
+	key := i18n.MsgModelBreakerChannelPaused
+	if pair.cause == modelBreakerCauseGeneration {
+		key = i18n.MsgModelBreakerChannelPausedGeneration
+	}
+	return i18n.Translate(modelBreakerNoticeLanguage, key, modelBreakerArgs(channelID, modelName, pair, settings))
 }
 
 func modelBreakerRecoveredText(channelID int, modelName string) string {
