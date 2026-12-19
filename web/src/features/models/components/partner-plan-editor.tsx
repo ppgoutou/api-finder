@@ -16,6 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { ChevronDown } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -26,6 +27,12 @@ import {
   type StaticDataTableColumn,
 } from '@/components/data-table'
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import {
   Select,
@@ -62,6 +69,24 @@ type ModelView = {
 
 /** The key of one tier's price input. */
 const inputKey = (modelName: string, tier: string) => `${modelName}\u0000${tier}`
+
+/** A margin as shown, in percent with two decimals. */
+const shownMargin = (margin: number) => (margin * 100).toFixed(2)
+
+/**
+ * How a tier's margin compares with the minimum, as shown: under it, at it
+ * or above it.
+ */
+function marginStanding(
+  margin: number,
+  floor: number
+): 'under' | 'at' | 'above' {
+  const shown = Number(shownMargin(margin))
+  const shownFloor = Number(shownMargin(floor))
+  if (shown < shownFloor) return 'under'
+  if (shown === shownFloor) return 'at'
+  return 'above'
+}
 
 type PartnerPlanEditorProps = {
   group: string
@@ -219,6 +244,30 @@ export function PartnerPlanEditor(props: PartnerPlanEditorProps) {
         [modelName]: withPartnerTierPrice(price, row.row, usd),
       },
     })
+  }
+  /** The tiers of a model with a cost, which can go to the minimum margin. */
+  const costedRows = (view: ModelView) =>
+    view.rows.filter((row) => row.set && row.cost !== undefined)
+  /** Whether every costed tier of a model already earns just the minimum. */
+  const atFloor = (view: ModelView) =>
+    costedRows(view).every(
+      (row) =>
+        marginStanding(1 - (row.cost ?? 0) / row.partner, draft.margin) === 'at'
+    )
+  /** Sets every costed tier of a model to cost / (1 − minimum margin). */
+  const setFloorPrice = (view: ModelView) => {
+    const name = view.entry.model_name
+    let price = draft.prices?.[name]
+    if (!price) return
+    for (const row of costedRows(view)) {
+      price = withPartnerTierPrice(
+        price,
+        row.row,
+        (row.cost ?? 0) / (1 - draft.margin)
+      )
+      clearPriceInput(inputKey(name, row.row.tier))
+    }
+    updateDraft({ ...draft, prices: { ...draft.prices, [name]: price } })
   }
   const setStandardPrice = (modelName: string, standard: boolean) => {
     const others = (draft.standard_models ?? []).filter(
@@ -386,29 +435,65 @@ export function PartnerPlanEditor(props: PartnerPlanEditorProps) {
       cellClassName: 'font-mono',
       cell: (view) =>
         perTier(view, (row) => {
-          if (row.cost === undefined || row.partner <= 0) return '—'
-          const margin = 1 - row.cost / row.partner
+          // While a price is typed, the margin follows what is typed.
+          const typed = Number(
+            priceInputs[inputKey(view.entry.model_name, row.row.tier)]
+          )
+          const partner =
+            priceInputs[inputKey(view.entry.model_name, row.row.tier)] !==
+              undefined && Number.isFinite(typed)
+              ? typed / rate
+              : row.partner
+          if (row.cost === undefined || partner <= 0) return '—'
+          const margin = 1 - row.cost / partner
+          const standing = marginStanding(margin, draft.margin)
           return (
             <span
-              className={cn(margin < draft.margin - 1e-9 && 'text-destructive')}
+              className={cn(
+                standing === 'under' && 'text-destructive',
+                standing === 'at' && 'text-warning',
+                standing === 'above' && 'text-success'
+              )}
             >
-              {(margin * 100).toFixed(2)}%
+              {shownMargin(margin)}%
             </span>
           )
         }),
     },
     {
-      id: 'standard-price',
-      header: '',
-      cell: (view) => (
-        <Button
-          size='sm'
-          variant='ghost'
-          onClick={() => setStandardPrice(view.entry.model_name, true)}
-        >
-          {t('Use standard price')}
-        </Button>
-      ),
+      id: 'adjust',
+      header: t('Adjust price'),
+      cell: (view) => {
+        const floorable = costedRows(view).length > 0 && !atFloor(view)
+        return (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  size='sm'
+                  variant='outline'
+                  aria-label={`${view.entry.model_name} ${t('Adjust price')}`}
+                />
+              }
+            >
+              {t('Adjust price')}
+              <ChevronDown className='size-4' />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align='end'>
+              {floorable && (
+                <DropdownMenuItem onClick={() => setFloorPrice(view)}>
+                  {t('Set to the minimum margin price')}
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem
+                onClick={() => setStandardPrice(view.entry.model_name, true)}
+              >
+                {t('Change to the standard price')}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )
+      },
     },
   ]
 

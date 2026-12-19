@@ -105,6 +105,14 @@ async function openPartner(name: string) {
   )
 }
 
+/** Picks an item from a model's adjust price menu. */
+async function adjust(modelName: string, item: string) {
+  await userEvent.click(
+    await screen.findByRole('button', { name: `${modelName} Adjust price` })
+  )
+  await userEvent.click(await screen.findByRole('menuitem', { name: item }))
+}
+
 async function confirmSave() {
   await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
   const dialog = await screen.findByRole('alertdialog')
@@ -191,14 +199,76 @@ describe('PartnerPricingSection', () => {
     expect(screen.getByText('28.00%')).toBeTruthy()
   })
 
+  it('shows the margin of a price while it is typed, coloured against the minimum', async () => {
+    const bigco = {
+      margin: 0.28,
+      channel_group: 'default',
+      prices: { 'image-a': { base_price: 0.06 } },
+    }
+    mockApi({ ...report.groups, bigco })
+    renderSection()
+    await openPartner('bigco')
+
+    // 0.036 / 0.06 earns 40%, above the 28% minimum.
+    expect((await screen.findByText('40.00%')).className).toContain(
+      'text-success'
+    )
+    const input = screen.getByLabelText('image-a Per image Partner price')
+    await userEvent.clear(input)
+    await userEvent.type(input, '0.05')
+    expect(screen.getByText('28.00%').className).toContain('text-warning')
+    await userEvent.clear(input)
+    await userEvent.type(input, '0.045')
+    expect(screen.getByText('20.00%').className).toContain('text-destructive')
+  })
+
+  it('sets a model to its minimum margin price from the adjust menu', async () => {
+    const bigco = {
+      margin: 0.28,
+      channel_group: 'default',
+      prices: { 'image-a': { base_price: 0.06 } },
+    }
+    const put = mockApi({ ...report.groups, bigco })
+    renderSection()
+    await openPartner('bigco')
+
+    await adjust('image-a', 'Set to the minimum margin price')
+    expect(screen.getByText('28.00%')).toBeTruthy()
+    await confirmSave()
+    await waitFor(() => expect(put).toHaveBeenCalled())
+    expect(put.mock.calls[0][1]).toMatchObject({
+      pricing: {
+        prices: { 'image-a': { base_price: 0.06, per_request: -0.01 } },
+      },
+    })
+  })
+
+  it('leaves the minimum margin price out of the menu when the price is already there', async () => {
+    mockApi()
+    renderSection()
+    await openPartner('bigco')
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'image-a Adjust price' })
+    )
+    expect(
+      await screen.findByRole('menuitem', {
+        name: 'Change to the standard price',
+      })
+    ).toBeTruthy()
+    expect(
+      screen.queryByRole('menuitem', {
+        name: 'Set to the minimum margin price',
+      })
+    ).toBeNull()
+  })
+
   it('keeps one partner’s edits away from another partner', async () => {
     const put = mockApi()
     renderSection()
     await openPartner('bigco')
 
-    await userEvent.click(
-      await screen.findByRole('button', { name: 'Use standard price' })
-    )
+    await adjust('image-a', 'Change to the standard price')
     expect(screen.getByText('1 unsaved changes')).toBeTruthy()
     expect(
       (screen.getByRole('button', { name: /^smallco/ }) as HTMLButtonElement)
@@ -218,9 +288,7 @@ describe('PartnerPricingSection', () => {
     renderSection()
     await openPartner('bigco')
 
-    await userEvent.click(
-      await screen.findByRole('button', { name: 'Use standard price' })
-    )
+    await adjust('image-a', 'Change to the standard price')
     await confirmSave()
 
     await waitFor(() => expect(put).toHaveBeenCalled())
