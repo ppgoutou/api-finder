@@ -461,7 +461,7 @@ func TestUpstreamPriceCheckReadsFenglangWithTheChannelKey(t *testing.T) {
 		"a bigger discount lowers every served model's cost")
 	local, err = model.GetModelPricingSnapshot([]string{"seedance-2.0-fast-YH"})
 	require.NoError(t, err)
-	kept, err := billingexpr.TierUnitPrices(local.Entries[0].Configured["billing_setting.billing_expr"].(string))
+	kept, err := billingexpr.TierTermPrices(local.Entries[0].Configured["billing_setting.billing_expr"].(string))
 	require.NoError(t, err)
 	assert.InDelta(t, 0.015, kept["720p"]["seconds"].InexactFloat64(), 1e-9, "customers pay what they paid")
 	assert.InDelta(t, 0.015, kept["720p"]["input_video_seconds"].InexactFloat64(), 1e-9)
@@ -1860,7 +1860,7 @@ func TestUpstreamPriceCheckKeepsSalePricesWhenCostsFallAndListsRises(t *testing.
 	}
 	unitPrice := func() float64 {
 		t.Helper()
-		prices, err := billingexpr.TierUnitPrices(pricing("video")["billing_setting.billing_expr"].(string))
+		prices, err := billingexpr.TierTermPrices(pricing("video")["billing_setting.billing_expr"].(string))
 		require.NoError(t, err)
 		return prices["720p"]["seconds"].InexactFloat64()
 	}

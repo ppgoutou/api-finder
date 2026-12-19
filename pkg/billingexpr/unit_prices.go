@@ -11,12 +11,12 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-// TierUnitPrices reads the unit price of every usage term in each tier: tier
+// TierTermPrices reads the unit price of every usage term in each tier: tier
 // name → the term's fields joined by "+" → dollars per unit. A term is read as
 // AddTierUnitPrices reads it, so its fields name the term a markup raises. It
 // returns an error for an expression without tiers, with a usage term outside
 // every tier, or with two terms of the same fields in one tier.
-func TierUnitPrices(exprStr string) (map[string]map[string]decimal.Decimal, error) {
+func TierTermPrices(exprStr string) (map[string]map[string]decimal.Decimal, error) {
 	_, body := ParseExprVersion(exprStr)
 	tree, err := parser.Parse(body)
 	if err != nil {

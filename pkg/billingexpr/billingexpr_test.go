@@ -1416,9 +1416,9 @@ func TestAddTierUnitPricesRaisesScaledTermsByTheExactDelta(t *testing.T) {
 	}
 }
 
-func TestTierUnitPricesAndPriceShape(t *testing.T) {
+func TestTierTermPricesAndPriceShape(t *testing.T) {
 	expression := `u("resolution") == "480p" ? tier("480p", (u("seconds") + u("input_video_seconds")) * 0.3 / 2) : tier("720p", u("seconds") * 0.4 + u("images") * 0.02)`
-	prices, err := billingexpr.TierUnitPrices(expression)
+	prices, err := billingexpr.TierTermPrices(expression)
 	require.NoError(t, err)
 	got := map[string]map[string]string{}
 	for tier, units := range prices {
@@ -1449,8 +1449,8 @@ func TestTierUnitPricesAndPriceShape(t *testing.T) {
 		})
 	}
 
-	_, err = billingexpr.TierUnitPrices(`tier("base", u("seconds") * 0.1) + u("images") * 0.02`)
+	_, err = billingexpr.TierTermPrices(`tier("base", u("seconds") * 0.1) + u("images") * 0.02`)
 	assert.Error(t, err, "usage priced outside the tiers")
-	_, err = billingexpr.TierUnitPrices(`u("seconds") * 0.1`)
+	_, err = billingexpr.TierTermPrices(`u("seconds") * 0.1`)
 	assert.Error(t, err, "no tiers")
 }

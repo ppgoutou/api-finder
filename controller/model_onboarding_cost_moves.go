@@ -80,11 +80,11 @@ func upstreamCostMove(baseline, latest model.PricingValues) (down, up bool, maxR
 	if afterShape, err := billingexpr.PriceShape(afterExpr); err != nil || afterShape != beforeShape {
 		return false, false, 0, false
 	}
-	beforePrices, err := billingexpr.TierUnitPrices(beforeExpr)
+	beforePrices, err := billingexpr.TierTermPrices(beforeExpr)
 	if err != nil {
 		return false, false, 0, false
 	}
-	afterPrices, err := billingexpr.TierUnitPrices(afterExpr)
+	afterPrices, err := billingexpr.TierTermPrices(afterExpr)
 	if err != nil || len(afterPrices) != len(beforePrices) {
 		return false, false, 0, false
 	}
@@ -200,11 +200,11 @@ func keepSalePrice(name string, line upstreamModelLine) error {
 		if chargedExpr == "" || !builtOn {
 			return errors.New("the charged price is not built on the handled supplier price")
 		}
-		basePrices, err := billingexpr.TierUnitPrices(baseExpr)
+		basePrices, err := billingexpr.TierTermPrices(baseExpr)
 		if err != nil {
 			return err
 		}
-		latestPrices, err := billingexpr.TierUnitPrices(latestExpr)
+		latestPrices, err := billingexpr.TierTermPrices(latestExpr)
 		if err != nil {
 			return err
 		}
@@ -301,11 +301,11 @@ func sameSalePrice(current, next model.PricingValues) bool {
 	if nextShape, err := billingexpr.PriceShape(nextExpr); err != nil || nextShape != currentShape {
 		return false
 	}
-	currentPrices, err := billingexpr.TierUnitPrices(currentExpr)
+	currentPrices, err := billingexpr.TierTermPrices(currentExpr)
 	if err != nil {
 		return false
 	}
-	nextPrices, err := billingexpr.TierUnitPrices(nextExpr)
+	nextPrices, err := billingexpr.TierTermPrices(nextExpr)
 	if err != nil || len(nextPrices) != len(currentPrices) {
 		return false
 	}
