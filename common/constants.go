@@ -266,6 +266,12 @@ var (
 	CriticalRateLimitNum            = 20
 	CriticalRateLimitDuration int64 = 20 * 60
 
+	// Session refresh runs on every dashboard page load, so it has its own
+	// limits instead of the login budget: per login session, and a looser
+	// one per IP against refresh-token guessing. Both use the critical window.
+	RefreshRateLimitNum   = 60
+	RefreshRateLimitIPNum = 300
+
 	UploadRateLimitNum            = 10
 	UploadRateLimitDuration int64 = 60
 
