@@ -107,3 +107,23 @@ test('storage calls without a signed-in user do not persist shared data', () => 
   expect(loadParameterEnabled()).toEqual({})
   expect(localStorage.length).toBe(0)
 })
+
+test('saved messages keep text files but drop image data', () => {
+  useAuthStore.getState().auth.setUser({ id: 1, username: 'A', role: 1 })
+  saveMessages([
+    {
+      key: 'with-files',
+      from: 'user',
+      versions: [{ id: 'v', content: 'Look' }],
+      attachments: [
+        { kind: 'image', name: 'shot.png', url: 'data:image/png;base64,AAAA' },
+        { kind: 'text', name: 'notes.txt', text: 'Scene one' },
+      ],
+    },
+  ])
+
+  expect(loadMessages()?.[0].attachments).toEqual([
+    { kind: 'image', name: 'shot.png' },
+    { kind: 'text', name: 'notes.txt', text: 'Scene one' },
+  ])
+})

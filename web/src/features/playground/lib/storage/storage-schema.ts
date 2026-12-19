@@ -94,6 +94,16 @@ const messageSchema = z.object({
       quota: z.number(),
     })
     .optional(),
+  attachments: z
+    .array(
+      z.object({
+        kind: z.enum(['image', 'text']),
+        name: z.string(),
+        url: z.string().optional(),
+        text: z.string().optional(),
+      })
+    )
+    .optional(),
 })
 
 export const messagesSchema = z.array(messageSchema)

@@ -42,6 +42,8 @@ interface UseChatHandlerOptions {
   config: PlaygroundConfig
   parameterEnabled: ParameterEnabled
   onMessageUpdate: (updater: (prev: Message[]) => Message[]) => void
+  /** Whether the model reads images; false leaves them out of requests. */
+  imageInput?: boolean
 }
 
 const KNOWN_ERROR_MESSAGES = new Set<string>(Object.values(ERROR_MESSAGES))
@@ -71,6 +73,7 @@ export function useChatHandler({
   config,
   parameterEnabled,
   onMessageUpdate,
+  imageInput = true,
 }: UseChatHandlerOptions) {
   const { t } = useTranslation()
   const { sendStreamRequest, stopStream, isStreaming } = useStreamRequest()
@@ -253,7 +256,8 @@ export function useChatHandler({
       const payload = buildChatCompletionPayload(
         messages,
         config,
-        parameterEnabled
+        parameterEnabled,
+        imageInput
       )
       void sendStreamRequest(
         payload,
@@ -273,6 +277,7 @@ export function useChatHandler({
     [
       config,
       parameterEnabled,
+      imageInput,
       sendStreamRequest,
       discardPendingStreamUpdates,
       handleStreamUpdate,
@@ -288,7 +293,8 @@ export function useChatHandler({
       const payload = buildChatCompletionPayload(
         messages,
         config,
-        parameterEnabled
+        parameterEnabled,
+        imageInput
       )
       const generation = requestGenerationRef.current + 1
       const abortController = new AbortController()
@@ -348,6 +354,7 @@ export function useChatHandler({
     [
       config,
       parameterEnabled,
+      imageInput,
       stopStream,
       discardPendingStreamUpdates,
       onMessageUpdate,

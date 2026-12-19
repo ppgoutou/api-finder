@@ -117,8 +117,24 @@ function getMessageSize(message: Message): number {
     0
   )
   const reasoningSize = message.reasoning?.content.length ?? 0
+  const attachmentsSize = (message.attachments ?? []).reduce(
+    (total, attachment) => total + (attachment.text?.length ?? 0),
+    0
+  )
 
-  return versionsSize + reasoningSize
+  return versionsSize + reasoningSize + attachmentsSize
+}
+
+// Pictures would fill browser storage in a few messages; the stored
+// conversation remembers each image by its name only.
+function withoutImageData(message: Message): Message {
+  if (!message.attachments?.some((attachment) => attachment.url)) {
+    return message
+  }
+  return {
+    ...message,
+    attachments: message.attachments.map(({ url: _url, ...rest }) => rest),
+  }
 }
 
 function truncateText(text: string, maxLength: number): string {
@@ -391,7 +407,7 @@ export function loadMessages(): Message[] | null {
  */
 export function saveMessages(messages: Message[]): void {
   try {
-    const trimmed = trimMessages(messages)
+    const trimmed = trimMessages(messages).map(withoutImageData)
     const parsed = messagesSchema.parse(trimmed) as Message[]
     writeStoredValue(STORAGE_KEYS.MESSAGES, parsed)
   } catch (error) {

@@ -27,6 +27,7 @@ import {
   usePlaygroundOptions,
   usePlaygroundState,
 } from '@/features/playground/hooks'
+import { canModelReadImages } from '@/features/playground/lib/input/attachment-utils'
 import type { ModelOption } from '@/features/playground/types'
 import { MODEL_TYPES } from '@/features/pricing/constants'
 import { usePricingData } from '@/features/pricing/hooks/use-pricing-data'
@@ -126,10 +127,19 @@ export function StudioChat(props: StudioChatProps) {
     updateConfig('model', state.models[0].value)
   }, [state.models, state.config.model, updateConfig])
 
+  // Pictures go only to a model whose catalog entry says it reads them.
+  const selectedChatModel = chatModels.find(
+    (model) => model.model_name === state.config.model
+  )
+  const imageInput = selectedChatModel
+    ? canModelReadImages(selectedChatModel)
+    : false
+
   const chat = useChatHandler({
     config: state.config,
     parameterEnabled: state.parameterEnabled,
     onMessageUpdate: state.updateMessages,
+    imageInput,
   })
   const conversation = usePlaygroundConversation({
     messages: state.messages,
@@ -222,6 +232,7 @@ export function StudioChat(props: StudioChatProps) {
         onSubmit={conversation.handleSendMessage}
         parameterEnabled={state.parameterEnabled}
         hasMessages={hasMessages}
+        imageInput={imageInput}
       />
       <p className='text-muted-foreground text-center text-xs'>
         {t(
