@@ -67,6 +67,8 @@ const (
 	CodeModelNotPriced            = "model_not_priced"
 	CodeModelPaused               = "model_paused"
 	CodeModelNotOffered           = "model_not_offered"
+	CodeModelVideoEndpoint        = "model_video_endpoint"
+	CodeModelImageEndpoint        = "model_image_endpoint"
 	CodeServiceCannotProcess      = "service_cannot_process"
 	CodeServiceBusy               = "service_busy"
 	CodeServiceUnavailable        = "service_unavailable"
@@ -137,6 +139,8 @@ var messages = map[string]string{
 	CodeModelNotPriced:            "Model {{model}} is not open yet. Please use another model or contact support.",
 	CodeModelPaused:               "Model {{model}} has been taken down. We have added more models; please get the latest model list and use another model. You were not charged.",
 	CodeModelNotOffered:           "Model {{model}} has been taken down or does not exist. We have added more models; please get the latest model list and choose an available model. You were not charged.",
+	CodeModelVideoEndpoint:        "Model {{model}} is a video generation model and cannot be called on this endpoint. Please submit it with POST /v1/videos. You were not charged.",
+	CodeModelImageEndpoint:        "Model {{model}} is an image generation model and cannot be called on this endpoint. Please call it with POST /v1/images/generations, or POST /v1/images/edits to edit images. You were not charged.",
 	CodeServiceCannotProcess:      "This line is under maintenance and should be back shortly. You were not charged and your balance is unaffected.",
 	CodeServiceBusy:               "The service is busy and this request did not go through. Please try again later.",
 	CodeServiceUnavailable:        "The service is temporarily unavailable. You were not charged. Please try again later or use another model.",
@@ -258,6 +262,8 @@ var codeRules = map[string]string{
 	"get_channel_failed":             CodeModelUnavailable,
 	"model_paused":                   CodeModelPaused,
 	"model_not_offered":              CodeModelNotOffered,
+	"model_video_endpoint":           CodeModelVideoEndpoint,
+	"model_image_endpoint":           CodeModelImageEndpoint,
 	"prompt_blocked":                 CodeModerationPrompt,
 	"prompt_too_long":                CodePromptTooLong,
 	"sensitive_words_detected":       CodeModerationPrompt,
@@ -590,7 +596,8 @@ func withFlaggedTerms(result Result, raw string) Result {
 }
 
 func withModel(code string, modelName string) Result {
-	if code != CodeModelUnavailable && code != CodeModelNotPriced && code != CodeModelPaused && code != CodeModelNotOffered {
+	if code != CodeModelUnavailable && code != CodeModelNotPriced && code != CodeModelPaused && code != CodeModelNotOffered &&
+		code != CodeModelVideoEndpoint && code != CodeModelImageEndpoint {
 		return Result{Code: code}
 	}
 	if modelName != "" {

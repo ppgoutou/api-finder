@@ -354,6 +354,15 @@ func TestDistributeRefusesUnavailableModelBeforeRelay(t *testing.T) {
 	}
 	require.NoError(t, db.Create(&model.Model{ModelName: "model-out-of-stock", Status: model.ModelStatusUnavailable, NameRule: model.NameRuleExact}).Error)
 	require.NoError(t, db.Create(&model.Model{ModelName: "model-out-of-stock-reason", Status: model.ModelStatusUnavailable, UnavailableReason: "上游缺货", NameRule: model.NameRuleExact}).Error)
+	// A video model served by a task plugin channel, and an image model
+	// whose suffixed name a merge hid: both reached from a chat client.
+	require.NoError(t, db.Create(&model.Channel{Id: 2, Type: constant.ChannelTypeTaskPlugin, Key: "key", Status: common.ChannelStatusEnabled, Name: "video"}).Error)
+	require.NoError(t, db.Create(&model.Ability{Group: "default", Model: "wrong-endpoint-video", ChannelId: 2, Enabled: true}).Error)
+	for key, endpoint := range map[string]string{"wrong-endpoint-video": "/v1/videos", "wrong-endpoint-image": "/v1/images/generations"} {
+		_, err := jsplugin.DefaultRegistry.Register(taskProtocolPluginSource(key, "1.0.0", `["`+key+`"]`, endpoint, `return {model: ctx.requestBody.model};`), jsplugin.Options{})
+		require.NoError(t, err)
+		t.Cleanup(func() { require.NoError(t, jsplugin.DefaultRegistry.Unregister(key)) })
+	}
 	model.InitChannelCache()
 	model.InvalidatePricingCache()
 	// The refusal is also an error log its owner can read.
@@ -373,6 +382,9 @@ func TestDistributeRefusesUnavailableModelBeforeRelay(t *testing.T) {
 		{"model-out-of-stock-reason", "模型 model-out-of-stock-reason 已暂停服务：上游缺货。请换用其他模型。", "model_paused", http.StatusServiceUnavailable},
 		// No channel serves it in any group: the site does not offer it.
 		{"claude-opus-5-5", "模型 claude-opus-5-5 已下架或不存在。平台已上新更多模型，请获取最新模型列表后选择可用模型。", "model_not_offered", http.StatusNotFound},
+		// A video or image model on the chat endpoint is told where it is served.
+		{"wrong-endpoint-video", "模型 wrong-endpoint-video 是视频生成模型，不能用这个接口调用，请改用 POST /v1/videos 提交。本次未扣费。", "model_video_endpoint", http.StatusBadRequest},
+		{"wrong-endpoint-image", "模型 wrong-endpoint-image 是图片生成模型，不能用这个接口调用，请改用 POST /v1/images/generations，改图用 POST /v1/images/edits。本次未扣费。", "model_image_endpoint", http.StatusBadRequest},
 	} {
 		t.Run(tc.model, func(t *testing.T) {
 			router := gin.New()
