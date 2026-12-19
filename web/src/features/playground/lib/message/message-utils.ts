@@ -24,6 +24,7 @@ import type {
   MessageVersion,
   ChatCompletionMessage,
   ContentPart,
+  MessageAttachment,
 } from '../../types'
 
 /**
@@ -76,13 +77,15 @@ export function updateCurrentVersionContent(
  */
 export function createUserMessage(
   content: string,
-  createdAt: number = Date.now()
+  createdAt: number = Date.now(),
+  attachments: MessageAttachment[] = []
 ): Message {
   return {
     key: nanoid(),
     from: MESSAGE_ROLES.USER,
     versions: [createMessageVersion(content)],
     createdAt,
+    ...(attachments.length > 0 ? { attachments } : {}),
   }
 }
 
@@ -152,11 +155,42 @@ export function getTextContent(content: string | ContentPart[]): string {
 /**
  * Format message for API request
  */
-export function formatMessageForAPI(message: Message): ChatCompletionMessage {
-  const currentVersion = getCurrentVersion(message)
+export function formatMessageForAPI(
+  message: Message,
+  includeImages = true
+): ChatCompletionMessage {
+  const text = getCurrentVersion(message).content
+  const attachments = message.attachments ?? []
+  if (attachments.length === 0) {
+    return { role: message.from, content: text }
+  }
+
+  // Text files go ahead of the question, each wrapped with its name.
+  const fileBlocks = attachments
+    .filter((attachment) => attachment.kind === 'text')
+    .map(
+      (attachment) =>
+        `<file name="${attachment.name}">\n${attachment.text ?? ''}\n</file>`
+    )
+  const fullText = [...fileBlocks, text].join('\n\n')
+  const imageUrls = includeImages
+    ? attachments.flatMap((attachment) =>
+        attachment.kind === 'image' && attachment.url ? [attachment.url] : []
+      )
+    : []
+  if (imageUrls.length === 0) {
+    return { role: message.from, content: fullText }
+  }
+
   return {
     role: message.from,
-    content: currentVersion.content,
+    content: [
+      { type: 'text', text: fullText },
+      ...imageUrls.map((url) => ({
+        type: 'image_url' as const,
+        image_url: { url },
+      })),
+    ],
   }
 }
 

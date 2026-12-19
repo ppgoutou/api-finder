@@ -124,7 +124,7 @@ func GetPricing(c *gin.Context) {
 	}
 
 	if isPartner {
-		showPartnerPrices(pricing, partner, groupRatio[partner.ChannelGroup])
+		showPartnerPrices(pricing, group, groupRatio[partner.ChannelGroup])
 	}
 
 	c.JSON(200, gin.H{

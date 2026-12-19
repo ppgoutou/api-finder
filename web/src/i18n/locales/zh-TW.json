@@ -9658,6 +9658,12 @@
     "Partner group": "大客戶分組",
     "Gross margin (%)": "毛利率（%）",
     "Model margin (%)": "單獨毛利率（%）",
+    "Current margin": "目前毛利率",
+    "Enter a price above 0": "請輸入大於 0 的價格",
+    "This price earns less than the minimum margin of {{margin}}%": "這個價格的毛利率低於最低毛利率 {{margin}}%",
+    "{{priced}} models priced · {{standard}} at the standard price": "{{priced}} 個模型已定價 · {{standard}} 個按原價",
+    "Each partner group has its own prices, using the channels of the group it shares. A model is priced once at its supply price / (1 − minimum margin) and keeps that price when the supply price drops; if a cost rise takes it under the minimum margin, it is raised to the minimum margin at once. Open a partner to change its prices; changes are saved only after you confirm them. Groups not listed here keep their usual prices and channels.": "每個大客戶分組有獨立的價格，並使用所選分組的渠道。每個模型按 供貨價 ÷（1 − 最低毛利率）定價一次，之後供貨價下降也保持不變；如果成本上漲導致毛利率低於最低毛利率，會立即漲到最低毛利率。點開一個大客戶修改價格，改動在你確認後才儲存。未在此列出的分組保持原有價格和渠道。",
+    "Its {{count}} users are charged each model’s supply price / (1 − {{margin}}%) at once, using the channels of {{channel}}. Each price is then kept, and only rises if a cost rise takes it under {{margin}}%.": "該分組 {{count}} 個用戶立即按每個模型的 供貨價 ÷（1 − {{margin}}%）計費，使用 {{channel}} 分組的渠道。之後價格保持不變，只有成本上漲導致毛利率低於 {{margin}}% 時才會上漲。",
     "Uses the channels of": "使用此分組的渠道",
     "Stop margin pricing": "停用大客戶價",
     "Choose a group": "選擇分組",
@@ -9710,6 +9716,15 @@
     "When no failure comes for this long, the count starts over. No shorter than the count reset above.": "這麼長時間沒有新的失敗，計數重新開始。不能短於上面的計數重置時間。",
     "Suggest takedown after (hours)": "建議下架提醒（小時）",
     "Sends one notice when a model has stayed paused this long with every test failing. 0 turns it off.": "模型熔斷持續這麼久且所有試探都失敗時，發送一次建議下架提醒。填 0 關閉。",
-    "When a supplier keeps failing a model’s requests for reasons that are not the customer’s own, requests for it go to its other channels. When no channel is left, the model is marked temporarily unavailable and requests are refused at once instead of failing upstream. One real request is let through after each pause to test it, and the model is listed again on its own once that succeeds. The customer’s own errors, our wallet at the supplier, and requests a line cannot take do not count. The slow rule for rarely used models and the takedown notice are in the routing settings of the models page.": "上游因非使用者原因持續失敗時，該模型的請求改走其他管道；沒有管道可用時，模型會被標記為暫不可用，新請求直接拒絕，不再到上游失敗。每次暫停後放行一個真實請求試探，成功後自動恢復上線。使用者自身的錯誤、我們在上游的餘額問題、線路不支援的請求都不計入。低頻模型的慢性規則和建議下架提醒在模型頁的路由設定裡。"
+    "When a supplier keeps failing a model’s requests for reasons that are not the customer’s own, requests for it go to its other channels. When no channel is left, the model is marked temporarily unavailable and requests are refused at once instead of failing upstream. One real request is let through after each pause to test it, and the model is listed again on its own once that succeeds. The customer’s own errors, our wallet at the supplier, and requests a line cannot take do not count. The slow rule for rarely used models and the takedown notice are in the routing settings of the models page.": "上游因非使用者原因持續失敗時，該模型的請求改走其他管道；沒有管道可用時，模型會被標記為暫不可用，新請求直接拒絕，不再到上游失敗。每次暫停後放行一個真實請求試探，成功後自動恢復上線。使用者自身的錯誤、我們在上游的餘額問題、線路不支援的請求都不計入。低頻模型的慢性規則和建議下架提醒在模型頁的路由設定裡。",
+    "Capture": "拍攝",
+    "Camera preview": "攝影機預覽",
+    "The camera could not be opened. Allow camera access in your browser and try again.": "無法開啟攝影機。請在瀏覽器中允許使用攝影機後重試。",
+    "The screenshot could not be taken.": "截圖失敗。",
+    "This model reads text only. Pick a model that reads images to send pictures.": "這個模型只能讀文字。要傳圖片，請換一個能看圖的模型。",
+    "Only images and text files can be attached for now.": "目前只能新增圖片和文字檔案。",
+    "This model reads text only, so the images were removed.": "這個模型只能讀文字，圖片已移除。",
+    "Only the first {{count}} characters of a long file are sent.": "長檔案只傳送前 {{count}} 個字元。",
+    "Images are not kept in this browser after a reload.": "重新整理頁面後，圖片不會保存在這個瀏覽器裡。"
   }
 }

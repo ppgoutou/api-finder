@@ -53,6 +53,20 @@ export interface Message {
   requestId?: string
   /** What the reply was charged, once its usage log has been read. */
   usage?: MessageUsage
+  /** Images and text files sent with a user message. */
+  attachments?: MessageAttachment[]
+}
+
+/**
+ * A file sent with a user message. An image keeps its data URL only while the
+ * page is open: browser storage is too small for pictures, so a reloaded
+ * conversation remembers the image by name. A text file keeps its contents.
+ */
+export interface MessageAttachment {
+  kind: 'image' | 'text'
+  name: string
+  url?: string
+  text?: string
 }
 
 export interface MessageUsage {

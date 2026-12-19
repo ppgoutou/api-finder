@@ -24,10 +24,18 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 
+export type AttachmentActionId =
+  | 'upload-file'
+  | 'upload-photo'
+  | 'take-screenshot'
+  | 'take-photo'
+
 type AttachmentAction = {
-  action: string
+  action: AttachmentActionId
   icon: LucideIcon
   label: string
+  /** The action adds an image, so it needs a model that reads images. */
+  image: boolean
 }
 
 type InputToolNotice = {
@@ -36,22 +44,21 @@ type InputToolNotice = {
 }
 
 export const ATTACHMENT_ACTIONS = [
-  { action: 'upload-file', icon: FileIcon, label: 'Upload file' },
-  { action: 'upload-photo', icon: ImageIcon, label: 'Upload photo' },
+  { action: 'upload-file', icon: FileIcon, label: 'Upload file', image: false },
+  {
+    action: 'upload-photo',
+    icon: ImageIcon,
+    label: 'Upload photo',
+    image: true,
+  },
   {
     action: 'take-screenshot',
     icon: ScreenShareIcon,
     label: 'Take screenshot',
+    image: true,
   },
-  { action: 'take-photo', icon: CameraIcon, label: 'Take photo' },
+  { action: 'take-photo', icon: CameraIcon, label: 'Take photo', image: true },
 ] satisfies AttachmentAction[]
-
-export function getAttachmentActionNotice(action: string): InputToolNotice {
-  return {
-    description: action,
-    title: 'Feature in development',
-  }
-}
 
 export function getSearchActionNotice(): InputToolNotice {
   return {

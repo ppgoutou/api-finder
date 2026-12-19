@@ -100,7 +100,7 @@ export function PartnerPricingSection() {
         className='shrink-0'
         title={t('Partner prices')}
         description={t(
-          'Each partner group has its own price: each model’s supply price / (1 − margin), using the channels of the group it shares. Open a partner to edit its model prices; changes are saved only after you confirm them. Groups not listed here keep their usual prices and channels.'
+          'Each partner group has its own prices, using the channels of the group it shares. A model is priced once at its supply price / (1 − minimum margin) and keeps that price when the supply price drops; if a cost rise takes it under the minimum margin, it is raised to the minimum margin at once. Open a partner to change its prices; changes are saved only after you confirm them. Groups not listed here keep their usual prices and channels.'
         )}
         action={
           <Button
@@ -144,14 +144,14 @@ export function PartnerPricingSection() {
                     </span>
                   </span>
                   <span className='text-sm font-normal'>
-                    {t('Gross margin')} {asPercent(plan.margin)}% ·{' '}
+                    {t('Minimum margin')} {asPercent(plan.margin)}% ·{' '}
                     {t('Channels')} {plan.channel_group}
                   </span>
                   <span className='text-muted-foreground text-xs font-normal'>
                     {t(
-                      '{{own}} models with their own margin · {{standard}} at the standard price',
+                      '{{priced}} models priced · {{standard}} at the standard price',
                       {
-                        own: Object.keys(plan.models ?? {}).length,
+                        priced: Object.keys(plan.prices ?? {}).length,
                         standard: plan.standard_models?.length ?? 0,
                       }
                     )}

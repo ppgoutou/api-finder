@@ -25,6 +25,7 @@ distributor.model_unavailable: "模型 {{.Model}} 已下架。平台已上新更
 distributor.model_unavailable_reason: "模型 {{.Model}} 已暂停服务：{{.Reason}}。请换用其他模型。本次未扣费。"
 distributor.route_margin_unavailable: "模型 {{.Model}} 暂时无法按这次的参数生成，请调整分辨率或时长后重试，或换一个模型。本次未扣费。"
 route_margin.alert: "【{{.System}}】毛利拒单提醒：{{.Model}}\n本小时已有 {{.Count}} 单因所有线路毛利都低于 {{.Floor}}% 被拒（未扣费）。\n最近一单各线路毛利：{{.Lines}}\n请检查售价或线路成本。"
+partner_price.raised: "【{{.System}}】大客户自动涨价：{{.Group}} · {{.Model}}\n成本上涨，毛利率低于最低线 {{.Floor}}%，已涨到最低线。\n{{.Changes}}"
 distributor.invalid_playground_request: "无效的playground请求，{{.Error}}"
 distributor.group_access_denied: "无权访问该分组"
 distributor.model_not_offered: "模型 {{.Model}} 已下架或不存在。平台已上新更多模型，请获取最新模型列表后选择可用模型。本次未扣费。"

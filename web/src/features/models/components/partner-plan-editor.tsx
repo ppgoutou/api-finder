@@ -42,6 +42,7 @@ import { cn } from '@/lib/utils'
 import {
   markupRowCondition,
   partnerPriceRows,
+  withPartnerTierPrice,
   type PartnerPriceRow,
 } from '../lib/onboarding-markup'
 import {
@@ -55,11 +56,12 @@ import type { PartnerPricing, PartnerPricingReport } from '../types'
 type ModelView = {
   entry: ModelPricingEntry
   rows: PartnerPriceRow[]
-  /** The model's own margin in the draft, if it has one. */
-  ownMargin?: number
   /** The draft differs from the saved price for this model. */
   changed: boolean
 }
+
+/** The key of one tier's price input. */
+const inputKey = (modelName: string, tier: string) => `${modelName}\u0000${tier}`
 
 type PartnerPlanEditorProps = {
   group: string
@@ -74,16 +76,17 @@ type PartnerPlanEditorProps = {
 }
 
 /**
- * One partner's price, edited as a draft: every change is previewed in the
+ * One partner's prices, edited as a draft: every change is previewed in the
  * table and only saved after the admin confirms the list of changes, since
- * it reprices the customer at once.
+ * it reprices the customer at once. Each model's price is set once and kept;
+ * the margin is the minimum it may earn over the model's cost.
  */
 export function PartnerPlanEditor(props: PartnerPlanEditorProps) {
   const { t, i18n } = useTranslation()
   const language = i18n.resolvedLanguage || i18n.language
   const [draft, setDraft] = useState<PartnerPricing>(props.saved)
   const [marginInput, setMarginInput] = useState<string>()
-  const [modelInputs, setModelInputs] = useState<Record<string, string>>({})
+  const [priceInputs, setPriceInputs] = useState<Record<string, string>>({})
   const [confirming, setConfirming] = useState(false)
   const [stopping, setStopping] = useState(false)
   const users = props.report.user_counts?.[props.group] ?? 0
@@ -96,12 +99,21 @@ export function PartnerPlanEditor(props: PartnerPlanEditorProps) {
     [props.saved, draft]
   )
   const pendingInput =
-    marginInput !== undefined || Object.keys(modelInputs).length > 0
+    marginInput !== undefined || Object.keys(priceInputs).length > 0
   const dirty = changes.length > 0 || pendingInput
 
   const onDirtyChange = props.onDirtyChange
   useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange])
   const updateDraft = setDraft
+
+  const rowsOf = (plan: PartnerPricing, entry: ModelPricingEntry) =>
+    partnerPriceRows(
+      entry,
+      props.report.supply[entry.model_name],
+      plan.models?.[entry.model_name] ?? plan.margin,
+      props.report.price_factor,
+      plan.prices?.[entry.model_name]
+    )
 
   const views = useMemo(() => {
     const priced: ModelView[] = []
@@ -116,14 +128,14 @@ export function PartnerPlanEditor(props: PartnerPlanEditorProps) {
     for (const entry of props.entries) {
       const name = entry.model_name
       if (!live.has(name)) continue
-      const ownMargin = draft.models?.[name]
       const rows = partnerPriceRows(
         entry,
         props.report.supply[name],
-        ownMargin ?? draft.margin,
-        props.report.price_factor
+        draft.models?.[name] ?? draft.margin,
+        props.report.price_factor,
+        draft.prices?.[name]
       )
-      const view = { entry, rows, ownMargin, changed: changedModels.has(name) }
+      const view = { entry, rows, changed: changedModels.has(name) }
       if (rows.length === 0) standard.push(name)
       else if (leftOut.has(name)) removed.push(view)
       else priced.push(view)
@@ -137,19 +149,22 @@ export function PartnerPlanEditor(props: PartnerPlanEditorProps) {
     }
   }, [draft, changes, props.entries, props.report])
 
-  const amount = (usd: number, row: PartnerPriceRow) => {
-    let unit = t('s')
-    if (row.row.unit === 'image') unit = t('image')
-    else if (row.row.unit === 'video') unit = t('video')
-    return `${symbol}${(usd * rate).toFixed(4)}/${unit}`
+  const unitOf = (row: PartnerPriceRow) => {
+    if (row.row.unit === 'image') return t('image')
+    if (row.row.unit === 'video') return t('video')
+    return t('s')
   }
+  const amount = (usd: number, row: PartnerPriceRow) =>
+    `${symbol}${(usd * rate).toFixed(4)}/${unitOf(row)}`
   const perTier = (
     view: ModelView,
     render: (row: PartnerPriceRow) => React.ReactNode
   ) => (
     <div className='space-y-1'>
       {view.rows.map((row) => (
-        <div key={row.row.tier}>{render(row)}</div>
+        <div key={row.row.tier} className='flex h-8 items-center'>
+          {render(row)}
+        </div>
       ))}
     </div>
   )
@@ -163,26 +178,46 @@ export function PartnerPlanEditor(props: PartnerPlanEditorProps) {
     setMarginInput(undefined)
     updateDraft({ ...draft, margin })
   }
-  const applyModelMargin = (modelName: string, value: string) => {
-    const models = { ...draft.models }
-    if (value.trim() === '') {
-      delete models[modelName]
-    } else {
-      const margin = parseMargin(value)
-      if (margin === undefined) {
-        toast.error(t('Enter a margin from 0% to 90%'))
-        return
-      }
-      models[modelName] = margin
-    }
-    setModelInputs((inputs) => {
+  const clearPriceInput = (key: string) =>
+    setPriceInputs((inputs) => {
       const next = { ...inputs }
-      delete next[modelName]
+      delete next[key]
       return next
     })
+  /** Sets one tier's price, entered in the display currency. */
+  const applyTierPrice = (
+    modelName: string,
+    row: PartnerPriceRow,
+    value: string
+  ) => {
+    const key = inputKey(modelName, row.row.tier)
+    const price = draft.prices?.[modelName]
+    const entered = Number(value)
+    if (!price || value.trim() === '' || !Number.isFinite(entered)) {
+      clearPriceInput(key)
+      return
+    }
+    // A refused price goes back to the one in the draft.
+    clearPriceInput(key)
+    const usd = entered / rate
+    if (usd <= 0) {
+      toast.error(t('Enter a price above 0'))
+      return
+    }
+    if (row.cost !== undefined && usd < row.cost / (1 - draft.margin) - 1e-9) {
+      toast.error(
+        t('This price earns less than the minimum margin of {{margin}}%', {
+          margin: asPercent(draft.margin),
+        })
+      )
+      return
+    }
     updateDraft({
       ...draft,
-      models: Object.keys(models).length > 0 ? models : undefined,
+      prices: {
+        ...draft.prices,
+        [modelName]: withPartnerTierPrice(price, row.row, usd),
+      },
     })
   }
   const setStandardPrice = (modelName: string, standard: boolean) => {
@@ -198,16 +233,24 @@ export function PartnerPlanEditor(props: PartnerPlanEditorProps) {
   const discard = () => {
     setDraft(props.saved)
     setMarginInput(undefined)
-    setModelInputs({})
+    setPriceInputs({})
   }
 
+  /** A model's prices in a plan, tier by tier, for the confirm list. */
+  const pricesText = (plan: PartnerPricing, modelName: string) => {
+    const entry = props.entries.find((item) => item.model_name === modelName)
+    if (!entry) return '—'
+    const rows = rowsOf(plan, entry)
+    if (rows.length === 0) return '—'
+    return rows.map((row) => amount(row.partner, row)).join(' · ')
+  }
   const describe = (change: PartnerPricingChange) => {
     const marginText = (margin?: number) =>
       margin === undefined ? t('Same as the group') : `${asPercent(margin)}%`
     switch (change.kind) {
       case 'margin':
         return [
-          t('Gross margin'),
+          t('Minimum margin'),
           marginText(change.from),
           marginText(change.to),
         ]
@@ -218,6 +261,12 @@ export function PartnerPlanEditor(props: PartnerPlanEditorProps) {
           `${change.model} · ${t('Model margin')}`,
           marginText(change.from),
           marginText(change.to),
+        ]
+      case 'price':
+        return [
+          `${change.model} · ${t('Partner price')}`,
+          pricesText(props.saved, change.model),
+          pricesText(draft, change.model),
         ]
       case 'standard':
         return [
@@ -260,52 +309,93 @@ export function PartnerPlanEditor(props: PartnerPlanEditorProps) {
       id: 'supply',
       header: t('Supply price'),
       cellClassName: 'font-mono text-muted-foreground',
-      cell: (view) => perTier(view, (row) => amount(row.row.supply, row)),
+      cell: (view) =>
+        perTier(view, (row) =>
+          row.cost === undefined ? '—' : amount(row.cost, row)
+        ),
     },
     {
       id: 'standard',
       header: t('Standard price'),
       cellClassName: 'font-mono text-muted-foreground',
-      cell: (view) => perTier(view, (row) => amount(row.standard, row)),
+      cell: (view) =>
+        perTier(view, (row) =>
+          row.standard === undefined ? '—' : amount(row.standard, row)
+        ),
     },
     {
       id: 'partner',
       header: t('Partner price'),
       cellClassName: 'font-mono font-medium',
-      cell: (view) => perTier(view, (row) => amount(row.partner, row)),
+      cell: (view) => {
+        const name = view.entry.model_name
+        return (
+          <div className='space-y-1'>
+            {view.rows.map((row) => {
+              if (!row.set) {
+                return (
+                  <div key={row.row.tier} className='flex h-8 items-center'>
+                    {amount(row.partner, row)}
+                  </div>
+                )
+              }
+              const key = inputKey(name, row.row.tier)
+              const condition = markupRowCondition(
+                row.row,
+                view.rows.length === 1,
+                view.entry.usage_schema,
+                language,
+                t
+              )
+              return (
+                <div key={row.row.tier} className='flex items-center gap-1'>
+                  <span className='text-muted-foreground'>{symbol}</span>
+                  <Input
+                    className='h-8 w-24 font-mono'
+                    inputMode='decimal'
+                    aria-label={`${name} ${condition} ${t('Partner price')}`}
+                    value={priceInputs[key] ?? (row.partner * rate).toFixed(4)}
+                    onChange={(event) =>
+                      setPriceInputs((inputs) => ({
+                        ...inputs,
+                        [key]: event.target.value,
+                      }))
+                    }
+                    onBlur={() => {
+                      if (priceInputs[key] !== undefined) {
+                        applyTierPrice(name, row, priceInputs[key])
+                      }
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') event.currentTarget.blur()
+                    }}
+                  />
+                  <span className='text-muted-foreground text-xs'>
+                    /{unitOf(row)}
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+        )
+      },
     },
     {
       id: 'margin',
-      header: t('Model margin (%)'),
-      cell: (view) => {
-        const name = view.entry.model_name
-        const value =
-          modelInputs[name] ??
-          (view.ownMargin === undefined ? '' : asPercent(view.ownMargin))
-        return (
-          <Input
-            className='h-8 w-20'
-            inputMode='decimal'
-            placeholder={asPercent(draft.margin)}
-            value={value}
-            aria-label={`${name} ${t('Model margin (%)')}`}
-            onChange={(event) =>
-              setModelInputs((inputs) => ({
-                ...inputs,
-                [name]: event.target.value,
-              }))
-            }
-            onBlur={() => {
-              if (modelInputs[name] !== undefined) {
-                applyModelMargin(name, modelInputs[name])
-              }
-            }}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') event.currentTarget.blur()
-            }}
-          />
-        )
-      },
+      header: t('Current margin'),
+      cellClassName: 'font-mono',
+      cell: (view) =>
+        perTier(view, (row) => {
+          if (row.cost === undefined || row.partner <= 0) return '—'
+          const margin = 1 - row.cost / row.partner
+          return (
+            <span
+              className={cn(margin < draft.margin - 1e-9 && 'text-destructive')}
+            >
+              {(margin * 100).toFixed(2)}%
+            </span>
+          )
+        }),
     },
     {
       id: 'standard-price',
@@ -349,11 +439,13 @@ export function PartnerPlanEditor(props: PartnerPlanEditorProps) {
     <div className='flex flex-col gap-4'>
       <div className='bg-background sticky top-0 z-10 flex flex-wrap items-end gap-3 rounded-xl border p-4'>
         <label className='flex flex-col gap-1 text-sm'>
-          <span className='text-muted-foreground'>{t('Gross margin (%)')}</span>
+          <span className='text-muted-foreground'>
+            {t('Minimum margin (%)')}
+          </span>
           <Input
             className='w-24'
             inputMode='decimal'
-            aria-label={t('Gross margin (%)')}
+            aria-label={t('Minimum margin (%)')}
             value={marginInput ?? asPercent(draft.margin)}
             onChange={(event) => setMarginInput(event.target.value)}
             onBlur={() => {

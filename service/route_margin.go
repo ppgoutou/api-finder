@@ -44,13 +44,20 @@ type RouteMarginLine struct {
 // would earn less than the minimum margin on it: the customer's price of
 // this request, by their group or partner margin, against what the request
 // costs on the line. A request no line can serve at the floor fails rather
-// than run at a loss, retries and backups included.
+// than run at a loss, retries and backups included. A margin-priced partner's
+// request also keeps off lines under the partner's margin while at least one
+// line earns it; when none does, the partner's price is raised to it by the
+// partner price task, and the site's floor alone applies meanwhile.
 func AddRouteMarginFilter(c *gin.Context, modelName string) {
 	if c == nil {
 		return
 	}
 	floor, routed := model.ModelRouteMinMargin(modelName)
-	if !routed || floor <= 0 {
+	partnerFloor := 0.0
+	if partner, ok := operation_setting.GetPartnerPricing(common.GetContextKeyString(c, constant.ContextKeyUserGroup)); ok && partner.PricesModel(modelName) {
+		partnerFloor = partner.Margin
+	}
+	if !routed || max(floor, partnerFloor) <= 0 {
 		return
 	}
 	usage := requestRouteUsage(c)
@@ -80,6 +87,17 @@ func AddRouteMarginFilter(c *gin.Context, modelName string) {
 				margins[channelID] = margin
 			}
 		}
+	}
+	if partnerFloor > floor {
+		for _, margin := range margins {
+			if margin >= partnerFloor {
+				floor = partnerFloor
+				break
+			}
+		}
+	}
+	if floor <= 0 {
+		return
 	}
 	decision := &RouteMarginDecision{Floor: floor}
 	excluded := make([]int, 0, len(margins))
@@ -165,20 +183,15 @@ func RecordRouteMarginRefusal(c *gin.Context, modelName string) {
 
 // routeRequestCharge is what the customer pays for the request, in the same
 // unit as line costs: the model's price on the request's usage times the
-// group ratio. A margin-priced partner pays the supply price times its
-// margin ratio. An auto group takes its cheapest group, so the floor holds
-// whichever group serves.
+// group ratio. A margin-priced partner pays the price set for it. An auto
+// group takes its cheapest group, so the floor holds whichever group serves.
 func routeRequestCharge(c *gin.Context, modelName string, usage map[string]any) (float64, bool) {
 	userGroup := common.GetContextKeyString(c, constant.ContextKeyUserGroup)
-	if pricing, ok := operation_setting.GetPartnerPricing(userGroup); ok && pricing.PricesModel(modelName) {
-		if supply, ok := model.GetCurrentSupplyPrice(modelName); ok {
-			ratio := 1 / (1 - pricing.ModelMargin(modelName))
-			if supply.Fixed() {
-				return supply.BasePrice * ratio, true
-			}
-			base, ok := model.ExpressionRequestCost(supply.BaseExpr, usage)
-			return base * ratio, ok
+	if price, ok := model.PartnerModelPrice(userGroup, modelName); ok {
+		if price.Fixed() {
+			return price.BasePrice, true
 		}
+		return model.ExpressionRequestCost(price.BaseExpr, usage)
 	}
 
 	var base float64

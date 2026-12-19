@@ -13,21 +13,51 @@ import (
 // supply price, so anything higher is a typing mistake.
 const MaxPartnerMargin = 0.9
 
-// PartnerPricing prices a large customer's group at a gross margin over the
-// supply price of each model, instead of the site's prices.
+// PartnerPricingOptionKey is the option the margin-priced groups are saved in.
+const PartnerPricingOptionKey = "partner_pricing_setting.groups"
+
+// PartnerPricing prices a large customer's group by the supply price of each
+// model, instead of the site's prices. Each model's price is set once, at the
+// margin, and then kept: a lower supply price is not passed on. The margin
+// stays as the floor the customer's price must earn over what the model
+// costs; a price under it is raised to it.
 type PartnerPricing struct {
 	// Margin is the share of the customer's price kept as profit, from 0 to
-	// MaxPartnerMargin: the price is the supply price / (1 - Margin).
+	// MaxPartnerMargin: a model is first priced at its supply price /
+	// (1 - Margin), and its price never earns less than Margin afterwards.
 	Margin float64 `json:"margin"`
 	// ChannelGroup is the group whose channels the customer's keys use when
 	// the key names no group, such as default: the customer shares the
 	// site's supplier lines instead of needing channels of their own.
 	ChannelGroup string `json:"channel_group"`
-	// Models gives some models their own margin.
+	// Models gives some models their own margin. Only a price not set yet
+	// reads it; a model priced at it drops out of the map.
 	Models map[string]float64 `json:"models,omitempty"`
+	// Prices are the prices the customer pays, set once for each model.
+	Prices map[string]PartnerPrice `json:"prices,omitempty"`
 	// StandardModels are left out of margin pricing: the customer pays the
 	// standard price of the group whose channels serve them.
 	StandardModels []string `json:"standard_models,omitempty"`
+}
+
+// PartnerPrice is one model's price for a partner, in the shape of a model's
+// markup: the price set at the margin (a usage expression or a fixed price
+// per request), and the amounts the admin changed tiers or the fixed price by
+// since. Amounts are in USD per unit, before any group ratio.
+type PartnerPrice struct {
+	BaseExpr   string                      `json:"base_expr,omitempty"`
+	BasePrice  float64                     `json:"base_price,omitempty"`
+	Tiers      map[string]PartnerTierPrice `json:"tiers,omitempty"`
+	PerRequest float64                     `json:"per_request,omitempty"`
+}
+
+// PartnerTierPrice is what the admin changed one tier's unit price by: USD
+// per unit of Field, or per second of a token-priced tier, which
+// TokensPerSecond converts.
+type PartnerTierPrice struct {
+	Field           string  `json:"field"`
+	PerSecond       float64 `json:"per_second"`
+	TokensPerSecond float64 `json:"tokens_per_second,omitempty"`
 }
 
 // PartnerPricingSetting holds the margin-priced partner groups by name.
@@ -99,6 +129,17 @@ func ValidatePartnerPricing(groups map[string]PartnerPricing, groupExists func(s
 		for modelName, margin := range pricing.Models {
 			if err := validateMargin(margin); err != nil {
 				return fmt.Errorf("group %s, model %s: %w", name, modelName, err)
+			}
+		}
+		for modelName, price := range pricing.Prices {
+			if strings.TrimSpace(modelName) == "" {
+				return fmt.Errorf("group %s: a priced model has no name", name)
+			}
+			if (price.BaseExpr == "") == (price.BasePrice == 0) {
+				return fmt.Errorf("group %s, model %s: a price needs either an expression or a fixed price", name, modelName)
+			}
+			if math.IsNaN(price.BasePrice) || math.IsInf(price.BasePrice, 0) || price.BasePrice < 0 {
+				return fmt.Errorf("group %s, model %s: the price must be above 0", name, modelName)
 			}
 		}
 		for _, modelName := range pricing.StandardModels {

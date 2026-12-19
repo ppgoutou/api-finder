@@ -124,7 +124,7 @@ export function PartnerCreateDialog(props: PartnerCreateDialogProps) {
           </label>
           <label className='flex flex-col gap-1 text-sm'>
             <span className='text-muted-foreground'>
-              {t('Gross margin (%)')}
+              {t('Minimum margin (%)')}
             </span>
             <Input
               inputMode='decimal'
@@ -165,7 +165,7 @@ export function PartnerCreateDialog(props: PartnerCreateDialogProps) {
         }}
         title={t('Create the partner price for {{group}}?', { group })}
         desc={t(
-          'Its {{count}} users are charged each model’s supply price / (1 − {{margin}}%) at once, using the channels of {{channel}}.',
+          'Its {{count}} users are charged each model’s supply price / (1 − {{margin}}%) at once, using the channels of {{channel}}. Each price is then kept, and only rises if a cost rise takes it under {{margin}}%.',
           {
             count: group ? (props.userCounts[group] ?? 0) : 0,
             margin: pending ? asPercent(pending.margin) : '',

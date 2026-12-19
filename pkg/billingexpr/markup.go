@@ -241,3 +241,79 @@ func readTermPart(node ast.Node) (usageTerm, bool) {
 func bareUsage(part usageTerm) bool {
 	return len(part.fields) > 0 && len(part.multipliers) == 0 && part.coefficient.Equal(decimal.NewFromInt(1))
 }
+
+// TierUnitPrices returns, for each tier of the expression, the unit price of
+// every usage field priced by exactly one term there: the term's coefficient,
+// in dollars per unit. A field priced by more than one term of a tier, or a
+// tier named twice, is left out, since no single price can be told for it.
+func TierUnitPrices(exprStr string) (map[string]map[string]decimal.Decimal, error) {
+	_, body := ParseExprVersion(exprStr)
+	tree, err := parser.Parse(body)
+	if err != nil {
+		return nil, fmt.Errorf("parse billing expression: %w", err)
+	}
+	prices := map[string]map[string]decimal.Decimal{}
+	repeated := map[string]bool{}
+	ast.Find(tree.Node, func(node ast.Node) bool {
+		name, args := calledFunction(node)
+		if name != "tier" || len(args) != 2 {
+			return false
+		}
+		label, ok := args[0].(*ast.StringNode)
+		if !ok {
+			return false
+		}
+		if _, seen := prices[label.Value]; seen {
+			repeated[label.Value] = true
+			return false
+		}
+		var terms []usageTerm
+		collectAllUsageTerms(args[1], &terms)
+		counts := map[string]int{}
+		fields := map[string]decimal.Decimal{}
+		for _, term := range terms {
+			for _, field := range term.fields {
+				counts[field]++
+				fields[field] = term.coefficient
+			}
+		}
+		for field, count := range counts {
+			if count != 1 || len(terms) == 0 {
+				delete(fields, field)
+			}
+		}
+		prices[label.Value] = fields
+		return false
+	})
+	for label := range repeated {
+		delete(prices, label)
+	}
+	return prices, nil
+}
+
+// collectAllUsageTerms appends every maximal usage term under node.
+func collectAllUsageTerms(node ast.Node, terms *[]usageTerm) {
+	if term, ok := readUsageTerm(node); ok {
+		*terms = append(*terms, term)
+		return
+	}
+	switch typed := node.(type) {
+	case *ast.BinaryNode:
+		collectAllUsageTerms(typed.Left, terms)
+		collectAllUsageTerms(typed.Right, terms)
+	case *ast.UnaryNode:
+		collectAllUsageTerms(typed.Node, terms)
+	case *ast.ConditionalNode:
+		collectAllUsageTerms(typed.Cond, terms)
+		collectAllUsageTerms(typed.Exp1, terms)
+		collectAllUsageTerms(typed.Exp2, terms)
+	case *ast.CallNode:
+		for _, arg := range typed.Arguments {
+			collectAllUsageTerms(arg, terms)
+		}
+	case *ast.BuiltinNode:
+		for _, arg := range typed.Arguments {
+			collectAllUsageTerms(arg, terms)
+		}
+	}
+}

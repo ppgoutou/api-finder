@@ -60,8 +60,8 @@ func HandleGroupRatio(ctx *gin.Context, relayInfo *relaycommon.RelayInfo) hostty
 		groupRatioInfo.GroupRatio = ratio_setting.GetGroupRatio(relayInfo.UsingGroup)
 	}
 
-	// A margin-priced partner pays the model's supply price times the ratio
-	// of its margin, whichever group's channels serve it.
+	// A margin-priced partner pays the price set for it, whichever group's
+	// channels serve it: no group ratio is applied on top.
 	if _, ratio, ok := PartnerSupplyPrice(relayInfo, relayInfo.GetBillingModelName()); ok {
 		pricing, _ := operation_setting.GetPartnerPricing(relayInfo.UserGroup)
 		groupRatioInfo = hosttypes.GroupRatioInfo{
@@ -75,22 +75,19 @@ func HandleGroupRatio(ctx *gin.Context, relayInfo *relaycommon.RelayInfo) hostty
 }
 
 // PartnerSupplyPrice returns, for a user in a margin-priced partner group,
-// the supply price the model is charged at and the ratio that puts the
-// group's margin on it: 1 / (1 - margin). A model without a current supply
-// price, such as one priced by hand, keeps the user's usual price.
+// the price the model is charged at, as a markup with nothing added (its
+// BaseExpr or BasePrice), and the group ratio to charge it at, always 1: the
+// partner's price is the price itself. A model without a partner price, such
+// as one priced by hand, keeps the user's usual price.
 func PartnerSupplyPrice(info *relaycommon.RelayInfo, modelName string) (model.OnboardingMarkup, float64, bool) {
 	if info == nil || modelName == "" {
 		return model.OnboardingMarkup{}, 0, false
 	}
-	pricing, ok := operation_setting.GetPartnerPricing(info.UserGroup)
-	if !ok || !pricing.PricesModel(modelName) {
-		return model.OnboardingMarkup{}, 0, false
-	}
-	supply, ok := model.GetCurrentSupplyPrice(modelName)
+	price, ok := model.PartnerModelPrice(info.UserGroup, modelName)
 	if !ok {
 		return model.OnboardingMarkup{}, 0, false
 	}
-	return supply, 1 / (1 - pricing.ModelMargin(modelName)), true
+	return price, 1, true
 }
 
 func ModelPriceHelper(c *gin.Context, info *relaycommon.RelayInfo, promptTokens int, meta *types.TokenCountMeta) (hosttypes.PriceData, error) {
