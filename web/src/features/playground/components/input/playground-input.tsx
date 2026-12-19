@@ -18,6 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 
 import {
   PromptInput,
@@ -27,18 +28,26 @@ import {
 } from '@/components/ai-elements/prompt-input'
 
 import { getSubmittableInputText } from '../../lib'
+import {
+  MAX_ATTACHMENTS,
+  MAX_ATTACHMENT_BYTES,
+  MAX_TEXT_ATTACHMENT_CHARS,
+  toMessageAttachments,
+} from '../../lib/input/attachment-utils'
 import type {
   ModelOption,
   GroupOption,
+  MessageAttachment,
   ParameterEnabled,
   PlaygroundConfig,
 } from '../../types'
+import { PlaygroundInputAttachments } from './playground-input-attachments'
 import { PlaygroundInputControls } from './playground-input-controls'
 import { PlaygroundInputTools } from './playground-input-tools'
 
 interface PlaygroundInputProps {
   config: PlaygroundConfig
-  onSubmit: (text: string) => void
+  onSubmit: (text: string, attachments: MessageAttachment[]) => void
   onStop?: () => void
   disabled?: boolean
   isGenerating?: boolean
@@ -60,6 +69,8 @@ interface PlaygroundInputProps {
     value: boolean
   ) => void
   parameterEnabled: ParameterEnabled
+  /** Whether the selected model reads images; text files go to any model. */
+  imageInput?: boolean
 }
 
 export function PlaygroundInput({
@@ -80,6 +91,7 @@ export function PlaygroundInput({
   onClearMessages,
   onParameterEnabledChange,
   parameterEnabled,
+  imageInput = true,
 }: PlaygroundInputProps) {
   const { t } = useTranslation()
   const [text, setText] = useState('')
@@ -87,8 +99,22 @@ export function PlaygroundInput({
   const handleSubmit = (message: PromptInputMessage) => {
     const submittableText = getSubmittableInputText(message, disabled)
 
-    if (!submittableText) return
-    onSubmit(submittableText)
+    if (!submittableText) {
+      // A rejected submit keeps the picked files for the next try.
+      return message.files?.length
+        ? Promise.reject(new Error('Nothing to send'))
+        : undefined
+    }
+    const { attachments, truncated } = toMessageAttachments(message.files ?? [])
+    if (truncated.length > 0) {
+      toast.info(
+        t('Only the first {{count}} characters of a long file are sent.', {
+          count: MAX_TEXT_ATTACHMENT_CHARS,
+        }),
+        { description: truncated.join(', ') }
+      )
+    }
+    onSubmit(submittableText, attachments)
     setText('')
   }
 
@@ -96,9 +122,14 @@ export function PlaygroundInput({
     <div className='grid shrink-0 gap-4 px-1 md:pb-4'>
       <PromptInput
         className='relative'
+        maxFileSize={MAX_ATTACHMENT_BYTES}
+        maxFiles={MAX_ATTACHMENTS}
+        multiple
+        onError={(error) => toast.error(error.message)}
         groupClassName='bg-background/95 dark:bg-background/80 border-border/70 shadow-[0_18px_60px_-32px_rgba(0,0,0,0.65)] ring-1 ring-foreground/5 rounded-xl overflow-hidden transition-all duration-200 focus-within:border-primary/45 focus-within:ring-primary/15 focus-within:shadow-[0_22px_70px_-34px_rgba(0,0,0,0.75)]'
         onSubmit={handleSubmit}
       >
+        <PlaygroundInputAttachments imageInput={imageInput} />
         <PromptInputTextarea
           autoComplete='off'
           autoCorrect='off'
@@ -129,6 +160,7 @@ export function PlaygroundInput({
                 config={config}
                 disabled={disabled}
                 hasMessages={hasMessages}
+                imageInput={imageInput}
                 onConfigChange={onConfigChange}
                 onClearMessages={onClearMessages}
                 onParameterEnabledChange={onParameterEnabledChange}

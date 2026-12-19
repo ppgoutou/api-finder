@@ -30,12 +30,13 @@ import { formatMessageForAPI, isValidMessage } from '../message/message-utils'
 export function buildChatCompletionPayload(
   messages: Message[],
   config: PlaygroundConfig,
-  parameterEnabled: ParameterEnabled
+  parameterEnabled: ParameterEnabled,
+  imageInput = true
 ): ChatCompletionRequest {
-  // Filter and format valid messages
+  // Earlier images stay out of requests to a model that cannot read them.
   const processedMessages = messages
     .filter(isValidMessage)
-    .map(formatMessageForAPI)
+    .map((message) => formatMessageForAPI(message, imageInput))
 
   const payload: ChatCompletionRequest = {
     model: config.model,

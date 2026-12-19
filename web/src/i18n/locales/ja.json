@@ -9712,6 +9712,15 @@
     "When no failure comes for this long, the count starts over. No shorter than the count reset above.": "この時間失敗がなければカウントをやり直します。上のカウントリセットより短くはできません。",
     "Suggest takedown after (hours)": "下架提案までの時間（時間）",
     "Sends one notice when a model has stayed paused this long with every test failing. 0 turns it off.": "モデルがこの時間停止し、テストがすべて失敗した場合に、下架提案を 1 回通知します。0 でオフ。",
-    "When a supplier keeps failing a model’s requests for reasons that are not the customer’s own, requests for it go to its other channels. When no channel is left, the model is marked temporarily unavailable and requests are refused at once instead of failing upstream. One real request is let through after each pause to test it, and the model is listed again on its own once that succeeds. The customer’s own errors, our wallet at the supplier, and requests a line cannot take do not count. The slow rule for rarely used models and the takedown notice are in the routing settings of the models page.": "お客様側の原因ではない理由で上流が失敗し続ける場合、そのモデルのリクエストは他のチャネルに送られます。チャネルが残っていない場合、モデルは一時利用不可となり、上流で失敗させずに即座に拒否します。一時停止のたびに実際のリクエストを 1 件通してテストし、成功すると自動的に再掲載します。お客様自身のエラー、上流での当社残高、回線が受け付けないリクエストは数えません。利用の少ないモデル向けの低頻度ルールと下架提案はモデルページのルーティング設定にあります。"
+    "When a supplier keeps failing a model’s requests for reasons that are not the customer’s own, requests for it go to its other channels. When no channel is left, the model is marked temporarily unavailable and requests are refused at once instead of failing upstream. One real request is let through after each pause to test it, and the model is listed again on its own once that succeeds. The customer’s own errors, our wallet at the supplier, and requests a line cannot take do not count. The slow rule for rarely used models and the takedown notice are in the routing settings of the models page.": "お客様側の原因ではない理由で上流が失敗し続ける場合、そのモデルのリクエストは他のチャネルに送られます。チャネルが残っていない場合、モデルは一時利用不可となり、上流で失敗させずに即座に拒否します。一時停止のたびに実際のリクエストを 1 件通してテストし、成功すると自動的に再掲載します。お客様自身のエラー、上流での当社残高、回線が受け付けないリクエストは数えません。利用の少ないモデル向けの低頻度ルールと下架提案はモデルページのルーティング設定にあります。",
+    "Capture": "撮影",
+    "Camera preview": "カメラのプレビュー",
+    "The camera could not be opened. Allow camera access in your browser and try again.": "カメラを開けませんでした。ブラウザでカメラへのアクセスを許可してから、もう一度お試しください。",
+    "The screenshot could not be taken.": "スクリーンショットを撮れませんでした。",
+    "This model reads text only. Pick a model that reads images to send pictures.": "このモデルはテキストのみ読み取れます。画像を送るには、画像を読めるモデルを選んでください。",
+    "Only images and text files can be attached for now.": "現在添付できるのは画像とテキストファイルのみです。",
+    "This model reads text only, so the images were removed.": "このモデルはテキストのみ読み取れるため、画像を削除しました。",
+    "Only the first {{count}} characters of a long file are sent.": "長いファイルは先頭の {{count}} 文字のみ送信されます。",
+    "Images are not kept in this browser after a reload.": "ページを再読み込みすると、画像はこのブラウザに保存されません。"
   }
 }
