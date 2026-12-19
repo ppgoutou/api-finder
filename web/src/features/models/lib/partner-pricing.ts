@@ -35,6 +35,8 @@ export type PartnerPricingChange =
   | { kind: 'channel_group'; from: string; to: string }
   /** A model's own margin; undefined means it follows the group's. */
   | { kind: 'model_margin'; model: string; from?: number; to?: number }
+  /** A model's set price changed. */
+  | { kind: 'price'; model: string }
   /** standard: the model is now charged the standard price. */
   | { kind: 'standard'; model: string; standard: boolean }
 
@@ -62,6 +64,15 @@ export function partnerPricingChanges(
     const from = before.models?.[model]
     const to = after.models?.[model]
     if (from !== to) changes.push({ kind: 'model_margin', model, from, to })
+  }
+  const priced = new Set([
+    ...Object.keys(before.prices ?? {}),
+    ...Object.keys(after.prices ?? {}),
+  ])
+  for (const model of [...priced].sort()) {
+    const from = JSON.stringify(before.prices?.[model] ?? null)
+    const to = JSON.stringify(after.prices?.[model] ?? null)
+    if (from !== to) changes.push({ kind: 'price', model })
   }
   const wasStandard = new Set(before.standard_models ?? [])
   const isStandard = new Set(after.standard_models ?? [])

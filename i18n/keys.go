@@ -33,6 +33,7 @@ const (
 	MsgDistributorModelUnavailableReason       = "distributor.model_unavailable_reason"
 	MsgDistributorRouteMarginUnavailable       = "distributor.route_margin_unavailable"
 	MsgRouteMarginAlert                        = "route_margin.alert"
+	MsgPartnerPriceRaised                      = "partner_price.raised"
 	MsgDistributorInvalidPlayground            = "distributor.invalid_playground_request"
 	MsgDistributorGroupAccessDenied            = "distributor.group_access_denied"
 	MsgDistributorGetChannelFailed             = "distributor.get_channel_failed"

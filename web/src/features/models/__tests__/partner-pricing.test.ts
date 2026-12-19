@@ -20,7 +20,10 @@ import { describe, expect, it } from 'vitest'
 
 import type { ModelPricingEntry } from '@/features/model-pricing/api'
 
-import { partnerPriceRows } from '../lib/onboarding-markup'
+import {
+  partnerPriceRows,
+  withPartnerTierPrice,
+} from '../lib/onboarding-markup'
 
 const fixedEntry: ModelPricingEntry = {
   model_name: 'image-model',
@@ -42,6 +45,28 @@ describe('partnerPriceRows', () => {
     expect(rows[0].standard).toBeCloseTo(0.04 * 1.3 + 0.013, 10)
   })
 
+  it('shows a set price as set, whatever the supply price is now', () => {
+    const rows = partnerPriceRows(
+      fixedEntry,
+      { base_price: 0.03, tiers: null },
+      0.28,
+      1.3,
+      { base_price: 0.05, per_request: 0.01 }
+    )
+    expect(rows).toHaveLength(1)
+    expect(rows[0].set).toBe(true)
+    expect(rows[0].partner).toBeCloseTo(0.06, 10)
+    expect(rows[0].cost).toBeCloseTo(0.03, 10)
+  })
+
+  it('keeps a set price without a current supply price, with no cost', () => {
+    const rows = partnerPriceRows(fixedEntry, undefined, 0.28, 1.3, {
+      base_price: 0.05,
+    })
+    expect(rows[0].partner).toBeCloseTo(0.05, 10)
+    expect(rows[0].cost).toBeUndefined()
+  })
+
   it('gives no rows without a current supply price', () => {
     expect(partnerPriceRows(fixedEntry, undefined, 0.28, 1.3)).toEqual([])
   })
@@ -50,5 +75,24 @@ describe('partnerPriceRows', () => {
     expect(
       partnerPriceRows(fixedEntry, { base_price: 0.04, tiers: null }, 1, 1.3)
     ).toEqual([])
+  })
+})
+
+describe('withPartnerTierPrice', () => {
+  const row = partnerPriceRows(fixedEntry, undefined, 0.28, 1.3, {
+    base_price: 0.05,
+  })[0].row
+
+  it('keeps a changed fixed price as an amount on the base', () => {
+    expect(withPartnerTierPrice({ base_price: 0.05 }, row, 0.07)).toEqual({
+      base_price: 0.05,
+      per_request: 0.02,
+    })
+  })
+
+  it('drops the amount when the price goes back to the base', () => {
+    expect(
+      withPartnerTierPrice({ base_price: 0.05, per_request: 0.02 }, row, 0.05)
+    ).toEqual({ base_price: 0.05 })
   })
 })

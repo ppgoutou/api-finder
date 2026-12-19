@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"fmt"
 	"maps"
 	"net/http"
 	"slices"
@@ -9,6 +10,7 @@ import (
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/pkg/billingexpr"
+	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"github.com/QuantumNous/new-api/setting/ratio_setting"
 
@@ -16,7 +18,7 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-const partnerPricingOption = "partner_pricing_setting.groups"
+const partnerPricingOption = operation_setting.PartnerPricingOptionKey
 
 // GetPartnerPricing lists the margin-priced partner groups, the groups that
 // exist with their user counts, and the markup of every model whose price is still its supply price
@@ -72,6 +74,8 @@ func SetPartnerPricing(c *gin.Context) {
 		return
 	}
 	group := strings.TrimSpace(request.Group)
+	unlock := service.LockPartnerPricing()
+	defer func() { unlock() }()
 	groups := maps.Clone(operation_setting.GetPartnerPricingSetting().Groups)
 	if groups == nil {
 		groups = map[string]operation_setting.PartnerPricing{}
@@ -98,6 +102,14 @@ func SetPartnerPricing(c *gin.Context) {
 		common.ApiErrorStatus(c, http.StatusBadRequest, common.NewMessage(err.Error()))
 		return
 	}
+	if request.Pricing != nil {
+		for modelName, price := range request.Pricing.Prices {
+			if _, err := model.ComposePartnerPrice(price); err != nil {
+				common.ApiErrorStatus(c, http.StatusBadRequest, common.NewMessage(fmt.Sprintf("%s: %s", modelName, err.Error())))
+				return
+			}
+		}
+	}
 	encoded, err := common.Marshal(groups)
 	if err != nil {
 		common.ApiError(c, err)
@@ -108,36 +120,34 @@ func SetPartnerPricing(c *gin.Context) {
 		return
 	}
 	recordManageAudit(c, "partner.pricing.update", map[string]any{"group": group, "removed": request.Pricing == nil})
+	// Price the models the save left unpriced before answering, so the page
+	// shows the prices the customer pays.
+	unlock()
+	unlock = func() {}
 	GetPartnerPricing(c)
 }
 
 // showPartnerPrices rewrites a margin-priced partner's pricing list to the
-// prices it pays: supply / (1 - margin) for every model priced at a margin,
-// divided by shownRatio, the group ratio the list publishes for the partner's
-// channel group, so the page's price times that ratio is the partner price.
-// Models left at the standard price keep the standard entry. The entries
-// must be copies: the shared pricing cache is not touched.
-func showPartnerPrices(pricing []model.Pricing, partner operation_setting.PartnerPricing, shownRatio float64) {
+// prices it pays, divided by shownRatio, the group ratio the list publishes
+// for the partner's channel group, so the page's price times that ratio is
+// the partner price. Models left at the standard price keep the standard
+// entry. The entries must be copies: the shared pricing cache is not touched.
+func showPartnerPrices(pricing []model.Pricing, group string, shownRatio float64) {
 	if shownRatio <= 0 {
 		return
 	}
+	scale := decimal.NewFromInt(1).Div(decimal.NewFromFloat(shownRatio))
 	for i := range pricing {
 		item := &pricing[i]
-		if !partner.PricesModel(item.ModelName) {
-			continue
-		}
-		supply, ok := model.GetCurrentSupplyPrice(item.ModelName)
+		price, ok := model.PartnerModelPrice(group, item.ModelName)
 		if !ok {
 			continue
 		}
-		scale := decimal.NewFromInt(1).
-			Div(decimal.NewFromFloat(1 - partner.ModelMargin(item.ModelName))).
-			Div(decimal.NewFromFloat(shownRatio))
-		if supply.Fixed() {
-			item.ModelPrice = scale.Mul(decimal.NewFromFloat(supply.BasePrice)).InexactFloat64()
+		if price.Fixed() {
+			item.ModelPrice = scale.Mul(decimal.NewFromFloat(price.BasePrice)).InexactFloat64()
 			continue
 		}
-		expr, err := billingexpr.PublishPrices(supply.BaseExpr, scale)
+		expr, err := billingexpr.PublishPrices(price.BaseExpr, scale)
 		if err != nil {
 			common.SysError(common.LogText("partner price of model %s not shown: %s", item.ModelName, err.Error()))
 			continue

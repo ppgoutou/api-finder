@@ -812,14 +812,31 @@ export type ModelMergeRequest = {
   hide_sources?: boolean
 }
 
-/** A large customer's group priced at a gross margin over supply prices. */
+/**
+ * One model's price for a partner, set once at the margin: its expression or
+ * fixed price, and what the admin changed tiers or the fixed price by since,
+ * in USD per unit.
+ */
+export type PartnerPrice = {
+  base_expr?: string
+  base_price?: number
+  tiers?: Record<string, TierMarkup> | null
+  per_request?: number
+}
+
+/**
+ * A large customer's group: each model priced once at the margin over its
+ * supply price and kept, never earning less than the margin afterwards.
+ */
 export type PartnerPricing = {
-  /** Share of the customer's price kept as profit, 0 to 0.9. */
+  /** The minimum share of the customer's price kept as profit, 0 to 0.9. */
   margin: number
   /** The group whose channels the customer's keys use. */
   channel_group: string
-  /** Models with their own margin. */
+  /** Models first priced at their own margin; empty once they are priced. */
   models?: Record<string, number>
+  /** The prices set for the customer, by model. */
+  prices?: Record<string, PartnerPrice>
   /** Models left out of margin pricing, charged the standard price. */
   standard_models?: string[]
 }

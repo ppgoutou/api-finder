@@ -294,6 +294,34 @@ func TestRouteMarginFloorKeepsLossMakingLinesOff(t *testing.T) {
 		{ChannelID: 1, Margin: 0.1667}, {ChannelID: 2, Margin: -0.3889, Excluded: true},
 	}}, service.RouteMarginDecisionOf(short), "the admin log shows each line's margin on this order")
 
+	// A partner pays its set 0.13 a second and must earn its 26% where a line
+	// allows it; it shares the default group's lines.
+	partnerSaved := map[string]string{}
+	require.NoError(t, config.GlobalConfig.SaveToDB(func(key, value string) error {
+		partnerSaved[key] = value
+		return nil
+	}))
+	t.Cleanup(func() { _ = config.GlobalConfig.LoadFromDB(partnerSaved) })
+	require.NoError(t, config.GlobalConfig.LoadFromDB(map[string]string{
+		"partner_pricing_setting.groups": `{"bigco":{"margin":0.26,"channel_group":"default","prices":{"clip":{"base_expr":"u(\"seconds\") * 0.13"}}}}`,
+	}))
+	partnerRequest := func(body string) *gin.Context {
+		t.Helper()
+		context, _ := gin.CreateTestContext(httptest.NewRecorder())
+		context.Request = httptest.NewRequest(http.MethodPost, "/v1/videos", strings.NewReader(body))
+		context.Request.Header.Set("Content-Type", "application/json")
+		common.SetContextKey(context, constant.ContextKeyUserGroup, "bigco")
+		common.SetContextKey(context, constant.ContextKeyUsingGroup, "default")
+		service.AddRouteUsageFilter(context, "clip")
+		service.AddRouteMarginFilter(context, "clip")
+		return context
+	}
+	partnerLong := partnerRequest(`{"model":"clip","seconds":10}`)
+	assert.Equal(t, []int{2, 2}, attempts("default", partnerLong), "a partner order keeps off the line under the partner's margin while another line earns it")
+	partnerShort := partnerRequest(`{"model":"clip","seconds":3}`)
+	assert.Equal(t, []int{1, 1}, attempts("default", partnerShort), "when no line earns the partner's margin, the site's floor alone applies")
+	require.NoError(t, config.GlobalConfig.LoadFromDB(partnerSaved))
+
 	cheap := request("cheap", `{"model":"clip","seconds":3}`)
 	assert.Empty(t, attempts("cheap", cheap), "at a group price no line can serve above the floor, the request gets no line")
 	assert.True(t, service.RouteMarginExcluded(cheap), "and is marked so it fails with its own text")
