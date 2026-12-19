@@ -298,6 +298,9 @@ var (
 	// Fenglang's asset check: all reference videos together may not run
 	// longer than the video being made.
 	refVideoOverOutputPatterns = []string{"视频参考总时长", "不能超过任务生成时长"}
+	// Fenglang's limit on one reference video: "The reference video at
+	// materials[1] is 28017 ms long; the maximum allowed duration is 15400 ms."
+	materialDurationPatterns = []string{"maximum allowed duration"}
 	// Checked after copyright, which names an asset: these name neither side,
 	// and a supplier uses them for the result.
 	generalModerationPatterns = []string{"审核判定", "敏感画面", "content moderation", "内容审核未通过",
@@ -362,6 +365,7 @@ var textRules = []rule{
 	{CodeFramesWithReferences, []string{"cannot be combined with reference media"}},
 	{CodeSingleImageOnly, []string{"one image per request"}},
 	{CodeRefVideoOverOutput, refVideoOverOutputPatterns},
+	{CodeMaterialDuration, materialDurationPatterns},
 	{CodePromptRequired, []string{"prompt is required", "missing `prompt`", "prompt 不能为空"}},
 	{CodeModelRequired, []string{"model field is required", "model_name_required"}},
 	{CodeRefImageRequired, []string{"at least one reference image"}},
@@ -423,7 +427,8 @@ var failReasonRules = []rule{
 	{CodeGenerationMaybeContent, contentRefusalPatterns},
 	// A task that already ran was stopped by review, so these name the result.
 	// They stay out of the submission rules, where they would be the prompt.
-	{CodeModerationOutput, []string{"未通过审核", "未通过上游审核", "可能不合规", "内容违规"}},
+	// "未通过内容审核" is MaxForAI's Kling review, which "未通过审核" does not match.
+	{CodeModerationOutput, []string{"未通过审核", "未通过内容审核", "未通过上游审核", "可能不合规", "内容违规"}},
 	{CodeMaterialDownloadTimeout, materialDownloadTimeoutPatterns},
 	{CodeMaterialUnreachable, materialUnreachablePatterns},
 	{CodeMaterialFrameRate, materialFrameRatePatterns},
@@ -432,7 +437,7 @@ var failReasonRules = []rule{
 	{CodeMaterialRequirements, []string{"请检查上传素材"}},
 	{CodeMaterialDuration30s, []string{"要求大于 0 且不超过 30 秒"}},
 	{CodeRefVideoOverOutput, refVideoOverOutputPatterns},
-	{CodeMaterialDuration, []string{"素材时长"}},
+	{CodeMaterialDuration, append([]string{"素材时长"}, materialDurationPatterns...)},
 	{CodeMaterialProcessing, materialProcessingPatterns},
 	// Fenglang gives up on assets it could not prepare within 5 minutes.
 	{CodeMaterialProcessing, []string{"素材准备超过"}},
@@ -443,8 +448,11 @@ var failReasonRules = []rule{
 	// task early with no cause given, and "服务临时波动" is AiMasker's;
 	// "upstream channel is temporarily unavailable" is MaxForAI's own line being down;
 	// "already in final state" is Fenglang's model ending a task it counts as a repeat.
+	// "任务请求失败" is AiMasker failing a task soon after taking it. The last two
+	// are the gateway failing a task left behind by a restart.
 	{CodeTaskServiceUnavailable, []string{"all_platforms_paused", "暂不可用", "生成服务暂时不可用", "线路繁忙", "fetch failed", "查询生图任务失败", "过程中重启",
-		"任务未完成，请重新提交", "服务临时波动", "upstream channel is temporarily unavailable", "already in final state"}},
+		"任务未完成，请重新提交", "服务临时波动", "upstream channel is temporarily unavailable", "already in final state",
+		"任务请求失败", "task submission did not finish", "the task has no upstream task id"}},
 }
 
 // A supplier that stops tasks after 30 minutes reported the stop with the text
