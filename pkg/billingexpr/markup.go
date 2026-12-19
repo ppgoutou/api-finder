@@ -144,10 +144,11 @@ func raisedUnitPrice(term usageTerm, literal priceLiteral, add UnitPriceAdd) (pr
 	return literal, nil
 }
 
-// collectUsageTerms appends every maximal term of field under node.
+// collectUsageTerms appends every maximal term of field under node, or every
+// term when field is empty.
 func collectUsageTerms(node ast.Node, field string, terms *[]usageTerm) {
 	if term, ok := readUsageTerm(node); ok {
-		if slices.Contains(term.fields, field) {
+		if field == "" || slices.Contains(term.fields, field) {
 			*terms = append(*terms, term)
 		}
 		return

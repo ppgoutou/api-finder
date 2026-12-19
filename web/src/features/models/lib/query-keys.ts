@@ -35,6 +35,8 @@ export const modelsQueryKeys = {
   partnerPricing: () => [...modelsQueryKeys.all, 'partner-pricing'] as const,
   upstreamPrices: () =>
     [...modelsQueryKeys.all, 'onboarding', 'upstream-prices'] as const,
+  costRises: () =>
+    [...modelsQueryKeys.all, 'onboarding', 'cost-rises'] as const,
 }
 
 /**

@@ -230,3 +230,5 @@ task_error_alert.category.unrecognized: "未識別錯誤（需補分類）"
 # 每小時任務統計（飛書機器人）
 task_stats.report: "【{{.System}}】任務統計 {{.Period}}\n新提交：{{.Submitted}} 筆\n已完成：{{.Finished}} 筆（成功 {{.Succeeded}}，失敗 {{.Failed}}）\n成功率：{{.Rate}}"
 task_stats.failures: "失敗原因（上游/系統 {{.Ours}} 筆，使用者端 {{.Customer}} 筆）：{{.Lines}}\n失敗最多的模型：{{.Models}}\n失敗最多的渠道：{{.Channels}}\n常見錯誤：{{.Reasons}}"
+upstream_cost.rise: "【{{.System}}】供應商成本上漲：{{.Count}} 條線路\n{{.Lines}}\n售價沒有改動。請到 模型 → 價格 查看，決定是否調價。"
+upstream_cost.rise_line: "· {{.Model}}（{{.Channel}}）：單價最多上漲 {{.Percent}}%"

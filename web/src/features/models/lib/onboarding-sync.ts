@@ -80,6 +80,20 @@ export function syncSummaryLines(
       })
     )
   }
+  if (summary.lowered_lines?.length) {
+    lines.push(
+      t('Supplier cost fell, sale price kept: {{names}}', {
+        names: summary.lowered_lines.join(', '),
+      })
+    )
+  }
+  if (summary.cost_rises) {
+    lines.push(
+      t('{{count}} supplier lines cost more and wait for review', {
+        count: summary.cost_rises,
+      })
+    )
+  }
   if (summary.adapted_models?.length) {
     lines.push(
       t('Plugins adapted to: {{names}}', {

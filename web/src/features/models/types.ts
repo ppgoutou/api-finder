@@ -322,6 +322,10 @@ export type OnboardingSyncSummary = {
   adapted_models?: string[]
   waiting_models?: number
   drafted_models?: string[]
+  /** Lines whose cost fell, handled keeping the sale price. */
+  lowered_lines?: string[]
+  /** Lines whose cost rose and wait for review. */
+  cost_rises?: number
 }
 
 export type DescriptionLLMConfig = {
@@ -421,6 +425,18 @@ export type UpstreamModelLine = {
   gone?: boolean
 }
 
+/**
+ * A serving supplier line that costs more than when it was last handled.
+ * Nothing is changed for it until an admin reviews it.
+ */
+export type UpstreamCostRise = {
+  model_name: string
+  channel_id: number
+  channel_name: string
+  /** The largest rise of one unit price, 0.1 for 10%. */
+  max_rise: number
+}
+
 export type UpstreamPriceReport = {
   channels: UpstreamPriceChannel[]
   changes: UpstreamPriceChange[]
@@ -432,6 +448,8 @@ export type UpstreamPriceReport = {
   price_factor?: number
   /** Option values no longer sold, per model: usage field → values. */
   withdrawn_options?: Record<string, Record<string, string[]>>
+  /** Serving lines whose cost rose and wait for review. */
+  cost_rises?: UpstreamCostRise[]
 }
 
 export interface UpstreamPriceReportResponse {

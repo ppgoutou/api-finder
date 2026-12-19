@@ -37,6 +37,7 @@ import type {
   PartnerPricingReport,
   TierMarkup,
   UpstreamApplyMarkup,
+  UpstreamCostRise,
   UpstreamPriceReportResponse,
   PrefillGroupsResponse,
   SyncLocale,
@@ -422,6 +423,19 @@ export async function splitModel(
  */
 export async function getUpstreamPrices(): Promise<UpstreamPriceReportResponse> {
   const res = await api.get('/api/models/onboarding/upstream_prices')
+  return res.data
+}
+
+/**
+ * Supplier lines whose cost rose and wait for review, and the models they
+ * cover
+ */
+export async function getUpstreamCostRises(): Promise<{
+  success: boolean
+  message?: string
+  data?: { rises: UpstreamCostRise[]; models: string[] }
+}> {
+  const res = await api.get('/api/models/onboarding/upstream_prices/cost_rises')
   return res.data
 }
 

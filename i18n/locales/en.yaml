@@ -229,3 +229,5 @@ task_error_alert.category.unrecognized: "Unrecognized error (needs a rule)"
 # Hourly task report (Feishu bot)
 task_stats.report: "[{{.System}}] Task report {{.Period}}\nSubmitted: {{.Submitted}}\nFinished: {{.Finished}} ({{.Succeeded}} succeeded, {{.Failed}} failed)\nSuccess rate: {{.Rate}}"
 task_stats.failures: "Failures ({{.Ours}} upstream or system, {{.Customer}} customer):{{.Lines}}\nTop models: {{.Models}}\nTop channels: {{.Channels}}\nCommon errors:{{.Reasons}}"
+upstream_cost.rise: "[{{.System}}] Supplier cost went up on {{.Count}} lines\n{{.Lines}}\nSale prices are unchanged. Review them under Models → Price."
+upstream_cost.rise_line: "· {{.Model}} ({{.Channel}}): unit price up to {{.Percent}}% higher"

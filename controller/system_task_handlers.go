@@ -153,6 +153,8 @@ type upstreamPriceCheckSummary struct {
 	AdaptedModels   []string                    `json:"adapted_models"`
 	WaitingModels   int                         `json:"waiting_models"`
 	DraftedModels   []string                    `json:"drafted_models"`
+	LoweredLines    []string                    `json:"lowered_lines"`
+	CostRises       int                         `json:"cost_rises"`
 }
 
 type upstreamPriceFailure struct {
@@ -179,6 +181,7 @@ func (upstreamPriceCheckHandler) Run(ctx context.Context, task *model.SystemTask
 	summary.DraftedModels = prepareOnboardingDrafts(ctx)
 	snapshots := readOnboardingOption[map[string]upstreamPriceSnapshot](onboardingPriceSnapshotOption)
 	summary.AppliedModels, summary.AdaptedModels, summary.WaitingModels = result.Applied, result.Adapted, result.Waiting
+	summary.LoweredLines, summary.CostRises = result.Lowered, result.Rises
 	for _, row := range result.Rows {
 		switch row.Status {
 		case "error":

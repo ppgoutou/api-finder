@@ -23,6 +23,7 @@ import { type ReactNode, useCallback, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { SectionPageLayout } from '@/components/layout'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { requireServerSuccess } from '@/lib/server-error-message'
@@ -38,6 +39,7 @@ import { PartnerPricingSection } from './components/partner-pricing-section'
 import { PricesSection } from './components/prices-section'
 import { PricingCategoriesSection } from './components/pricing-categories-section'
 import { VendorsTable } from './components/vendors-table'
+import { useUpstreamCostRises } from './hooks/use-upstream-cost-rises'
 import { modelsQueryKeys } from './lib'
 import {
   type ModelsSectionId,
@@ -110,6 +112,8 @@ function ModelsContent() {
     (item) => !item.ignored && item.pending_channels.length > 0
   ).length
 
+  const costRises = useUpstreamCostRises()
+
   const meta = SECTION_META[activeSection] ?? SECTION_META.metadata
 
   let actions: ReactNode = <ModelsPrimaryButtons />
@@ -160,6 +164,17 @@ function ModelsContent() {
                 {MODELS_SECTION_IDS.map((section) => (
                   <TabsTrigger key={section} value={section}>
                     {t(SECTION_META[section].tabKey)}
+                    {section === 'prices' && costRises.length > 0 && (
+                      <Badge
+                        variant='destructive'
+                        className='px-1.5 py-0 text-xs'
+                        aria-label={t('{{count}} models cost more', {
+                          count: costRises.length,
+                        })}
+                      >
+                        {costRises.length}
+                      </Badge>
+                    )}
                   </TabsTrigger>
                 ))}
               </TabsList>

@@ -332,6 +332,7 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"POST /api/models/merges/split":                              accessTokenSessionRule,
 	"POST /api/models/onboarding/ignore":                         accessTokenScopeRule("model:write"),
 	"GET /api/models/onboarding/upstream_prices":                 accessTokenScopeRule("model:read"),
+	"GET /api/models/onboarding/upstream_prices/cost_rises":      accessTokenScopeRule("model:read"),
 	"POST /api/models/onboarding/upstream_prices/check":          accessTokenScopeRule("model:write"),
 	"POST /api/models/onboarding/upstream_prices/sync":           accessTokenScopeRule("model:write"),
 	"POST /api/models/onboarding/upstream_prices/draft":          accessTokenScopeRule("model:write"),

@@ -92,6 +92,9 @@ const ON_SALE: SaleStatus = 'on'
 /** The upstream picker value that lists models with a line to review. */
 const REPRICED = 'repriced'
 
+/** The upstream picker value that lists models whose supplier cost rose. */
+const COST_ROSE = 'cost-rose'
+
 /** Whether a serving supplier line of the model waits for review. */
 function hasUpstreamChange(lines: UpstreamModelLine[] | undefined): boolean {
   return (lines ?? []).some(
@@ -191,8 +194,15 @@ export function PricesSection(props: {
   })
   const options = useSystemOptions()
 
-  const storeReport = (next: UpstreamPriceReport | undefined) =>
+  const storeReport = (next: UpstreamPriceReport | undefined) => {
     queryClient.setQueryData(modelsQueryKeys.upstreamPrices(), next)
+    // The admin sidebar counts the same rises.
+    if (next) {
+      queryClient.setQueryData(modelsQueryKeys.costRises(), [
+        ...new Set((next.cost_rises ?? []).map((rise) => rise.model_name)),
+      ])
+    }
+  }
   const fetchLatest = useMutation({
     mutationFn: async (modelNames: string[] | undefined) =>
       requireServerSuccess(await checkUpstreamPrices(modelNames)).data,
@@ -376,12 +386,19 @@ export function PricesSection(props: {
   const groups = Object.keys(groupRatios).sort()
   const keyword = search.trim().toLowerCase()
   const lines = report.data.lines ?? {}
+  const costRose = new Set(
+    (report.data.cost_rises ?? []).map((rise) => rise.model_name)
+  )
+  const upstreamMatches = (name: string): boolean => {
+    if (upstream === REPRICED) return hasUpstreamChange(lines[name])
+    if (upstream === COST_ROSE) return costRose.has(name)
+    return true
+  }
   const shown = priced.filter((model) =>
     props.modelName
       ? model.entry.model_name === props.modelName
       : (sale === ALL || model.sale === sale) &&
-        (upstream === ALL ||
-          hasUpstreamChange(lines[model.entry.model_name])) &&
+        upstreamMatches(model.entry.model_name) &&
         (group === ALL || model.groups.includes(group)) &&
         (channel === ALL || model.channels.includes(channel)) &&
         (kind === ALL || model.kind === kind) &&
@@ -409,6 +426,10 @@ export function PricesSection(props: {
   const upstreamItems = [
     { value: ALL, label: t('All supplier prices') },
     { value: REPRICED, label: t('Supplier price changed') },
+    {
+      value: COST_ROSE,
+      label: t('Supplier cost went up ({{count}})', { count: costRose.size }),
+    },
   ]
   const reviewEntry = review
     ? priced.find((model) => model.entry.model_name === review.modelName)?.entry
