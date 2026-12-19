@@ -246,3 +246,93 @@ func TestModelBreakerTestsAPausedModelRightAfterRestart(t *testing.T) {
 	assert.True(t, f.b.admit(breakerModel).Probe)
 	assert.True(t, f.b.admit(breakerModel).Refuse)
 }
+
+// genFail records n tasks that channelID took and then failed, one every step.
+func (f *breakerFixture) genFail(channelID int, n int, step time.Duration, userID int) {
+	for range n {
+		f.b.record(channelID, breakerModel, userID, ModelBreakerAccepted)
+		f.b.record(channelID, breakerModel, userID, ModelBreakerGenerationFailed)
+		f.now = f.now.Add(step)
+	}
+}
+
+func TestClassifyTaskFailureOutcomeSkipsCustomerCausedFailures(t *testing.T) {
+	cases := []struct {
+		reason string
+		want   ModelBreakerOutcome
+	}{
+		{"任务请求失败，请直接重新提交", ModelBreakerGenerationFailed},
+		{"render_cluster_failed: 无法生成，请重试。当前渲染算力波动或长视频生成超时，本次未扣费，请直接重新提交", ModelBreakerGenerationFailed},
+		{"内容审核未通过，请修改提示词或参考素材后再试。", ModelBreakerOther},
+		{"The request failed because the input video 'content[0]' may contain real person. Request id: 1", ModelBreakerOther},
+	}
+	for _, tc := range cases {
+		assert.Equal(t, tc.want, ClassifyTaskFailureOutcome(tc.reason, 120), tc.reason)
+	}
+}
+
+// On 2026-12-19 channel 13 took muse-video-2-MF four times in seven minutes
+// and failed each, while channel 14 served it.
+func TestModelBreakerPausesALineThatKeepsFailingGenerations(t *testing.T) {
+	f := newBreakerFixture(13, 14)
+	f.settings.GenerationFailureThreshold = 4
+
+	f.genFail(13, 3, 2*time.Minute, 7)
+	assert.Empty(t, f.b.admit(breakerModel).Excluded, "accepted submits between failures do not reset the count")
+
+	f.genFail(13, 1, 2*time.Minute, 7)
+
+	assert.Empty(t, f.marked, "channel 14 still serves the model")
+	require.Len(t, f.notices, 1)
+	assert.Contains(t, f.notices[0], "生成失败")
+	assert.Equal(t, []int{13}, f.b.admit(breakerModel).Excluded)
+}
+
+func TestModelBreakerGenerationSuccessResetsTheCount(t *testing.T) {
+	f := newBreakerFixture(13, 14)
+	f.settings.GenerationFailureThreshold = 4
+
+	f.genFail(13, 3, time.Minute, 7)
+	f.b.record(13, breakerModel, 7, ModelBreakerSuccess)
+	f.genFail(13, 3, time.Minute, 7)
+
+	assert.Empty(t, f.notices)
+	assert.Empty(t, f.b.admit(breakerModel).Excluded)
+}
+
+func TestModelBreakerGenerationPauseWaitsForAFinishedTask(t *testing.T) {
+	f := newBreakerFixture(13)
+	f.settings.GenerationFailureThreshold = 4
+	f.genFail(13, 4, time.Minute, 7)
+	require.Equal(t, []string{breakerModel}, f.marked)
+
+	f.now = f.now.Add(10 * time.Minute)
+	require.True(t, f.b.admit(breakerModel).Probe)
+	f.b.record(13, breakerModel, 8, ModelBreakerAccepted)
+	assert.Empty(t, f.unmarked, "taking the test task is not a result")
+	assert.True(t, f.b.admit(breakerModel).Refuse)
+
+	f.b.record(13, breakerModel, 8, ModelBreakerSuccess)
+	assert.Equal(t, []string{breakerModel}, f.unmarked)
+}
+
+func TestModelBreakerAcceptedTaskEndsAnOutOfStockPause(t *testing.T) {
+	f := newBreakerFixture(14)
+	f.fail(14, 10, time.Minute, 7)
+	f.now = f.now.Add(10 * time.Minute)
+	require.True(t, f.b.admit(breakerModel).Probe)
+
+	f.b.record(14, breakerModel, 8, ModelBreakerAccepted)
+
+	assert.Equal(t, []string{breakerModel}, f.unmarked)
+}
+
+func TestModelBreakerIgnoresGenerationFailuresWhenOff(t *testing.T) {
+	f := newBreakerFixture(13)
+	f.settings.GenerationFailureThreshold = 0
+
+	f.genFail(13, 10, time.Minute, 7)
+
+	assert.Empty(t, f.marked)
+	assert.Empty(t, f.b.pairs)
+}

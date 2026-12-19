@@ -185,6 +185,8 @@ task_error_alert.merged: "【{{.System}}】{{.Level}}：{{.Category}}（合併�
 model_breaker.paused: "【{{.System}}】模型已熔斷：{{.Model}}\n管道：{{.Channel}}\n上游連續 {{.Failures}} 次回傳無可用來源，持續 {{.Minutes}} 分鐘（{{.Users}} 個使用者），且沒有其他管道可用。\n已自動標記為暫不可用，新請求會被直接拒絕。每 {{.Pause}} 分鐘放行一個請求試探，成功後自動恢復上線。"
 model_breaker.channel_paused: "【{{.System}}】管道已對模型熔斷：{{.Model}}\n管道：{{.Channel}}\n上游連續 {{.Failures}} 次回傳無可用來源，持續 {{.Minutes}} 分鐘（{{.Users}} 個使用者）。該模型的請求改走其他管道，此管道每 {{.Pause}} 分鐘試探一次。"
 model_breaker.recovered: "【{{.System}}】模型已恢復：{{.Model}}\n管道：{{.Channel}}\n試探請求成功，已自動取消暫不可用標記。"
+model_breaker.paused_generation: "【{{.System}}】模型已熔斷：{{.Model}}\n管道：{{.Channel}}\n上游接單後連續 {{.Failures}} 次生成失敗，持續 {{.Minutes}} 分鐘（{{.Users}} 個使用者），均非使用者自身原因，且沒有其他管道可用。\n已自動標記為暫不可用，新請求會被直接拒絕。每 {{.Pause}} 分鐘放行一個請求試探，試探任務生成成功後自動恢復上線。"
+model_breaker.channel_paused_generation: "【{{.System}}】管道已對模型熔斷：{{.Model}}\n管道：{{.Channel}}\n上游接單後連續 {{.Failures}} 次生成失敗，持續 {{.Minutes}} 分鐘（{{.Users}} 個使用者），均非使用者自身原因。該模型的請求改走其他管道，此管道每 {{.Pause}} 分鐘試探一次。"
 model_breaker.channel_recovered: "【{{.System}}】管道已恢復該模型：{{.Model}}\n管道：{{.Channel}}\n試探請求成功，請求重新發往此管道。"
 task_error_alert.summary: "【{{.System}}】使用者端報錯彙總：過去 {{.Minutes}} 分鐘共 {{.Total}} 次{{.Lines}}\n出錯最多的使用者：{{.Users}}\n出錯最多的模型：{{.Models}}"
 task_submit_guard.alert: "【{{.System}}】🟠 提交堆積：{{.Model}}\n外掛：{{.Platform}}\n同時在等上游回單號：{{.Waiting}} 單，上限 {{.Limit}}\n{{.Action}}"

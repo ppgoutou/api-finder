@@ -185,6 +185,8 @@ task_error_alert.merged: "【{{.System}}】{{.Level}}：{{.Category}}（合并�
 model_breaker.paused: "【{{.System}}】模型已熔断：{{.Model}}\n渠道：{{.Channel}}\n上游连续 {{.Failures}} 次返回无可用来源，持续 {{.Minutes}} 分钟（{{.Users}} 个用户），且没有其他渠道可用。\n已自动标记为暂不可用，新请求会被直接拒绝。每 {{.Pause}} 分钟放行一个请求试探，成功后自动恢复上线。"
 model_breaker.channel_paused: "【{{.System}}】渠道已对模型熔断：{{.Model}}\n渠道：{{.Channel}}\n上游连续 {{.Failures}} 次返回无可用来源，持续 {{.Minutes}} 分钟（{{.Users}} 个用户）。该模型的请求改走其他渠道，此渠道每 {{.Pause}} 分钟试探一次。"
 model_breaker.recovered: "【{{.System}}】模型已恢复：{{.Model}}\n渠道：{{.Channel}}\n试探请求成功，已自动取消暂不可用标记。"
+model_breaker.paused_generation: "【{{.System}}】模型已熔断：{{.Model}}\n渠道：{{.Channel}}\n上游接单后连续 {{.Failures}} 次生成失败，持续 {{.Minutes}} 分钟（{{.Users}} 个用户），均非用户自身原因，且没有其他渠道可用。\n已自动标记为暂不可用，新请求会被直接拒绝。每 {{.Pause}} 分钟放行一个请求试探，试探任务生成成功后自动恢复上线。"
+model_breaker.channel_paused_generation: "【{{.System}}】渠道已对模型熔断：{{.Model}}\n渠道：{{.Channel}}\n上游接单后连续 {{.Failures}} 次生成失败，持续 {{.Minutes}} 分钟（{{.Users}} 个用户），均非用户自身原因。该模型的请求改走其他渠道，此渠道每 {{.Pause}} 分钟试探一次。"
 model_breaker.channel_recovered: "【{{.System}}】渠道已恢复该模型：{{.Model}}\n渠道：{{.Channel}}\n试探请求成功，请求重新发往此渠道。"
 task_error_alert.summary: "【{{.System}}】用户端报错汇总：过去 {{.Minutes}} 分钟共 {{.Total}} 次{{.Lines}}\n出错最多的用户：{{.Users}}\n出错最多的模型：{{.Models}}"
 task_submit_guard.alert: "【{{.System}}】🟠 提交堆积：{{.Model}}\n插件：{{.Platform}}\n同时在等上游回单号：{{.Waiting}} 单，上限 {{.Limit}}\n{{.Action}}"
