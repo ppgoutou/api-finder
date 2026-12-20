@@ -129,6 +129,14 @@ describe('Footer', () => {
     ).toBeInTheDocument()
   })
 
+  it('does not show the upstream project copyright line in the bottom row', () => {
+    render(<Footer />)
+
+    expect(
+      screen.queryByRole('link', { name: 'New API' })
+    ).not.toBeInTheDocument()
+  })
+
   it('keeps the large site name out of the accessibility tree', () => {
     render(<Footer />)
 
