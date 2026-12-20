@@ -42,6 +42,7 @@ import {
   LOG_TYPE_ALL_VALUE,
   LOG_TYPE_ENUM,
 } from '../constants'
+import { isBalanceRefusalLog } from '../lib/balance-refusal'
 import { shouldShowBillingSource } from '../lib/billing-source'
 import { useColumnsByCategory } from '../lib/columns'
 import { parseLogOther } from '../lib/format'
@@ -64,6 +65,9 @@ const logTypeRowTint: Record<number, string> = {
 // Warning tint for logs where a quota conversion saturated (admin-only marker).
 // Takes precedence over the per-type tint since it flags a billing anomaly.
 const quotaSaturationRowTint = 'bg-warning/10'
+
+// A request refused for the user's own balance is not a service failure.
+const balanceRefusalRowTint = 'bg-warning/5'
 
 function getColumnVisibilityStorageKey(
   logCategory: LogCategory,
@@ -292,7 +296,14 @@ export function UsageLogsTable({ logCategory }: UsageLogsTableProps) {
           | undefined
         let tintClass =
           isCommon && logType != null ? (logTypeRowTint[logType] ?? '') : ''
-        if (isCommon && isAdmin) {
+        if (isCommon && logType === LOG_TYPE_ENUM.ERROR) {
+          const other = parseLogOther(
+            ((row.original as Record<string, unknown>).other as string) ?? ''
+          )
+          if (isBalanceRefusalLog(logType, other)) {
+            tintClass = balanceRefusalRowTint
+          }
+        } else if (isCommon && isAdmin) {
           const other = parseLogOther(
             ((row.original as Record<string, unknown>).other as string) ?? ''
           )

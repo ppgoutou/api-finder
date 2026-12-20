@@ -32,16 +32,16 @@ import { cn } from '@/lib/utils'
 
 import { LOG_TYPE_ENUM } from '../constants'
 import type { UsageLog } from '../data/schema'
+import { isBalanceRefusalLog } from '../lib/balance-refusal'
+import { parseLogOther } from '../lib/format'
 import { TASK_MOBILE_SUMMARY_FIELDS } from '../lib/task-mobile-layout'
 import type { LogCategory } from '../types'
 import { BillingRecordMobileCard } from './billing-record-mobile-card'
 import { CommonLogMobileCard } from './common-log-mobile-card'
 
 const logTypeRowTint: Record<number, string> = {
-  [LOG_TYPE_ENUM.ERROR]:
-    'bg-destructive/5 border-destructive/20',
-  [LOG_TYPE_ENUM.REFUND]:
-    'bg-info/5 border-info/20',
+  [LOG_TYPE_ENUM.ERROR]: 'bg-destructive/5 border-destructive/20',
+  [LOG_TYPE_ENUM.REFUND]: 'bg-info/5 border-info/20',
 }
 
 interface UsageLogsMobileListProps<TData> {
@@ -141,7 +141,7 @@ function SummaryField<TData>({
       className={cn('bg-muted/20 min-w-0 rounded-md px-2 py-1.5', className)}
     >
       {label != null && label !== '' && (
-        <div className='text-muted-foreground mb-1 text-caption leading-none font-medium select-none'>
+        <div className='text-muted-foreground text-caption mb-1 leading-none font-medium select-none'>
           {label}
         </div>
       )}
@@ -290,10 +290,22 @@ export function UsageLogsMobileList<TData>({
         const logType = (row.original as Record<string, unknown>).type as
           | number
           | undefined
-        const tintClass =
+        let tintClass =
           logCategory !== 'billing' && logType != null
             ? (logTypeRowTint[logType] ?? '')
             : ''
+        if (
+          logCategory !== 'billing' &&
+          logType === LOG_TYPE_ENUM.ERROR &&
+          isBalanceRefusalLog(
+            logType,
+            parseLogOther(
+              ((row.original as Record<string, unknown>).other as string) ?? ''
+            )
+          )
+        ) {
+          tintClass = 'bg-warning/5 border-warning/20'
+        }
 
         return (
           <div

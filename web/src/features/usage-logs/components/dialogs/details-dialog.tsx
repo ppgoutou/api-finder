@@ -66,6 +66,7 @@ import { formatBillingCurrencyFromUSD } from '@/lib/currency'
 import {
   formatLogQuota,
   formatPercent,
+  formatTimestampToDate,
   formatTokens,
   formatUseTime,
 } from '@/lib/format'
@@ -74,6 +75,10 @@ import { cn } from '@/lib/utils'
 
 import { AuditDetailFields } from '../../audit/components/audit-detail-fields'
 import type { UsageLog } from '../../data/schema'
+import {
+  balanceRefusalCount,
+  isBalanceRefusalLog,
+} from '../../lib/balance-refusal'
 import {
   parseLogOther,
   getParamOverrideActionLabel,
@@ -1407,6 +1412,22 @@ export function DetailsDialog(props: DetailsDialogProps) {
             })}
           </DetailSection>
         )}
+
+        {/* Repeated refusals for a low balance counted into this log */}
+        {isBalanceRefusalLog(props.log.type, other) &&
+          balanceRefusalCount(other) > 1 && (
+            <div className='border-warning/30 bg-warning/5 rounded-md border p-2.5 text-xs leading-relaxed'>
+              {t(
+                'This client kept sending requests with too low a balance: {{count}} requests were refused, the last at {{time}}. Each refusal is counted here instead of a log of its own.',
+                {
+                  count: balanceRefusalCount(other),
+                  time: formatTimestampToDate(
+                    other?.balance_refusal_last_at ?? props.log.created_at
+                  ),
+                }
+              )}
+            </div>
+          )}
 
         {/* What the log's owner sees (admin only) */}
         {userErrorContent && (

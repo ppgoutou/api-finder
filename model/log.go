@@ -305,8 +305,10 @@ func RecordTopupLog(userId int, content *common.Message, callerIp string, paymen
 	}
 }
 
+// RecordErrorLog writes an error log and returns its id, or 0 when the row
+// was not written.
 func RecordErrorLog(c *gin.Context, userId int, channelId int, modelName string, tokenName string, content string, tokenId int, useTimeSeconds int,
-	isStream bool, group string, other *LogOther) {
+	isStream bool, group string, other *LogOther) int {
 	logger.LogInfo(c, common.LogText("record error log: userId=%d, channelId=%d, modelName=%s, tokenName=%s, content=%s", userId, channelId, modelName, tokenName, common.LocalLogPreview(content)))
 	username := c.GetString("username")
 	requestId := c.GetString(common.RequestIdKey)
@@ -348,7 +350,20 @@ func RecordErrorLog(c *gin.Context, userId int, channelId int, modelName string,
 	err := createLog(log)
 	if err != nil {
 		logger.LogError(c, common.LogText("failed to record log: %s", err.Error()))
+		return 0
 	}
+	return log.Id
+}
+
+// LogRowsUpdatable reports whether a written log row can be changed later.
+// ClickHouse logs have no stable row id to update.
+func LogRowsUpdatable() bool {
+	return !common.UsingLogDatabase(common.DatabaseTypeClickHouse)
+}
+
+// UpdateErrorLogOther replaces the other field of an error log.
+func UpdateErrorLogOther(id int, other string) error {
+	return LOG_DB.Model(&Log{}).Where("id = ? AND type = ?", id, LogTypeError).Update("other", other).Error
 }
 
 type RecordConsumeLogParams struct {

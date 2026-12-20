@@ -9738,6 +9738,8 @@
     "Only images and text files can be attached for now.": "Пока можно прикреплять только изображения и текстовые файлы.",
     "This model reads text only, so the images were removed.": "Эта модель читает только текст, поэтому изображения удалены.",
     "Only the first {{count}} characters of a long file are sent.": "Из длинного файла отправляются только первые {{count}} символов.",
-    "Images are not kept in this browser after a reload.": "После перезагрузки страницы изображения в этом браузере не сохраняются."
+    "Images are not kept in this browser after a reload.": "После перезагрузки страницы изображения в этом браузере не сохраняются.",
+    "Insufficient balance · refused {{count}} times": "Недостаточно средств · отклонено {{count}} раз",
+    "This client kept sending requests with too low a balance: {{count}} requests were refused, the last at {{time}}. Each refusal is counted here instead of a log of its own.": "Клиент продолжал отправлять запросы при недостаточном балансе: отклонено запросов — {{count}}, последний в {{time}}. Повторные отказы учитываются в этой записи, а не отдельными записями."
   }
 }

@@ -9738,6 +9738,8 @@
     "Only images and text files can be attached for now.": "Seuls les images et les fichiers texte peuvent être joints pour l'instant.",
     "This model reads text only, so the images were removed.": "Ce modèle ne lit que du texte, les images ont donc été retirées.",
     "Only the first {{count}} characters of a long file are sent.": "Seuls les {{count}} premiers caractères d'un long fichier sont envoyés.",
-    "Images are not kept in this browser after a reload.": "Les images ne sont pas conservées dans ce navigateur après un rechargement."
+    "Images are not kept in this browser after a reload.": "Les images ne sont pas conservées dans ce navigateur après un rechargement.",
+    "Insufficient balance · refused {{count}} times": "Solde insuffisant · {{count}} refus",
+    "This client kept sending requests with too low a balance: {{count}} requests were refused, the last at {{time}}. Each refusal is counted here instead of a log of its own.": "Ce client a continué d’envoyer des requêtes avec un solde insuffisant : {{count}} requêtes refusées, la dernière à {{time}}. Chaque refus est compté ici au lieu d’un journal distinct."
   }
 }

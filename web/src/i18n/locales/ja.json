@@ -9738,6 +9738,8 @@
     "Only images and text files can be attached for now.": "現在添付できるのは画像とテキストファイルのみです。",
     "This model reads text only, so the images were removed.": "このモデルはテキストのみ読み取れるため、画像を削除しました。",
     "Only the first {{count}} characters of a long file are sent.": "長いファイルは先頭の {{count}} 文字のみ送信されます。",
-    "Images are not kept in this browser after a reload.": "ページを再読み込みすると、画像はこのブラウザに保存されません。"
+    "Images are not kept in this browser after a reload.": "ページを再読み込みすると、画像はこのブラウザに保存されません。",
+    "Insufficient balance · refused {{count}} times": "残高不足 · {{count}} 回拒否",
+    "This client kept sending requests with too low a balance: {{count}} requests were refused, the last at {{time}}. Each refusal is counted here instead of a log of its own.": "このクライアントは残高不足のままリクエストを送り続けました：{{count}} 件を拒否し、最後は {{time}} です。繰り返しの拒否は個別に記録せず、このログにまとめています。"
   }
 }

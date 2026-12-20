@@ -360,7 +360,11 @@ func RelayTaskSubmit(c *gin.Context, info *relaycommon.RelayInfo) (*TaskSubmitRe
 	if info.Billing == nil && !info.PriceData.FreeModel {
 		info.ForcePreConsume = true
 		if apiErr := service.PreConsumeBilling(c, info.PriceData.Quota, info); apiErr != nil {
-			return nil, service.TaskErrorFromAPIError(apiErr)
+			// Nothing reached the supplier: a refusal here, such as a low
+			// balance, is the gateway's own and says nothing about the channel.
+			taskErr := service.TaskErrorFromAPIError(apiErr)
+			taskErr.LocalError = true
+			return nil, taskErr
 		}
 	}
 

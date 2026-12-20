@@ -9738,6 +9738,8 @@
     "Only images and text files can be attached for now.": "Only images and text files can be attached for now.",
     "This model reads text only, so the images were removed.": "This model reads text only, so the images were removed.",
     "Only the first {{count}} characters of a long file are sent.": "Only the first {{count}} characters of a long file are sent.",
-    "Images are not kept in this browser after a reload.": "Images are not kept in this browser after a reload."
+    "Images are not kept in this browser after a reload.": "Images are not kept in this browser after a reload.",
+    "Insufficient balance · refused {{count}} times": "Insufficient balance · refused {{count}} times",
+    "This client kept sending requests with too low a balance: {{count}} requests were refused, the last at {{time}}. Each refusal is counted here instead of a log of its own.": "This client kept sending requests with too low a balance: {{count}} requests were refused, the last at {{time}}. Each refusal is counted here instead of a log of its own."
   }
 }
