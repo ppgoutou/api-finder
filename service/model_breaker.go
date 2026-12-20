@@ -114,6 +114,9 @@ type modelBreakerPair struct {
 	// test the channel again.
 	openUntil time.Time
 	probeAt   time.Time
+	// failedTests counts the tests of this pause that failed; each one
+	// lengthens the wait for the next.
+	failedTests int
 }
 
 func (p *modelBreakerPair) open() bool { return !p.openUntil.IsZero() }
@@ -173,6 +176,8 @@ type modelBreakerPause struct {
 	nextProbe time.Time
 	probeAt   time.Time
 	cause     modelBreakerCause
+	// failedTests counts the tests of this pause that failed.
+	failedTests int
 	// hinted is set once the takedown notice went out.
 	hinted bool
 }
@@ -426,8 +431,13 @@ func (b *modelBreaker) record(channelID int, modelName string, userID int, outco
 			cause = modelBreakerCauseGeneration
 		}
 		if pause != nil {
+			// Only a failed test lengthens the wait, not a request that
+			// was already under way when the model was paused.
+			if !pause.probeAt.IsZero() {
+				pause.failedTests++
+			}
 			pause.probeAt = time.Time{}
-			pause.nextProbe = now.Add(settings.Retest())
+			pause.nextProbe = now.Add(settings.RetestAfter(pause.failedTests))
 			if hint := settings.TakedownHint(); hint > 0 && !pause.hinted && now.Sub(pause.since) >= hint {
 				pause.hinted = true
 				notices = append(notices, modelBreakerTakedownHintText(channelID, modelName, now.Sub(pause.since)))
@@ -445,20 +455,24 @@ func (b *modelBreaker) record(channelID int, modelName string, userID int, outco
 			pair.failures = pair.failures[len(pair.failures)-modelBreakerMaxFailures:]
 		}
 		if pair.open() {
-			// A test failed: pause again.
+			// A test failed: pause again, for longer.
+			if !pair.probeAt.IsZero() {
+				pair.failedTests++
+			}
 			pair.probeAt = time.Time{}
-			pair.openUntil = now.Add(settings.Retest())
+			pair.openUntil = now.Add(settings.RetestAfter(pair.failedTests))
 			break
 		}
 		trip, tripped := modelBreakerTripOf(pair.failures, settings)
 		if !tripped {
 			break
 		}
-		pair.openUntil = now.Add(settings.Retest())
+		pair.openUntil = now.Add(settings.RetestAfter(0))
+		pair.failedTests = 0
 		pair.cause = cause
 		pair.trip = trip
 		if pause == nil && b.allServingOpen(modelName) {
-			b.paused[modelName] = &modelBreakerPause{since: now, nextProbe: now.Add(settings.Retest()), cause: cause}
+			b.paused[modelName] = &modelBreakerPause{since: now, nextProbe: now.Add(settings.RetestAfter(0)), cause: cause}
 			snapshot = b.pausedSnapshot()
 			markModel = true
 			notices = append(notices, modelBreakerPausedText(channelID, modelName, pair, settings))
@@ -599,7 +613,8 @@ func modelBreakerArgs(channelID int, modelName string, pair *modelBreakerPair, s
 		"System":  common.SystemName,
 		"Model":   modelName,
 		"Channel": modelBreakerChannelName(channelID),
-		"Pause":   int(settings.Retest() / time.Minute),
+		"Pause":   int(settings.RetestAfter(0) / time.Minute),
+		"Longest": int(settings.Retest() / time.Minute),
 	}
 	if pair != nil {
 		args["Failures"] = pair.trip.failures

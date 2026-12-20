@@ -182,8 +182,8 @@ export function ModelBreakerSettingsSection(
             {numberField(
               'retest_minutes',
               1,
-              'Test again after (minutes)',
-              'How long a paused model waits before one request is let through to test it.'
+              'Longest wait between tests (minutes)',
+              'A paused model is first tested after 5 minutes, then 15 minutes after a failed test, then this long between tests.'
             )}
             {numberField(
               'min_users',

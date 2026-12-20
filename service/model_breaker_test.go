@@ -148,11 +148,12 @@ func TestModelBreakerPausesAfterSixFailuresOverThreeMinutes(t *testing.T) {
 	require.Equal(t, []string{breakerModel}, f.marked)
 	require.Len(t, f.notices, 1)
 	assert.Contains(t, f.notices[0], "连续 7 个请求失败")
+	assert.Contains(t, f.notices[0], "5 分钟后放行一个请求试探，试探失败则间隔逐步加长到 30 分钟")
 	assert.Contains(t, f.saved, breakerModel)
 
 	admission := f.b.admit(breakerModel)
 	assert.True(t, admission.Refuse)
-	assert.GreaterOrEqual(t, admission.RetryAfter, 29*time.Minute)
+	assert.Equal(t, 5*time.Minute-30*time.Second, admission.RetryAfter, "tripped 30 s ago, first test after 5 minutes")
 }
 
 func TestModelBreakerSuccessResetsTheCount(t *testing.T) {
@@ -244,18 +245,46 @@ func TestModelBreakerProbeSuccessListsTheModelAgain(t *testing.T) {
 	assert.Empty(t, admission.Excluded)
 }
 
-func TestModelBreakerProbeFailurePausesAgain(t *testing.T) {
+// Each failed test lengthens the wait for the next: 5, 15, then the setting.
+func TestModelBreakerProbeFailurePausesLongerEachTime(t *testing.T) {
 	f := newBreakerFixture(14)
 	f.fail(14, 6, time.Minute, 7)
-	f.now = f.now.Add(30 * time.Minute)
-	require.True(t, f.b.admit(breakerModel).Probe)
 
+	// A request already under way when the model was paused is no test.
+	f.b.record(14, breakerModel, 9, ModelBreakerSubmitFailed)
+	assert.Equal(t, 5*time.Minute, f.b.admit(breakerModel).RetryAfter)
+
+	for _, wait := range []time.Duration{15 * time.Minute, 30 * time.Minute, 30 * time.Minute} {
+		f.now = f.now.Add(f.b.admit(breakerModel).RetryAfter)
+		require.True(t, f.b.admit(breakerModel).Probe)
+		f.b.record(14, breakerModel, 8, ModelBreakerSubmitFailed)
+
+		admission := f.b.admit(breakerModel)
+		assert.True(t, admission.Refuse)
+		assert.Equal(t, wait, admission.RetryAfter)
+	}
+	assert.Empty(t, f.unmarked)
+
+	// A shorter setting caps the steps.
+	f.settings.RetestMinutes = 10
+	assert.Equal(t, 5*time.Minute, f.settings.RetestAfter(0))
+	assert.Equal(t, 10*time.Minute, f.settings.RetestAfter(1))
+}
+
+func TestModelBreakerChannelPauseLengthensAfterAFailedTest(t *testing.T) {
+	f := newBreakerFixture(14, 11)
+	f.fail(14, 6, time.Minute, 7) // tripped one minute ago
+
+	f.now = f.now.Add(3 * time.Minute)
+	assert.Equal(t, []int{14}, f.b.admit(breakerModel).Excluded)
+	f.now = f.now.Add(time.Minute)
+	require.Empty(t, f.b.admit(breakerModel).Excluded, "tested after 5 minutes")
 	f.b.record(14, breakerModel, 8, ModelBreakerSubmitFailed)
 
-	admission := f.b.admit(breakerModel)
-	assert.True(t, admission.Refuse)
-	assert.Equal(t, 30*time.Minute, admission.RetryAfter)
-	assert.Empty(t, f.unmarked)
+	f.now = f.now.Add(14 * time.Minute)
+	assert.Equal(t, []int{14}, f.b.admit(breakerModel).Excluded)
+	f.now = f.now.Add(time.Minute)
+	assert.Empty(t, f.b.admit(breakerModel).Excluded, "tested again after 15 minutes")
 }
 
 func TestModelBreakerProbeEndingInAnotherErrorFreesTheSlot(t *testing.T) {
