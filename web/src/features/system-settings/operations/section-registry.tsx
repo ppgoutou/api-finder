@@ -209,6 +209,8 @@ const OPERATIONS_SECTIONS = [
             settings['media_storage.overseas_virtual_host'] ?? false,
           overseas_public_url:
             settings['media_storage.overseas_public_url'] ?? '',
+          overseas_upload_limit_mbps:
+            settings['media_storage.overseas_upload_limit_mbps'] ?? 16,
           mainland_enabled: settings['media_storage.mainland_enabled'] ?? false,
           mainland_endpoint: settings['media_storage.mainland_endpoint'] ?? '',
           mainland_region: settings['media_storage.mainland_region'] ?? '',

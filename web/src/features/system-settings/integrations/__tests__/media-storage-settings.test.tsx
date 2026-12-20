@@ -39,6 +39,7 @@ const savedSettings: MediaStorageFormValues = {
   overseas_access_secret: '',
   overseas_virtual_host: false,
   overseas_public_url: 'https://media.example.com',
+  overseas_upload_limit_mbps: 16,
   mainland_enabled: false,
   mainland_endpoint: '',
   mainland_region: '',

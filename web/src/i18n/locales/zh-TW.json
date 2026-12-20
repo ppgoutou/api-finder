@@ -168,8 +168,8 @@
     "How many no-source failures in a row, with no success between them, pause the model on that channel.": "連續多少次無可用來源的失敗（中間沒有成功）後，在該管道上暫停這個模型。",
     "Failing for at least (minutes)": "至少持續（分鐘）",
     "The time from the first to the last of those failures, so a burst from one script does not pause the model.": "這些失敗從第一次到最後一次至少相隔多久，避免一個腳本短時間連刷就觸發熔斷。",
-    "Test again after (minutes)": "試探間隔（分鐘）",
-    "How long a paused model waits before one request is let through to test it.": "暫停的模型等多久後放行一個請求試探。",
+    "Longest wait between tests (minutes)": "最長試探間隔（分鐘）",
+    "A paused model is first tested after 5 minutes, then 15 minutes after a failed test, then this long between tests.": "暫停後先等 5 分鐘試探一次，失敗後等 15 分鐘，之後每次按這個間隔試探。",
     "From at least (users)": "至少來自（位使用者）",
     "How many different users the failures must come from. 0 or 1 does not check.": "失敗必須來自多少位不同使用者。填 0 或 1 表示不檢查。",
     "Send pause and recovery notices": "傳送熔斷與恢復通知",
@@ -9740,6 +9740,8 @@
     "Only the first {{count}} characters of a long file are sent.": "長檔案只傳送前 {{count}} 個字元。",
     "Images are not kept in this browser after a reload.": "重新整理頁面後，圖片不會保存在這個瀏覽器裡。",
     "Insufficient balance · refused {{count}} times": "餘額不足 · 已拒絕 {{count}} 次",
-    "This client kept sending requests with too low a balance: {{count}} requests were refused, the last at {{time}}. Each refusal is counted here instead of a log of its own.": "該用戶端在餘額不足時仍持續發送請求：共拒絕 {{count}} 次，最後一次在 {{time}}。重複的拒絕都計入這一筆日誌，不再逐筆記錄。"
+    "This client kept sending requests with too low a balance: {{count}} requests were refused, the last at {{time}}. Each refusal is counted here instead of a log of its own.": "該用戶端在餘額不足時仍持續發送請求：共拒絕 {{count}} 次，最後一次在 {{time}}。重複的拒絕都計入這一筆日誌，不再逐筆記錄。",
+    "Upload speed limit (Mbps)": "上傳限速（Mbps）",
+    "Keeps copies to this bucket from using the whole outbound line of the server, so site and API replies stay fast. Keep it below the server bandwidth. 0 means no limit.": "限制複製到此儲存桶的速度，避免占滿伺服器出網頻寬，讓網站和 API 回應保持流暢。請設得低於伺服器頻寬。0 表示不限速。"
   }
 }

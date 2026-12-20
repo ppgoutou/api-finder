@@ -168,8 +168,8 @@
     "How many no-source failures in a row, with no success between them, pause the model on that channel.": "Nombre d'échecs « aucune source » consécutifs, sans succès entre eux, qui mettent le modèle en pause sur ce canal.",
     "Failing for at least (minutes)": "Échecs pendant au moins (minutes)",
     "The time from the first to the last of those failures, so a burst from one script does not pause the model.": "Le temps entre le premier et le dernier de ces échecs, pour qu'une rafale d'un seul script ne mette pas le modèle en pause.",
-    "Test again after (minutes)": "Retester après (minutes)",
-    "How long a paused model waits before one request is let through to test it.": "Durée d'attente d'un modèle en pause avant qu'une requête soit laissée passer pour le tester.",
+    "Longest wait between tests (minutes)": "Intervalle maximal entre les tests (minutes)",
+    "A paused model is first tested after 5 minutes, then 15 minutes after a failed test, then this long between tests.": "Un modèle en pause est testé d'abord après 5 minutes, puis 15 minutes après un test échoué, puis à cet intervalle.",
     "From at least (users)": "Provenant d'au moins (utilisateurs)",
     "How many different users the failures must come from. 0 or 1 does not check.": "Nombre d'utilisateurs différents dont les échecs doivent provenir. 0 ou 1 ne vérifie pas.",
     "Send pause and recovery notices": "Envoyer les avis de pause et de reprise",
@@ -9740,6 +9740,8 @@
     "Only the first {{count}} characters of a long file are sent.": "Seuls les {{count}} premiers caractères d'un long fichier sont envoyés.",
     "Images are not kept in this browser after a reload.": "Les images ne sont pas conservées dans ce navigateur après un rechargement.",
     "Insufficient balance · refused {{count}} times": "Solde insuffisant · {{count}} refus",
-    "This client kept sending requests with too low a balance: {{count}} requests were refused, the last at {{time}}. Each refusal is counted here instead of a log of its own.": "Ce client a continué d’envoyer des requêtes avec un solde insuffisant : {{count}} requêtes refusées, la dernière à {{time}}. Chaque refus est compté ici au lieu d’un journal distinct."
+    "This client kept sending requests with too low a balance: {{count}} requests were refused, the last at {{time}}. Each refusal is counted here instead of a log of its own.": "Ce client a continué d’envoyer des requêtes avec un solde insuffisant : {{count}} requêtes refusées, la dernière à {{time}}. Chaque refus est compté ici au lieu d’un journal distinct.",
+    "Upload speed limit (Mbps)": "Limite de débit d’envoi (Mbit/s)",
+    "Keeps copies to this bucket from using the whole outbound line of the server, so site and API replies stay fast. Keep it below the server bandwidth. 0 means no limit.": "Empêche les copies vers ce bucket d’occuper toute la bande passante sortante du serveur, pour que le site et l’API restent rapides. Restez sous la bande passante du serveur. 0 signifie sans limite."
   }
 }

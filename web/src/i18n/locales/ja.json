@@ -168,8 +168,8 @@
     "How many no-source failures in a row, with no success between them, pause the model on that channel.": "ソースなしの失敗が成功を挟まずに何回続いたら、そのチャネルでモデルを停止するか。",
     "Failing for at least (minutes)": "最低継続時間（分）",
     "The time from the first to the last of those failures, so a burst from one script does not pause the model.": "それらの失敗の最初から最後までの時間。1 つのスクリプトの連打だけでは停止しないようにします。",
-    "Test again after (minutes)": "再テストまで（分）",
-    "How long a paused model waits before one request is let through to test it.": "停止したモデルが、テスト用に 1 件のリクエストを通すまで待つ時間。",
+    "Longest wait between tests (minutes)": "テスト間隔の上限（分）",
+    "A paused model is first tested after 5 minutes, then 15 minutes after a failed test, then this long between tests.": "停止したモデルはまず 5 分後にテストし、失敗すると 15 分後、その後はこの間隔でテストします。",
     "From at least (users)": "最低ユーザー数",
     "How many different users the failures must come from. 0 or 1 does not check.": "失敗が何人の異なるユーザーから来ている必要があるか。0 または 1 はチェックしません。",
     "Send pause and recovery notices": "停止と復旧の通知を送る",
@@ -9740,6 +9740,8 @@
     "Only the first {{count}} characters of a long file are sent.": "長いファイルは先頭の {{count}} 文字のみ送信されます。",
     "Images are not kept in this browser after a reload.": "ページを再読み込みすると、画像はこのブラウザに保存されません。",
     "Insufficient balance · refused {{count}} times": "残高不足 · {{count}} 回拒否",
-    "This client kept sending requests with too low a balance: {{count}} requests were refused, the last at {{time}}. Each refusal is counted here instead of a log of its own.": "このクライアントは残高不足のままリクエストを送り続けました：{{count}} 件を拒否し、最後は {{time}} です。繰り返しの拒否は個別に記録せず、このログにまとめています。"
+    "This client kept sending requests with too low a balance: {{count}} requests were refused, the last at {{time}}. Each refusal is counted here instead of a log of its own.": "このクライアントは残高不足のままリクエストを送り続けました：{{count}} 件を拒否し、最後は {{time}} です。繰り返しの拒否は個別に記録せず、このログにまとめています。",
+    "Upload speed limit (Mbps)": "アップロード速度の上限（Mbps）",
+    "Keeps copies to this bucket from using the whole outbound line of the server, so site and API replies stay fast. Keep it below the server bandwidth. 0 means no limit.": "このバケットへのコピーがサーバーの送信帯域を使い切らないように制限し、サイトと API の応答を速く保ちます。サーバーの帯域より低く設定してください。0 は無制限です。"
   }
 }

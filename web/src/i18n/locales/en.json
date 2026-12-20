@@ -168,8 +168,8 @@
     "How many no-source failures in a row, with no success between them, pause the model on that channel.": "How many no-source failures in a row, with no success between them, pause the model on that channel.",
     "Failing for at least (minutes)": "Failing for at least (minutes)",
     "The time from the first to the last of those failures, so a burst from one script does not pause the model.": "The time from the first to the last of those failures, so a burst from one script does not pause the model.",
-    "Test again after (minutes)": "Test again after (minutes)",
-    "How long a paused model waits before one request is let through to test it.": "How long a paused model waits before one request is let through to test it.",
+    "Longest wait between tests (minutes)": "Longest wait between tests (minutes)",
+    "A paused model is first tested after 5 minutes, then 15 minutes after a failed test, then this long between tests.": "A paused model is first tested after 5 minutes, then 15 minutes after a failed test, then this long between tests.",
     "From at least (users)": "From at least (users)",
     "How many different users the failures must come from. 0 or 1 does not check.": "How many different users the failures must come from. 0 or 1 does not check.",
     "Send pause and recovery notices": "Send pause and recovery notices",
@@ -9740,6 +9740,8 @@
     "Only the first {{count}} characters of a long file are sent.": "Only the first {{count}} characters of a long file are sent.",
     "Images are not kept in this browser after a reload.": "Images are not kept in this browser after a reload.",
     "Insufficient balance · refused {{count}} times": "Insufficient balance · refused {{count}} times",
-    "This client kept sending requests with too low a balance: {{count}} requests were refused, the last at {{time}}. Each refusal is counted here instead of a log of its own.": "This client kept sending requests with too low a balance: {{count}} requests were refused, the last at {{time}}. Each refusal is counted here instead of a log of its own."
+    "This client kept sending requests with too low a balance: {{count}} requests were refused, the last at {{time}}. Each refusal is counted here instead of a log of its own.": "This client kept sending requests with too low a balance: {{count}} requests were refused, the last at {{time}}. Each refusal is counted here instead of a log of its own.",
+    "Upload speed limit (Mbps)": "Upload speed limit (Mbps)",
+    "Keeps copies to this bucket from using the whole outbound line of the server, so site and API replies stay fast. Keep it below the server bandwidth. 0 means no limit.": "Keeps copies to this bucket from using the whole outbound line of the server, so site and API replies stay fast. Keep it below the server bandwidth. 0 means no limit."
   }
 }

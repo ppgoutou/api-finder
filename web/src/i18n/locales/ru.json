@@ -168,8 +168,8 @@
     "How many no-source failures in a row, with no success between them, pause the model on that channel.": "Сколько ошибок «нет источника» подряд, без успешных между ними, ставят модель на паузу в этом канале.",
     "Failing for at least (minutes)": "Ошибки не менее (минут)",
     "The time from the first to the last of those failures, so a burst from one script does not pause the model.": "Время от первой до последней из этих ошибок, чтобы серия запросов одного скрипта не ставила модель на паузу.",
-    "Test again after (minutes)": "Проверить снова через (минут)",
-    "How long a paused model waits before one request is let through to test it.": "Сколько модель на паузе ждёт, прежде чем пропустить один запрос для проверки.",
+    "Longest wait between tests (minutes)": "Максимальный интервал между проверками (минут)",
+    "A paused model is first tested after 5 minutes, then 15 minutes after a failed test, then this long between tests.": "Модель на паузе сначала проверяется через 5 минут, после неудачной проверки — через 15 минут, затем с этим интервалом.",
     "From at least (users)": "Не менее чем от (пользователей)",
     "How many different users the failures must come from. 0 or 1 does not check.": "От скольких разных пользователей должны быть ошибки. 0 или 1 — без проверки.",
     "Send pause and recovery notices": "Отправлять уведомления о паузе и восстановлении",
@@ -9740,6 +9740,8 @@
     "Only the first {{count}} characters of a long file are sent.": "Из длинного файла отправляются только первые {{count}} символов.",
     "Images are not kept in this browser after a reload.": "После перезагрузки страницы изображения в этом браузере не сохраняются.",
     "Insufficient balance · refused {{count}} times": "Недостаточно средств · отклонено {{count}} раз",
-    "This client kept sending requests with too low a balance: {{count}} requests were refused, the last at {{time}}. Each refusal is counted here instead of a log of its own.": "Клиент продолжал отправлять запросы при недостаточном балансе: отклонено запросов — {{count}}, последний в {{time}}. Повторные отказы учитываются в этой записи, а не отдельными записями."
+    "This client kept sending requests with too low a balance: {{count}} requests were refused, the last at {{time}}. Each refusal is counted here instead of a log of its own.": "Клиент продолжал отправлять запросы при недостаточном балансе: отклонено запросов — {{count}}, последний в {{time}}. Повторные отказы учитываются в этой записи, а не отдельными записями.",
+    "Upload speed limit (Mbps)": "Ограничение скорости загрузки (Мбит/с)",
+    "Keeps copies to this bucket from using the whole outbound line of the server, so site and API replies stay fast. Keep it below the server bandwidth. 0 means no limit.": "Не даёт копированию в этот бакет занимать весь исходящий канал сервера, чтобы сайт и API отвечали быстро. Указывайте значение ниже пропускной способности сервера. 0 — без ограничения."
   }
 }
