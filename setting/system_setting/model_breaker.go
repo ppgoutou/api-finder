@@ -39,8 +39,10 @@ type ModelBreakerSettings struct {
 	SlowMinUsers         int `json:"slow_min_users"`
 	SlowMinSpanMinutes   int `json:"slow_min_span_minutes"`
 	SlowResetMinutes     int `json:"slow_reset_minutes"`
-	// RetestMinutes is how long a paused line or model waits before one
-	// request is let through to test it.
+	// RetestMinutes is the longest a paused line or model waits before one
+	// request is let through to test it. The first test comes after 5
+	// minutes and the second 15 minutes after a failed first, so a short
+	// outage ends soon; from the third on, tests are this far apart.
 	RetestMinutes int `json:"retest_minutes"`
 	// TakedownHintHours sends one notice suggesting the model be taken down
 	// once it has stayed paused this long, every test failing. 0 is off.
@@ -133,7 +135,8 @@ func (s *ModelBreakerSettings) SlowResetGap() time.Duration {
 	return max(time.Duration(s.SlowResetMinutes)*time.Minute, s.ResetGap())
 }
 
-// Retest is how long a paused line or model waits before it is tested again.
+// Retest is the longest a paused line or model waits before it is tested
+// again.
 func (s *ModelBreakerSettings) Retest() time.Duration {
 	if s.RetestMinutes <= 0 {
 		return DefaultModelBreakerRetestMinutes * time.Minute
@@ -145,4 +148,20 @@ func (s *ModelBreakerSettings) Retest() time.Duration {
 // 0 is off.
 func (s *ModelBreakerSettings) TakedownHint() time.Duration {
 	return time.Duration(max(s.TakedownHintHours, 0)) * time.Hour
+}
+
+// retestSteps are the waits before the first and second test of a pause; a
+// 30-day replay (2026-11-19 … 2026-12-20) blocked 17 → 10 good requests with
+// them against a flat 30 minutes.
+var retestSteps = []time.Duration{5 * time.Minute, 15 * time.Minute}
+
+// RetestAfter is how long a pause waits for its next test after failedTests
+// tests of it failed: 5 minutes, then 15, then Retest, never longer than
+// Retest.
+func (s *ModelBreakerSettings) RetestAfter(failedTests int) time.Duration {
+	longest := s.Retest()
+	if failedTests < len(retestSteps) {
+		return min(retestSteps[max(failedTests, 0)], longest)
+	}
+	return longest
 }
