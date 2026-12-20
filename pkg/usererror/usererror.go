@@ -298,9 +298,12 @@ var (
 	materialDownloadTimeoutPatterns = []string{"外部素材下载超时", "文件下载超时", "timeout while downloading url", "file download timed out"}
 	// A reference the supplier could not fetch or open, in its own words.
 	// "参考图无法访问：第 1 张参考图" is Fenglang naming the link it could not open;
-	// "参考图无法读取" is MaxForAI's image route, sent with HTTP 500.
+	// "参考图无法读取" is MaxForAI's image route, sent with HTTP 500;
+	// "无法读取首帧图片尺寸" is its Kling check opening the first-frame image
+	// (code invalid_frame_ratio, HTTP 400). The code is not matched: a ratio
+	// refusal of a readable image could carry it too.
 	materialUnreachablePatterns = []string{"material_unreachable", "上传素材无法访问", "参考素材下载失败", "下载不到参考素材",
-		"参考图无法访问", "参考图片无法访问", "参考视频无法访问", "参考音频无法访问", "参考图无法读取",
+		"参考图无法访问", "参考图片无法访问", "参考视频无法访问", "参考音频无法访问", "参考图无法读取", "无法读取首帧图片",
 		"source video could not be resolved", "video file cannot be read"}
 	// An asset the supplier could not take in, including one it calls not ready,
 	// expired or of the wrong type.
