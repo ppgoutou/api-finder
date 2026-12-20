@@ -1041,6 +1041,8 @@ func TestAcceptedSubmitStreamNeverRetries(t *testing.T) {
 		Message: "plugin maxforai@1.9.1 hook parseSubmitResponse failed: Error: 输入内容或生成结果未通过安全审核，请修改提示词或更换参考素材后重试。"}, 3))
 	assert.Equal(t, customerError, decideTaskRetry(c, &dto.TaskError{Code: "bad_response_status_code", StatusCode: http.StatusBadGateway,
 		Message: "[user_error:material_unreachable] 读不到参考视频的时长"}, 3))
+	assert.Equal(t, customerError, decideTaskRetry(c, &dto.TaskError{Code: "bad_response_status_code", StatusCode: http.StatusBadGateway,
+		Message: "plugin fenglang@1.16.0 hook parseSubmitResponse failed: Error: 参考图无法访问：第 1 张参考图（域名 a.dev）。这个地址在我们这边打不开（连接被重置 / 传输中断）"}, 3))
 	assert.Equal(t, "retry", decideTaskRetry(c, &dto.TaskError{Code: "bad_response_status_code", StatusCode: http.StatusBadGateway, Message: "error code: 502"}, 3).Action, "a supplier fault is still retried")
 	assert.Equal(t, "retry", decideTaskRetry(c, &dto.TaskError{Code: "bad_response_status_code", StatusCode: http.StatusUnprocessableEntity, Message: "unknown refusal"}, 3).Action, "an unrecognized refusal is still retried")
 }

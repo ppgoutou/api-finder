@@ -374,6 +374,30 @@ func TestClassifyKnownPluginValidationTexts(t *testing.T) {
 	assert.False(t, ok, "text no rule states stays as the plugin wrote it")
 }
 
+func TestClassifyUnreachableReferenceNamesWhichOne(t *testing.T) {
+	const tail = "（域名 a.b.c.dev）。这个地址在我们这边打不开（连接被重置 / 传输中断），可能是临时链接过期、有防盗链，或屏蔽了外部访问。"
+	for _, tc := range []struct {
+		raw    string
+		result Result
+	}{
+		{"plugin fenglang@1.16.0 hook parseSubmitResponse failed: Error: 参考图无法访问：第 1 张参考图" + tail, Result{Code: CodeMaterialUnreachableImage, Params: map[string]any{"n": 1}}},
+		{"参考视频无法访问：第 2 个参考视频" + tail, Result{Code: CodeMaterialUnreachableVideo, Params: map[string]any{"n": 2}}},
+		{"参考音频无法访问：第 3 段参考音频" + tail, Result{Code: CodeMaterialUnreachableAudio, Params: map[string]any{"n": 3}}},
+		// Without a place the customer still learns it is the link.
+		{"参考图无法访问，请更换链接", Result{Code: CodeMaterialUnreachable}},
+	} {
+		assert.Equal(t, tc.result, Classify(Input{Raw: tc.raw, StatusCode: 502}), tc.raw)
+		known, ok := ClassifyKnown(Input{Raw: tc.raw})
+		assert.True(t, ok, tc.raw)
+		assert.Equal(t, tc.result, known, tc.raw)
+	}
+	require.NoError(t, i18n.Init())
+	result := Classify(Input{Raw: "参考图无法访问：第 1 张参考图" + tail, StatusCode: 502})
+	assert.Contains(t, result.Translate("zh-CN"), "第 1 张参考图的链接打不开")
+	assert.Equal(t, SeverityUser, result.AlertSeverity())
+	assert.Equal(t, CodeMaterialUnreachable, ClassifyFailReason("参考图无法访问：第 1 张参考图"+tail).Code, "fail reasons carry no params")
+}
+
 func TestDeclareIgnoresUndeclarableCodes(t *testing.T) {
 	for _, code := range []string{"", "not_a_code", CodeFallback, CodeGenerationFailed, CodeBalanceInsufficientDetail} {
 		assert.Equal(t, "raw text", Declare(code, "raw text"), code)
