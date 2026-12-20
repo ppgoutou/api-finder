@@ -115,7 +115,7 @@ Models differ in resolution, duration and billing, see Choosing a model, Image g
 | \`gemini-omni-1.2-flash-MF\` | 360p–4K | 3–15 s | Per video, same price at every resolution |
 | \`gemini-omni-1.2-flash-AM\` | 720p–1080p | 3–15 s | Per video, priced by resolution |
 | \`kling-4.5-MF\` | 480p, 1080p | 4–45 s | Per second |
-| \`kling-4.5-mo-MF\` | 480p, 1080p | 4–45 s | Per video, priced by resolution |
+| \`kling-4.5-mo-MF\` | 480p | 4–45 s | Per video |
 | \`magi-2-MF\` | 1080p | 4–30 s | Per video |
 | \`muse-video-2-MF\` | 720p | 4–20 s | Per video |
 | \`doubao-seedance-2-5-261111\` | 480p–1080p | 4–30 s | Per token |
@@ -142,7 +142,7 @@ Models differ in resolution, duration and billing, see Choosing a model, Image g
 | \`muse-video-2-MF\` | 20 | 5 | 5 | No |
 | \`doubao-seedance-2-5-261111\` | 30 | 10 | 10 | Yes |
 
-On \`seedance-2.5-tehui-SJ\` a reference audio needs at least one reference image; \`gemini-omni-1.2-flash-AM\` requires 1–3 reference images and has no text-only generation. The two Kling 4.5 models take a prompt alone, a first frame, or a first and last frame, and no reference media; without \`resolution\`, \`kling-4.5-mo-MF\` generates 1080p and \`kling-4.5-MF\` generates 480p. \`magi-2-MF\` (MAGI-2) generates 1080p video with sound from a prompt alone or with reference images and audios (15 references in all), and takes no first or last frame. \`muse-video-2-MF\` (Muse Video 2) generates 720p video with sound from a prompt alone or with reference images, videos and audios (30 references in all; each reference video 4–20 s, reference videos 20 s in all and reference audios 20 s in all), and takes no first or last frame.
+On \`seedance-2.5-tehui-SJ\` a reference audio needs at least one reference image; \`gemini-omni-1.2-flash-AM\` requires 1–3 reference images and has no text-only generation. The two Kling 4.5 models take a prompt alone, a first frame, or a first and last frame, and no reference media; \`kling-4.5-mo-MF\` generates 480p only, and \`kling-4.5-MF\` generates 480p without \`resolution\`. \`magi-2-MF\` (MAGI-2) generates 1080p video with sound from a prompt alone or with reference images and audios (15 references in all), and takes no first or last frame. \`muse-video-2-MF\` (Muse Video 2) generates 720p video with sound from a prompt alone or with reference images, videos and audios (30 references in all; each reference video 4–20 s, reference videos 20 s in all and reference audios 20 s in all), and takes no first or last frame.
 
 **Which one to pick**
 
