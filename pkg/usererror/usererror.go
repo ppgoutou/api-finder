@@ -297,9 +297,10 @@ var (
 	// The supplier's own download of a reference URL timed out.
 	materialDownloadTimeoutPatterns = []string{"外部素材下载超时", "文件下载超时", "timeout while downloading url", "file download timed out"}
 	// A reference the supplier could not fetch or open, in its own words.
-	// "参考图无法访问：第 1 张参考图" is Fenglang naming the link it could not open.
+	// "参考图无法访问：第 1 张参考图" is Fenglang naming the link it could not open;
+	// "参考图无法读取" is MaxForAI's image route, sent with HTTP 500.
 	materialUnreachablePatterns = []string{"material_unreachable", "上传素材无法访问", "参考素材下载失败", "下载不到参考素材",
-		"参考图无法访问", "参考图片无法访问", "参考视频无法访问", "参考音频无法访问",
+		"参考图无法访问", "参考图片无法访问", "参考视频无法访问", "参考音频无法访问", "参考图无法读取",
 		"source video could not be resolved", "video file cannot be read"}
 	// An asset the supplier could not take in, including one it calls not ready,
 	// expired or of the wrong type.
@@ -386,7 +387,9 @@ var textRules = []rule{
 	{CodeRefImageRequired, []string{"at least one reference image"}},
 	{CodeRatioRequired, []string{"ratio 不能为空", "aspect_ratio_required"}},
 	{CodeInvalidDuration, []string{"seconds must", "duration must", "invalid video duration", "seconds and duration"}},
-	{CodeInvalidResolution, []string{"resolution must", "ratio must", "unsupported video size", "unsupported video resolution", "does not match resolution", "is not offered", "invalid video ratio"}},
+	{CodeInvalidResolution, []string{"resolution must", "ratio must", "unsupported video size", "unsupported video resolution", "does not match resolution", "is not offered", "invalid video ratio",
+		// MaxForAI's Kling route: "resolution is not supported by this video model".
+		"resolution is not supported"}},
 	{CodeInvalidFormat, []string{"json body required", "json object required", "unsupported model"}},
 	{CodeRequestTooLarge, []string{"request body too large"}},
 	{CodeModelNotPriced, []string{"price not configured", "pricing is not configured", "has not been priced", "价格尚未", "价格未配置"}},
