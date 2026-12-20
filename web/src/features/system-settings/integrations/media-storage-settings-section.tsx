@@ -62,6 +62,7 @@ const createMediaStorageSchema = (t: (key: string) => string) => {
     overseas_access_secret: z.string(),
     overseas_virtual_host: z.boolean(),
     overseas_public_url: url,
+    overseas_upload_limit_mbps: z.number().int().min(0),
     mainland_enabled: z.boolean(),
     mainland_endpoint: url,
     mainland_region: z.string(),
@@ -267,6 +268,30 @@ export function MediaStorageSettingsSection(
             'Virtual-hosted addressing',
             'Address objects as bucket.endpoint instead of endpoint/bucket. Required by Tencent COS.'
           )}
+          <SettingsFormGrid>
+            <FormField
+              control={form.control}
+              name='overseas_upload_limit_mbps'
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t('Upload speed limit (Mbps)')}</FormLabel>
+                  <FormControl>
+                    <Input
+                      type='number'
+                      min={0}
+                      {...safeNumberFieldProps(field)}
+                    />
+                  </FormControl>
+                  <FormDescription>
+                    {t(
+                      'Keeps copies to this bucket from using the whole outbound line of the server, so site and API replies stay fast. Keep it below the server bandwidth. 0 means no limit.'
+                    )}
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </SettingsFormGrid>
           <Separator />
           {renderSwitch(
             'mainland_enabled',

@@ -197,6 +197,9 @@ func putMediaObject(ctx context.Context, target system_setting.MediaStorageTarge
 	if err != nil {
 		return err
 	}
+	if target.UploadLimitMbps > 0 {
+		body = &uploadRateLimiter{ctx: ctx, body: body, bytesPerSecond: float64(target.UploadLimitMbps) * 1e6 / 8, start: time.Now()}
+	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPut, objectURL, io.NopCloser(body))
 	if err != nil {
 		return err
@@ -226,6 +229,40 @@ func putMediaObject(ctx context.Context, target system_setting.MediaStorageTarge
 		return fmt.Errorf("storage returned status %d: %s", resp.StatusCode, strings.TrimSpace(string(detail)))
 	}
 	return nil
+}
+
+// uploadRateLimiter paces an upload body to an average rate, pausing after
+// each read until the bytes sent so far match the time elapsed. Reads are cut
+// to small chunks so the line is never filled in long bursts.
+type uploadRateLimiter struct {
+	ctx            context.Context
+	body           io.Reader
+	bytesPerSecond float64
+	start          time.Time
+	sent           int64
+}
+
+const uploadRateLimiterChunk = 32 << 10
+
+func (l *uploadRateLimiter) Read(p []byte) (int, error) {
+	if len(p) > uploadRateLimiterChunk {
+		p = p[:uploadRateLimiterChunk]
+	}
+	n, err := l.body.Read(p)
+	l.sent += int64(n)
+	due := time.Duration(float64(l.sent) / l.bytesPerSecond * float64(time.Second))
+	wait := due - time.Since(l.start)
+	if wait <= 0 {
+		return n, err
+	}
+	timer := time.NewTimer(wait)
+	defer timer.Stop()
+	select {
+	case <-timer.C:
+		return n, err
+	case <-l.ctx.Done():
+		return n, l.ctx.Err()
+	}
 }
 
 // videoAssetObjectDir holds reference files users upload for video models,
