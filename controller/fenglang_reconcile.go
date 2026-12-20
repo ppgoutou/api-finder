@@ -311,7 +311,8 @@ func fenglangReconcileText(result fenglangReconcileResult, orphans []fenglangOrd
 		toText = to.Format("01-02 15:04")
 	}
 	lines := []string{
-		fmt.Sprintf("【%s】🔴 妖火对账：%d 单在妖火有、我们这边没有任务", common.SystemName, result.Orphans-result.Refunded),
+		fmt.Sprintf("🔴 要处理：妖火对账发现 %d 单在妖火有、我们这边没有任务", result.Orphans-result.Refunded),
+		"→ 到妖火后台核对这些单；没给客户出结果的，找妖火退款",
 		fmt.Sprintf("时间段：%s – %s（北京时间）", from.Format("01-02 15:04"), toText),
 		fmt.Sprintf("妖火该时段 %d 单，其中 %d 单无对应任务（%d 单已失败退款，不计）", result.InWindow, result.Orphans, result.Refunded),
 	}
@@ -406,7 +407,7 @@ func (fenglangReconcileHandler) Run(ctx context.Context, task *model.SystemTask,
 		}
 		fenglangReconcileErrors.mu.Unlock()
 		if notify {
-			text := fmt.Sprintf("【%s】🟠 妖火对账没能完成：%s", common.SystemName, truncateAlertText(err.Error(), 300))
+			text := fmt.Sprintf("🟠 要检查：妖火对账没能完成\n→ 看下面的错误，必要时手动对账\n错误：%s", truncateAlertText(err.Error(), 300))
 			if sendErr := service.SendFeishuText(bot.FeishuWebhookURL, bot.FeishuSignSecret, text); sendErr != nil {
 				common.SysLog(common.LogText("failed to send fenglang reconcile error: %s", sendErr.Error()))
 			}

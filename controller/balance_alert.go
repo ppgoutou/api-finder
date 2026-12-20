@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"maps"
 	"math"
 	"net/http"
 	"net/url"
@@ -309,13 +310,41 @@ func formatBalanceAmount(value float64) string {
 	return fmt.Sprintf("%.2f", value)
 }
 
-// balanceReportMessage puts the routine report lines of one check round into
-// a single Feishu message.
-func balanceReportMessage(lines []string) string {
-	return i18n.Translate(balanceAlertLanguage, i18n.MsgBalanceAlertReport, map[string]any{
-		"System": common.SystemName,
-		"Lines":  strings.Join(lines, "\n"),
-	})
+// digestBalanceLines holds the latest balance line of every watched channel,
+// for the run digest.
+var digestBalanceLines = struct {
+	sync.Mutex
+	lines map[int]string
+}{lines: map[int]string{}}
+
+func setDigestBalanceLine(channelId int, line string) {
+	digestBalanceLines.Lock()
+	defer digestBalanceLines.Unlock()
+	digestBalanceLines.lines[channelId] = line
+}
+
+// keepDigestBalanceLines forgets the lines of channels no longer watched.
+func keepDigestBalanceLines(monitors []system_setting.BalanceAlertMonitor) {
+	watched := make(map[int]bool, len(monitors))
+	for _, monitor := range monitors {
+		watched[monitor.ChannelId] = true
+	}
+	digestBalanceLines.Lock()
+	defer digestBalanceLines.Unlock()
+	maps.DeleteFunc(digestBalanceLines.lines, func(id int, _ string) bool { return !watched[id] })
+}
+
+// currentDigestBalanceLines lists the latest balance lines in monitor order.
+func currentDigestBalanceLines(monitors []system_setting.BalanceAlertMonitor) []string {
+	digestBalanceLines.Lock()
+	defer digestBalanceLines.Unlock()
+	lines := make([]string, 0, len(monitors))
+	for _, monitor := range monitors {
+		if line, ok := digestBalanceLines.lines[monitor.ChannelId]; ok {
+			lines = append(lines, line)
+		}
+	}
+	return lines
 }
 
 // balanceAlertMessage is the alert text for one channel; for a routine
@@ -362,7 +391,6 @@ func runBalanceAlertCheck(ctx context.Context) balanceAlertSummary {
 	repeat := settings.RepeatInterval()
 
 	summary := balanceAlertSummary{Readings: []balanceReading{}}
-	var reportLines []string
 	history, err := loadBalanceReadings(time.Now().Add(-balanceRunwayWindow))
 	if err != nil {
 		common.SysLog(common.LogText("failed to load upstream balance history: %s", err.Error()))
@@ -399,7 +427,9 @@ func runBalanceAlertCheck(ctx context.Context) balanceAlertSummary {
 					"System": common.SystemName, "Name": result.ChannelName, "Id": monitor.ChannelId,
 					"Balance": formatBalanceAmount(balance), "PauseBelow": formatBalanceAmount(monitor.PauseBelow), "Unit": monitor.Unit,
 				})
-				if err := service.SendFeishuText(settings.FeishuWebhookURL, settings.FeishuSignSecret, text); err != nil {
+				if key == i18n.MsgBalanceAlertLineResumed {
+					service.AddFeishuDigestNote(text)
+				} else if err := service.SendFeishuText(settings.FeishuWebhookURL, settings.FeishuSignSecret, text); err != nil {
 					common.SysLog(common.LogText("failed to send balance alert for channel %d: %s", monitor.ChannelId, err.Error()))
 				}
 			}
@@ -415,10 +445,10 @@ func runBalanceAlertCheck(ctx context.Context) balanceAlertSummary {
 			balanceAlertStates[monitor.ChannelId] = state
 		}
 		event := nextBalanceAlert(state, balance, checkErr, balanceAlertPolicy{
-			Threshold:   monitor.Threshold,
-			Repeat:      repeat,
-			Report:      settings.ReportEnabled,
-			ReportEvery: time.Duration(max(settings.ReportMinutes, 0)) * time.Minute,
+			Threshold: monitor.Threshold,
+			Repeat:    repeat,
+			// Every quiet check keeps its balance line for the run digest.
+			Report: system_setting.GetTaskErrorAlertSettings().HourlyStatsEnabled,
 		}, now)
 		balanceAlertStatesMu.Unlock()
 		if event == balanceAlertNone {
@@ -435,19 +465,19 @@ func runBalanceAlertCheck(ctx context.Context) balanceAlertSummary {
 			}
 		}
 		text := balanceAlertMessage(event, result, runway, checkErr)
-		if event == balanceAlertReport {
-			reportLines = append(reportLines, text)
+		switch event {
+		case balanceAlertReport:
+			setDigestBalanceLine(monitor.ChannelId, text)
+			continue
+		case balanceAlertRecovered:
+			service.AddFeishuDigestNote(text)
 			continue
 		}
 		if err := service.SendFeishuText(settings.FeishuWebhookURL, settings.FeishuSignSecret, text); err != nil {
 			common.SysLog(common.LogText("failed to send balance alert for channel %d: %s", monitor.ChannelId, err.Error()))
 		}
 	}
-	if len(reportLines) > 0 {
-		if err := service.SendFeishuText(settings.FeishuWebhookURL, settings.FeishuSignSecret, balanceReportMessage(reportLines)); err != nil {
-			common.SysLog(common.LogText("failed to send balance report: %s", err.Error()))
-		}
-	}
+	keepDigestBalanceLines(settings.Monitors)
 	return summary
 }
 

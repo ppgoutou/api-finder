@@ -2,6 +2,7 @@ package service
 
 import (
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -21,6 +22,7 @@ type breakerFixture struct {
 	marked   []string
 	unmarked []string
 	notices  []string
+	digest   []string
 	saved    map[string]int64
 }
 
@@ -52,6 +54,7 @@ func newBreakerFixture(serving ...int) *breakerFixture {
 		mark:     func(name string) { f.marked = append(f.marked, name) },
 		unmark:   func(name string) { f.unmarked = append(f.unmarked, name) },
 		notify:   func(text string) { f.notices = append(f.notices, text) },
+		digest:   func(text string) { f.digest = append(f.digest, text) },
 	}
 	return f
 }
@@ -148,7 +151,8 @@ func TestModelBreakerPausesAfterSixFailuresOverThreeMinutes(t *testing.T) {
 	require.Equal(t, []string{breakerModel}, f.marked)
 	require.Len(t, f.notices, 1)
 	assert.Contains(t, f.notices[0], "连续 7 个请求失败")
-	assert.Contains(t, f.notices[0], "5 分钟后放行一个请求试探，试探失败则间隔逐步加长到 30 分钟")
+	assert.True(t, strings.HasPrefix(f.notices[0], "🔴 要处理："+breakerModel+" 已停售"), f.notices[0])
+	assert.Contains(t, f.notices[0], "5 分钟后放行一个请求试探，失败则间隔逐步加长到 30 分钟")
 	assert.Contains(t, f.saved, breakerModel)
 
 	admission := f.b.admit(breakerModel)
@@ -321,7 +325,9 @@ func TestModelBreakerPausesOneChannelWhileAnotherServes(t *testing.T) {
 	f.fail(14, 6, time.Minute, 7)
 
 	assert.Empty(t, f.marked, "channel 11 still serves the model")
-	require.Len(t, f.notices, 1)
+	assert.Empty(t, f.notices, "nobody has to act while another channel serves")
+	require.Len(t, f.digest, 1)
+	assert.Contains(t, f.digest[0], "请求已改走其他渠道")
 	admission := f.b.admit(breakerModel)
 	assert.False(t, admission.Refuse)
 	assert.Equal(t, []int{14}, admission.Excluded)
@@ -409,8 +415,8 @@ func TestModelBreakerCountsGenerationFailuresWithSubmitFailures(t *testing.T) {
 	f.genFail(13, 1, time.Minute, 7)
 
 	assert.Empty(t, f.marked, "channel 14 still serves the model")
-	require.Len(t, f.notices, 1)
-	assert.Contains(t, f.notices[0], "生成失败")
+	require.Len(t, f.digest, 1)
+	assert.Contains(t, f.digest[0], "生成失败")
 	assert.Equal(t, []int{13}, f.b.admit(breakerModel).Excluded)
 }
 
@@ -438,4 +444,23 @@ func TestModelBreakerAcceptedTaskEndsASubmitPause(t *testing.T) {
 	f.b.record(14, breakerModel, 8, ModelBreakerAccepted)
 
 	assert.Equal(t, []string{breakerModel}, f.unmarked)
+}
+
+// The run digest covers fixed periods from Beijing midnight, and repeated
+// notes are shown once with their count.
+func TestFeishuDigestWindowAndNotes(t *testing.T) {
+	now := time.Date(2026, 12, 20, 12, 30, 0, 0, time.UTC) // 20:30 in Beijing
+	start, end := FeishuDigestWindow(now, 4*time.Hour)
+	assert.Equal(t, "12-20 16:00", FeishuClock(start, "01-02 15:04"))
+	assert.Equal(t, "12-20 20:00", FeishuClock(end, "01-02 15:04"))
+	start, end = FeishuDigestWindow(time.Date(2026, 12, 20, 16, 10, 0, 0, time.UTC), 4*time.Hour) // 00:10 next day
+	assert.Equal(t, "12-20 20:00", FeishuClock(start, "01-02 15:04"))
+	assert.Equal(t, "12-21 00:00", FeishuClock(end, "01-02 15:04"))
+
+	TakeFeishuDigestNotes()
+	AddFeishuDigestNote("#13 对 muse 熔断")
+	AddFeishuDigestNote("a")
+	AddFeishuDigestNote("#13 对 muse 熔断")
+	assert.Equal(t, []string{"#13 对 muse 熔断 ×2", "a"}, TakeFeishuDigestNotes())
+	assert.Empty(t, TakeFeishuDigestNotes())
 }

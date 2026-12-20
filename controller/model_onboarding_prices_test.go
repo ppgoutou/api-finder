@@ -1979,19 +1979,25 @@ func TestUpstreamGoneNoticeAnnouncesEachLineOnce(t *testing.T) {
 		{ModelName: "video", ChannelID: 2, ChannelName: "B", OtherLines: 1},
 	}
 
-	message, notified := upstreamGoneNotice(gone, nil)
+	message, urgent, notified := upstreamGoneNotice(gone, nil)
+	assert.True(t, urgent, "image lost its only line")
 	assert.Contains(t, message, "2 条线路")
 	assert.Contains(t, message, "image（A）：唯一线路，客户请求会失败")
 	assert.Contains(t, message, "video（B）：还有 1 条线路在供货")
 
-	message, again := upstreamGoneNotice(gone, notified)
+	message, _, again := upstreamGoneNotice(gone, notified)
 	assert.Empty(t, message, "lines already announced stay quiet")
 	assert.Equal(t, notified, again)
 
 	// A handled line leaves the record, so a later drop is announced again.
-	_, notified = upstreamGoneNotice(gone[1:], notified)
-	message, _ = upstreamGoneNotice(gone, notified)
+	_, _, notified = upstreamGoneNotice(gone[1:], notified)
+	message, _, _ = upstreamGoneNotice(gone, notified)
 	assert.Contains(t, message, "1 条线路")
 	assert.Contains(t, message, "image（A）")
 	assert.NotContains(t, message, "video")
+
+	// Lines that still have a backup only go into the run digest.
+	message, urgent, _ = upstreamGoneNotice(gone[1:], nil)
+	assert.False(t, urgent)
+	assert.Contains(t, message, "video（B）：还有 1 条线路在供货")
 }

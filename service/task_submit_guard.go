@@ -16,7 +16,6 @@ import (
 	"github.com/QuantumNous/new-api/pkg/usererror"
 	"github.com/QuantumNous/new-api/setting/system_setting"
 
-	"github.com/bytedance/gopkg/util/gopool"
 	"github.com/gin-gonic/gin"
 )
 
@@ -179,21 +178,16 @@ func (g *taskSubmitGuard) noteRefusal(key, platform, upstreamModel string, waiti
 	if previous > 1 {
 		lines = append(lines, i18n.Translate(taskSubmitGuardAlertLanguage, i18n.MsgTaskSubmitGuardPrevious, args))
 	}
-	return strings.Join(lines, "\n")
+	return strings.Join(lines, "；")
 }
 
+// sendTaskSubmitGuardAlert keeps the alert for the run digest: the guard
+// already answered the requests, nobody has to act at once.
 func sendTaskSubmitGuardAlert(text string) {
-	bot := system_setting.GetBalanceAlertSettings()
-	webhook := strings.TrimSpace(bot.FeishuWebhookURL)
-	if webhook == "" {
+	if strings.TrimSpace(system_setting.GetBalanceAlertSettings().FeishuWebhookURL) == "" {
 		return
 	}
-	secret := bot.FeishuSignSecret
-	gopool.Go(func() {
-		if err := SendFeishuText(webhook, secret, text); err != nil {
-			common.SysError(common.LogText("send task submit guard alert error: %s", err.Error()))
-		}
-	})
+	AddFeishuDigestNote(text)
 }
 
 // SetTaskSubmitRetryAfter tells a client refused as busy when to try again.

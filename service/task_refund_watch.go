@@ -46,14 +46,25 @@ const (
 
 // refundWatchAlertBatch collects the alert lines of one polling pass, so an
 // upstream outage that times out many tasks sends one message, not one each.
+// Refunds we decided on go into the run digest: they are checked again on
+// their own. Findings — the supplier finished or charged an order we refunded
+// — are sent at once, someone has to look at them.
 type refundWatchAlertBatch struct {
 	mu       sync.Mutex
 	refunds  []string
 	findings []string
 	notify   func(text string)
+	digest   func(text string)
 }
 
-var refundWatchAlerts = &refundWatchAlertBatch{notify: sendTaskSubmitGuardAlert}
+var refundWatchAlerts = &refundWatchAlertBatch{
+	notify: func(text string) { NotifyFeishu("refund watch alert", text) },
+	digest: func(text string) {
+		if strings.TrimSpace(system_setting.GetBalanceAlertSettings().FeishuWebhookURL) != "" {
+			AddFeishuDigestNote(text)
+		}
+	},
+}
 
 var refundWatchLastScan atomic.Int64
 
@@ -66,9 +77,9 @@ func (b *refundWatchAlertBatch) flush() {
 		if len(lines) == 0 {
 			continue
 		}
-		key := i18n.MsgTaskRefundWatchRefunded
+		key, send := i18n.MsgTaskRefundWatchRefunded, b.digest
 		if i == 1 {
-			key = i18n.MsgTaskRefundWatchFindings
+			key, send = i18n.MsgTaskRefundWatchFindings, b.notify
 		}
 		args := map[string]any{"System": common.SystemName, "Count": len(lines)}
 		text := []string{i18n.Translate(taskSubmitGuardAlertLanguage, key, args)}
@@ -76,7 +87,7 @@ func (b *refundWatchAlertBatch) flush() {
 		if more := len(lines) - refundWatchMaxListed; more > 0 {
 			text = append(text, i18n.Translate(taskSubmitGuardAlertLanguage, i18n.MsgTaskRefundWatchMore, map[string]any{"Count": more}))
 		}
-		b.notify(strings.Join(text, "\n"))
+		send(strings.Join(text, "\n"))
 	}
 }
 

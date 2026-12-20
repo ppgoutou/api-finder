@@ -1138,15 +1138,16 @@ func TestRefundWatchReportsGatewayRefundsAndRechecksUpstream(t *testing.T) {
 
 	settings := system_setting.GetTaskSubmitGuardSettings()
 	previousEnabled, previousTimeout := settings.RefundWatchEnabled, constant.TaskTimeoutMinutes
-	previousNotify, previousFactory := refundWatchAlerts.notify, GetTaskAdaptorFunc
-	var alerts []string
+	previousNotify, previousDigest, previousFactory := refundWatchAlerts.notify, refundWatchAlerts.digest, GetTaskAdaptorFunc
+	var alerts, digests []string
 	refundWatchAlerts.notify = func(text string) { alerts = append(alerts, text) }
+	refundWatchAlerts.digest = func(text string) { digests = append(digests, text) }
 	adaptor := &refundWatchAdaptor{}
 	GetTaskAdaptorFunc = func(constant.TaskPlatform) TaskPollingAdaptor { return adaptor }
 	constant.TaskTimeoutMinutes = 60
 	t.Cleanup(func() {
 		settings.RefundWatchEnabled, constant.TaskTimeoutMinutes = previousEnabled, previousTimeout
-		refundWatchAlerts.notify, GetTaskAdaptorFunc = previousNotify, previousFactory
+		refundWatchAlerts.notify, refundWatchAlerts.digest, GetTaskAdaptorFunc = previousNotify, previousDigest, previousFactory
 		refundWatchLastScan.Store(0)
 	})
 
@@ -1184,17 +1185,20 @@ func TestRefundWatchReportsGatewayRefundsAndRechecksUpstream(t *testing.T) {
 	refundWatchAlerts.flush()
 	assert.Nil(t, reload(unwatched).PrivateData.RefundWatch)
 	assert.Empty(t, alerts)
+	assert.Empty(t, digests)
 	assert.Equal(t, initialQuota+taskQuota, getUserQuota(t, userID))
 
-	// Switched on: both timed-out tasks are reported in one message.
+	// Switched on: both timed-out tasks are reported in one run digest note,
+	// not at once: they are checked again on their own.
 	settings.RefundWatchEnabled = true
 	succeeds := timedOutTask("refund_watch_succeeds")
 	keepsRunning := timedOutTask("refund_watch_running")
 	sweepTimedOutTasks(context.Background())
 	refundWatchAlerts.flush()
-	require.Len(t, alerts, 1)
-	assert.Contains(t, alerts[0], "refund_watch_succeeds")
-	assert.Contains(t, alerts[0], "upstream_refund_watch_running")
+	assert.Empty(t, alerts)
+	require.Len(t, digests, 1)
+	assert.Contains(t, digests[0], "refund_watch_succeeds")
+	assert.Contains(t, digests[0], "upstream_refund_watch_running")
 	watch := reload(succeeds).PrivateData.RefundWatch
 	require.NotNil(t, watch)
 	assert.Equal(t, RefundCauseTimeout, watch.Cause)

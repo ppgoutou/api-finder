@@ -208,6 +208,9 @@ type modelBreaker struct {
 	mark   func(modelName string)
 	unmark func(modelName string)
 	notify func(text string)
+	// digest keeps a line for the Feishu run digest: what was handled on
+	// its own, like one channel paused while others serve the model.
+	digest func(text string)
 }
 
 var defaultModelBreaker = newModelBreaker()
@@ -223,6 +226,7 @@ func newModelBreaker() *modelBreaker {
 		mark:     markModelOutOfStock,
 		unmark:   unmarkModelOutOfStock,
 		notify:   notifyModelBreaker,
+		digest:   AddFeishuDigestNote,
 	}
 }
 
@@ -382,7 +386,7 @@ func (b *modelBreaker) record(channelID int, modelName string, userID int, outco
 	now := b.now()
 	key := modelBreakerKey{channelID: channelID, model: modelName}
 
-	var notices []string
+	var notices, digestNotes []string
 	var markModel, unmarkModel bool
 	var snapshot map[string]int64
 
@@ -409,7 +413,7 @@ func (b *modelBreaker) record(channelID int, modelName string, userID int, outco
 			unmarkModel = true
 			notices = append(notices, modelBreakerRecoveredText(channelID, modelName))
 		} else if pair != nil && pair.open() {
-			notices = append(notices, modelBreakerChannelRecoveredText(channelID, modelName))
+			digestNotes = append(digestNotes, modelBreakerChannelRecoveredText(channelID, modelName))
 		}
 
 	case ModelBreakerAccepted:
@@ -477,7 +481,7 @@ func (b *modelBreaker) record(channelID int, modelName string, userID int, outco
 			markModel = true
 			notices = append(notices, modelBreakerPausedText(channelID, modelName, pair, settings))
 		} else if pause == nil {
-			notices = append(notices, modelBreakerChannelPausedText(channelID, modelName, pair, settings))
+			digestNotes = append(digestNotes, modelBreakerChannelPausedText(channelID, modelName, pair, settings))
 		}
 	}
 	b.mu.Unlock()
@@ -492,6 +496,9 @@ func (b *modelBreaker) record(channelID int, modelName string, userID int, outco
 		b.unmark(modelName)
 	}
 	if settings.NotifyEnabled {
+		for _, text := range digestNotes {
+			b.digest(text)
+		}
 		for _, text := range notices {
 			b.notify(text)
 		}
