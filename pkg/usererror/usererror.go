@@ -36,6 +36,9 @@ const (
 	CodeInvalidFormat             = "invalid_format"
 	CodeRequestTooLarge           = "request_too_large"
 	CodeMaterialUnreachable       = "material_unreachable"
+	CodeMaterialUnreachableImage  = "material_unreachable_image"
+	CodeMaterialUnreachableVideo  = "material_unreachable_video"
+	CodeMaterialUnreachableAudio  = "material_unreachable_audio"
 	CodeMaterialDownloadTimeout   = "material_download_timeout"
 	CodeMaterialPublicURL         = "material_public_url"
 	CodeMaterialFrameRate         = "material_frame_rate"
@@ -108,6 +111,9 @@ var messages = map[string]string{
 	CodeInvalidFormat:             "The request format is invalid. Please check it and submit again.",
 	CodeRequestTooLarge:           "The request is too large. Please reduce or compress your assets and try again.",
 	CodeMaterialUnreachable:       "An asset could not be accessed. Please check that the link works, or upload it again and retry.",
+	CodeMaterialUnreachableImage:  "Reference image {{n}} could not be downloaded from its link: the server holding it refused or cut off the download. The link may be temporary and expired, have hotlink protection, or block outside access. Any charge has been refunded. Please check that the link opens and downloads directly in a browser, then use a long-lasting direct link (such as a public object storage address) or upload the image on this site, and submit again.",
+	CodeMaterialUnreachableVideo:  "Reference video {{n}} could not be downloaded from its link: the server holding it refused or cut off the download. The link may be temporary and expired, have hotlink protection, or block outside access. Any charge has been refunded. Please check that the link opens and downloads directly in a browser, then use a long-lasting direct link (such as a public object storage address) or upload the video on this site, and submit again.",
+	CodeMaterialUnreachableAudio:  "Reference audio {{n}} could not be downloaded from its link: the server holding it refused or cut off the download. The link may be temporary and expired, have hotlink protection, or block outside access. Any charge has been refunded. Please check that the link opens and downloads directly in a browser, then use a long-lasting direct link (such as a public object storage address) or upload the audio on this site, and submit again.",
 	CodeMaterialDownloadTimeout:   "Downloading an asset timed out. Please upload it on this site and try again.",
 	CodeMaterialPublicURL:         "Assets must use a publicly accessible http(s) link, or be uploaded on this site.",
 	CodeMaterialFrameRate:         "Video assets must be 24-60 FPS. Please adjust and upload again.",
@@ -188,7 +194,8 @@ func DeclarableCode(code string) bool {
 	}
 	switch code {
 	case CodeFallback, CodeGenerationFailed, CodeBalanceInsufficientDetail, CodeModerationPromptTerms,
-		CodeModerationInputImage, CodeModerationInputVideo, CodeModerationInputAudio:
+		CodeModerationInputImage, CodeModerationInputVideo, CodeModerationInputAudio,
+		CodeMaterialUnreachableImage, CodeMaterialUnreachableVideo, CodeMaterialUnreachableAudio:
 		return false
 	}
 	return true
@@ -290,7 +297,9 @@ var (
 	// The supplier's own download of a reference URL timed out.
 	materialDownloadTimeoutPatterns = []string{"外部素材下载超时", "文件下载超时", "timeout while downloading url", "file download timed out"}
 	// A reference the supplier could not fetch or open, in its own words.
+	// "参考图无法访问：第 1 张参考图" is Fenglang naming the link it could not open.
 	materialUnreachablePatterns = []string{"material_unreachable", "上传素材无法访问", "参考素材下载失败", "下载不到参考素材",
+		"参考图无法访问", "参考图片无法访问", "参考视频无法访问", "参考音频无法访问",
 		"source video could not be resolved", "video file cannot be read"}
 	// An asset the supplier could not take in, including one it calls not ready,
 	// expired or of the wrong type.
@@ -595,6 +604,29 @@ func withFlaggedTerms(result Result, raw string) Result {
 	return Result{Code: CodeModerationPromptTerms, Params: map[string]any{"terms": strings.Join(terms, ", ")}}
 }
 
+// A supplier that could not download a reference may name it by kind and
+// place: "参考图无法访问：第 1 张参考图（域名 …）". The customer is told which
+// one, so they know which link to replace.
+var unreachableReferenceRegexp = regexp.MustCompile(`参考(图片|图|视频|音频)无法访问\s*[:：]\s*第\s*(\d+)\s*[张个段条]`)
+
+// withUnreachableReference names the reference a material_unreachable result
+// is about when the raw text says which one.
+func withUnreachableReference(result Result, raw string) Result {
+	if result.Code != CodeMaterialUnreachable {
+		return result
+	}
+	match := unreachableReferenceRegexp.FindStringSubmatch(raw)
+	if match == nil {
+		return result
+	}
+	ordinal, err := strconv.Atoi(match[2])
+	if err != nil || ordinal < 1 {
+		return result
+	}
+	codes := map[string]string{"图片": CodeMaterialUnreachableImage, "图": CodeMaterialUnreachableImage, "视频": CodeMaterialUnreachableVideo, "音频": CodeMaterialUnreachableAudio}
+	return Result{Code: codes[match[1]], Params: map[string]any{"n": ordinal}}
+}
+
 func withModel(code string, modelName string) Result {
 	if code != CodeModelUnavailable && code != CodeModelNotPriced && code != CodeModelPaused && code != CodeModelNotOffered &&
 		code != CodeModelVideoEndpoint && code != CodeModelImageEndpoint {
@@ -628,7 +660,7 @@ func resultFromStatus(status int) Result {
 // Classify maps an error to its customer-facing form. Anything it does not
 // recognize becomes the fallback, so unknown upstream text never reaches users.
 func Classify(input Input) Result {
-	return withFlaggedTerms(classify(input), input.Raw)
+	return withUnreachableReference(withFlaggedTerms(classify(input), input.Raw), input.Raw)
 }
 
 func classify(input Input) Result {
@@ -664,7 +696,7 @@ func ClassifyKnown(input Input) (Result, bool) {
 	if code == "" {
 		return Result{}, false
 	}
-	return withFlaggedTerms(withModel(code, input.Model), input.Raw), true
+	return withUnreachableReference(withFlaggedTerms(withModel(code, input.Model), input.Raw), input.Raw), true
 }
 
 // ClassifyFailReason maps a failed task's stored reason to its customer-facing
