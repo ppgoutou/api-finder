@@ -101,7 +101,6 @@ const (
 	MsgBalanceAlertRecovered   = "balance_alert.recovered"
 	MsgBalanceAlertCheckFailed = "balance_alert.check_failed"
 	MsgBalanceAlertTest        = "balance_alert.test"
-	MsgBalanceAlertReport      = "balance_alert.report"
 	MsgBalanceAlertReportLine  = "balance_alert.report_line"
 
 	MsgBalanceAlertRunwayHours   = "balance_alert.runway_hours"
@@ -123,6 +122,8 @@ const (
 	MsgUpstreamGone           = "upstream_gone.notice"
 	MsgUpstreamGoneBackupLine = "upstream_gone.backup_line"
 	MsgUpstreamGoneOnlyLine   = "upstream_gone.only_line"
+	// Gone lines that all still have a backup: a line of the run digest.
+	MsgUpstreamGoneDigest = "upstream_gone.digest"
 )
 
 // Payment notices sent to the balance alert's Feishu bot, always in zh-CN
@@ -147,7 +148,6 @@ const (
 	MsgModelBreakerRecovered               = "model_breaker.recovered"
 	MsgModelBreakerChannelRecovered        = "model_breaker.channel_recovered"
 	MsgModelBreakerTakedownHint            = "model_breaker.takedown_hint"
-	MsgTaskErrorAlertSummary               = "task_error_alert.summary"
 	MsgTaskSubmitGuardAlert                = "task_submit_guard.alert"
 	MsgTaskSubmitGuardActionEnforce        = "task_submit_guard.action_enforce"
 	MsgTaskSubmitGuardActionObserve        = "task_submit_guard.action_observe"
@@ -186,12 +186,24 @@ const (
 	MsgTaskErrorAlertCategoryModeration     = "task_error_alert.category.moderation"
 	MsgTaskErrorAlertCategoryCancelled      = "task_error_alert.category.cancelled"
 	MsgTaskErrorAlertCategoryUnrecognized   = "task_error_alert.category.unrecognized"
+	// What to do about an error sent at once, by its category.
+	MsgTaskErrorAlertActionUpstreamWallet = "task_error_alert.action.upstream_wallet"
+	MsgTaskErrorAlertActionUpstreamAuth   = "task_error_alert.action.upstream_auth"
+	MsgTaskErrorAlertActionSettlement     = "task_error_alert.action.settlement"
+	MsgTaskErrorAlertActionInternal       = "task_error_alert.action.internal"
+	MsgTaskErrorAlertActionNoLine         = "task_error_alert.action.no_line"
+	MsgTaskErrorAlertActionUnrecognized   = "task_error_alert.action.unrecognized"
 )
 
-// Hourly task report sent to the balance alert's Feishu bot, always in zh-CN.
+// Run digest sent to the balance alert's Feishu bot every few hours, always
+// in zh-CN: what was handled without anyone.
 const (
-	MsgTaskStatsReport   = "task_stats.report"
-	MsgTaskStatsFailures = "task_stats.failures"
+	MsgFeishuDigestTitle    = "feishu_digest.title"
+	MsgFeishuDigestTasks    = "feishu_digest.tasks"
+	MsgFeishuDigestBalances = "feishu_digest.balances"
+	MsgFeishuDigestAuto     = "feishu_digest.auto"
+	MsgFeishuDigestUpstream = "feishu_digest.upstream"
+	MsgFeishuDigestCustomer = "feishu_digest.customer"
 )
 
 // Channel notices sent to the root user and model update watchers

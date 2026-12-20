@@ -83,9 +83,6 @@ const OPERATIONS_SECTIONS = [
           repeat_minutes:
             settings['balance_alert_setting.repeat_minutes'] ||
             (settings['balance_alert_setting.repeat_hours'] || 6) * 60,
-          report_enabled:
-            settings['balance_alert_setting.report_enabled'] ?? false,
-          report_minutes: settings['balance_alert_setting.report_minutes'] ?? 0,
           payment_notice_enabled:
             settings['balance_alert_setting.payment_notice_enabled'] ?? true,
           monitors: parseBalanceAlertMonitors(
@@ -104,12 +101,9 @@ const OPERATIONS_SECTIONS = [
           enabled: settings['task_error_alert_setting.enabled'] ?? false,
           merge_minutes:
             settings['task_error_alert_setting.merge_minutes'] || 10,
-          user_summary_enabled:
-            settings['task_error_alert_setting.user_summary_enabled'] ?? true,
-          summary_minutes:
-            settings['task_error_alert_setting.summary_minutes'] || 60,
           hourly_stats_enabled:
             settings['task_error_alert_setting.hourly_stats_enabled'] ?? true,
+          digest_hours: settings['task_error_alert_setting.digest_hours'] || 4,
         }}
       />
     ),

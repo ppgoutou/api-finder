@@ -417,9 +417,11 @@ func notifyUpstreamCostRises(rises []upstreamCostRise, snapshots map[string]upst
 
 // upstreamGoneNotice builds the Feishu message for the gone lines missing
 // from notified, and the lines to record as notified next. The message is
-// empty when every line was announced before.
-func upstreamGoneNotice(gone []upstreamGoneLine, notified map[string]string) (string, map[string]string) {
-	current := make(map[string]string, len(gone))
+// empty when every line was announced before. urgent is set when a gone line
+// was a model's only line, so its customers' requests fail: that message is
+// sent at once, the others go into the run digest.
+func upstreamGoneNotice(gone []upstreamGoneLine, notified map[string]string) (message string, urgent bool, current map[string]string) {
+	current = make(map[string]string, len(gone))
 	var text strings.Builder
 	fresh := 0
 	for _, line := range gone {
@@ -432,6 +434,8 @@ func upstreamGoneNotice(gone []upstreamGoneLine, notified map[string]string) (st
 		lineKey := i18n.MsgUpstreamGoneOnlyLine
 		if line.OtherLines > 0 {
 			lineKey = i18n.MsgUpstreamGoneBackupLine
+		} else {
+			urgent = true
 		}
 		text.WriteString("\n")
 		text.WriteString(i18n.Translate(balanceAlertLanguage, lineKey, map[string]any{
@@ -441,13 +445,17 @@ func upstreamGoneNotice(gone []upstreamGoneLine, notified map[string]string) (st
 		}))
 	}
 	if fresh == 0 {
-		return "", current
+		return "", false, current
 	}
-	return i18n.Translate(balanceAlertLanguage, i18n.MsgUpstreamGone, map[string]any{
+	key := i18n.MsgUpstreamGoneDigest
+	if urgent {
+		key = i18n.MsgUpstreamGone
+	}
+	return i18n.Translate(balanceAlertLanguage, key, map[string]any{
 		"System": common.SystemName,
 		"Count":  fresh,
 		"Lines":  strings.TrimPrefix(text.String(), "\n"),
-	}), current
+	}), urgent, current
 }
 
 // notifyUpstreamGoneLines sends one Feishu message, through the balance
@@ -460,7 +468,7 @@ func notifyUpstreamGoneLines(gone []upstreamGoneLine) {
 		return
 	}
 	notified := readOnboardingOption[map[string]string](onboardingGoneNotifiedOption)
-	message, current := upstreamGoneNotice(gone, notified)
+	message, urgent, current := upstreamGoneNotice(gone, notified)
 	if maps.Equal(current, notified) {
 		return
 	}
@@ -471,11 +479,11 @@ func notifyUpstreamGoneLines(gone []upstreamGoneLine) {
 	if message == "" {
 		return
 	}
-	gopool.Go(func() {
-		if err := service.SendFeishuText(bot.FeishuWebhookURL, bot.FeishuSignSecret, message); err != nil {
-			common.SysLog(common.LogText("failed to send the supplier gone line notice: %s", err.Error()))
-		}
-	})
+	if !urgent {
+		service.AddFeishuDigestNote(message)
+		return
+	}
+	service.NotifyFeishu("supplier gone line notice", message)
 }
 
 // GetUpstreamCostRises lists the supplier lines whose cost rose and the

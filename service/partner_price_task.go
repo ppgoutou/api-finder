@@ -94,7 +94,8 @@ func syncPartnerPricesLocked() error {
 	}
 	for _, notice := range notices {
 		common.SysLog(notice)
-		notifyModelBreaker(notice)
+		// An automatic change nobody has to act on: it goes into the run digest.
+		AddFeishuDigestNote(notice)
 	}
 	return nil
 }
@@ -227,6 +228,6 @@ func partnerRaiseNotice(group string, modelName string, floor float64, raises []
 		"Group":   group,
 		"Model":   modelName,
 		"Floor":   int(math.Round(floor * 100)),
-		"Changes": strings.Join(lines, "\n"),
+		"Changes": strings.Join(lines, "；"),
 	})
 }

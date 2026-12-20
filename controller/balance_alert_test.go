@@ -173,9 +173,7 @@ func TestBalanceAlertMessages(t *testing.T) {
 	result := balanceCheckResult{ChannelId: 11, ChannelName: "YH", Balance: &balance, Threshold: 200, Unit: "元"}
 
 	low := balanceAlertMessage(balanceAlertLow, result, balanceRunway{}, nil)
-	assert.Contains(t, low, "上游余额不足")
-	assert.Contains(t, low, "当前余额：375.73 元")
-	assert.Contains(t, low, "提醒阈值：200.00 元")
+	assert.Equal(t, "🔴 要充值：YH（#11）余额 375.73 元，低于提醒线 200.00 元\n→ 尽快给这个渠道充值，余额用完后这条线路的请求会失败。", low)
 
 	for _, tt := range []struct {
 		runway balanceRunway
@@ -188,12 +186,6 @@ func TestBalanceAlertMessages(t *testing.T) {
 		assert.Equal(t, tt.want, balanceAlertMessage(balanceAlertReport, result, tt.runway, nil))
 	}
 
-	// Every channel's routine report goes out as one message.
-	report := balanceReportMessage([]string{
-		"YH（#11）：375.73 元，可用约 38.5 小时",
-		"AM（#13）：123.70 元，可用约 110.0 小时",
-	})
-	assert.Equal(t, "【"+common.SystemName+"】上游余额播报\nYH（#11）：375.73 元，可用约 38.5 小时\nAM（#13）：123.70 元，可用约 110.0 小时", report)
 }
 
 // TestFeishuTextWithTime checks that every bot message ends with the Beijing

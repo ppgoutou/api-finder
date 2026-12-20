@@ -37,8 +37,6 @@ const SAVED: BalanceAlertFormValues = {
   feishu_sign_secret: '',
   interval_minutes: 10,
   repeat_minutes: 360,
-  report_enabled: false,
-  report_minutes: 0,
   payment_notice_enabled: true,
   monitors: [],
 }
@@ -195,33 +193,19 @@ test('saved monitors JSON is parsed and unreadable values become an empty list',
   expect(parseBalanceAlertMonitors('{"a":1}')).toEqual([])
 })
 
-test('turning on reports every 180 minutes with a 30 minute repeat saves all three options', async () => {
+test('changing the repeat interval saves only that option', async () => {
   const user = userEvent.setup()
   renderSettings()
 
-  await user.click(
-    screen.getByRole('switch', { name: 'Send a balance report on every check' })
-  )
   const repeat = screen.getByLabelText('Repeat reminder every (minutes)')
   await user.tripleClick(repeat)
   await user.keyboard('30')
-  const report = screen.getByLabelText('Report every (minutes)')
-  await user.tripleClick(report)
-  await user.keyboard('180')
   await user.click(screen.getByRole('button', { name: 'Save Changes' }))
 
-  await waitFor(() => expect(api.put).toHaveBeenCalledTimes(3))
-  expect(api.put).toHaveBeenCalledWith('/api/option/', {
-    key: 'balance_alert_setting.report_minutes',
-    value: 180,
-  })
+  await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1))
   expect(api.put).toHaveBeenCalledWith('/api/option/', {
     key: 'balance_alert_setting.repeat_minutes',
     value: 30,
-  })
-  expect(api.put).toHaveBeenCalledWith('/api/option/', {
-    key: 'balance_alert_setting.report_enabled',
-    value: true,
   })
 })
 

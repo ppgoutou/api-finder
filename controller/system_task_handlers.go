@@ -25,7 +25,7 @@ func RegisterScheduledSystemTasks() {
 	service.RegisterSystemTaskHandler(asyncTaskPollHandler{})
 	service.RegisterSystemTaskHandler(balanceAlertHandler{})
 	service.RegisterSystemTaskHandler(taskErrorAlertHandler{})
-	service.RegisterSystemTaskHandler(taskStatsHandler{})
+	service.RegisterSystemTaskHandler(feishuDigestHandler{})
 	service.RegisterSystemTaskHandler(fenglangReconcileHandler{})
 }
 

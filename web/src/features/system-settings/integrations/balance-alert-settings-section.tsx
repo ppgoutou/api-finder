@@ -86,8 +86,6 @@ const createBalanceAlertSchema = (t: (key: string) => string) =>
     feishu_sign_secret: z.string(),
     interval_minutes: z.number().int().min(1),
     repeat_minutes: z.number().int().min(1),
-    report_enabled: z.boolean(),
-    report_minutes: z.number().int().min(0),
     payment_notice_enabled: z.boolean(),
     monitors: z.array(
       z.object({
@@ -115,8 +113,6 @@ const SCALAR_FIELDS = [
   'feishu_webhook_url',
   'interval_minutes',
   'repeat_minutes',
-  'report_enabled',
-  'report_minutes',
   'payment_notice_enabled',
 ] as const
 
@@ -159,7 +155,10 @@ export function BalanceAlertSettingsSection(
     // The saved secret is never sent to the browser, so a blank field keeps it.
     const secret = values.feishu_sign_secret.trim()
     if (secret) {
-      updates.push({ key: `${OPTION_PREFIX}feishu_sign_secret`, value: secret })
+      updates.push({
+        key: `${OPTION_PREFIX}feishu_sign_secret`,
+        value: secret,
+      })
     }
     const nextMonitors = JSON.stringify(
       values.monitors.map((monitor) => ({
@@ -179,7 +178,7 @@ export function BalanceAlertSettingsSection(
   }
 
   const numberField = (
-    name: 'interval_minutes' | 'repeat_minutes' | 'report_minutes',
+    name: 'interval_minutes' | 'repeat_minutes',
     label: string,
     description: string
   ) => (
@@ -190,11 +189,7 @@ export function BalanceAlertSettingsSection(
         <FormItem>
           <FormLabel>{t(label)}</FormLabel>
           <FormControl>
-            <Input
-              type='number'
-              min={name === 'report_minutes' ? 0 : 1}
-              {...safeNumberFieldProps(field)}
-            />
+            <Input type='number' min={1} {...safeNumberFieldProps(field)} />
           </FormControl>
           <FormDescription>{t(description)}</FormDescription>
           <FormMessage />
@@ -225,30 +220,6 @@ export function BalanceAlertSettingsSection(
                   <FormLabel>{t('Enable balance alerts')}</FormLabel>
                   <FormDescription>
                     {t('Check the channels below on a schedule.')}
-                  </FormDescription>
-                </SettingsSwitchContent>
-                <FormControl>
-                  <Switch
-                    checked={field.value}
-                    onCheckedChange={field.onChange}
-                  />
-                </FormControl>
-              </SettingsSwitchItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name='report_enabled'
-            render={({ field }) => (
-              <SettingsSwitchItem>
-                <SettingsSwitchContent>
-                  <FormLabel>
-                    {t('Send a balance report on every check')}
-                  </FormLabel>
-                  <FormDescription>
-                    {t(
-                      'Each check also sends every channel balance. A low balance sends only the low-balance reminder, at the repeat interval.'
-                    )}
                   </FormDescription>
                 </SettingsSwitchContent>
                 <FormControl>
@@ -331,11 +302,6 @@ export function BalanceAlertSettingsSection(
               'interval_minutes',
               'Check every (minutes)',
               'How often balances are read.'
-            )}
-            {numberField(
-              'report_minutes',
-              'Report every (minutes)',
-              'How often the balance report is sent. 0 sends one on every check.'
             )}
             {numberField(
               'repeat_minutes',

@@ -33,9 +33,8 @@ import {
 const SAVED: TaskErrorAlertFormValues = {
   enabled: false,
   merge_minutes: 10,
-  user_summary_enabled: true,
-  summary_minutes: 60,
   hourly_stats_enabled: true,
+  digest_hours: 4,
 }
 
 function Fixture(props: { values: TaskErrorAlertFormValues }) {
@@ -69,16 +68,16 @@ beforeEach(() => {
   vi.spyOn(api, 'put').mockResolvedValue({ data: { success: true } })
 })
 
-test('turning alerts on and changing the summary interval saves only those two options', async () => {
+test('turning alerts on and changing the digest interval saves only those two options', async () => {
   const user = userEvent.setup()
   renderSettings()
 
   await user.click(
     screen.getByRole('switch', { name: 'Enable task error alerts' })
   )
-  const summary = screen.getByLabelText('Send the summary every (minutes)')
-  await user.tripleClick(summary)
-  await user.keyboard('120')
+  const digest = screen.getByLabelText('Send the digest every (hours)')
+  await user.tripleClick(digest)
+  await user.keyboard('6')
   await user.click(screen.getByRole('button', { name: 'Save Changes' }))
 
   await waitFor(() => expect(api.put).toHaveBeenCalledTimes(2))
@@ -87,8 +86,8 @@ test('turning alerts on and changing the summary interval saves only those two o
     value: true,
   })
   expect(api.put).toHaveBeenCalledWith('/api/option/', {
-    key: 'task_error_alert_setting.summary_minutes',
-    value: 120,
+    key: 'task_error_alert_setting.digest_hours',
+    value: 6,
   })
 })
 

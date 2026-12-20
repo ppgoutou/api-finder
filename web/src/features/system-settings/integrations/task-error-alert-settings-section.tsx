@@ -50,9 +50,8 @@ const OPTION_PREFIX = 'task_error_alert_setting.'
 const taskErrorAlertSchema = z.object({
   enabled: z.boolean(),
   merge_minutes: z.number().int().min(1),
-  user_summary_enabled: z.boolean(),
-  summary_minutes: z.number().int().min(1),
   hourly_stats_enabled: z.boolean(),
+  digest_hours: z.number().int().min(1).max(24),
 })
 
 export type TaskErrorAlertFormValues = z.infer<typeof taskErrorAlertSchema>
@@ -64,14 +63,14 @@ type TaskErrorAlertSettingsSectionProps = {
 const FIELDS = [
   'enabled',
   'merge_minutes',
-  'user_summary_enabled',
-  'summary_minutes',
   'hourly_stats_enabled',
+  'digest_hours',
 ] as const
 
 /**
- * Sends failed tasks and requests to the balance alert's Feishu bot:
- * upstream and our own errors as they happen, customer errors as a summary.
+ * Sends failed tasks and requests to the balance alert's Feishu bot: errors
+ * someone has to act on as they happen; everything handled on its own in the
+ * run digest every few hours.
  */
 export function TaskErrorAlertSettingsSection(
   props: TaskErrorAlertSettingsSectionProps
@@ -97,7 +96,7 @@ export function TaskErrorAlertSettingsSection(
   }
 
   const switchField = (
-    name: 'enabled' | 'user_summary_enabled' | 'hourly_stats_enabled',
+    name: 'enabled' | 'hourly_stats_enabled',
     label: string,
     description: string
   ) => (
@@ -119,7 +118,7 @@ export function TaskErrorAlertSettingsSection(
   )
 
   const numberField = (
-    name: 'merge_minutes' | 'summary_minutes',
+    name: 'merge_minutes' | 'digest_hours',
     label: string,
     description: string
   ) => (
@@ -130,7 +129,12 @@ export function TaskErrorAlertSettingsSection(
         <FormItem>
           <FormLabel>{t(label)}</FormLabel>
           <FormControl>
-            <Input type='number' min={1} {...safeNumberFieldProps(field)} />
+            <Input
+              type='number'
+              min={1}
+              max={name === 'digest_hours' ? 24 : undefined}
+              {...safeNumberFieldProps(field)}
+            />
           </FormControl>
           <FormDescription>{t(description)}</FormDescription>
           <FormMessage />
@@ -143,7 +147,7 @@ export function TaskErrorAlertSettingsSection(
     <SettingsSection title={t('Task error alerts')}>
       <p className='text-muted-foreground text-sm'>
         {t(
-          'Sends failed tasks and requests to the Feishu bot set up under upstream balance alerts. Upstream and system errors are sent as they happen; errors caused by the customer, such as low balance, invalid parameters or content review, are sent as a summary.'
+          'Sends failed tasks and requests to the Feishu bot set up under upstream balance alerts. Only errors someone has to act on are sent as they happen: an empty upstream balance or broken key, settlement or system errors, a model with no line or price, and errors no rule recognizes. Upstream failures handled by retries, other lines or the breaker, and errors caused by the customer, go into the run digest.'
         )}
       </p>
       <Form {...form}>
@@ -157,28 +161,25 @@ export function TaskErrorAlertSettingsSection(
             'Enable task error alerts',
             'Checks for new failures every minute. Needs the Feishu bot webhook of upstream balance alerts.'
           )}
-          {switchField(
-            'user_summary_enabled',
-            'Send a summary of customer errors',
-            'Counts customer-caused errors by kind, user and model, and sends them together.'
-          )}
           <SettingsFormGrid>
             {numberField(
               'merge_minutes',
               'Merge repeats for (minutes)',
               'After an upstream error is sent, repeats of it on the same channel are held for this long and sent as one message with their count. Urgent errors such as an empty upstream balance are never held.'
             )}
-            {numberField(
-              'summary_minutes',
-              'Send the summary every (minutes)',
-              'How often the customer error summary is sent. Nothing is sent when there were none.'
-            )}
           </SettingsFormGrid>
           {switchField(
             'hourly_stats_enabled',
-            'Send an hourly task report',
-            'At the top of every hour, sends how many tasks the past hour had, the success rate, how many failed and the main reasons. Uses the Feishu bot of upstream balance alerts and works without the switch above.'
+            'Send a run digest',
+            'One message every few hours with the task counts, upstream balances, what was handled automatically and the customer-caused errors. Uses the Feishu bot of upstream balance alerts and works without the switch above.'
           )}
+          <SettingsFormGrid>
+            {numberField(
+              'digest_hours',
+              'Send the digest every (hours)',
+              'Periods start at midnight Beijing time; 4 sends at 0:00, 4:00, 8:00 and so on. Nothing is sent for a period with nothing to tell.'
+            )}
+          </SettingsFormGrid>
         </SettingsForm>
       </Form>
     </SettingsSection>

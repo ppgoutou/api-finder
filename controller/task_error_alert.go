@@ -53,34 +53,25 @@ type upstreamAlertWindow struct {
 
 // taskErrorAlertState is what the alert remembers between scans.
 type taskErrorAlertState struct {
-	Cursor       int64
-	Seen         map[string]int64
-	Windows      map[string]*upstreamAlertWindow
-	SummaryStart time.Time
-	UserTotal    int
-	UserByKind   map[string]int
-	UserByUser   map[string]int
-	UserByModel  map[string]int
+	Cursor  int64
+	Seen    map[string]int64
+	Windows map[string]*upstreamAlertWindow
 }
 
 func newTaskErrorAlertState(now time.Time) *taskErrorAlertState {
-	state := &taskErrorAlertState{
-		Cursor:       now.Unix(),
-		Seen:         map[string]int64{},
-		Windows:      map[string]*upstreamAlertWindow{},
-		SummaryStart: now,
+	return &taskErrorAlertState{
+		Cursor:  now.Unix(),
+		Seen:    map[string]int64{},
+		Windows: map[string]*upstreamAlertWindow{},
 	}
-	state.resetUserSummary(now)
-	return state
 }
 
-func (s *taskErrorAlertState) resetUserSummary(now time.Time) {
-	s.SummaryStart = now
-	s.UserTotal = 0
-	s.UserByKind = map[string]int{}
-	s.UserByUser = map[string]int{}
-	s.UserByModel = map[string]int{}
-}
+// realtimeUpstreamCategories are the upstream failures someone has to act
+// on: a model with no line or no price, and an answer no rule recognizes
+// (it needs a rule). Other upstream failures are retried, moved to another
+// line or paused by the breaker on their own, and are counted in the run
+// digest instead.
+var realtimeUpstreamCategories = []string{usererror.AlertCategoryNoLine, usererror.AlertCategoryUnrecognized}
 
 // taskErrorAlertMessage is one Feishu message the scan calls for.
 type taskErrorAlertMessage struct {
@@ -96,30 +87,18 @@ type taskErrorAlertMessage struct {
 // taskErrorAlertPlan is what one scan decided to send.
 type taskErrorAlertPlan struct {
 	Messages []taskErrorAlertMessage
-	// Summary is set when the customer error summary is due and not empty.
-	Summary *taskErrorUserSummary
-}
-
-type taskErrorUserSummary struct {
-	Minutes int
-	Total   int
-	ByKind  map[string]int
-	ByUser  map[string]int
-	ByModel map[string]int
 }
 
 // taskErrorAlertPolicy is what one scan is judged against.
 type taskErrorAlertPolicy struct {
-	MergeWindow  time.Duration
-	Summary      bool
-	SummaryEvery time.Duration
+	MergeWindow time.Duration
 }
 
 // planTaskErrorAlerts advances state with the events of one scan and returns
 // what to send. Critical errors go out in this scan, one message per kind and
-// channel with its count. Other upstream errors send their first occurrence
-// now and hold repeats until the merge window ends. Customer errors are only
-// counted, for the summary.
+// channel with its count. Upstream errors someone has to act on send their
+// first occurrence now and hold repeats until the merge window ends. The rest
+// are left to the run digest.
 func planTaskErrorAlerts(state *taskErrorAlertState, events []taskErrorEvent, policy taskErrorAlertPolicy, now time.Time) taskErrorAlertPlan {
 	plan := taskErrorAlertPlan{}
 	criticalIndex := map[string]int{}
@@ -139,6 +118,9 @@ func planTaskErrorAlerts(state *taskErrorAlertState, events []taskErrorEvent, po
 			criticalIndex[windowKey] = len(plan.Messages)
 			plan.Messages = append(plan.Messages, taskErrorAlertMessage{Severity: severity, Event: event, Count: 1})
 		case usererror.SeverityUpstream:
+			if !slices.Contains(realtimeUpstreamCategories, event.Result.AlertCategory()) {
+				continue
+			}
 			window, ok := state.Windows[windowKey]
 			if ok && now.Sub(window.Start) < policy.MergeWindow {
 				window.Held++
@@ -147,16 +129,6 @@ func planTaskErrorAlerts(state *taskErrorAlertState, events []taskErrorEvent, po
 			}
 			state.Windows[windowKey] = &upstreamAlertWindow{Start: now}
 			plan.Messages = append(plan.Messages, taskErrorAlertMessage{Severity: severity, Event: event, Count: 1})
-		case usererror.SeverityUser:
-			if !policy.Summary {
-				continue
-			}
-			state.UserTotal++
-			state.UserByKind[event.Result.AlertCategory()]++
-			state.UserByUser[fmt.Sprintf("%s (#%d)", event.Username, event.UserId)]++
-			if event.Model != "" {
-				state.UserByModel[event.Model]++
-			}
 		}
 	}
 
@@ -179,19 +151,6 @@ func planTaskErrorAlerts(state *taskErrorAlertState, events []taskErrorEvent, po
 		})
 		// A burst that goes on sends one merged message per window.
 		state.Windows[key] = &upstreamAlertWindow{Start: now}
-	}
-
-	if policy.Summary && now.Sub(state.SummaryStart) >= policy.SummaryEvery {
-		if state.UserTotal > 0 {
-			plan.Summary = &taskErrorUserSummary{
-				Minutes: int(now.Sub(state.SummaryStart).Round(time.Minute) / time.Minute),
-				Total:   state.UserTotal,
-				ByKind:  state.UserByKind,
-				ByUser:  state.UserByUser,
-				ByModel: state.UserByModel,
-			}
-		}
-		state.resetUserSummary(now)
 	}
 	return plan
 }
@@ -278,6 +237,7 @@ func taskErrorAlertText(message taskErrorAlertMessage, mergeMinutes int) string 
 		"System":   common.SystemName,
 		"Level":    i18n.Translate(balanceAlertLanguage, "task_error_alert.level."+string(message.Severity), nil),
 		"Category": i18n.Translate(balanceAlertLanguage, "task_error_alert.category."+event.Result.AlertCategory(), nil),
+		"Action":   i18n.Translate(balanceAlertLanguage, "task_error_alert.action."+event.Result.AlertCategory(), nil),
 		"Source":   i18n.Translate(balanceAlertLanguage, "task_error_alert.source."+event.Source, nil),
 		"Channel":  channel,
 		"Model":    event.Model,
@@ -322,26 +282,6 @@ func rankAlertCounts(counts map[string]int, limit int) []string {
 	return parts
 }
 
-func taskErrorSummaryText(summary *taskErrorUserSummary) string {
-	var lines strings.Builder
-	for _, category := range usererror.AlertCategories {
-		count := summary.ByKind[category]
-		if count == 0 {
-			continue
-		}
-		label := i18n.Translate(balanceAlertLanguage, "task_error_alert.category."+category, nil)
-		lines.WriteString(fmt.Sprintf("\n· %s：%d", label, count))
-	}
-	return i18n.Translate(balanceAlertLanguage, i18n.MsgTaskErrorAlertSummary, map[string]any{
-		"System":  common.SystemName,
-		"Minutes": summary.Minutes,
-		"Total":   summary.Total,
-		"Lines":   lines.String(),
-		"Users":   topAlertCounts(summary.ByUser, taskErrorAlertTopLimit),
-		"Models":  topAlertCounts(summary.ByModel, taskErrorAlertTopLimit),
-	})
-}
-
 var (
 	taskErrorAlertMu     sync.Mutex
 	activeTaskErrorAlert *taskErrorAlertState
@@ -373,11 +313,7 @@ func runTaskErrorAlertScan(ctx context.Context) (taskErrorAlertSummary, error) {
 		}
 	}
 
-	plan := planTaskErrorAlerts(state, events, taskErrorAlertPolicy{
-		MergeWindow:  alertSettings.MergeWindow(),
-		Summary:      alertSettings.UserSummaryEnabled,
-		SummaryEvery: alertSettings.SummaryInterval(),
-	}, now)
+	plan := planTaskErrorAlerts(state, events, taskErrorAlertPolicy{MergeWindow: alertSettings.MergeWindow()}, now)
 
 	summary := taskErrorAlertSummary{Scanned: len(events)}
 	mergeMinutes := int(alertSettings.MergeWindow() / time.Minute)
@@ -390,13 +326,6 @@ func runTaskErrorAlertScan(ctx context.Context) (taskErrorAlertSummary, error) {
 			continue
 		}
 		summary.Sent++
-	}
-	if plan.Summary != nil {
-		if err := service.SendFeishuText(bot.FeishuWebhookURL, bot.FeishuSignSecret, taskErrorSummaryText(plan.Summary)); err != nil {
-			common.SysLog(common.LogText("failed to send task error summary: %s", err.Error()))
-		} else {
-			summary.Sent++
-		}
 	}
 	return summary, nil
 }

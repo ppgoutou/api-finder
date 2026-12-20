@@ -96,7 +96,7 @@ func TestPaymentNoticeDatabaseMatrix(t *testing.T) {
 			require.Equal(t, []payment{{userId, int(10 * common.QuotaPerUnit)}}, payments)
 			text, err := paymentNoticeText(userId, payments[0].quota, now)
 			require.NoError(t, err)
-			assert.Equal(t, "【Site】收款通知\n用户名：payer\n充值金额：¥68.00\n充值次数：第 1 次\n累计充值：¥68.00\n已注册：2 天", text)
+			assert.Equal(t, "💰 收款 ¥68.00 · payer · 第 1 次 · 累计 ¥68.00 · 注册 2 天", text)
 
 			_, err = model.Redeem(code.Key, userId, "")
 			require.NoError(t, err)
@@ -107,7 +107,7 @@ func TestPaymentNoticeDatabaseMatrix(t *testing.T) {
 			require.NoError(t, db.Model(&model.User{}).Where("id = ?", userId).Update("created_at", 0).Error)
 			text, err = paymentNoticeText(userId, payments[1].quota, now)
 			require.NoError(t, err)
-			assert.Equal(t, "【Site】收款通知\n用户名：payer\n充值金额：¥17.00\n充值次数：第 2 次\n累计充值：¥85.00\n已注册：未知", text)
+			assert.Equal(t, "💰 收款 ¥17.00 · payer · 第 2 次 · 累计 ¥85.00 · 注册 未知", text)
 		})
 	}
 }
