@@ -168,6 +168,19 @@ func writeRelayErrorLog(c *gin.Context, channelId int, modelName string, err *ty
 		startTime = time.Now()
 	}
 	useTimeSeconds := int(time.Since(startTime).Seconds())
-	model.RecordErrorLog(c, c.GetInt("id"), channelId, modelName, c.GetString("token_name"), err.MaskSensitiveErrorWithStatusCode(),
+	userId := c.GetInt("id")
+	balanceRefusal := isBalanceRefusalError(err)
+	if balanceRefusal {
+		// A client looping on too low a balance gets one row per model that
+		// counts its refusals.
+		if defaultBalanceRefusalLog.countBalanceRefusal(userId, modelName) {
+			return
+		}
+		defaultBalanceRefusalLog.markBalanceRefusalRow(other)
+	}
+	logId := model.RecordErrorLog(c, userId, channelId, modelName, c.GetString("token_name"), err.MaskSensitiveErrorWithStatusCode(),
 		c.GetInt("token_id"), useTimeSeconds, common.GetContextKeyBool(c, constant.ContextKeyIsStream), c.GetString("group"), other)
+	if balanceRefusal {
+		defaultBalanceRefusalLog.recordBalanceRefusalRow(userId, modelName, logId, other)
+	}
 }

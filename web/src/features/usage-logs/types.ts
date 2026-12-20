@@ -200,6 +200,13 @@ export interface LogOtherData {
   // Admin views only: no rule recognized this error, so its owner got a
   // general message.
   user_error_unrecognized?: boolean
+  // Error logs: the error's code; for the log's owner, the classified code.
+  error_code?: string
+  // Error logs of requests refused for the user's balance. Repeated refusals
+  // of one model are counted into one log; last_at is when the last came.
+  balance_refusal?: boolean
+  balance_refusal_count?: number
+  balance_refusal_last_at?: number
   // Language-independent operation descriptor (audit/login logs).
   // Frontend renders localized content from action + params via i18n templates.
   op?: {

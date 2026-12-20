@@ -9744,6 +9744,8 @@
     "This model reads text only, so the images were removed.": "這個模型只能讀文字，圖片已移除。",
     "Only the first {{count}} characters of a long file are sent.": "長檔案只傳送前 {{count}} 個字元。",
     "Images are not kept in this browser after a reload.": "重新整理頁面後，圖片不會保存在這個瀏覽器裡。",
+    "Insufficient balance · refused {{count}} times": "餘額不足 · 已拒絕 {{count}} 次",
+    "This client kept sending requests with too low a balance: {{count}} requests were refused, the last at {{time}}. Each refusal is counted here instead of a log of its own.": "該用戶端在餘額不足時仍持續發送請求：共拒絕 {{count}} 次，最後一次在 {{time}}。重複的拒絕都計入這一筆日誌，不再逐筆記錄。",
     "Upload speed limit (Mbps)": "上傳限速（Mbps）",
     "Keeps copies to this bucket from using the whole outbound line of the server, so site and API replies stay fast. Keep it below the server bandwidth. 0 means no limit.": "限制複製到此儲存桶的速度，避免占滿伺服器出網頻寬，讓網站和 API 回應保持流暢。請設得低於伺服器頻寬。0 表示不限速。"
   }

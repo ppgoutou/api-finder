@@ -74,6 +74,10 @@ import { useSystemConfigStore } from '@/stores/system-config-store'
 import { LOG_TYPE_ALL_VALUE, TASK_STATUS } from '../../constants'
 import type { UsageLog } from '../../data/schema'
 import {
+  balanceRefusalCount,
+  isBalanceRefusalLog,
+} from '../../lib/balance-refusal'
+import {
   formatModelName,
   decodeBillingExprB64,
   getTieredBillingSummary,
@@ -111,6 +115,7 @@ interface DetailSegment {
   text: string
   muted?: boolean
   danger?: boolean
+  warning?: boolean
 }
 
 // Filled only by consume, error and refund logs.
@@ -211,6 +216,15 @@ function buildTypeDetailSegments(
 
   if (log.type === 6) {
     return [{ text: t('Async task refund') }]
+  }
+
+  if (isBalanceRefusalLog(log.type, other)) {
+    const count = balanceRefusalCount(other)
+    const text =
+      count > 1
+        ? t('Insufficient balance · refused {{count}} times', { count })
+        : t('Insufficient balance')
+    return [{ text, warning: true }]
   }
 
   if (log.type !== 2) return []
@@ -979,6 +993,8 @@ export function useCommonLogsColumns(
             primaryTextClass = 'text-muted-foreground/60'
           } else if (primary?.danger) {
             primaryTextClass = 'text-destructive'
+          } else if (primary?.warning) {
+            primaryTextClass = 'text-warning'
           }
           let detailPreview = (
             <span className='text-muted-foreground/40'>—</span>

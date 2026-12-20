@@ -925,6 +925,9 @@ func taskSubmissionAPIError(taskErr *taskdto.TaskError) *types.NewAPIError {
 	if err == nil {
 		err = errors.New(taskErr.Message)
 	}
+	if taskErr.Code == string(types.ErrorCodeInsufficientUserQuota) {
+		return types.NewErrorWithStatusCode(err, types.ErrorCodeInsufficientUserQuota, taskErr.StatusCode, types.ErrOptionWithSkipRetry())
+	}
 	return types.NewOpenAIError(err, types.ErrorCodeBadResponseStatusCode, taskErr.StatusCode)
 }
 
