@@ -9738,6 +9738,8 @@
     "Only images and text files can be attached for now.": "目前只能新增圖片和文字檔案。",
     "This model reads text only, so the images were removed.": "這個模型只能讀文字，圖片已移除。",
     "Only the first {{count}} characters of a long file are sent.": "長檔案只傳送前 {{count}} 個字元。",
-    "Images are not kept in this browser after a reload.": "重新整理頁面後，圖片不會保存在這個瀏覽器裡。"
+    "Images are not kept in this browser after a reload.": "重新整理頁面後，圖片不會保存在這個瀏覽器裡。",
+    "Upload speed limit (Mbps)": "上傳限速（Mbps）",
+    "Keeps copies to this bucket from using the whole outbound line of the server, so site and API replies stay fast. Keep it below the server bandwidth. 0 means no limit.": "限制複製到此儲存桶的速度，避免占滿伺服器出網頻寬，讓網站和 API 回應保持流暢。請設得低於伺服器頻寬。0 表示不限速。"
   }
 }

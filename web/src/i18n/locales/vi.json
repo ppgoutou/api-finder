@@ -9738,6 +9738,8 @@
     "Only images and text files can be attached for now.": "Hiện chỉ có thể đính kèm hình ảnh và tệp văn bản.",
     "This model reads text only, so the images were removed.": "Mô hình này chỉ đọc văn bản nên hình ảnh đã bị gỡ.",
     "Only the first {{count}} characters of a long file are sent.": "Chỉ gửi {{count}} ký tự đầu tiên của tệp dài.",
-    "Images are not kept in this browser after a reload.": "Hình ảnh không được giữ trong trình duyệt này sau khi tải lại trang."
+    "Images are not kept in this browser after a reload.": "Hình ảnh không được giữ trong trình duyệt này sau khi tải lại trang.",
+    "Upload speed limit (Mbps)": "Giới hạn tốc độ tải lên (Mbps)",
+    "Keeps copies to this bucket from using the whole outbound line of the server, so site and API replies stay fast. Keep it below the server bandwidth. 0 means no limit.": "Giới hạn tốc độ sao chép vào bucket này để không chiếm hết băng thông ra của máy chủ, giúp trang web và API phản hồi nhanh. Hãy đặt thấp hơn băng thông máy chủ. 0 là không giới hạn."
   }
 }

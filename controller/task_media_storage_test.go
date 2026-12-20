@@ -550,3 +550,34 @@ func TestStorePlaygroundImagesReplacesLinksWithStoredCopies(t *testing.T) {
 	require.Len(t, response.Data, 1)
 	assert.True(t, strings.HasPrefix(response.Data[0].URL, "https://cn-media.example.com/images/"), response.Data[0].URL)
 }
+
+func TestTaskMediaCopyUploadsWholeVideoUnderOverseasRateLimit(t *testing.T) {
+	task := setupGenericTaskTest(t)
+	video := strings.Repeat("0123456789abcdef", 10<<10) // 160 KiB, several limiter chunks
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "video/mp4")
+		_, _ = w.Write([]byte(video))
+	}))
+	defer upstream.Close()
+	allowPrivateTaskMediaTest(t)
+	overseasBucket, overseasServer := newFakeMediaBucket(t)
+	mainlandBucket, mainlandServer := newFakeMediaBucket(t)
+	configureMediaStorageTest(t, overseasServer.URL, mainlandServer.URL)
+	system_setting.GetMediaStorageSettings().OverseasUploadLimitMbps = 1000
+
+	task.Action = constant.TaskActionTextToVideo
+	task.PrivateData.ResultURL = upstream.URL
+	require.NoError(t, model.DB.Save(task).Error)
+
+	require.True(t, copyTaskMedia(service.GetTaskArtifactStore(), task))
+	saved, err := model.GetTaskByID(task.ID)
+	require.NoError(t, err)
+	require.NotNil(t, saved.PrivateData.StoredMedia)
+	assert.ElementsMatch(t, []string{"overseas", "mainland"}, saved.PrivateData.StoredMedia.Targets)
+	for _, bucket := range []*fakeMediaBucket{overseasBucket, mainlandBucket} {
+		require.Len(t, bucket.objects, 1)
+		for _, body := range bucket.objects {
+			assert.Equal(t, video, body)
+		}
+	}
+}

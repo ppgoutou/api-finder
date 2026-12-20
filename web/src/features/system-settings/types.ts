@@ -476,6 +476,7 @@ export type OperationsSettings = {
   'media_storage.overseas_access_secret': string
   'media_storage.overseas_virtual_host': boolean
   'media_storage.overseas_public_url': string
+  'media_storage.overseas_upload_limit_mbps': number
   'media_storage.mainland_enabled': boolean
   'media_storage.mainland_endpoint': string
   'media_storage.mainland_region': string

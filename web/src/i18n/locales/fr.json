@@ -9738,6 +9738,8 @@
     "Only images and text files can be attached for now.": "Seuls les images et les fichiers texte peuvent être joints pour l'instant.",
     "This model reads text only, so the images were removed.": "Ce modèle ne lit que du texte, les images ont donc été retirées.",
     "Only the first {{count}} characters of a long file are sent.": "Seuls les {{count}} premiers caractères d'un long fichier sont envoyés.",
-    "Images are not kept in this browser after a reload.": "Les images ne sont pas conservées dans ce navigateur après un rechargement."
+    "Images are not kept in this browser after a reload.": "Les images ne sont pas conservées dans ce navigateur après un rechargement.",
+    "Upload speed limit (Mbps)": "Limite de débit d’envoi (Mbit/s)",
+    "Keeps copies to this bucket from using the whole outbound line of the server, so site and API replies stay fast. Keep it below the server bandwidth. 0 means no limit.": "Empêche les copies vers ce bucket d’occuper toute la bande passante sortante du serveur, pour que le site et l’API restent rapides. Restez sous la bande passante du serveur. 0 signifie sans limite."
   }
 }

@@ -9738,6 +9738,8 @@
     "Only images and text files can be attached for now.": "現在添付できるのは画像とテキストファイルのみです。",
     "This model reads text only, so the images were removed.": "このモデルはテキストのみ読み取れるため、画像を削除しました。",
     "Only the first {{count}} characters of a long file are sent.": "長いファイルは先頭の {{count}} 文字のみ送信されます。",
-    "Images are not kept in this browser after a reload.": "ページを再読み込みすると、画像はこのブラウザに保存されません。"
+    "Images are not kept in this browser after a reload.": "ページを再読み込みすると、画像はこのブラウザに保存されません。",
+    "Upload speed limit (Mbps)": "アップロード速度の上限（Mbps）",
+    "Keeps copies to this bucket from using the whole outbound line of the server, so site and API replies stay fast. Keep it below the server bandwidth. 0 means no limit.": "このバケットへのコピーがサーバーの送信帯域を使い切らないように制限し、サイトと API の応答を速く保ちます。サーバーの帯域より低く設定してください。0 は無制限です。"
   }
 }

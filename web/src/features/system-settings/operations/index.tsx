@@ -97,6 +97,7 @@ const defaultOperationsSettings: OperationsSettings = {
   'media_storage.overseas_access_secret': '',
   'media_storage.overseas_virtual_host': false,
   'media_storage.overseas_public_url': '',
+  'media_storage.overseas_upload_limit_mbps': 16,
   'media_storage.mainland_enabled': false,
   'media_storage.mainland_endpoint': '',
   'media_storage.mainland_region': '',

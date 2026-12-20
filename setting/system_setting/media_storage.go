@@ -19,6 +19,9 @@ type MediaStorageTarget struct {
 	// endpoint/bucket/key. Tencent COS needs it; Cloudflare R2 accepts both.
 	VirtualHost bool
 	PublicURL   string
+	// UploadLimitMbps caps how fast objects are sent to this bucket, in
+	// megabits per second. 0 sends at full speed.
+	UploadLimitMbps int
 }
 
 // MediaStorageSettings copies finished videos into this site's own object
@@ -37,6 +40,12 @@ type MediaStorageSettings struct {
 	OverseasAccessSecret string `json:"overseas_access_secret"`
 	OverseasVirtualHost  bool   `json:"overseas_virtual_host"`
 	OverseasPublicURL    string `json:"overseas_public_url"`
+	// OverseasUploadLimitMbps keeps uploads to the overseas bucket from
+	// filling the server's outbound line (30 Mbps on the current server), so
+	// API and site replies are not slowed while a video is copied. 0 means no
+	// limit. The mainland bucket shares the server's region and is reached
+	// over the internal network, so it is never limited.
+	OverseasUploadLimitMbps int `json:"overseas_upload_limit_mbps"`
 
 	MainlandEnabled      bool   `json:"mainland_enabled"`
 	MainlandEndpoint     string `json:"mainland_endpoint"`
@@ -68,6 +77,7 @@ const (
 
 var defaultMediaStorageSettings = MediaStorageSettings{
 	OverseasRegion:          "auto",
+	OverseasUploadLimitMbps: 16,
 	MainlandCountries:       "CN",
 	ObjectPrefix:            "videos",
 	VideoWatermark:          true,
@@ -96,6 +106,7 @@ func (s *MediaStorageSettings) Target(name string) MediaStorageTarget {
 		Endpoint: s.OverseasEndpoint, Region: s.OverseasRegion, Bucket: s.OverseasBucket,
 		AccessKeyID: s.OverseasAccessKeyID, AccessSecret: s.OverseasAccessSecret,
 		VirtualHost: s.OverseasVirtualHost, PublicURL: s.OverseasPublicURL,
+		UploadLimitMbps: max(s.OverseasUploadLimitMbps, 0),
 	}
 }
 
