@@ -453,6 +453,8 @@ export interface OpsModelDuration {
 /** One supplier account shared by every enabled channel on its host. */
 export interface OpsSupplierBalance {
   host: string
+  /** The supplier's brand, read from its channel names. */
+  name?: string
   channels: { id: number; name: string }[]
   /** How the balance is read; empty when no reader is set up. */
   source: 'monitor' | 'new_api' | ''
