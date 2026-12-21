@@ -167,7 +167,7 @@ function mockApi(report: Record<string, unknown> = emptyReport) {
   })
 }
 
-function renderSection() {
+function renderSection(props: { needsAction?: boolean } = {}) {
   useAuthStore
     .getState()
     .auth.setUser({ id: 1, username: 'administrator', role: 100 })
@@ -176,7 +176,7 @@ function renderSection() {
   })
   render(
     <QueryClientProvider client={client}>
-      <PricesSection />
+      <PricesSection needsAction={props.needsAction} />
     </QueryClientProvider>
   )
 }
@@ -508,6 +508,37 @@ describe('PricesSection', () => {
 
       expect(screen.queryByText('Zeta Video')).toBeNull()
       expect(screen.getByText('1 models')).toBeTruthy()
+    })
+
+    it('opens on the models to handle, off sale ones included', async () => {
+      mockApi({
+        ...report,
+        cost_rises: [
+          {
+            model_name: 'video-a',
+            channel_id: 2,
+            channel_name: 'Backup',
+            max_rise: 0.1667,
+          },
+        ],
+        gone_lines: [
+          {
+            model_name: 'image-gone',
+            channel_id: 2,
+            channel_name: 'Backup',
+            other_lines: 0,
+          },
+        ],
+      })
+      renderSection({ needsAction: true })
+
+      expect(await screen.findByText('Zeta Video')).toBeTruthy()
+      expect(screen.getByText('image-gone')).toBeTruthy()
+      expect(screen.queryByText('video-b')).toBeNull()
+      expect(screen.getByText('2 models')).toBeTruthy()
+      expect(
+        screen.getByRole('combobox', { name: 'Supplier price' }).textContent
+      ).toContain('Needs action (2)')
     })
 
     it('fetches the latest prices of one model or of every model', async () => {

@@ -98,6 +98,12 @@ const COST_ROSE = 'cost-rose'
 /** The upstream picker value that lists models a supplier dropped. */
 const GONE = 'gone'
 
+/**
+ * The upstream picker value that lists the models the price tab badge
+ * counts: a supplier cost rose or a supplier dropped the model.
+ */
+const NEEDS_ACTION = 'needs-action'
+
 /** Whether a serving supplier line of the model waits for review. */
 function hasUpstreamChange(lines: UpstreamModelLine[] | undefined): boolean {
   return (lines ?? []).some(
@@ -160,15 +166,22 @@ const NAME_RULE_EXACT = 0
 export function PricesSection(props: {
   /** Shows only this model, without the filter bar. */
   modelName?: string
+  /**
+   * Opens on the models the price tab badge counts, in every sale status:
+   * a hidden model is still callable, so it needs handling too.
+   */
+  needsAction?: boolean
 }) {
   const { t } = useTranslation()
   const canEdit = useCanEditModelPricing()
   const [group, setGroup] = useState(ALL)
   const [channel, setChannel] = useState(ALL)
   const [kind, setKind] = useState(ALL)
-  const [sale, setSale] = useState<string>(ON_SALE)
+  const [sale, setSale] = useState<string>(props.needsAction ? ALL : ON_SALE)
   const [search, setSearch] = useState('')
-  const [upstream, setUpstream] = useState(ALL)
+  const [upstream, setUpstream] = useState(
+    props.needsAction ? NEEDS_ACTION : ALL
+  )
   const [pricingKind, setPricingKind] = useState(ALL)
   // The model whose price the full pricing editor edits.
   const [editing, setEditing] = useState<Model | null>(null)
@@ -403,6 +416,7 @@ export function PricesSection(props: {
     if (upstream === REPRICED) return hasUpstreamChange(lines[name])
     if (upstream === COST_ROSE) return costRose.has(name)
     if (upstream === GONE) return gone.has(name)
+    if (upstream === NEEDS_ACTION) return costRose.has(name) || gone.has(name)
     return true
   }
   const shown = priced.filter((model) =>
@@ -437,6 +451,12 @@ export function PricesSection(props: {
   const upstreamItems = [
     { value: ALL, label: t('All supplier prices') },
     { value: REPRICED, label: t('Supplier price changed') },
+    {
+      value: NEEDS_ACTION,
+      label: t('Needs action ({{count}})', {
+        count: new Set([...costRose, ...gone]).size,
+      }),
+    },
     {
       value: COST_ROSE,
       label: t('Supplier cost went up ({{count}})', { count: costRose.size }),
@@ -515,7 +535,7 @@ export function PricesSection(props: {
             setUpstream(value)
             // These counts cover every sale status: a hidden model is still
             // callable, so its row must show up under them.
-            if (value === COST_ROSE || value === GONE) setSale(ALL)
+            if ([NEEDS_ACTION, COST_ROSE, GONE].includes(value)) setSale(ALL)
           }}
         />
         <div className='relative w-full sm:w-64'>

@@ -9533,6 +9533,7 @@
     "{{count}} models cost more": "{{count}} models cost more",
     "{{count}} models need a supplier review": "{{count}} models need a supplier review",
     "Taken down by supplier ({{count}})": "Taken down by supplier ({{count}})",
+    "Needs action ({{count}})": "Needs action ({{count}})",
     "{{count}} supplier lines were taken down by the supplier": "{{count}} supplier lines were taken down by the supplier",
     "Supplier cost went up ({{count}})": "Supplier cost went up ({{count}})",
     "Supplier cost fell, sale price kept: {{names}}": "Supplier cost fell, sale price kept: {{names}}",
