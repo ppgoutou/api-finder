@@ -1,8 +1,11 @@
 package controller
 
 import (
+	"context"
 	"errors"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 
@@ -285,4 +288,38 @@ func TestBilledBalanceRunway(t *testing.T) {
 		require.NoError(t, err, tt.name)
 		assert.Equal(t, tt.want, got, tt.name)
 	}
+}
+
+// TestFetchUpstreamBalanceNewAPIAccountUsesSupplierToken reads a new-api
+// supplier's account route with the supplier token stored for the channel,
+// never the channel key, and converts its quota with the divisor.
+func TestFetchUpstreamBalanceNewAPIAccountUsesSupplierToken(t *testing.T) {
+	modelManagementDB(t, "sqlite", "")
+	service.InitHttpClient()
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.URL.Path == "/api/user/self" && r.Header.Get("Authorization") == "Bearer supplier-token":
+			_, _ = w.Write([]byte(`{"success":true,"data":{"quota":22000000}}`))
+		case r.URL.Path == "/balance" && r.Header.Get("Authorization") == "Bearer channel-key":
+			_, _ = w.Write([]byte(`{"balance":7}`))
+		default:
+			w.WriteHeader(http.StatusUnauthorized)
+		}
+	}))
+	t.Cleanup(upstream.Close)
+	baseURL := upstream.URL
+	require.NoError(t, model.DB.Create(&model.Channel{Id: 1, Key: "channel-key", Status: common.ChannelStatusEnabled, Name: "supplier", Group: "default", BaseURL: &baseURL}).Error)
+
+	account := system_setting.BalanceAlertMonitor{ChannelId: 1, Path: "/api/user/self", Field: "data.quota", Divisor: 500000}
+	_, _, err := fetchUpstreamBalance(context.Background(), account)
+	require.ErrorContains(t, err, "no supplier token", "without a stored token the account route is not read with the channel key")
+
+	require.NoError(t, writeOnboardingOption(onboardingPricingTokenOption, map[string]string{"1": "supplier-token"}))
+	_, balance, err := fetchUpstreamBalance(context.Background(), account)
+	require.NoError(t, err)
+	assert.InDelta(t, 44.0, balance, 1e-9)
+
+	_, balance, err = fetchUpstreamBalance(context.Background(), system_setting.BalanceAlertMonitor{ChannelId: 1, Path: "/balance", Field: "balance"})
+	require.NoError(t, err)
+	assert.InDelta(t, 7.0, balance, 1e-9, "other routes keep using the channel key")
 }
