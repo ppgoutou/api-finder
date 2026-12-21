@@ -105,6 +105,64 @@ describe('ModeDemo', () => {
     ).not.toBeInTheDocument()
   })
 
+  it('shows the first showcase clip with its own prompt under text to video', async () => {
+    vi.spyOn(api, 'get').mockResolvedValue({
+      data: {
+        success: true,
+        data: JSON.stringify({
+          ...PAIR,
+          showcase: [
+            {
+              title: 'Shark',
+              prompt: 'A speedboat meets a great white.',
+              video: 'https://cdn.example.com/shark.mp4',
+            },
+          ],
+        }),
+      },
+    })
+    renderModeDemo()
+
+    await screen.findByRole('img', { name: 'Input: an image' })
+    await userEvent.click(screen.getByRole('button', { name: 'Text to video' }))
+
+    expect(screen.getByText('“A speedboat meets a great white.”')).toBeVisible()
+    expect(screen.getByText('A few lines of text')).toBeVisible()
+    expect(
+      screen.queryByText(/A silver sports car glides/)
+    ).not.toBeInTheDocument()
+  })
+
+  it('shows both uploaded frames as the input of the first and last frames example', async () => {
+    vi.spyOn(api, 'get').mockResolvedValue({
+      data: {
+        success: true,
+        data: JSON.stringify({
+          first_last_frames: {
+            prompt: 'Day turns to night.',
+            image: 'https://cdn.example.com/day.jpg',
+            last_image: 'https://cdn.example.com/night.jpg',
+            video: 'https://cdn.example.com/day-night.mp4',
+          },
+        }),
+      },
+    })
+    renderModeDemo()
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'First and last frames' })
+    )
+
+    expect(
+      await screen.findByRole('img', { name: 'First frame' })
+    ).toHaveAttribute('src', 'https://cdn.example.com/day.jpg')
+    expect(screen.getByRole('img', { name: 'Last frame' })).toHaveAttribute(
+      'src',
+      'https://cdn.example.com/night.jpg'
+    )
+    expect(screen.getByText('“Day turns to night.”')).toBeVisible()
+  })
+
   it('hands the shown example to AI Studio in the chosen mode', async () => {
     renderModeDemo()
 

@@ -27,6 +27,7 @@ import {
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { useStudioGallery } from '@/features/video-studio/hooks/use-studio-gallery'
 import { handoffFromPrompt } from '@/features/video-studio/lib/prompt-handoff'
 import { PX_SHOW_LINKS_ENABLED, pxShowUrl } from '@/lib/partner-links'
 import { useStudioHandoff } from '@/stores/studio-handoff-store'
@@ -43,8 +44,9 @@ interface UseCase {
   title: string
   desc: string
   /**
-   * Words of the showcase categories that fit the use case, lowercase; the
-   * first clip in a matching category becomes its cover.
+   * Words that fit the use case, lowercase. The first clip whose category
+   * or title holds one becomes its cover: home showcase clips first, then
+   * the video-studio gallery works.
    */
   categories: string[]
 }
@@ -56,6 +58,21 @@ interface UseCasesProps {
 export function UseCases(props: UseCasesProps) {
   const { t } = useTranslation()
   const showcase = useShowcaseCards()
+  const gallery = useStudioGallery().items
+  const candidates: ShowcaseCard[] = [
+    ...showcase,
+    ...gallery
+      .filter((item) => item.video)
+      .map((item, index) => ({
+        key: `gallery:${index}:${item.video}`,
+        title: item.title,
+        category: item.category,
+        prompt: item.prompt,
+        spec: item.spec,
+        video: item.video,
+        poster: item.poster,
+      })),
+  ]
   const setHandoff = useStudioHandoff((state) => state.set)
   const startTarget = props.isAuthenticated ? '/video-studio' : '/sign-up'
   // Guests sign up first and are then sent on to the page.
@@ -68,7 +85,16 @@ export function UseCases(props: UseCasesProps) {
       desc: t(
         'Turn a product photo into a polished commercial shot for your store or listing.'
       ),
-      categories: ['product', 'commerce', 'ads', '电商', '广告', '带货'],
+      categories: [
+        'product',
+        'commerce',
+        'ads',
+        'ugc',
+        'review',
+        '电商',
+        '广告',
+        '带货',
+      ],
     },
     {
       icon: Megaphone,
@@ -98,13 +124,16 @@ export function UseCases(props: UseCasesProps) {
   // Each clip covers one use case at most.
   const used = new Set<string>()
   const covers = cases.map((item): ShowcaseCard | undefined => {
-    const card = showcase.find(
-      (candidate) =>
-        !used.has(candidate.key) &&
-        item.categories.some((word) =>
-          candidate.category.toLowerCase().includes(word)
-        )
-    )
+    const card = candidates.find((candidate) => {
+      if (used.has(candidate.key)) return false
+      const text = `${candidate.category} ${candidate.title}`.toLowerCase()
+      // Latin words match from a word start, so "ads" skips "roads".
+      return item.categories.some((word) =>
+        /^[a-z]+$/.test(word)
+          ? new RegExp(`\\b${word}`).test(text)
+          : text.includes(word)
+      )
+    })
     if (card) used.add(card.key)
     return card
   })

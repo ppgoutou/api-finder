@@ -3769,6 +3769,8 @@
     "Input": "输入",
     "Input image": "输入图片",
     "Input image and output video": "输入图与输出视频",
+    "Both frames and the video made between them": "首尾帧与其间生成的视频",
+    "Reference files and the video made from them": "参考素材与据此生成的视频",
     "Input mode": "输入模式",
     "Input pre-consume multiplier": "输入预扣倍率",
     "Input price": "输入价格",

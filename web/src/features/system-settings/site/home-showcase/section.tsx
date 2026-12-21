@@ -55,7 +55,17 @@ type HomeShowcaseSectionProps = {
 type OpenSlots = {
   hero: boolean
   imageToVideo: boolean
+  firstLastFrames: boolean
+  reference: boolean
   clips: Record<string, boolean>
+}
+
+const CLOSED_SLOTS: OpenSlots = {
+  hero: false,
+  imageToVideo: false,
+  firstLastFrames: false,
+  reference: false,
+  clips: {},
 }
 
 export function HomeShowcaseSection(props: HomeShowcaseSectionProps) {
@@ -72,16 +82,12 @@ export function HomeShowcaseSection(props: HomeShowcaseSectionProps) {
   })
   const clips = useFieldArray({ control: form.control, name: 'showcase' })
   const watched = useWatch({ control: form.control })
-  const [open, setOpen] = useState<OpenSlots>({
-    hero: false,
-    imageToVideo: false,
-    clips: {},
-  })
+  const [open, setOpen] = useState<OpenSlots>(CLOSED_SLOTS)
   const openNewestClip = useRef(false)
 
   useEffect(() => {
     form.reset(initial)
-    setOpen({ hero: false, imageToVideo: false, clips: {} })
+    setOpen(CLOSED_SLOTS)
     openNewestClip.current = false
   }, [initial, form])
 
@@ -113,11 +119,13 @@ export function HomeShowcaseSection(props: HomeShowcaseSectionProps) {
       (url) => !kept.has(url)
     )
     await Promise.allSettled(removed.map((url) => deleteHomeMedia(url)))
-    setOpen({ hero: false, imageToVideo: false, clips: {} })
+    setOpen(CLOSED_SLOTS)
   }
 
   const hero = watched.hero
   const imageToVideo = watched.imageToVideo
+  const firstLastFrames = watched.firstLastFrames
+  const reference = watched.reference
   const showcaseItems = watched.showcase ?? []
 
   return (
@@ -225,6 +233,112 @@ export function HomeShowcaseSection(props: HomeShowcaseSectionProps) {
                 name='imageToVideo.poster'
                 label={t('Cover image (optional)')}
                 kind='image'
+              />
+            </CollapsibleMediaClip>
+
+            <CollapsibleMediaClip
+              open={open.firstLastFrames}
+              onOpenChange={(next) =>
+                setOpen((current) => ({ ...current, firstLastFrames: next }))
+              }
+              label={t('First and last frames')}
+              title={t('First and last frames')}
+              subtitle={
+                firstLastFrames?.image || firstLastFrames?.video
+                  ? t('Both frames and the video made between them')
+                  : undefined
+              }
+              poster={firstLastFrames?.poster || firstLastFrames?.image}
+              video={firstLastFrames?.video}
+            >
+              <MediaField
+                control={form.control}
+                name='firstLastFrames.image'
+                label={t('First frame')}
+                kind='image'
+              />
+              <MediaField
+                control={form.control}
+                name='firstLastFrames.lastImage'
+                label={t('Last frame')}
+                kind='image'
+              />
+              <MediaField
+                control={form.control}
+                name='firstLastFrames.video'
+                label={t('Output video')}
+                kind='video'
+              />
+              <MediaField
+                control={form.control}
+                name='firstLastFrames.poster'
+                label={t('Cover image (optional)')}
+                kind='image'
+              />
+              <ShowcaseTextField
+                control={form.control}
+                name='firstLastFrames.prompt'
+                label={t('Prompt text')}
+                multiline
+              />
+              <ShowcaseTextField
+                control={form.control}
+                name='firstLastFrames.promptZh'
+                label={t('Prompt text (Chinese)')}
+                multiline
+              />
+            </CollapsibleMediaClip>
+
+            <CollapsibleMediaClip
+              open={open.reference}
+              onOpenChange={(next) =>
+                setOpen((current) => ({ ...current, reference: next }))
+              }
+              label={t('Reference image, video or audio')}
+              title={t('Reference image, video or audio')}
+              subtitle={
+                reference?.image || reference?.video
+                  ? t('Reference files and the video made from them')
+                  : undefined
+              }
+              poster={reference?.poster || reference?.image}
+              video={reference?.video}
+            >
+              <MediaField
+                control={form.control}
+                name='reference.refVideo'
+                label={t('Reference video')}
+                kind='video'
+              />
+              <MediaField
+                control={form.control}
+                name='reference.image'
+                label={t('Character image')}
+                kind='image'
+              />
+              <MediaField
+                control={form.control}
+                name='reference.video'
+                label={t('Output video')}
+                kind='video'
+              />
+              <MediaField
+                control={form.control}
+                name='reference.poster'
+                label={t('Cover image (optional)')}
+                kind='image'
+              />
+              <ShowcaseTextField
+                control={form.control}
+                name='reference.prompt'
+                label={t('Prompt text')}
+                multiline
+              />
+              <ShowcaseTextField
+                control={form.control}
+                name='reference.promptZh'
+                label={t('Prompt text (Chinese)')}
+                multiline
               />
             </CollapsibleMediaClip>
           </div>

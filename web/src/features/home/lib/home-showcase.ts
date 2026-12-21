@@ -35,13 +35,22 @@ export type HomeShowcaseItem = {
   spec: string
   video: string
   poster: string
-  /** Input image; used by the image-to-video slot only. */
+  /**
+   * Input image: the image-to-video input, the first frame of the
+   * first-and-last-frames example, or the reference example's character.
+   */
   image: string
+  /** Last frame; used by the first-and-last-frames slot only. */
+  lastImage: string
+  /** Reference video; used by the reference slot only. */
+  refVideo: string
 }
 
 export type HomeShowcaseSettings = {
   hero: HomeShowcaseItem
   imageToVideo: HomeShowcaseItem
+  firstLastFrames: HomeShowcaseItem
+  reference: HomeShowcaseItem
   showcase: HomeShowcaseItem[]
 }
 
@@ -60,11 +69,15 @@ export const EMPTY_SHOWCASE_ITEM: HomeShowcaseItem = {
   video: '',
   poster: '',
   image: '',
+  lastImage: '',
+  refVideo: '',
 }
 
 export const EMPTY_HOME_SHOWCASE: HomeShowcaseSettings = {
   hero: EMPTY_SHOWCASE_ITEM,
   imageToVideo: EMPTY_SHOWCASE_ITEM,
+  firstLastFrames: EMPTY_SHOWCASE_ITEM,
+  reference: EMPTY_SHOWCASE_ITEM,
   showcase: [],
 }
 
@@ -84,6 +97,8 @@ function readItem(value: unknown): HomeShowcaseItem {
     video: text('video'),
     poster: text('poster'),
     image: text('image'),
+    lastImage: text('last_image'),
+    refVideo: text('ref_video'),
   }
 }
 
@@ -103,6 +118,8 @@ export function parseHomeShowcase(
   return {
     hero: readItem(record.hero),
     imageToVideo: readItem(record.image_to_video),
+    firstLastFrames: readItem(record.first_last_frames),
+    reference: readItem(record.reference),
     showcase: Array.isArray(record.showcase)
       ? record.showcase.map(readItem)
       : [],
@@ -122,6 +139,8 @@ function toStoredItem(item: HomeShowcaseItem) {
     video: item.video,
     poster: item.poster,
     image: item.image,
+    last_image: item.lastImage,
+    ref_video: item.refVideo,
   }
 }
 
@@ -135,25 +154,41 @@ function hasContent(item: HomeShowcaseItem): boolean {
  */
 export function serializeHomeShowcase(settings: HomeShowcaseSettings): string {
   const showcase = settings.showcase.filter(hasContent)
-  if (
-    !hasContent(settings.hero) &&
-    !hasContent(settings.imageToVideo) &&
-    showcase.length === 0
-  ) {
+  const slots = [
+    settings.hero,
+    settings.imageToVideo,
+    settings.firstLastFrames,
+    settings.reference,
+  ]
+  if (!slots.some(hasContent) && showcase.length === 0) {
     return ''
   }
   return JSON.stringify({
     hero: toStoredItem(settings.hero),
     image_to_video: toStoredItem(settings.imageToVideo),
+    first_last_frames: toStoredItem(settings.firstLastFrames),
+    reference: toStoredItem(settings.reference),
     showcase: showcase.map(toStoredItem),
   })
 }
 
 /** Uploaded files referenced by the settings, as `/home-media/...` URLs. */
 export function collectUploadedMedia(settings: HomeShowcaseSettings): string[] {
-  const items = [settings.hero, settings.imageToVideo, ...settings.showcase]
+  const items = [
+    settings.hero,
+    settings.imageToVideo,
+    settings.firstLastFrames,
+    settings.reference,
+    ...settings.showcase,
+  ]
   return items
-    .flatMap((item) => [item.video, item.poster, item.image])
+    .flatMap((item) => [
+      item.video,
+      item.poster,
+      item.image,
+      item.lastImage,
+      item.refVideo,
+    ])
     .filter((url) => url.startsWith(HOME_MEDIA_URL_PREFIX))
 }
 

@@ -32,9 +32,11 @@ import { useTranslation } from 'react-i18next'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { handoffFromPrompt } from '@/features/video-studio/lib/prompt-handoff'
 import type { StudioMode } from '@/features/video-studio/types'
+import { cn } from '@/lib/utils'
 import { useStudioHandoff } from '@/stores/studio-handoff-store'
 
 import { useHomeShowcase } from '../../hooks/use-home-showcase'
+import { useShowcaseCards } from '../../hooks/use-showcase-cards'
 import {
   getHomeMediaUrl,
   IMAGE_TO_VIDEO_INPUT_IMAGE,
@@ -42,6 +44,7 @@ import {
 } from '../../lib/video-home'
 import { GenerationScan } from '../generation-scan'
 import { PlayableClip } from '../playable-clip'
+import { ShowcaseVideo } from '../showcase-video'
 
 type ModeExample = {
   mode: StudioMode
@@ -52,29 +55,72 @@ type ModeExample = {
   output: string
 }
 
+/** An input file shown beside a real example clip. */
+type ClipInput = { kind: 'image' | 'video'; src: string; label: string }
+
+/** A real clip made in the mode, with the files and prompt it was made from. */
+type ModeClip = {
+  prompt: string
+  video: string
+  poster: string
+  inputs: ClipInput[]
+}
+
 interface ModeDemoProps {
   isAuthenticated?: boolean
 }
 
 /**
- * The four ways to start a video in AI Studio, one tab each. Image to video
- * plays the input image and the clip made from it; the other modes show
- * what goes in and what comes out until they get example clips of their own.
+ * The four ways to start a video in AI Studio, one tab each. A mode with a
+ * real example plays its clip beside the files and prompt it was made from:
+ * text to video takes the first showcase clip, the other modes their admin
+ * example. A mode without one shows what goes in and what comes out.
  */
 export function ModeDemo(props: ModeDemoProps) {
   const { t } = useTranslation()
   const [selected, setSelected] = useState<StudioMode>('image')
   const setHandoff = useStudioHandoff((state) => state.set)
-  const configured = useHomeShowcase().imageToVideo
+  const configured = useHomeShowcase()
+  const textCard = useShowcaseCards().find((card) => card.video)
   // An admin-uploaded output clip replaces the built-in pair as a whole.
-  const pair = configured.video
-    ? configured
+  const pair = configured.imageToVideo.video
+    ? configured.imageToVideo
     : {
         prompt: '',
         image: getHomeMediaUrl(IMAGE_TO_VIDEO_INPUT_IMAGE),
         video: getHomeMediaUrl(`${IMAGE_TO_VIDEO_OUTPUT}.mp4`),
         poster: getHomeMediaUrl(`${IMAGE_TO_VIDEO_OUTPUT}.jpg`),
       }
+  const frames = configured.firstLastFrames
+  const reference = configured.reference
+  const clips: Partial<Record<StudioMode, ModeClip>> = {}
+  if (textCard) {
+    clips.text = { ...textCard, inputs: [] }
+  }
+  if (pair.video) {
+    clips.image = {
+      ...pair,
+      inputs: [{ kind: 'image', src: pair.image, label: t('Input: an image') }],
+    }
+  }
+  if (frames.video) {
+    clips.frames = {
+      ...frames,
+      inputs: [
+        { kind: 'image', src: frames.image, label: t('First frame') },
+        { kind: 'image', src: frames.lastImage, label: t('Last frame') },
+      ],
+    }
+  }
+  if (reference.video) {
+    clips.reference = {
+      ...reference,
+      inputs: [
+        { kind: 'video', src: reference.refVideo, label: t('Reference video') },
+        { kind: 'image', src: reference.image, label: t('Character image') },
+      ],
+    }
+  }
   const startTarget = props.isAuthenticated ? '/video-studio' : '/sign-up'
   // Guests sign up first and are then sent on to the page.
   const startSearch = props.isAuthenticated ? {} : { redirect: '/video-studio' }
@@ -121,9 +167,14 @@ export function ModeDemo(props: ModeDemoProps) {
     },
   ]
   const example = examples.find((item) => item.mode === selected) ?? examples[0]
-  const showsClip = example.mode === 'image' && Boolean(pair.video)
+  const clip = clips[example.mode]
+  const clipInputs = clip?.inputs.filter((input) => input.src) ?? []
   // Beside a real clip only its own prompt is shown, never the sample one.
-  const shownPrompt = showsClip ? pair.prompt : example.prompt
+  const shownPrompt = clip ? clip.prompt : example.prompt
+  const outputTitle =
+    example.mode === 'image'
+      ? t('Output: a video that starts from it')
+      : example.output
 
   return (
     <section
@@ -165,13 +216,35 @@ export function ModeDemo(props: ModeDemoProps) {
         <div className='mt-6 grid items-center gap-4 md:grid-cols-[minmax(0,5fr)_auto_minmax(0,7fr)]'>
           <div className='bg-card border-border/60 flex min-h-56 flex-col gap-3 rounded-2xl border p-5'>
             <span className='text-muted-foreground text-xs'>{t('Input')}</span>
-            {showsClip && pair.image ? (
-              <img
-                src={pair.image}
-                alt={t('Input: an image')}
-                loading='lazy'
-                className='aspect-video w-full rounded-[10px] object-cover'
-              />
+            {clipInputs.length > 0 ? (
+              <ul
+                className={cn(
+                  'grid gap-2',
+                  clipInputs.length > 1 && 'grid-cols-2'
+                )}
+              >
+                {clipInputs.map((input) => (
+                  <li key={input.label} className='flex flex-col gap-1.5'>
+                    {input.kind === 'image' ? (
+                      <img
+                        src={input.src}
+                        alt={input.label}
+                        loading='lazy'
+                        className='aspect-video w-full rounded-[10px] object-cover'
+                      />
+                    ) : (
+                      <div className='relative aspect-video overflow-hidden rounded-[10px]'>
+                        <ShowcaseVideo src={input.src} label={input.label} />
+                      </div>
+                    )}
+                    {clipInputs.length > 1 && (
+                      <span className='text-muted-foreground text-xs'>
+                        {input.label}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
             ) : (
               <ul className='flex flex-wrap gap-2'>
                 {example.inputs.map((input) => (
@@ -189,7 +262,15 @@ export function ModeDemo(props: ModeDemoProps) {
               </ul>
             )}
             {shownPrompt && (
-              <p className='text-sm leading-relaxed'>“{shownPrompt}”</p>
+              <p
+                className={cn(
+                  'text-sm leading-relaxed',
+                  clip && 'line-clamp-6'
+                )}
+                title={clip ? shownPrompt : undefined}
+              >
+                “{shownPrompt}”
+              </p>
             )}
           </div>
 
@@ -199,13 +280,13 @@ export function ModeDemo(props: ModeDemoProps) {
           />
 
           <div className='flex min-w-0 flex-col gap-3'>
-            {showsClip ? (
+            {clip ? (
               <div className='border-brand/50 bg-ink-raised relative aspect-video overflow-hidden rounded-2xl border'>
                 <PlayableClip
-                  key={pair.video}
-                  src={pair.video}
-                  poster={pair.poster}
-                  title={t('Output: a video that starts from it')}
+                  key={clip.video}
+                  src={clip.video}
+                  poster={clip.poster}
+                  title={outputTitle}
                 />
                 <GenerationScan />
               </div>
@@ -221,7 +302,9 @@ export function ModeDemo(props: ModeDemoProps) {
                 to={startTarget}
                 search={startSearch}
                 onClick={() => {
-                  const handoff = handoffFromPrompt(example.prompt)
+                  const handoff = handoffFromPrompt(
+                    shownPrompt || example.prompt
+                  )
                   setHandoff({
                     ...handoff,
                     draft: { ...handoff.draft, mode: example.mode },
