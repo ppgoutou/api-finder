@@ -75,6 +75,12 @@ export type NavGroup = {
   id?: string
   title: string
   items: NavItem[]
+  /**
+   * The heading folds the group away. It starts folded unless `defaultOpen`
+   * or one of its pages is open; a fold the user picks is remembered in this
+   * browser (needs `id`).
+   */
+  collapsible?: { defaultOpen: boolean }
 }
 
 /**

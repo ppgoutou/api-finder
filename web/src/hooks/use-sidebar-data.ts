@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query'
 /*
 Copyright (C) 2023-2026 QuantumNous
 
@@ -43,6 +44,7 @@ import {
 import { useTranslation } from 'react-i18next'
 
 import type { SidebarData } from '@/components/layout/types'
+import { getApiKeys } from '@/features/keys/api'
 import { useUpstreamCostRises } from '@/features/models/hooks/use-upstream-cost-rises'
 import {
   useExpiringWorks,
@@ -65,6 +67,18 @@ export function useSidebarData(): SidebarData {
   const { runningCount } = useRecentTasks()
   // Models whose supplier cost rose and wait for a price review.
   const costRises = useUpstreamCostRises()
+  const userId = useAuthStore((state) => state.auth.user?.id ?? 0)
+  // Creators who never made an API key see the developer pages folded away.
+  const hasApiKey = useQuery({
+    queryKey: ['sidebar', 'has-api-key', userId],
+    enabled: userId > 0 && !isAdmin,
+    queryFn: async () => {
+      const response = await getApiKeys({ p: 1, size: 1 })
+      return !response.success || (response.data?.total ?? 0) > 0
+    },
+    staleTime: 10 * 60_000,
+    meta: { errorToast: false },
+  })
 
   return {
     navGroups: [
@@ -124,6 +138,9 @@ export function useSidebarData(): SidebarData {
       {
         id: 'general',
         title: t('Developer'),
+        collapsible: isAdmin
+          ? undefined
+          : { defaultOpen: hasApiKey.data !== false },
         items: [
           {
             title: t('Playground'),

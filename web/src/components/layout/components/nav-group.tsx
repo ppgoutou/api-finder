@@ -46,6 +46,7 @@ import {
   SidebarMenuSubItem,
   useSidebar,
 } from '@/components/ui/sidebar'
+import { cn } from '@/lib/utils'
 
 import { checkIsActive } from '../lib/url-utils'
 import type {
@@ -60,54 +61,114 @@ import { ChatPresetsItem } from './chat-presets-item'
  * Sidebar navigation group component
  * Renders a group of navigation items, supporting regular links and collapsible submenus
  */
-export function NavGroup({ title, items }: NavGroupProps) {
+export function NavGroup({ id, title, items, collapsible }: NavGroupProps) {
   const { state, isMobile } = useSidebar()
   const href = useLocation({ select: (location) => location.href })
+  const storageKey = id ? `sidebar-group-open:${id}` : null
+  const [picked, setPicked] = useState<boolean | null>(() =>
+    readGroupOpen(storageKey)
+  )
+  // An icon-only sidebar has no headings, so nothing can stay folded there.
+  const foldable = collapsible && (state !== 'collapsed' || isMobile)
 
-  return (
-    <SidebarGroup className='px-2 py-1'>
-      <SidebarGroupLabel className='text-caption px-2 font-medium'>
-        {title}
-      </SidebarGroupLabel>
-      <SidebarMenu>
-        {items.map((item) => {
-          const key = `${item.title}-${item.url || item.type}`
+  const menu = (
+    <SidebarMenu>
+      {items.map((item) => {
+        const key = `${item.title}-${item.url || item.type}`
 
-          // Special handling: dynamic chat presets list
-          if (item.type === 'chat-presets') {
-            return <ChatPresetsItem key={key} item={item as NavChatPresets} />
-          }
+        // Special handling: dynamic chat presets list
+        if (item.type === 'chat-presets') {
+          return <ChatPresetsItem key={key} item={item as NavChatPresets} />
+        }
 
-          // If no sub-items, render regular link
-          if (!item.items) {
-            return (
-              <SidebarMenuLink key={key} item={item as NavLink} href={href} />
-            )
-          }
-
-          // In collapsed state on non-mobile, render dropdown menu
-          if (state === 'collapsed' && !isMobile) {
-            return (
-              <SidebarMenuCollapsedDropdown
-                key={key}
-                item={item as NavCollapsible}
-                href={href}
-              />
-            )
-          }
-
-          // Render collapsible menu
+        // If no sub-items, render regular link
+        if (!item.items) {
           return (
-            <SidebarMenuCollapsible
+            <SidebarMenuLink key={key} item={item as NavLink} href={href} />
+          )
+        }
+
+        // In collapsed state on non-mobile, render dropdown menu
+        if (state === 'collapsed' && !isMobile) {
+          return (
+            <SidebarMenuCollapsedDropdown
               key={key}
               item={item as NavCollapsible}
               href={href}
             />
           )
-        })}
-      </SidebarMenu>
-    </SidebarGroup>
+        }
+
+        // Render collapsible menu
+        return (
+          <SidebarMenuCollapsible
+            key={key}
+            item={item as NavCollapsible}
+            href={href}
+          />
+        )
+      })}
+    </SidebarMenu>
   )
+
+  if (!foldable) {
+    return (
+      <SidebarGroup className='px-2 py-1'>
+        <SidebarGroupLabel className='text-caption px-2 font-medium'>
+          {title}
+        </SidebarGroupLabel>
+        {menu}
+      </SidebarGroup>
+    )
+  }
+
+  const showsCurrentPage = items.some((item) => checkIsActive(href, item))
+  const open = showsCurrentPage || (picked ?? collapsible?.defaultOpen === true)
+  return (
+    <Collapsible
+      open={open}
+      onOpenChange={(next) => {
+        setPicked(next)
+        writeGroupOpen(storageKey, next)
+      }}
+      render={<SidebarGroup className='px-2 py-1' />}
+    >
+      <SidebarGroupLabel
+        className='text-caption hover:text-sidebar-foreground px-2 font-medium'
+        render={<CollapsibleTrigger />}
+      >
+        {title}
+        <ChevronRight
+          className={cn(
+            'ms-auto transition-transform duration-200',
+            open && 'rotate-90'
+          )}
+          aria-hidden
+        />
+      </SidebarGroupLabel>
+      <CollapsibleContent>{menu}</CollapsibleContent>
+    </Collapsible>
+  )
+}
+
+/** Fold of a sidebar group the user picked in this browser, if any. */
+function readGroupOpen(key: string | null): boolean | null {
+  if (!key) return null
+  try {
+    const value = window.localStorage.getItem(key)
+    return value === null ? null : value === '1'
+  } catch {
+    return null
+  }
+}
+
+function writeGroupOpen(key: string | null, open: boolean) {
+  if (!key) return
+  try {
+    window.localStorage.setItem(key, open ? '1' : '0')
+  } catch {
+    // Without storage the fold lasts until the page reloads.
+  }
 }
 
 /**

@@ -24,7 +24,7 @@ import {
 import { HugeiconsIcon } from '@hugeicons/react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
@@ -64,7 +64,10 @@ function shownKey(userId: number, area: string): string {
 /**
  * Tells a new user that their first top-up still earns a bonus, with a live
  * countdown: once per visit on the AI studio, once on the wallet and once on
- * any other page. It waits while the welcome gift box is up.
+ * any other page. It waits while the welcome gift box is up. Someone who had
+ * not been charged when the page loaded sees it on the wallet only: the
+ * creation page offers them a priced first video, and its quick top-up shows
+ * the bonus. From the visit after their first charge it shows everywhere.
  */
 export function NewUserBonusPopup() {
   const userId = useAuthStore((state) => state.auth.user?.id ?? 0)
@@ -93,6 +96,13 @@ export function NewUserBonusPopup() {
 
   const bonus = offer.data
   const area = newUserBonusPopupArea(pathname)
+  // Whether the account had never been charged when this page loaded; a first
+  // video submitted later does not bring the popup up in the same visit.
+  const neverChargedAtLoad = useRef<boolean | null>(null)
+  if (neverChargedAtLoad.current === null && gift.data) {
+    neverChargedAtLoad.current = gift.data.first_video_pending === true
+  }
+  const waitsForFirstCharge = neverChargedAtLoad.current !== false
   let giftPending = gift.isPending || gift.data?.eligible === true
   if (gift.data?.eligible === true) {
     try {
@@ -106,6 +116,7 @@ export function NewUserBonusPopup() {
 
   useEffect(() => {
     if (!bonus || giftPending || userId <= 0) return
+    if (area !== 'wallet' && waitsForFirstCharge) return
     if (bonus.ends_at <= Math.floor(Date.now() / 1000)) return
     try {
       if (window.sessionStorage.getItem(shownKey(userId, area))) return
@@ -118,7 +129,7 @@ export function NewUserBonusPopup() {
       placement: area,
     })
     setOpen(true)
-  }, [bonus, area, giftPending, userId])
+  }, [bonus, area, giftPending, waitsForFirstCharge, userId])
 
   if (!bonus) return null
   return (
