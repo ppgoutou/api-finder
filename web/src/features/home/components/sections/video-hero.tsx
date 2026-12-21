@@ -17,10 +17,11 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { Link } from '@tanstack/react-router'
-import { ArrowRight, Snowflake } from 'lucide-react'
+import { ArrowRight, Snowflake, Sparkles } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { HolidayLights, HolidaySnow } from '@/components/holiday-decor'
+import { NewYearFireworks } from '@/components/new-year-fireworks'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { usePricingData } from '@/features/pricing/hooks/use-pricing-data'
@@ -31,7 +32,7 @@ import {
   VIDEO_PRICE_FRACTION_DIGITS,
 } from '@/features/pricing/lib/video-pricing'
 import { handoffFromPrompt } from '@/features/video-studio/lib/prompt-handoff'
-import { useHolidayTheme } from '@/hooks/use-holiday-theme'
+import { useActiveHoliday } from '@/hooks/use-holiday-theme'
 import { useStatus } from '@/hooks/use-status'
 import { trackEvent } from '@/lib/analytics'
 import { cn } from '@/lib/utils'
@@ -40,6 +41,8 @@ import { useStudioHandoff } from '@/stores/studio-handoff-store'
 import { useHeroClip } from '../../hooks/use-hero-clip'
 import { useSeedancePricing } from '../../hooks/use-seedance-pricing'
 import { lowestHeroPrice } from '../../lib/hero-price'
+import { newYearCountdown } from '../../lib/new-year-countdown'
+import { NewYearCountdown } from '../new-year-countdown'
 import { ShowcaseVideo } from '../showcase-video'
 
 interface VideoHeroProps {
@@ -65,12 +68,18 @@ export function VideoHero(props: VideoHeroProps) {
       })
     : null
   const giftOpen = useStatus().status?.welcome_gift_open === true
-  const hero = useHeroClip()
+  const holiday = useActiveHoliday()
+  const christmas = holiday.theme === 'christmas'
+  const newYear = holiday.theme === 'new_year'
+  const usualHero = useHeroClip()
+  // A video set for the holiday plays instead of the usual clip and its copy.
+  const hero = holiday.video
+    ? { title: '', prompt: '', spec: '', video: holiday.video, poster: '' }
+    : usualHero
   const startTarget = props.isAuthenticated ? '/video-studio' : '/sign-up'
   // Guests sign up first and are then sent on to the page.
   const startSearch = props.isAuthenticated ? {} : { redirect: '/video-studio' }
   const setHandoff = useStudioHandoff((state) => state.set)
-  const christmas = useHolidayTheme() === 'christmas'
 
   let ctaLabel = t('Sign up free and start creating')
   if (giftOpen) ctaLabel = t('Sign up and open your welcome gift')
@@ -125,6 +134,7 @@ export function VideoHero(props: VideoHeroProps) {
       />
 
       {christmas && <HolidaySnow className='z-[2]' />}
+      {newYear && <NewYearFireworks className='z-[2]' />}
 
       {/*
         The copy block scales as one piece: its base font size follows the
@@ -137,16 +147,28 @@ export function VideoHero(props: VideoHeroProps) {
           The eyebrow announces the newest model, so it sits in a lit pill
           with a NEW tag and the model name in the headline's shimmer.
         */}
-        <p className='landing-animate-fade-up inline-flex flex-wrap items-center gap-[0.6em] rounded-full border border-white/25 bg-white/10 py-[0.4em] pr-[1.1em] pl-[0.45em] text-[0.875em] leading-[1.3] font-medium text-white/85 opacity-0 shadow-[0_0_24px_rgba(103,232,249,0.25)] backdrop-blur-md'>
+        {newYear && (
+          <NewYearCountdown className='landing-animate-fade-up opacity-0 xl:absolute xl:right-8 xl:bottom-[2.5em]' />
+        )}
+        <p
+          className={cn(
+            'landing-animate-fade-up inline-flex flex-wrap items-center gap-[0.6em] rounded-full border border-white/25 bg-white/10 py-[0.4em] pr-[1.1em] pl-[0.45em] text-[0.875em] leading-[1.3] font-medium text-white/85 opacity-0 shadow-[0_0_24px_rgba(103,232,249,0.25)] backdrop-blur-md',
+            newYear && 'newyear-pill'
+          )}
+        >
           <Badge className='bg-brand h-auto rounded-full px-[0.7em] py-[0.2em] text-[0.8em] font-bold tracking-[0.08em] text-white uppercase'>
             {t('New')}
           </Badge>
-          {christmas ? (
+          {christmas && (
             <Snowflake
               className='holiday-announcement-icon size-[1.1em]'
               aria-hidden
             />
-          ) : (
+          )}
+          {newYear && (
+            <Sparkles className='newyear-icon size-[1.1em]' aria-hidden />
+          )}
+          {!christmas && !newYear && (
             <span
               className='cinema-rec size-[0.55em] rounded-full'
               aria-hidden
@@ -156,7 +178,8 @@ export function VideoHero(props: VideoHeroProps) {
             <strong
               className={cn(
                 'cinema-shimmer font-display text-[1.15em] font-bold tracking-wide',
-                christmas && 'holiday-shimmer'
+                christmas && 'holiday-shimmer',
+                newYear && 'newyear-shimmer'
               )}
             >
               Seedance 2.6
@@ -174,12 +197,17 @@ export function VideoHero(props: VideoHeroProps) {
           style={{ animationDelay: '60ms' }}
         >
           <span className={cn('block', isCjk && 'lg:inline')}>
-            {t('Turn one sentence into')}
+            {newYear
+              ? t('{{year}}, turn one sentence into', {
+                  year: newYearCountdown(new Date()).year,
+                })
+              : t('Turn one sentence into')}
           </span>{' '}
           <span
             className={cn(
               'cinema-shimmer block',
               christmas && 'holiday-shimmer',
+              newYear && 'newyear-shimmer',
               isCjk && 'lg:inline'
             )}
           >
@@ -221,7 +249,8 @@ export function VideoHero(props: VideoHeroProps) {
           <Button
             className={cn(
               'cinema-glow group h-[3em] rounded-[0.75em] px-[1.5em] text-[1em] font-semibold',
-              christmas && 'holiday-glow'
+              christmas && 'holiday-glow',
+              newYear && 'newyear-cta'
             )}
             render={
               <Link

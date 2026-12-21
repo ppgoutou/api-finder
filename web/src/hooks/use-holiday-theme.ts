@@ -30,7 +30,19 @@ import { useStatus } from './use-status'
  * outside the dates set in System settings → Site → Holiday theme.
  */
 export function useHolidayTheme(): HolidayThemeName | null {
+  return useActiveHoliday().theme
+}
+
+/**
+ * Today's seasonal look with the hero clip set for it; both empty outside
+ * the theme's dates.
+ */
+export function useActiveHoliday(): {
+  theme: HolidayThemeName | null
+  video: string
+} {
   const { status } = useStatus()
   const settings = parseHolidayTheme(status?.holiday_theme)
-  return activeHolidayTheme(settings, dayjs().format('YYYY-MM-DD'))
+  const theme = activeHolidayTheme(settings, dayjs().format('YYYY-MM-DD'))
+  return { theme, video: theme ? settings.video : '' }
 }

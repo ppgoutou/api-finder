@@ -35,6 +35,7 @@ import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import {
   HOLIDAY_THEME_OPTION_KEY,
+  type HolidayThemeName,
   parseHolidayTheme,
   serializeHolidayTheme,
 } from '@/lib/holiday-theme'
@@ -47,15 +48,18 @@ import {
 import { SettingsPageFormActions } from '../../components/settings-page-context'
 import { SettingsSection } from '../../components/settings-section'
 import { useUpdateOption } from '../../hooks/use-update-option'
+import { MediaField } from '../home-showcase/media-field'
 
 const holidayThemeFormSchema = z
   .object({
     christmas: z.boolean(),
+    newYear: z.boolean(),
     start: z.string(),
     end: z.string(),
+    video: z.string().trim(),
   })
   .superRefine((values, context) => {
-    if (!values.christmas) return
+    if (!values.christmas && !values.newYear) return
     if (values.start === '') {
       context.addIssue({
         code: 'custom',
@@ -93,8 +97,10 @@ export function HolidayThemeSection(props: HolidayThemeSectionProps) {
     const settings = parseHolidayTheme(props.defaultValue)
     return {
       christmas: settings.theme === 'christmas',
+      newYear: settings.theme === 'new_year',
       start: settings.start,
       end: settings.end,
+      video: settings.video,
     }
   }, [props.defaultValue])
   const form = useForm<HolidayThemeFormValues>({
@@ -107,10 +113,14 @@ export function HolidayThemeSection(props: HolidayThemeSectionProps) {
   }, [initial, form])
 
   const onSubmit = async (values: HolidayThemeFormValues) => {
+    let theme: HolidayThemeName | '' = ''
+    if (values.christmas) theme = 'christmas'
+    if (values.newYear) theme = 'new_year'
     const value = serializeHolidayTheme({
-      theme: values.christmas ? 'christmas' : '',
+      theme,
       start: values.start,
       end: values.end,
+      video: values.video,
     })
     if (value === (props.defaultValue ?? '')) return
     await updateOption.mutateAsync({ key: HOLIDAY_THEME_OPTION_KEY, value })
@@ -122,7 +132,7 @@ export function HolidayThemeSection(props: HolidayThemeSectionProps) {
     <SettingsSection title={t('Holiday theme')}>
       <p className='text-muted-foreground text-sm'>
         {t(
-          'Adds snow, warm lights and a Santa hat on the logo to the home page and the header, from the first day to the last day by each visitor’s own date. It turns itself off after the last day.'
+          'Dresses up the home page from the first day to the last day by each visitor’s own date, and turns itself off after the last day. Christmas adds snow, warm lights and a Santa hat on the logo; New Year adds fireworks, gold confetti and a countdown to midnight.'
         )}
       </p>
       <Form {...form}>
@@ -148,7 +158,37 @@ export function HolidayThemeSection(props: HolidayThemeSectionProps) {
                 <FormControl>
                   <Switch
                     checked={field.value}
-                    onCheckedChange={field.onChange}
+                    onCheckedChange={(checked) => {
+                      field.onChange(checked)
+                      // One theme at a time.
+                      if (checked) form.setValue('newYear', false)
+                    }}
+                  />
+                </FormControl>
+              </SettingsSwitchItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name='newYear'
+            render={({ field }) => (
+              <SettingsSwitchItem>
+                <SettingsSwitchContent>
+                  <FormLabel>{t('New Year theme')}</FormLabel>
+                  <FormDescription>
+                    {t(
+                      'Visitors who ask their system for less motion see no fireworks.'
+                    )}
+                  </FormDescription>
+                </SettingsSwitchContent>
+                <FormControl>
+                  <Switch
+                    checked={field.value}
+                    onCheckedChange={(checked) => {
+                      field.onChange(checked)
+                      if (checked) form.setValue('christmas', false)
+                    }}
                   />
                 </FormControl>
               </SettingsSwitchItem>
@@ -182,6 +222,20 @@ export function HolidayThemeSection(props: HolidayThemeSectionProps) {
                 </FormItem>
               )}
             />
+          </div>
+
+          <div className='flex max-w-2xl flex-col gap-2'>
+            <MediaField
+              control={form.control}
+              name='video'
+              label={t('Holiday hero video')}
+              kind='video'
+            />
+            <p className='text-muted-foreground text-sm'>
+              {t(
+                'Plays in the home page hero while the theme is on. Leave it empty to keep the usual hero video.'
+              )}
+            </p>
           </div>
         </SettingsForm>
       </Form>

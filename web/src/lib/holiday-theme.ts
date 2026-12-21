@@ -20,16 +20,20 @@ For commercial licensing, please contact support@quantumnous.com
 /** The site option that holds the seasonal look. */
 export const HOLIDAY_THEME_OPTION_KEY = 'HolidayTheme'
 
-export type HolidayThemeName = 'christmas'
+export type HolidayThemeName = 'christmas' | 'new_year'
+
+const HOLIDAY_THEMES: readonly HolidayThemeName[] = ['christmas', 'new_year']
 
 /**
  * A seasonal look the site wears from `start` to `end`, both inclusive
- * (`YYYY-MM-DD`). An empty `theme` turns it off.
+ * (`YYYY-MM-DD`). An empty `theme` turns it off. `video`, when set, replaces
+ * the home hero clip while the theme is on.
  */
 export type HolidayThemeSettings = {
   theme: HolidayThemeName | ''
   start: string
   end: string
+  video: string
 }
 
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/
@@ -38,6 +42,7 @@ export const EMPTY_HOLIDAY_THEME: HolidayThemeSettings = {
   theme: '',
   start: '',
   end: '',
+  video: '',
 }
 
 /** Read the stored option; anything unreadable counts as off. */
@@ -53,11 +58,9 @@ export function parseHolidayTheme(raw: unknown): HolidayThemeSettings {
   const record = value as Record<string, unknown>
   const start = typeof record.start === 'string' ? record.start : ''
   const end = typeof record.end === 'string' ? record.end : ''
-  return {
-    theme: record.theme === 'christmas' ? 'christmas' : '',
-    start,
-    end,
-  }
+  const theme = HOLIDAY_THEMES.find((name) => name === record.theme) ?? ''
+  const video = typeof record.video === 'string' ? record.video : ''
+  return { theme, start, end, video }
 }
 
 export function serializeHolidayTheme(settings: HolidayThemeSettings): string {
