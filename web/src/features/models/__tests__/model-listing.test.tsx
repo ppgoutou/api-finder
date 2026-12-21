@@ -884,6 +884,8 @@ it('expands a model into its supplier lines and pauses or takes one down', async
     groups: ['default'],
     success: { successes: 9, total: 10 },
     paused: false,
+    resume_when_healthy: false,
+    health_reported: false,
     routable: true,
   }
   const { get } = await renderList([served], {
@@ -1045,6 +1047,8 @@ it('does not route lines that each sit in their own group', async () => {
               upstream_model: 'seedance',
               success: { successes: 0, total: 0 },
               paused: false,
+              resume_when_healthy: false,
+              health_reported: false,
               position: 1,
               routable: false,
             },
@@ -1056,6 +1060,8 @@ it('does not route lines that each sit in their own group', async () => {
               upstream_model: 'seedance',
               success: { successes: 0, total: 0 },
               paused: false,
+              resume_when_healthy: false,
+              health_reported: false,
               position: 1,
               routable: false,
             },
