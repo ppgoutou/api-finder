@@ -389,6 +389,27 @@ describe('home model pricing', () => {
     expect(row).toHaveTextContent('98.8% · 4m 24s')
   })
 
+  it('leaves a success rate under 80% out and keeps the average time', async () => {
+    mockPricingApi(
+      [secondModel('G-seedance-2.5', { '480p': 0.2 })],
+      [{ name: 'Seedance 2.5', models: ['G-seedance-2.5'] }],
+      {
+        performance: [
+          {
+            model_name: 'G-seedance-2.5',
+            success_rate: 44.3,
+            avg_latency_ms: 264_000,
+          },
+        ],
+      }
+    )
+    renderPricing()
+
+    const row = await seriesRow('Seedance 2.5')
+    await waitFor(() => expect(within(row).getByText('4m 24s')).toBeVisible())
+    expect(row).not.toHaveTextContent('44.3%')
+  })
+
   it('adds a VIP price column for a viewer who is not VIP yet', async () => {
     mockPricingApi(
       [secondModel('E-seedance-2.0', { '480p': 0.2, '720p': 0.4 })],

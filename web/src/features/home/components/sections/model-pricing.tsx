@@ -274,19 +274,26 @@ export function ModelPricing() {
             </>
           )
         }
+        const latency = formatCardLatency(item.avgLatencyMs, t)
+        const grade = cardRateGrade(item.successRate)
+        // The home page leaves a rate under 80% out and keeps the time; the
+        // model square still shows every rate.
+        if (grade === 'down') {
+          return <span className='text-muted-foreground'>{latency}</span>
+        }
         return (
           <>
             <span
               className={cn(
                 'font-semibold tabular-nums',
-                CARD_RATE_TEXT_CLASS[cardRateGrade(item.successRate)]
+                CARD_RATE_TEXT_CLASS[grade]
               )}
             >
               {formatCardRate(item.successRate)}
             </span>
             <span className='text-muted-foreground'>
               {' · '}
-              {formatCardLatency(item.avgLatencyMs, t)}
+              {latency}
             </span>
           </>
         )
