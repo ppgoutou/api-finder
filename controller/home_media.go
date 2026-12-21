@@ -253,12 +253,18 @@ type homeShowcaseItem struct {
 	Video      string `json:"video"`
 	Poster     string `json:"poster"`
 	Image      string `json:"image"`
+	// Last frame of the first-and-last-frames example.
+	LastImage string `json:"last_image,omitempty"`
+	// Reference video of the reference example.
+	RefVideo string `json:"ref_video,omitempty"`
 }
 
 type homeShowcaseSettings struct {
-	Hero         *homeShowcaseItem  `json:"hero"`
-	ImageToVideo *homeShowcaseItem  `json:"image_to_video"`
-	Showcase     []homeShowcaseItem `json:"showcase"`
+	Hero            *homeShowcaseItem  `json:"hero"`
+	ImageToVideo    *homeShowcaseItem  `json:"image_to_video"`
+	FirstLastFrames *homeShowcaseItem  `json:"first_last_frames"`
+	Reference       *homeShowcaseItem  `json:"reference"`
+	Showcase        []homeShowcaseItem `json:"showcase"`
 }
 
 type studioGallerySettings struct {
@@ -271,7 +277,7 @@ var errInvalidStudioGallery = errors.New("invalid studio gallery settings")
 // showcaseMediaAllowed reports whether every media link of a clip is an
 // uploaded home-media file or an https link.
 func showcaseMediaAllowed(item homeShowcaseItem) bool {
-	for _, link := range []string{item.Video, item.Poster, item.Image} {
+	for _, link := range []string{item.Video, item.Poster, item.Image, item.LastImage, item.RefVideo} {
 		if link == "" {
 			continue
 		}
@@ -304,11 +310,10 @@ func validateHomeShowcase(value string) error {
 		return errInvalidHomeShowcase
 	}
 	items := settings.Showcase
-	if settings.Hero != nil {
-		items = append(items, *settings.Hero)
-	}
-	if settings.ImageToVideo != nil {
-		items = append(items, *settings.ImageToVideo)
+	for _, slot := range []*homeShowcaseItem{settings.Hero, settings.ImageToVideo, settings.FirstLastFrames, settings.Reference} {
+		if slot != nil {
+			items = append(items, *slot)
+		}
 	}
 	for _, item := range items {
 		if utf8.RuneCountInString(item.Title) > 80 ||

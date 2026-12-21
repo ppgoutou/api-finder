@@ -90,9 +90,38 @@ describe('home showcase settings', () => {
           poster: 'https://x.test/p.jpg',
         },
         imageToVideo: EMPTY_SHOWCASE_ITEM,
+        firstLastFrames: EMPTY_SHOWCASE_ITEM,
+        reference: EMPTY_SHOWCASE_ITEM,
         showcase: [],
       })
     ).toEqual([VIDEO])
+  })
+
+  it('stores the mode examples with their last frame and reference video, and lists those files as uploaded media', () => {
+    const lastFrame = '/home-media/11111111111111111111111111111111.jpg'
+    const refVideo = '/home-media/22222222222222222222222222222222.mp4'
+    const settings = {
+      ...EMPTY_HOME_SHOWCASE,
+      firstLastFrames: {
+        ...EMPTY_SHOWCASE_ITEM,
+        lastImage: lastFrame,
+        video: VIDEO,
+      },
+      reference: { ...EMPTY_SHOWCASE_ITEM, refVideo, video: VIDEO },
+    }
+
+    const raw = serializeHomeShowcase(settings)
+    expect(JSON.parse(raw)).toMatchObject({
+      first_last_frames: { last_image: lastFrame },
+      reference: { ref_video: refVideo },
+    })
+    expect(parseHomeShowcase(raw)).toEqual(settings)
+    expect(collectUploadedMedia(settings)).toEqual([
+      VIDEO,
+      lastFrame,
+      VIDEO,
+      refVideo,
+    ])
   })
 
   it('stores the Chinese versions under snake_case keys', () => {

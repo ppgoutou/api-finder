@@ -42,6 +42,8 @@ export function useHomeShowcase() {
   return {
     hero: localizeShowcaseItem(settings.hero, language),
     imageToVideo: localizeShowcaseItem(settings.imageToVideo, language),
+    firstLastFrames: localizeShowcaseItem(settings.firstLastFrames, language),
+    reference: localizeShowcaseItem(settings.reference, language),
     showcase: settings.showcase.map((item) =>
       localizeShowcaseItem(item, language)
     ),

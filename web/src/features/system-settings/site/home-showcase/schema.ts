@@ -49,11 +49,15 @@ const showcaseItemSchema = z.object({
   video: mediaUrl,
   poster: mediaUrl,
   image: mediaUrl,
+  lastImage: mediaUrl,
+  refVideo: mediaUrl,
 })
 
 export const homeShowcaseFormSchema = z.object({
   hero: showcaseItemSchema,
   imageToVideo: showcaseItemSchema,
+  firstLastFrames: showcaseItemSchema,
+  reference: showcaseItemSchema,
   showcase: z.array(showcaseItemSchema).max(HOME_SHOWCASE_MAX_ITEMS),
 })
 

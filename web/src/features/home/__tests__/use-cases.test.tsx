@@ -129,6 +129,37 @@ describe('UseCases', () => {
     ).not.toBeInTheDocument()
   })
 
+  it('covers a use case with a matching studio gallery work, by title, when no showcase clip fits', async () => {
+    vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
+      const value =
+        url === '/api/studio_gallery'
+          ? { items: [clip('UGC Luxury Sunglasses Review', '')] }
+          : { showcase: [clip('Down the roads', 'Vlog')] }
+      return { data: { success: true, data: JSON.stringify(value) } }
+    })
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+    render(
+      <QueryClientProvider client={client}>
+        <UseCases />
+      </QueryClientProvider>
+    )
+
+    await userEvent.click(
+      await within(useCaseCard('Product and e-commerce ads')).findByRole(
+        'link',
+        { name: /Use this prompt/ }
+      )
+    )
+
+    // "roads" holds "ads" but not at a word start, so the vlog stays on
+    // social media shorts.
+    expect(useStudioHandoff.getState().handoff?.draft.prompt).toBe(
+      'UGC Luxury Sunglasses Review prompt'
+    )
+  })
+
   it('hands the cover clip prompt to AI Studio when the prompt link is used', async () => {
     renderUseCases([clip('Rooftop vlog', 'Vlog')])
 

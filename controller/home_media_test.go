@@ -160,6 +160,10 @@ func TestValidateHomeShowcase(t *testing.T) {
 		{"prompt over 5000 characters", `{"showcase":[{"prompt":"` + strings.Repeat("p", 5001) + `"}]}`, false},
 		{"chinese prompt over 5000 characters", `{"hero":{"prompt_zh":"` + strings.Repeat("词", 5001) + `"}}`, false},
 		{"chinese category too long", `{"showcase":[{"category_zh":"` + strings.Repeat("长", 21) + `"}]}`, false},
+		{"mode examples with uploaded frames and reference video", `{"first_last_frames":{"image":"` + uploaded + `","last_image":"https://media.example.com/last.jpg","video":"` + uploaded + `"},"reference":{"image":"` + uploaded + `","ref_video":"` + uploaded + `","video":"` + uploaded + `"}}`, true},
+		{"last frame with plain http url", `{"first_last_frames":{"last_image":"http://example.com/last.jpg"}}`, false},
+		{"reference video with traversal", `{"reference":{"ref_video":"/home-media/../config.json"}}`, false},
+		{"reference prompt over 5000 characters", `{"reference":{"prompt":"` + strings.Repeat("p", 5001) + `"}}`, false},
 		{"not json", `{"showcase":`, false},
 	}
 	for _, tc := range cases {

@@ -3769,6 +3769,8 @@
     "Input": "Entrée",
     "Input image": "Image d'entrée",
     "Input image and output video": "Image d’entrée et vidéo de sortie",
+    "Both frames and the video made between them": "Les deux images et la vidéo créée entre elles",
+    "Reference files and the video made from them": "Fichiers de référence et vidéo créée à partir d’eux",
     "Input mode": "Mode d'entrée",
     "Input pre-consume multiplier": "Multiplicateur de pré-débit des entrées",
     "Input price": "Prix d’entrée",

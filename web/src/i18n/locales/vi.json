@@ -3769,6 +3769,8 @@
     "Input": "Đầu vào",
     "Input image": "Ảnh đầu vào",
     "Input image and output video": "Ảnh đầu vào và video đầu ra",
+    "Both frames and the video made between them": "Hai khung hình và video tạo giữa chúng",
+    "Reference files and the video made from them": "Tệp tham chiếu và video tạo từ chúng",
     "Input mode": "Chế độ nhập",
     "Input pre-consume multiplier": "Hệ số khấu trừ trước cho đầu vào",
     "Input price": "Giá đầu vào",

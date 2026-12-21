@@ -3769,6 +3769,8 @@
     "Input": "入力",
     "Input image": "入力画像",
     "Input image and output video": "入力画像と出力動画",
+    "Both frames and the video made between them": "先頭・末尾フレームとその間を生成した動画",
+    "Reference files and the video made from them": "参照ファイルとそこから生成した動画",
     "Input mode": "入力モード",
     "Input pre-consume multiplier": "入力の事前引き落とし倍率",
     "Input price": "入力価格",
