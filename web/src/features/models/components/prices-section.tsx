@@ -511,7 +511,12 @@ export function PricesSection(props: {
           label={t('Supplier price')}
           value={upstream}
           items={upstreamItems}
-          onChange={setUpstream}
+          onChange={(value) => {
+            setUpstream(value)
+            // These counts cover every sale status: a hidden model is still
+            // callable, so its row must show up under them.
+            if (value === COST_ROSE || value === GONE) setSale(ALL)
+          }}
         />
         <div className='relative w-full sm:w-64'>
           <Search
