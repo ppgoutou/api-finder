@@ -114,15 +114,17 @@ func TestFeishuDigest(t *testing.T) {
 	assert.Equal(t, 2, digest.UpstreamTotal)
 	assert.Equal(t, 2, digest.CustomerTotal)
 
-	digest.Balances = []string{"YH（#11）：375.73 元，可用约 38.5 小时"}
 	digest.Notes = []string{"#13 对 muse 已恢复"}
 	text := feishuDigestText(digest)
 	assert.True(t, strings.HasPrefix(text, "📊 运行摘要 12-20 16:00–20:00\n"), text)
 	assert.Contains(t, text, "任务：新提交 25，完成 20，成功率 85.0%（失败 3：上游/系统 2，客户侧 1）")
-	assert.Contains(t, text, "上游余额：\n· YH（#11）：375.73 元，可用约 38.5 小时")
+	assert.NotContains(t, text, "上游余额", "balances go out hourly on their own")
 	assert.Contains(t, text, "已自动处理：\n· 上游失败 2 次（已重试、换线或熔断）：\n  #14 · gpt-image · 上游不可用 ×2\n· #13 对 muse 已恢复")
 	assert.Contains(t, text, "客户侧报错 2 次：用户余额不足 2\n出错最多的用户：era (#7) ×2")
-	assert.NotContains(t, text, "上游余额不足")
 
 	assert.Empty(t, feishuDigestText(feishuDigest{Start: start, End: end}), "a quiet period sends nothing")
+
+	assert.Equal(t, "🏦 上游余额 12-20 20:00\n· YH（#11）：375.73 元，可用约 38.5 小时\n· AM（#13）：88 元",
+		feishuBalanceReportText(end, []string{"YH（#11）：375.73 元，可用约 38.5 小时", "AM（#13）：88 元"}))
+	assert.Empty(t, feishuBalanceReportText(end, nil), "no balance read, nothing sent")
 }
