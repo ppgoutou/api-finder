@@ -105,7 +105,7 @@ var messages = map[string]string{
 	CodeFramesWithReferences:      "First or last frame images cannot be used together with reference assets. Please use one or the other, then submit again.",
 	CodeSingleImageOnly:           "This model makes one image per request. To get several images, send several requests.",
 	CodeTaskTypeMismatch:          "The assets do not match the selected generation mode, for example reference images were treated as a first frame. Any charge has been refunded. Please check the mode and assets, then submit again.",
-	CodePromptRefMissing:          "The prompt refers to a reference image (such as @Image1) that was not uploaded. Any charge has been refunded. Please upload the image or remove the reference from the prompt, then submit again.",
+	CodePromptRefMissing:          "The prompt refers to a reference asset (such as @Image1 or @Video1) that was not received in full. Any charge has been refunded. Please check that every referenced image, video and audio is uploaded and numbered as in the prompt, or remove the reference, then submit again.",
 	CodeInvalidDuration:           "This model does not support this duration. Please choose another one as shown on the page.",
 	CodeInvalidResolution:         "This model does not support this resolution or size. Please choose another one.",
 	CodeInvalidFormat:             "The request format is invalid. Please check it and submit again.",
@@ -336,8 +336,10 @@ var (
 	// before outputModerationPatterns, whose "生成结果未通过" it contains.
 	inputOrOutputRefusalPatterns = []string{"输入内容或生成结果"}
 	// The prompt refers to @ImageN, but fewer reference images were sent.
-	// "requires a corresponding image asset" is MaxForAI's Kling wording.
-	promptRefMissingPatterns = []string{"提示词引用了", "requires a corresponding image asset"}
+	// "requires a corresponding image asset" is MaxForAI's Kling wording;
+	// "参考素材未完整到达" is MaxForAI's PROVIDER_REJECTED for an @ reference
+	// whose image, video or audio did not all arrive.
+	promptRefMissingPatterns = []string{"提示词引用了", "requires a corresponding image asset", "参考素材未完整到达"}
 	// "真人或肖像" is Fenglang's review naming a reference asset.
 	realPersonPatterns = []string{"privacyinformation", "real person", "真人人脸", "隐私信息", "真人或肖像"}
 )
