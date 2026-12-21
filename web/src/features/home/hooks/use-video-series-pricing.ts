@@ -116,7 +116,7 @@ type PriceCandidate = Omit<
 }
 
 /** Sort key of a lowercase resolution option: 480p < 768p < 1080p < 2k < 4k. */
-function resolutionRank(option: string): number {
+export function resolutionRank(option: string): number {
   const kilo = /^(\d+(?:\.\d+)?)k$/.exec(option)
   if (kilo) return Number(kilo[1]) * 1000
   const lines = /^(\d+)p$/.exec(option)
