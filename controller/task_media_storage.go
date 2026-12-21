@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"strconv"
 	"time"
 
 	"github.com/QuantumNous/new-api/common"
@@ -200,6 +201,38 @@ func copyTaskMedia(store service.TaskArtifactStore, task *model.Task) bool {
 	return true
 }
 
+// RecopyTaskMedia copies a finished task's video or image into media storage
+// again, for a stored copy found broken. The copy runs in the background; the
+// task keeps its old copy unless the new one is stored whole.
+func RecopyTaskMedia(c *gin.Context) {
+	store := service.GetTaskArtifactStore()
+	task, exists, err := model.GetByOnlyTaskId(c.Param("task_id"))
+	if err != nil || !exists || task == nil || !store.Enabled() ||
+		task.Status != model.TaskStatusSuccess || !task.ResultRetrievable() {
+		common.ApiErrorT(c, "Record not found")
+		return
+	}
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), taskMediaCopyTimeout)
+		defer cancel()
+		artifact, descriptor := taskMediaContentRequest(ctx, task)
+		if descriptor == nil {
+			common.SysError(common.LogText("media recopy for task %s: no media to copy", task.TaskID))
+			return
+		}
+		fresh := &model.TaskStoredMedia{ArtifactKey: artifact.Key, Attempts: 1, LastTryAt: time.Now().Unix()}
+		if _, err := downloadAndPersistTaskMedia(ctx, store, task, artifact, descriptor, fresh); err != nil {
+			common.SysError(common.LogText("media recopy for task %s failed: %s", task.TaskID, err.Error()))
+			return
+		}
+		task.PrivateData.StoredMedia = fresh
+		if err := task.UpdateStoredMedia(); err != nil {
+			common.SysError(common.LogText("media recopy for task %s could not be saved: %s", task.TaskID, err.Error()))
+		}
+	}()
+	common.ApiSuccess(c, nil)
+}
+
 // taskMediaContentRequest finds the task's video, or the first image of a web
 // console request, and the upstream request that fetches it. It returns a nil
 // request when the task has neither. Images of API clients are not copied here.
@@ -263,21 +296,26 @@ func downloadAndPersistTaskMedia(ctx context.Context, store service.TaskArtifact
 		return false, err
 	}
 	downloadStart := time.Now()
-	if proxyErr := proxyTaskMedia(c, task, descriptor); proxyErr != nil {
-		var mediaErr *taskMediaProxyError
-		if errors.As(proxyErr, &mediaErr) {
-			return mediaErr.status == http.StatusGone || mediaErr.code == "artifact_request_rejected", proxyErr
-		}
-		return false, proxyErr
-	}
+	proxyErr := proxyTaskMedia(c, task, descriptor)
 	if writer.overflow {
 		return true, fmt.Errorf("%s is larger than the copy limit", artifact.Type)
 	}
 	if writer.writeErr != nil {
 		return false, writer.writeErr
 	}
+	if proxyErr != nil {
+		var mediaErr *taskMediaProxyError
+		if errors.As(proxyErr, &mediaErr) {
+			return mediaErr.status == http.StatusGone || mediaErr.code == "artifact_request_rejected", proxyErr
+		}
+		return false, proxyErr
+	}
 	if writer.status != http.StatusOK || writer.written == 0 {
 		return false, fmt.Errorf("upstream returned no %s content", artifact.Type)
+	}
+	// The upstream may also end the body cleanly before the length it declared.
+	if declared, err := strconv.ParseInt(writer.header.Get("Content-Length"), 10, 64); err == nil && declared != writer.written {
+		return false, fmt.Errorf("upstream sent %d of %d %s bytes", writer.written, declared, artifact.Type)
 	}
 
 	mimeType := writer.header.Get("Content-Type")

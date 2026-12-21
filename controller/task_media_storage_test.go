@@ -240,6 +240,36 @@ func TestTaskMediaCopyGivesUpOnGoneOrNonVideoContent(t *testing.T) {
 	}
 }
 
+// An upstream connection that drops mid-video must not leave a truncated copy
+// marked as stored: the copy fails and is retried later.
+func TestTaskMediaCopyRetriesTruncatedVideo(t *testing.T) {
+	task := setupGenericTaskTest(t)
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "video/mp4")
+		w.Header().Set("Content-Length", "1000")
+		_, _ = w.Write([]byte("first-part-of-the-video"))
+	}))
+	defer upstream.Close()
+	allowPrivateTaskMediaTest(t)
+	bucket, bucketServer := newFakeMediaBucket(t)
+	configureMediaStorageTest(t, bucketServer.URL, bucketServer.URL)
+
+	task.Action = constant.TaskActionTextToVideo
+	task.PrivateData.ResultURL = upstream.URL
+	require.NoError(t, model.DB.Save(task).Error)
+
+	require.True(t, copyTaskMedia(service.GetTaskArtifactStore(), task))
+	saved, err := model.GetTaskByID(task.ID)
+	require.NoError(t, err)
+	stored := saved.PrivateData.StoredMedia
+	require.NotNil(t, stored)
+	assert.Zero(t, stored.StoredAt)
+	assert.False(t, stored.GaveUp)
+	assert.Equal(t, 1, stored.Attempts)
+	assert.True(t, taskMediaCopyDue(stored, time.Now().Unix()+3600))
+	assert.Empty(t, bucket.objects)
+}
+
 func TestTaskMediaCopySkipsTasksWithoutVideo(t *testing.T) {
 	task := setupGenericTaskTest(t)
 	_, bucketServer := newFakeMediaBucket(t)
