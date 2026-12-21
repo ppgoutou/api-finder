@@ -207,9 +207,10 @@ func FetchOnboardingSupplierDescription(c *gin.Context) {
 		common.ApiError(c, err)
 		return
 	}
-	// fenglang, shishikeji, maxforai and aimasker publish no model descriptions.
+	// fenglang, shishikeji, maxforai and aimasker publish no model descriptions,
+	// and youzan rows carry none.
 	rows := slices.DeleteFunc(upstreamPriceChannelRows(channels), func(row upstreamPriceChannel) bool {
-		return !row.HasToken || row.fenglang || row.shishikeji || row.maxforai || row.aimasker
+		return !row.HasToken || row.fenglang || row.shishikeji || row.maxforai || row.aimasker || row.youzan
 	})
 	if len(rows) == 0 {
 		common.ApiErrorT(c, "Add a supplier token first")

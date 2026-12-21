@@ -213,6 +213,9 @@ type upstreamPriceChannel struct {
 	// aimasker marks a channel on vip.aimasker.com, whose model list is read
 	// with the channel key.
 	aimasker bool
+	// youzan marks a channel on api.youzan666.vip, whose public price list
+	// is read without any key.
+	youzan bool
 }
 
 // upstreamModelPrice is the supplier's latest price for one served model,
@@ -801,15 +804,17 @@ func upstreamPriceChannelRows(channels []*model.Channel) []upstreamPriceChannel 
 		shishikeji := binding.TaskPluginKey == shishikejiPluginKey
 		maxforai := binding.TaskPluginKey == maxforaiPluginKey
 		aimasker := binding.TaskPluginKey == aimaskerPluginKey
+		youzan := binding.TaskPluginKey == youzanPluginKey
 		rows = append(rows, upstreamPriceChannel{
 			ID:            channel.Id,
 			Name:          channel.Name,
 			BaseURL:       channel.GetBaseURL(),
-			HasToken:      strings.TrimSpace(tokens[key]) != "" || fenglang || shishikeji || maxforai || aimasker,
+			HasToken:      strings.TrimSpace(tokens[key]) != "" || fenglang || shishikeji || maxforai || aimasker || youzan,
 			fenglang:      fenglang,
 			shishikeji:    shishikeji,
 			maxforai:      maxforai,
 			aimasker:      aimasker,
+			youzan:        youzan,
 			BaselineTime:  snapshot.BaselineTime,
 			LatestTime:    snapshot.LatestTime,
 			models:        channel.GetModels(),
@@ -1055,6 +1060,13 @@ func checkUpstreamPricesOf(ctx context.Context, only []string) (upstreamPriceChe
 			})
 			continue
 		}
+		if row.youzan {
+			wg.Go(func() {
+				models, group, currency, keyGroup, err := fetchYouzanPricing(ctx, row.BaseURL, slices.Concat(row.models, row.pendingModels))
+				results[i] = fetched{models: models, group: group, currency: currency, keyGroup: keyGroup, err: err}
+			})
+			continue
+		}
 		if row.maxforai || row.aimasker {
 			wg.Go(func() {
 				key, err := upstreamPriceChannelKey(row.ID)
@@ -1208,9 +1220,8 @@ func upstreamPriceChannelKey(channelID int) (string, error) {
 }
 
 // hasUpstreamPricingToken reports whether any channel has a supplier token,
-// or is a fenglang, shishikeji, maxforai or aimasker channel that reads
-// prices without one, which
-// is what the scheduled price check needs to do anything.
+// or is a fenglang, shishikeji, maxforai, aimasker or youzan channel that
+// reads prices without one, which is what the scheduled price check needs to do anything.
 func hasUpstreamPricingToken() bool {
 	for _, token := range readOnboardingOption[map[string]string](onboardingPricingTokenOption) {
 		if strings.TrimSpace(token) != "" {
@@ -1222,7 +1233,7 @@ func hasUpstreamPricingToken() bool {
 		return false
 	}
 	return slices.ContainsFunc(upstreamPriceChannelRows(channels), func(row upstreamPriceChannel) bool {
-		return row.fenglang || row.shishikeji || row.maxforai || row.aimasker
+		return row.fenglang || row.shishikeji || row.maxforai || row.aimasker || row.youzan
 	})
 }
 
