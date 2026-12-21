@@ -19,6 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   cleanup,
+  fireEvent,
   render,
   screen,
   waitFor,
@@ -37,11 +38,26 @@ import {
 import { ModelPricing } from '../components/sections/model-pricing'
 
 vi.mock('@tanstack/react-router', () => ({
-  Link: (props: { to: string; className?: string; children: ReactNode }) => (
-    <a href={props.to} className={props.className}>
-      {props.children}
-    </a>
-  ),
+  Link: (props: {
+    to: string
+    search?: Record<string, string | undefined>
+    className?: string
+    children: ReactNode
+  }) => {
+    const query = new URLSearchParams(
+      Object.entries(props.search ?? {}).filter(
+        (entry): entry is [string, string] => entry[1] !== undefined
+      )
+    ).toString()
+    return (
+      <a
+        href={query ? `${props.to}?${query}` : props.to}
+        className={props.className}
+      >
+        {props.children}
+      </a>
+    )
+  },
 }))
 
 function secondModel(
@@ -109,6 +125,29 @@ const PER_VIDEO: PricingModel = {
   },
 }
 
+const IMAGE_MODEL: PricingModel = {
+  id: 4,
+  model_name: 'gpt-image-x',
+  quota_type: 0,
+  model_ratio: 1,
+  completion_ratio: 1,
+  enable_groups: ['half'],
+  billing_mode: 'tiered_expr',
+  billing_expr:
+    'u("resolution") == "1k" ? tier("1k", u("image_count") * 0.04) : ' +
+    'tier("2k", u("image_count") * 0.08)',
+  billing_usage_schema: {
+    image_count: { type: 'number', unit: 'count' },
+    resolution: { enum: ['1k', '2k'] },
+  },
+}
+
+type PerfModel = {
+  model_name: string
+  success_rate: number
+  avg_latency_ms: number
+}
+
 function mockPricingApi(
   models: PricingModel[],
   categories: {
@@ -116,11 +155,28 @@ function mockPricingApi(
     models: string[]
     badges?: Record<string, string[]>
   }[],
-  membership?: Record<string, unknown>
+  options: {
+    membership?: Record<string, unknown>
+    performance?: PerfModel[]
+  } = {}
 ) {
   vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
-    if (url === '/api/membership' && membership) {
-      return { data: { success: true, data: membership } }
+    if (url === '/api/membership' && options.membership) {
+      return { data: { success: true, data: options.membership } }
+    }
+    if (url === '/api/perf-metrics/summary' && options.performance) {
+      return {
+        data: {
+          success: true,
+          data: {
+            models: options.performance.map((model) => ({
+              ...model,
+              sample: 'enough',
+              window_hours: 24,
+            })),
+          },
+        },
+      }
     }
     if (url === '/api/pricing') {
       return {
@@ -154,48 +210,36 @@ function renderPricing() {
   )
 }
 
-async function seriesRows(name: string): Promise<(string | null)[][]> {
-  const card = (await screen.findByRole('heading', { level: 3, name })).closest(
-    'article'
-  ) as HTMLElement
-  return within(card)
+/** The table row of a series, found by its name. */
+async function seriesRow(name: string): Promise<HTMLElement> {
+  const table = await screen.findByRole('table', {
+    name: 'Models and pricing',
+  })
+  return within(table).getByText(name).closest('tr') as HTMLElement
+}
+
+function cellTexts(row: HTMLElement): (string | null)[] {
+  return within(row)
+    .getAllByRole('cell')
+    .map((cell) => cell.textContent)
+}
+
+function seriesNames(): (string | undefined)[] {
+  const table = screen.getByRole('table', { name: 'Models and pricing' })
+  return within(table)
     .getAllByRole('row')
     .slice(1)
-    .map((row) =>
-      within(row)
-        .getAllByRole('cell')
-        .map((cell) => cell.textContent)
-    )
+    .map((row) => within(row).getAllByRole('cell')[0].textContent ?? undefined)
 }
 
 beforeEach(() => {
-  // The cards sit in an embla carousel, which needs these browser APIs.
-  const Observer = class {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  }
-  vi.stubGlobal('IntersectionObserver', Observer)
-  vi.stubGlobal('ResizeObserver', Observer)
-  vi.stubGlobal(
-    'matchMedia',
-    vi.fn(() => ({
-      matches: false,
-      addEventListener() {},
-      removeEventListener() {},
-      addListener() {},
-      removeListener() {},
-    }))
-  )
   useSystemConfigStore.getState().setConfig({
     currency: { ...DEFAULT_CURRENCY_CONFIG, quotaDisplayType: 'USD' },
   })
 })
 
 afterEach(() => {
-  // Unmount the carousel before its browser API stubs go away.
   cleanup()
-  vi.unstubAllGlobals()
   vi.restoreAllMocks()
   useSystemConfigStore
     .getState()
@@ -203,61 +247,52 @@ afterEach(() => {
 })
 
 describe('home model pricing', () => {
-  it('prices a series only from its own category against its official price, listing variant categories by name', async () => {
+  it('shows a series in one row with its own lowest price, discount, length and resolutions, listing variant categories by name', async () => {
     mockPricingApi(
       [
         secondModel(
           'E-seedance-2.0',
           { '480p': 0.2, '720p': 0.4, '4k': 1 },
-          { minDuration: 4, maxDuration: 15, ratios: ['16:9', '9:16'] }
+          { minDuration: 4, maxDuration: 15 }
         ),
         {
           ...secondModel(
             'G-seedance-2.0',
             { '480p': 0.3, '720p': 0.3 },
-            { minDuration: 5, maxDuration: 12, ratios: ['16:9', '1:1'] }
+            { minDuration: 5, maxDuration: 12 }
           ),
           // Display-only, so the half group ratio never applies to it.
           official_price_expr:
             'u("resolution") == "480p" ? tier("480p", u("seconds") * 0.4) : ' +
             'tier("720p", u("seconds") * 0.5)',
         },
-        secondModel('G-seedance-2.0-fast', { '480p': 0.1, '720p': 0.1 }),
-        secondModel('E-seedance-2.0-mini', { '480p': 0.05 }),
+        secondModel('G-seedance-2.0-fast', { '480p': 0.01 }),
+        secondModel('E-seedance-2.0-mini', { '480p': 0.01 }),
       ],
       [
         { name: 'Seedance 2.0', models: ['E-seedance-2.0', 'G-seedance-2.0'] },
         { name: 'Seedance 2.0 fast', models: ['G-seedance-2.0-fast'] },
         { name: 'Seedance 2.0 Mini', models: ['E-seedance-2.0-mini'] },
-        { name: 'Seedance 2.0 Pro', models: [] },
       ]
     )
     renderPricing()
 
-    // Rows from different models name the model under the resolution.
-    expect(await seriesRows('Seedance 2.0')).toEqual([
-      ['480pE-seedance-2.0', '$0.1', '$0.4 75% off'],
-      ['720pG-seedance-2.0', '$0.15', '$0.5 70% off'],
-      ['4KE-seedance-2.0', '$0.5', '—'],
+    // $0.1 is E's 480p price, compared with the only 480p official price.
+    // The cheaper variant categories never set the series price.
+    // Without a model logo the tile shows the series initial.
+    expect(cellTexts(await seriesRow('Seedance 2.0'))).toEqual([
+      'SSeedance 2.0Also in the series: fast · Mini',
+      '$0.1 / second',
+      '75% off',
+      '4–15 seconds',
+      '480p–4K',
+      'Collecting data',
+      'Generate →',
     ])
-    const card = screen
-      .getByRole('heading', { level: 3, name: 'Seedance 2.0' })
-      .closest('article') as HTMLElement
-    expect(
-      within(card).getByText('Also in the series: fast · Mini')
-    ).toBeVisible()
-    // The deepest discount sits in the card's corner tag.
-    expect(
-      within(card).getByText('List price', { selector: 'p > span' })
-    ).toBeVisible()
-    expect(within(card).getAllByText('75% off')).toHaveLength(2)
-    expect(within(card).getByText('480p–4K')).toBeVisible()
-    expect(within(card).getByText('4–15 seconds')).toBeVisible()
-    expect(within(card).getByText('3 ratios')).toBeVisible()
-    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(1)
+    expect(seriesNames()).toHaveLength(1)
   })
 
-  it('compares each price with the official price of its own model, whatever order the models arrive in', async () => {
+  it('compares the lowest price with the official price of its own model, whatever order the models arrive in', async () => {
     const withOfficial = (model: PricingModel, official: number) => ({
       ...model,
       official_price_expr: `tier("720p", u("seconds") * ${official})`,
@@ -272,120 +307,144 @@ describe('home model pricing', () => {
     renderPricing()
 
     // Flash's $0.1 against Flash's own $0.5, not the other model's $2.
-    expect(await seriesRows('Seedance 2.6')).toEqual([
-      ['720p', '$0.1', '$0.5 80% off'],
-    ])
+    expect(
+      within(await seriesRow('Seedance 2.6')).getByText('80% off')
+    ).toBeVisible()
   })
 
-  it('shows every priced video category as its own card in category order, merging resolutions spelled in either case and hiding official price columns when none is configured', async () => {
+  it('lists series in category order and leaves out categories without a priced model', async () => {
     mockPricingApi(
       [
-        secondModel('E-MiniMax-H3', { '2K': 0.4, '768P': 0.2 }),
-        secondModel('H-MiniMax-H3-Fast', { '768p': 0.3, '1080p': 0.3 }),
+        secondModel('E-MiniMax-H3', { '768P': 0.2 }),
         secondModel('G-seedance-2.5', { '480p': 0.2 }),
-        secondModel('flux', { '1k': 1 }),
       ],
       [
-        { name: 'MiniMax-H3', models: ['E-MiniMax-H3', 'H-MiniMax-H3-Fast'] },
-        { name: 'Seedance 2.5', models: ['G-seedance-2.5'] },
+        { name: 'MiniMax-H3', models: ['E-MiniMax-H3'] },
         { name: 'Wan 3.0', models: [] },
+        { name: 'Seedance 2.5', models: ['G-seedance-2.5'] },
         { name: 'Seedream', models: ['missing-model'] },
       ]
     )
     renderPricing()
 
-    expect(await seriesRows('MiniMax-H3')).toEqual([
-      ['768pE-MiniMax-H3', '$0.1'],
-      ['1080pH-MiniMax-H3-Fast', '$0.15'],
-      ['2KE-MiniMax-H3', '$0.2'],
-    ])
-    expect(
-      screen
-        .getAllByRole('heading', { level: 3 })
-        .map((heading) => heading.textContent)
-    ).toEqual(['MiniMax-H3', 'Seedance 2.5'])
+    await seriesRow('Seedance 2.5')
+    expect(seriesNames()).toEqual(['MMiniMax-H3', 'SSeedance 2.5'])
   })
 
-  it('puts every series in one carousel row and gives all cards the official price columns when any series has one', async () => {
+  it('switches to image series priced per image by their billing expression', async () => {
     mockPricingApi(
+      [secondModel('G-seedance-2.5', { '480p': 0.2 }), IMAGE_MODEL],
       [
-        {
-          ...secondModel('E-seedance-2.0', { '480p': 0.2 }),
-          official_price_expr: 'tier("480p", u("seconds") * 0.4)',
-        },
-        secondModel('G-seedance-2.5', { '480p': 0.2 }),
-        secondModel('W-wan-3.0', { '720p': 0.2 }),
-        secondModel('E-MiniMax-H3', { '768P': 0.2 }),
-      ],
-      [
-        { name: 'Seedance 2.0', models: ['E-seedance-2.0'] },
         { name: 'Seedance 2.5', models: ['G-seedance-2.5'] },
-        { name: 'Wan 3.0', models: ['W-wan-3.0'] },
-        { name: 'MiniMax-H3', models: ['E-MiniMax-H3'] },
+        { name: 'GPT Image', models: ['gpt-image-x'] },
       ]
     )
     renderPricing()
 
-    expect(await seriesRows('MiniMax-H3')).toEqual([['768p', '$0.1', '—']])
-    const carousel = screen.getByRole('region', { name: 'Models and pricing' })
-    expect(within(carousel).getAllByRole('group')).toHaveLength(4)
-    expect(within(carousel).getAllByRole('heading', { level: 3 })).toHaveLength(
-      4
+    await seriesRow('Seedance 2.5')
+    expect(screen.queryByText('GPT Image')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('tab', { name: 'Image models · 1' }))
+
+    // The cheapest option, 1k at $0.04, at the half group ratio.
+    const row = await seriesRow('GPT Image')
+    expect(cellTexts(row).slice(1, 3)).toEqual(['$0.02 / image', '1 models'])
+    expect(within(row).getByRole('link')).toHaveAttribute(
+      'href',
+      '/video-studio?model=gpt-image-x&kind=image'
     )
+    expect(
+      screen.queryByRole('columnheader', { name: 'Resolution' })
+    ).not.toBeInTheDocument()
+  })
+
+  it('leaves out the video and image switch when there is no image series', async () => {
+    mockPricingApi(
+      [secondModel('G-seedance-2.5', { '480p': 0.2 })],
+      [{ name: 'Seedance 2.5', models: ['G-seedance-2.5'] }]
+    )
+    renderPricing()
+
+    await seriesRow('Seedance 2.5')
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
+  })
+
+  it('shows the measured success rate and average time of the model whose price the row quotes', async () => {
+    mockPricingApi(
+      [secondModel('G-seedance-2.5', { '480p': 0.2 })],
+      [{ name: 'Seedance 2.5', models: ['G-seedance-2.5'] }],
+      {
+        performance: [
+          {
+            model_name: 'G-seedance-2.5',
+            success_rate: 98.81,
+            avg_latency_ms: 264_000,
+          },
+        ],
+      }
+    )
+    renderPricing()
+
+    const row = await seriesRow('Seedance 2.5')
+    await waitFor(() => expect(within(row).getByText('98.8%')).toBeVisible())
+    expect(row).toHaveTextContent('98.8% · 4m 24s')
   })
 
   it('adds a VIP price column for a viewer who is not VIP yet', async () => {
     mockPricingApi(
       [secondModel('E-seedance-2.0', { '480p': 0.2, '720p': 0.4 })],
       [{ name: 'Seedance 2.0', models: ['E-seedance-2.0'] }],
-      { enabled: true, vip_price_rate: 0.8, signed_in: false }
+      { membership: { enabled: true, vip_price_rate: 0.8, signed_in: false } }
     )
     renderPricing()
 
     expect(
       await screen.findByRole('columnheader', { name: 'VIP' })
     ).toBeVisible()
-    expect(await seriesRows('Seedance 2.0')).toEqual([
-      ['480p', '$0.1', '$0.08'],
-      ['720p', '$0.2', '$0.16'],
+    expect(cellTexts(await seriesRow('Seedance 2.0')).slice(1, 3)).toEqual([
+      '$0.1 / second',
+      '$0.08',
     ])
-    const card = screen
-      .getByRole('heading', { level: 3, name: 'Seedance 2.0' })
-      .closest('article') as HTMLElement
-    expect(within(card).getByText('VIP from')).toBeVisible()
-    expect(
-      within(card).getByText('$0.08', { selector: 'p > span' })
-    ).toBeVisible()
-    expect(
-      within(card).getByRole('button', { name: 'Save 20% with VIP' })
-    ).toBeVisible()
   })
 
   it('leaves the VIP column out for a VIP member, whose prices already are VIP prices', async () => {
     mockPricingApi(
       [secondModel('E-seedance-2.0', { '480p': 0.2 })],
       [{ name: 'Seedance 2.0', models: ['E-seedance-2.0'] }],
-      { enabled: true, vip_price_rate: 0.8, signed_in: true, is_vip: true }
+      {
+        membership: {
+          enabled: true,
+          vip_price_rate: 0.8,
+          signed_in: true,
+          is_vip: true,
+        },
+      }
     )
     renderPricing()
 
     await waitFor(() => expect(api.get).toHaveBeenCalledWith('/api/membership'))
-    expect(await seriesRows('Seedance 2.0')).toEqual([['480p', '$0.1']])
+    await seriesRow('Seedance 2.0')
     expect(
       screen.queryByRole('columnheader', { name: 'VIP' })
     ).not.toBeInTheDocument()
-    expect(await screen.findByText('VIP prices applied, 20% off')).toBeVisible()
-    expect(
-      screen.queryByRole('button', { name: /with VIP/ })
-    ).not.toBeInTheDocument()
   })
 
-  it('keeps the exact price when a token-billed model displays the same price', async () => {
+  it('leads a series billed only per video with its per-video price', async () => {
     mockPricingApi(
-      [
-        secondModel('E-seedance-2.0-mini', { '480p': 0.1, '720p': 0.2 }),
-        TOKEN_MINI,
-      ],
+      [{ ...PER_VIDEO, model_limits: { minDuration: 4, maxDuration: 10 } }],
+      [{ name: 'MAGI-2', models: ['D-sd2.5'] }]
+    )
+    renderPricing()
+
+    expect(cellTexts(await seriesRow('MAGI-2')).slice(1, 4)).toEqual([
+      '$1 / video',
+      '4–10 seconds',
+      '480p–720p',
+    ])
+  })
+
+  it('quotes a token-billed price as an estimate only when it is the cheapest', async () => {
+    mockPricingApi(
+      [secondModel('E-seedance-2.0-mini', { '480p': 0.1 }), TOKEN_MINI],
       [
         {
           name: 'Seedance 2.0 Mini',
@@ -395,69 +454,9 @@ describe('home model pricing', () => {
     )
     renderPricing()
 
-    expect(await seriesRows('Seedance 2.0 Mini')).toEqual([
-      ['480pE-seedance-2.0-mini', '$0.05'],
-      ['720pA-seedance-2.0-mini-P', '≈$0.03'],
-    ])
-  })
-
-  it('shows the cheapest per-video price below the per-second table', async () => {
-    mockPricingApi(
-      [secondModel('G-seedance-2.5', { '480p': 0.2 }), PER_VIDEO],
-      [{ name: 'Seedance 2.5', models: ['G-seedance-2.5', 'D-sd2.5'] }]
+    expect(cellTexts(await seriesRow('Seedance 2.0 Mini'))[1]).toBe(
+      '≈$0.03 / second'
     )
-    renderPricing()
-
-    expect(await seriesRows('Seedance 2.5')).toEqual([['480p', '$0.1']])
-    const card = screen
-      .getByRole('heading', { level: 3, name: 'Seedance 2.5' })
-      .closest('article') as HTMLElement
-    expect(within(card).getByText(/Per video/)).toHaveTextContent(
-      'Per video $1 / video · D-sd2.5'
-    )
-  })
-
-  it('leads a series billed only per video with its per-video price and lists per-video prices', async () => {
-    mockPricingApi(
-      [{ ...PER_VIDEO, model_limits: { minDuration: 4, maxDuration: 10 } }],
-      [{ name: 'MAGI-2', models: ['D-sd2.5'] }]
-    )
-    renderPricing()
-
-    expect(await seriesRows('MAGI-2')).toEqual([
-      ['480p', '$1'],
-      ['720p', '$1.5'],
-    ])
-    expect(
-      screen.getByRole('columnheader', { name: 'Price / video' })
-    ).toBeVisible()
-    const card = screen
-      .getByRole('heading', { level: 3, name: 'MAGI-2' })
-      .closest('article') as HTMLElement
-    expect(within(card).getByText('From').parentElement).toHaveTextContent(
-      'From$1/ video'
-    )
-    expect(within(card).queryByText(/Per video/)).not.toBeInTheDocument()
-  })
-
-  it('marks a new series without a discount with a NEW corner tag instead of the name badge', async () => {
-    mockPricingApi(
-      [secondModel('G-seedance-2.5', { '480p': 0.2 })],
-      [
-        {
-          name: 'Seedance 2.5',
-          models: ['G-seedance-2.5'],
-          badges: { 'G-seedance-2.5': ['new'] },
-        },
-      ]
-    )
-    renderPricing()
-
-    const card = (
-      await screen.findByRole('heading', { level: 3, name: 'Seedance 2.5' })
-    ).closest('article') as HTMLElement
-    expect(within(card).getByText('NEW')).toBeVisible()
-    expect(within(card).queryByText('New')).not.toBeInTheDocument()
   })
 
   it('leaves an unavailable model out of the series prices', async () => {
@@ -470,10 +469,10 @@ describe('home model pricing', () => {
     )
     renderPricing()
 
-    expect(await seriesRows('Seedance 2.5')).toEqual([['480p', '$0.1']])
+    expect(cellTexts(await seriesRow('Seedance 2.5'))[1]).toBe('$0.1 / second')
   })
 
-  it('links to the model square when no series has a priced model', async () => {
+  it('links to the model square without a table when no series has a priced model', async () => {
     mockPricingApi(
       [secondModel('other', { '480p': 1 })],
       [{ name: 'Seedream', models: ['other'] }]

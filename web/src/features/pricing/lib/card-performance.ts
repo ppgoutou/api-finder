@@ -65,6 +65,13 @@ export const MIN_CARD_BARS = 12
 /** What a card says about a model whose window held too few requests for a rate. */
 export type CardVerdict = 'all-succeeded' | 'normal' | 'collecting'
 
+/** The i18n key of each verdict. */
+export const CARD_VERDICT_LABEL: Record<CardVerdict, string> = {
+  'all-succeeded': 'Recent requests all succeeded',
+  normal: 'Running normally',
+  collecting: 'Collecting data',
+}
+
 export function cardVerdict(rate: number): CardVerdict {
   if (rate >= 100) return 'all-succeeded'
   if (rate >= 90) return 'normal'
