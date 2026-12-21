@@ -80,7 +80,49 @@ describe('holiday theme settings', () => {
       theme: 'christmas',
       start: '2026-12-15',
       end: '2027-01-02',
+      video: '',
     })
+  })
+
+  it('saves the New Year theme with the hero video link', async () => {
+    const user = userEvent.setup()
+    renderSection()
+
+    await user.click(screen.getByRole('switch', { name: 'New Year theme' }))
+    fireEvent.change(screen.getByLabelText('First day'), {
+      target: { value: '2026-12-26' },
+    })
+    fireEvent.change(screen.getByLabelText('Last day'), {
+      target: { value: '2027-01-06' },
+    })
+    await user.type(
+      screen.getByRole('textbox', { name: 'Holiday hero video URL' }),
+      'https://cdn.example.com/fireworks.mp4'
+    )
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }))
+
+    await waitFor(() => expect(api.put).toHaveBeenCalled())
+    const body = vi.mocked(api.put).mock.calls[0][1] as { value: string }
+    expect(JSON.parse(body.value)).toEqual({
+      theme: 'new_year',
+      start: '2026-12-26',
+      end: '2027-01-06',
+      video: 'https://cdn.example.com/fireworks.mp4',
+    })
+  })
+
+  it('turns Christmas off when the New Year theme is switched on', async () => {
+    const user = userEvent.setup()
+    renderSection(
+      '{"theme":"christmas","start":"2026-12-15","end":"2027-01-02"}'
+    )
+
+    await user.click(screen.getByRole('switch', { name: 'New Year theme' }))
+
+    expect(
+      screen.getByRole('switch', { name: 'Christmas theme' })
+    ).not.toBeChecked()
+    expect(screen.getByRole('switch', { name: 'New Year theme' })).toBeChecked()
   })
 
   it('blocks saving when the last day is before the first day', async () => {

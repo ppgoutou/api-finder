@@ -62,6 +62,28 @@ describe('parseHolidayTheme', () => {
     expect(parseHolidayTheme(raw)).toEqual(EMPTY_HOLIDAY_THEME)
   })
 
+  it('reads a New Year theme with its hero video', () => {
+    expect(
+      parseHolidayTheme(
+        JSON.stringify({
+          theme: 'new_year',
+          start: '2026-12-26',
+          end: '2027-01-06',
+          video: '/home-media/fireworks.mp4',
+        })
+      )
+    ).toEqual({
+      theme: 'new_year',
+      start: '2026-12-26',
+      end: '2027-01-06',
+      video: '/home-media/fireworks.mp4',
+    })
+  })
+
+  it('reads a theme saved before hero videos as having none', () => {
+    expect(parseHolidayTheme(CHRISTMAS).video).toBe('')
+  })
+
   it('drops a theme the site does not know', () => {
     expect(
       parseHolidayTheme(
@@ -74,7 +96,12 @@ describe('parseHolidayTheme', () => {
 describe('serializeHolidayTheme', () => {
   it('stores an empty option when the theme is off', () => {
     expect(
-      serializeHolidayTheme({ theme: '', start: '2026-12-15', end: '' })
+      serializeHolidayTheme({
+        theme: '',
+        start: '2026-12-15',
+        end: '',
+        video: '',
+      })
     ).toBe('')
   })
 
