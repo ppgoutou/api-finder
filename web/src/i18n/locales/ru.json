@@ -557,6 +557,8 @@
     "A vendor with this name already exists.": "Поставщик с таким именем уже существует.",
     "About": "О проекте",
     "About {{days}} days left": "Примерно {{days}} дней",
+    "About {{hours}} hours left": "Примерно {{hours}} ч.",
+    "Estimated from the 7-day average, the 7-day trend weighted towards recent days, and the last hour": "Оценка по среднему за 7 дней, тренду за 7 дней с большим весом последних дней и последнему часу",
     "About pricing currency": "О валюте цен",
     "Accept Unpriced Models": "Принимать модели без цены",
     "Accept upstream certificates that fail validation, such as self-signed ones. Only enable for trusted internal upstreams.": "Принимать сертификаты upstream-сервера, не прошедшие проверку, например самоподписанные. Включайте только для доверенных внутренних upstream-серверов.",

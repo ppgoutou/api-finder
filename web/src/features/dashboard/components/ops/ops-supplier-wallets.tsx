@@ -130,8 +130,20 @@ function OpsSupplierWalletCard(props: {
   const failed = supplier.source !== "" && balance == null;
 
   let status = t("Balance not set up");
+  let statusHint = supplier.error;
+  if (supplier.source === "") {
+    statusHint = t(
+      "Add an upstream balance monitor or a supplier token to read it",
+    );
+  }
   if (days != null) {
-    status = t("About {{days}} days left", { days: Math.floor(days) });
+    status =
+      days < 1
+        ? t("About {{hours}} hours left", { hours: Math.floor(days * 24) })
+        : t("About {{days}} days left", { days: Math.floor(days) });
+    statusHint = t(
+      "Estimated from the 7-day average, the 7-day trend weighted towards recent days, and the last hour",
+    );
   } else if (balance != null) {
     status = t("No usage in the last 7 days");
   } else if (failed) {
@@ -153,13 +165,7 @@ function OpsSupplierWalletCard(props: {
             "truncate text-xs",
             low || failed ? "text-destructive" : "text-muted-foreground",
           )}
-          title={
-            supplier.source === ""
-              ? t(
-                  "Add an upstream balance monitor or a supplier token to read it",
-                )
-              : supplier.error
-          }
+          title={statusHint}
         >
           {status}
         </div>

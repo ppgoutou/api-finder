@@ -557,6 +557,8 @@
     "A vendor with this name already exists.": "此供應商名稱已存在。",
     "About": "關於",
     "About {{days}} days left": "約剩 {{days}} 日",
+    "About {{hours}} hours left": "約剩 {{hours}} 小時",
+    "Estimated from the 7-day average, the 7-day trend weighted towards recent days, and the last hour": "按近 7 天平均、近 7 天走勢（越近的天權重越高）和近 1 小時用量綜合預估",
     "About pricing currency": "關於定價貨幣",
     "Accept Unpriced Models": "接受未定價模型",
     "Accept upstream certificates that fail validation, such as self-signed ones. Only enable for trusted internal upstreams.": "接受無法通過驗證的上游證書，例如自簽章證書。僅對可信的內網上游開啟。",

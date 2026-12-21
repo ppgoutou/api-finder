@@ -26,7 +26,10 @@ const (
 	// order depends on a provider callback that may never arrive.
 	opsPendingOverdueSeconds int64 = 24 * 60 * 60
 	opsDormantSeconds        int64 = 30 * 24 * 60 * 60
-	opsRunwayWindowSeconds   int64 = 7 * 24 * 60 * 60
+	opsDaySeconds            int64 = 24 * 60 * 60
+	opsRunwayDays            int64 = 7
+	opsRunwayWindowSeconds         = opsRunwayDays * opsDaySeconds
+	opsRunwayHourSeconds     int64 = 60 * 60
 	// Channels below this USD balance count as low in the dashboard alerts.
 	opsLowChannelBalanceUSD = 50.0
 	opsTopUserLimit         = 10
@@ -211,9 +214,12 @@ type OpsUpstream struct {
 	BalanceUpdatedTime int64   `json:"balance_updated_time"`
 	TaskSuccess        int64   `json:"task_success"`
 	TaskFailure        int64   `json:"task_failure"`
-	// RecentQuota is what users were charged on the channel in the last
-	// seven days, whatever the period, to estimate how long its balance lasts.
-	RecentQuota int64 `json:"recent_quota"`
+	// RecentDailyQuota is what users were charged on the channel in each of
+	// the last seven 24-hour spans, oldest first, whatever the period;
+	// RecentHourQuota is the same for the last hour, net of refunds. Together
+	// they estimate how long the channel's balance lasts.
+	RecentDailyQuota []int64 `json:"recent_daily_quota"`
+	RecentHourQuota  int64   `json:"recent_hour_quota"`
 	// TaskCostQuota is what the supplier charged for the channel's successful
 	// tasks, read from their snapshots for suppliers without readable logs.
 	// TaskCostCharged tasks carried a charge; TaskCostEstimated tasks did not
@@ -1347,21 +1353,41 @@ func opsLoadUpstream(scope opsScope, query OpsDashboardQuery, result *OpsDashboa
 		target.Quota = max(target.Quota, revenue)
 	}
 
+	// quota_data holds one row per hour, so the spans are cut in Go rather
+	// than with date functions that differ between databases.
 	var recent []struct {
 		ChannelId int
+		CreatedAt int64
 		Quota     int64
 	}
 	err = opsQuotaData(scope, query.Now-opsRunwayWindowSeconds, query.Now).
-		Select("channel_id, coalesce(sum(quota), 0) as quota").
+		Select("channel_id, created_at, coalesce(sum(quota), 0) as quota").
 		Where("channel_id > 0").
-		Group("channel_id").
+		Group("channel_id, created_at").
 		Scan(&recent).Error
 	if err != nil {
 		return err
 	}
 	for _, row := range recent {
-		if target, ok := byId[row.ChannelId]; ok {
-			target.RecentQuota = row.Quota
+		target, ok := byId[row.ChannelId]
+		if !ok {
+			continue
+		}
+		if target.RecentDailyQuota == nil {
+			target.RecentDailyQuota = make([]int64, opsRunwayDays)
+		}
+		daysAgo := min(max(query.Now-row.CreatedAt, 0)/opsDaySeconds, opsRunwayDays-1)
+		target.RecentDailyQuota[opsRunwayDays-1-daysAgo] += row.Quota
+	}
+	// The current hour's row is still being flushed, so the last hour comes
+	// from the billing logs.
+	lastHour, err := opsBilledRevenue(scope, query.Now-opsRunwayHourSeconds, query.Now)
+	if err != nil {
+		return err
+	}
+	for channelId, revenue := range lastHour {
+		if target, ok := byId[channelId]; ok {
+			target.RecentHourQuota = max(revenue, 0)
 		}
 	}
 

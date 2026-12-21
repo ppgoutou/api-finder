@@ -557,6 +557,8 @@
     "A vendor with this name already exists.": "A vendor with this name already exists.",
     "About": "About",
     "About {{days}} days left": "About {{days}} days left",
+    "About {{hours}} hours left": "About {{hours}} hours left",
+    "Estimated from the 7-day average, the 7-day trend weighted towards recent days, and the last hour": "Estimated from the 7-day average, the 7-day trend weighted towards recent days, and the last hour",
     "About pricing currency": "About pricing currency",
     "Accept Unpriced Models": "Accept unpriced models",
     "Accept upstream certificates that fail validation, such as self-signed ones. Only enable for trusted internal upstreams.": "Accept upstream certificates that fail validation, such as self-signed ones. Only enable for trusted internal upstreams.",

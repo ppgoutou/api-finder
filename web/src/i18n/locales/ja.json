@@ -557,6 +557,8 @@
     "A vendor with this name already exists.": "この名前のプロバイダーは既に存在します。",
     "About": "概要",
     "About {{days}} days left": "約 {{days}} 日分",
+    "About {{hours}} hours left": "約 {{hours}} 時間分",
+    "Estimated from the 7-day average, the 7-day trend weighted towards recent days, and the last hour": "過去7日間の平均、直近の日ほど重みを付けた7日間の推移、直近1時間の利用量から推定",
     "About pricing currency": "価格設定の通貨について",
     "Accept Unpriced Models": "価格設定されていないモデルを許可",
     "Accept upstream certificates that fail validation, such as self-signed ones. Only enable for trusted internal upstreams.": "自己署名証明書など、検証に通らない上流の証明書を受け入れます。信頼できる社内の上流にのみ有効にしてください。",

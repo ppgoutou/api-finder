@@ -557,6 +557,8 @@
     "A vendor with this name already exists.": "Nhà cung cấp có tên này đã tồn tại.",
     "About": "Giới thiệu",
     "About {{days}} days left": "Còn khoảng {{days}} ngày",
+    "About {{hours}} hours left": "Còn khoảng {{hours}} giờ",
+    "Estimated from the 7-day average, the 7-day trend weighted towards recent days, and the last hour": "Ước tính từ mức trung bình 7 ngày, xu hướng 7 ngày ưu tiên các ngày gần đây và giờ gần nhất",
     "About pricing currency": "Về tiền tệ định giá",
     "Accept Unpriced Models": "Chấp nhận các Mô hình chưa định giá",
     "Accept upstream certificates that fail validation, such as self-signed ones. Only enable for trusted internal upstreams.": "Chấp nhận chứng chỉ upstream không vượt qua xác minh, chẳng hạn chứng chỉ tự ký. Chỉ bật cho upstream nội bộ đáng tin cậy.",
