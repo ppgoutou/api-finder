@@ -9773,6 +9773,9 @@
     "How creating works": "作成のルール",
     "The price shows before you generate": "生成前に価格が表示されます",
     "Failed videos are refunded automatically": "失敗した動画は自動で返金されます",
-    "Videos are kept for {{days}} days, so download the ones you want": "動画の保存期間は {{days}} 日です。残したいものはダウンロードしてください"
+    "Videos are kept for {{days}} days, so download the ones you want": "動画の保存期間は {{days}} 日です。残したいものはダウンロードしてください",
+    "Paused until the supplier recovers": "一時停止中（仕入先の復旧後に自動再開）",
+    "Pause until the supplier recovers": "停止し、仕入先の復旧後に自動再開",
+    "This supplier does not report model health": "この仕入先はモデルの稼働状況を提供していません"
   }
 }

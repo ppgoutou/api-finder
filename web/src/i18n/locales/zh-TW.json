@@ -9773,6 +9773,9 @@
     "How creating works": "創作須知",
     "The price shows before you generate": "生成前先看到價格",
     "Failed videos are refunded automatically": "失敗的影片自動退款",
-    "Videos are kept for {{days}} days, so download the ones you want": "影片保留 {{days}} 天，想留的記得下載"
+    "Videos are kept for {{days}} days, so download the ones you want": "影片保留 {{days}} 天，想留的記得下載",
+    "Paused until the supplier recovers": "已暫停，上游恢復後自動開啟",
+    "Pause until the supplier recovers": "暫停，上游恢復後自動開啟",
+    "This supplier does not report model health": "該上游不提供模型健康狀態"
   }
 }

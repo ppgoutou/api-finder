@@ -9773,6 +9773,9 @@
     "How creating works": "How creating works",
     "The price shows before you generate": "The price shows before you generate",
     "Failed videos are refunded automatically": "Failed videos are refunded automatically",
-    "Videos are kept for {{days}} days, so download the ones you want": "Videos are kept for {{days}} days, so download the ones you want"
+    "Videos are kept for {{days}} days, so download the ones you want": "Videos are kept for {{days}} days, so download the ones you want",
+    "Paused until the supplier recovers": "Paused until the supplier recovers",
+    "Pause until the supplier recovers": "Pause until the supplier recovers",
+    "This supplier does not report model health": "This supplier does not report model health"
   }
 }

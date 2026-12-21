@@ -9773,6 +9773,9 @@
     "How creating works": "Как устроено создание",
     "The price shows before you generate": "Цена видна до генерации",
     "Failed videos are refunded automatically": "За неудавшиеся видео деньги возвращаются автоматически",
-    "Videos are kept for {{days}} days, so download the ones you want": "Видео хранятся {{days}} дн. — скачайте те, что хотите сохранить"
+    "Videos are kept for {{days}} days, so download the ones you want": "Видео хранятся {{days}} дн. — скачайте те, что хотите сохранить",
+    "Paused until the supplier recovers": "Приостановлена до восстановления поставщика",
+    "Pause until the supplier recovers": "Приостановить до восстановления поставщика",
+    "This supplier does not report model health": "Этот поставщик не сообщает о состоянии моделей"
   }
 }

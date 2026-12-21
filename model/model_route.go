@@ -45,11 +45,14 @@ var routeModes = []string{RouteModeDefault, RouteModeFailover, RouteModeWeighted
 
 // ModelRouteLine is one supplier line of a model's route. Lines are kept in
 // the admin's order, which is the failover order and the tie-break of the
-// ranked modes. An off line never serves the model.
+// ranked modes. An off line never serves the model. ResumeWhenHealthy marks
+// an off line to be turned back on once its supplier reports the model
+// healthy again.
 type ModelRouteLine struct {
-	ChannelID int  `json:"channel_id"`
-	Weight    int  `json:"weight,omitempty"`
-	Off       bool `json:"off,omitempty"`
+	ChannelID         int  `json:"channel_id"`
+	Weight            int  `json:"weight,omitempty"`
+	Off               bool `json:"off,omitempty"`
+	ResumeWhenHealthy bool `json:"resume_when_healthy,omitempty"`
 }
 
 type ModelRoute struct {

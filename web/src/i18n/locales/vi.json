@@ -9773,6 +9773,9 @@
     "How creating works": "Cách tạo video",
     "The price shows before you generate": "Giá hiển thị trước khi tạo",
     "Failed videos are refunded automatically": "Video lỗi được hoàn tiền tự động",
-    "Videos are kept for {{days}} days, so download the ones you want": "Video được lưu {{days}} ngày, hãy tải về video bạn muốn giữ"
+    "Videos are kept for {{days}} days, so download the ones you want": "Video được lưu {{days}} ngày, hãy tải về video bạn muốn giữ",
+    "Paused until the supplier recovers": "Tạm dừng đến khi nhà cung cấp hoạt động lại",
+    "Pause until the supplier recovers": "Tạm dừng đến khi nhà cung cấp hoạt động lại",
+    "This supplier does not report model health": "Nhà cung cấp này không báo trạng thái mô hình"
   }
 }
