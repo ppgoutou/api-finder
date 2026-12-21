@@ -117,6 +117,8 @@ function OpsSupplierWalletCard(props: {
   const channelNames = supplier.channels
     .map((channel) => channel.name)
     .join(", ");
+  // Show the brand, not the domain.
+  const label = supplier.name || channelNames;
   const balance = supplier.balance_usd;
   const days =
     balance == null
@@ -159,7 +161,7 @@ function OpsSupplierWalletCard(props: {
       title={t("Channels: {{names}}", { names: channelNames })}
     >
       <div className="min-w-0 flex-1">
-        <div className="truncate text-sm font-medium">{supplier.host}</div>
+        <div className="truncate text-sm font-medium">{label}</div>
         <div
           className={cn(
             "truncate text-xs",
@@ -190,8 +192,8 @@ function OpsSupplierWalletCard(props: {
             rel="noopener noreferrer"
           />
         }
-        aria-label={t("Open {{handle}}", { handle: supplier.host })}
-        title={t("Open {{handle}}", { handle: supplier.host })}
+        aria-label={t("Open {{handle}}", { handle: label })}
+        title={t("Open {{handle}}", { handle: label })}
       >
         <ExternalLink aria-hidden />
       </Button>

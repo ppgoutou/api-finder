@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/url"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -26,7 +27,10 @@ type opsSupplierChannel struct {
 // opsSupplierBalance is the wallet of one supplier in use: every enabled
 // channel whose base URL is on the supplier's host shares it.
 type opsSupplierBalance struct {
-	Host     string               `json:"host"`
+	Host string `json:"host"`
+	// Name is the supplier's brand, taken from its first channel's name, so
+	// the page can show it instead of the domain.
+	Name     string               `json:"name"`
 	Channels []opsSupplierChannel `json:"channels"`
 	// Source is how the balance is read: "monitor" (a saved upstream balance
 	// alert monitor), "new_api" (a new-api supplier's /api/user/self with the
@@ -39,6 +43,20 @@ type opsSupplierBalance struct {
 	// it in the admin's display currency like every other figure.
 	BalanceUSD *float64 `json:"balance_usd,omitempty"`
 	Error      string   `json:"error,omitempty"`
+}
+
+// channelCodePrefix is the short code channels are named with, as in
+// "YM-有米" or "AM-AiMasker".
+var channelCodePrefix = regexp.MustCompile(`^[A-Za-z0-9]{1,5}[-_ ]+`)
+
+// supplierBrandName reads a supplier's brand from a channel name by dropping
+// the short code in front of it.
+func supplierBrandName(channelName string) string {
+	name := strings.TrimSpace(channelName)
+	if brand := strings.TrimSpace(channelCodePrefix.ReplaceAllString(name, "")); brand != "" {
+		return brand
+	}
+	return name
 }
 
 // supplierCurrencyOf reads a balance alert monitor's unit as a currency.
@@ -110,7 +128,7 @@ func GetOpsSupplierBalances(c *gin.Context) {
 		host := strings.ToLower(parsed.Hostname())
 		supplier, ok := byHost[host]
 		if !ok {
-			supplier = &opsSupplierBalance{Host: host, Channels: []opsSupplierChannel{}}
+			supplier = &opsSupplierBalance{Host: host, Name: supplierBrandName(channel.Name), Channels: []opsSupplierChannel{}}
 			byHost[host] = supplier
 			suppliers = append(suppliers, supplier)
 			readers[host] = &supplierReader{}
