@@ -27,6 +27,7 @@ import {
   dismissPromoPopupForDay,
   isPromoPopupPage,
   isPromoPopupSuppressed,
+  PROMO_POPUP_DELAY_MS,
   recordPromoPopupView,
   toPromoDay,
 } from '../../lib/promo-popup'
@@ -37,8 +38,9 @@ const PromoDialog = lazy(() =>
 
 /**
  * Opens the promotion popup on the first page of a visit, whichever page the
- * visitor lands on, up to the daily limit of this browser. Sign-in and other
- * mid-task pages wait for the next page.
+ * visitor lands on, up to the daily limit of this browser, once they have
+ * spent a few seconds on it or scrolled past the first screen. Sign-in and
+ * other mid-task pages wait for the next page.
  */
 export function PromoPopup() {
   const pathname = useRouterState({
@@ -64,6 +66,7 @@ export function PromoPopup() {
   const hasCards = cards.length > 0 && !waitForTier && !waitForProgram
   const onPopupPage = isPromoPopupPage(pathname)
   const decided = useRef(false)
+  const [due, setDue] = useState(false)
   const [shown, setShown] = useState(false)
   const [closed, setClosed] = useState(false)
 
@@ -71,11 +74,28 @@ export function PromoPopup() {
   useEffect(() => {
     if (decided.current || !hasCards || !onPopupPage) return
     decided.current = true
-    const today = toPromoDay(new Date())
-    if (isPromoPopupSuppressed(today, popup.dailyLimit)) return
-    recordPromoPopupView(today)
-    setShown(true)
+    if (isPromoPopupSuppressed(toPromoDay(new Date()), popup.dailyLimit)) return
+    setDue(true)
   }, [hasCards, onPopupPage, popup.dailyLimit])
+
+  // A due popup opens after the delay or a scroll past the first screen,
+  // whichever comes first, and only then counts as a view.
+  useEffect(() => {
+    if (!due || shown) return
+    const open = () => {
+      recordPromoPopupView(toPromoDay(new Date()))
+      setShown(true)
+    }
+    const onScroll = () => {
+      if (window.scrollY > window.innerHeight) open()
+    }
+    const timer = window.setTimeout(open, PROMO_POPUP_DELAY_MS)
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      window.clearTimeout(timer)
+      window.removeEventListener('scroll', onScroll)
+    }
+  }, [due, shown])
 
   if (!shown || !hasCards) return null
 

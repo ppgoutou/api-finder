@@ -26,7 +26,10 @@ import { Button } from '@/components/ui/button'
 import { usePricingData } from '@/features/pricing/hooks/use-pricing-data'
 import { useVipPriceContext } from '@/features/pricing/hooks/use-vip-price-context'
 import { formatTaskUsageUnitPrice } from '@/features/pricing/lib/dynamic-price'
-import { VIDEO_PRICE_FRACTION_DIGITS } from '@/features/pricing/lib/video-pricing'
+import {
+  getModelDurationRange,
+  VIDEO_PRICE_FRACTION_DIGITS,
+} from '@/features/pricing/lib/video-pricing'
 import { handoffFromPrompt } from '@/features/video-studio/lib/prompt-handoff'
 import { useHolidayTheme } from '@/hooks/use-holiday-theme'
 import { useStatus } from '@/hooks/use-status'
@@ -73,11 +76,22 @@ export function VideoHero(props: VideoHeroProps) {
   if (giftOpen) ctaLabel = t('Sign up and open your welcome gift')
   if (props.isAuthenticated) ctaLabel = t('Open AI Studio')
 
+  // The longest clip any model on sale can make, so the fact follows the
+  // catalog instead of one model.
+  const longestClip = pricing.models.reduce(
+    (longest, model) =>
+      model.unavailable
+        ? longest
+        : Math.max(longest, getModelDurationRange(model)?.[1] ?? 0),
+    0
+  )
   const facts = [
     t('Up to 4K resolution'),
-    t('4–30 seconds per clip'),
+    longestClip > 0
+      ? t('Up to {{seconds}} seconds per clip', { seconds: longestClip })
+      : t('4–30 seconds per clip'),
     t('Text, image or reference-video input'),
-    t('Top up by card, use instantly'),
+    t('Top up by card, USDT or code, use instantly'),
   ]
 
   return (

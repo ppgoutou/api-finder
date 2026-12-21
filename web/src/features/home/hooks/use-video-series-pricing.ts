@@ -77,7 +77,10 @@ export type VideoSeriesPricing = {
    */
   variants: string[]
   isNew: boolean
-  /** Lowest per-second price for each resolution, in resolution order. */
+  /**
+   * Lowest price for each resolution, in resolution order: per second, or
+   * per video for a series billed only per video.
+   */
   rows: SeriesPriceRow[]
   /** Cheapest of the rows, for the card headline. */
   lowest: SeriesPriceRow | null
@@ -85,7 +88,7 @@ export type VideoSeriesPricing = {
   perVideo: SeriesPriceRow | null
   /**
    * No model of the series is billed per second, so the per-video price is
-   * the headline and the rows divide it by the longest video.
+   * the headline and the rows list per-video prices.
    */
   billedPerVideo: boolean
   durationRange?: readonly [number, number]
@@ -97,6 +100,11 @@ type PriceCandidate = Omit<
   'officialPrice' | 'discount' | 'vipPrice'
 > & {
   value: number
+  /**
+   * Longest video of a per-video price, which turns the per-second official
+   * price into a per-video one.
+   */
+  seconds?: number
 }
 
 /** Sort key of a lowercase resolution option: 480p < 768p < 1080p < 2k < 4k. */
@@ -217,11 +225,12 @@ export function useVideoSeriesPricing(): VideoSeriesPricing[] {
     )
 
     const bestByOption = new Map<string, PriceCandidate>()
-    const officialByOption = new Map<string, number>()
+    // Official per-second price of each option, by model.
+    const officialsByOption = new Map<string, Map<string, number>>()
     let perVideo: PriceCandidate | undefined
-    // Per-video prices spread over the longest video, used for the rows only
-    // when no model of the series is billed per second.
-    const perVideoSecondByOption = new Map<string, PriceCandidate>()
+    // Cheapest per-video price of each option, used for the rows only when no
+    // model of the series is billed per second.
+    const perVideoByOption = new Map<string, PriceCandidate>()
     let minDuration = Infinity
     let maxDuration = 0
     const aspectRatios = new Set<string>()
@@ -254,29 +263,23 @@ export function useVideoSeriesPricing(): VideoSeriesPricing[] {
           value,
         }
         if (isBetterPrice(candidate, perVideo)) perVideo = candidate
-        const maxSeconds = getModelDurationRange(model)?.[1]
-        if (!maxSeconds) continue
-        const secondValue = value / maxSeconds
-        const secondCandidate: PriceCandidate = {
+        const optionCandidate = {
           ...candidate,
-          price: formatPrice(secondValue),
-          value: secondValue,
+          seconds: getModelDurationRange(model)?.[1],
         }
         if (
-          isBetterPrice(
-            secondCandidate,
-            perVideoSecondByOption.get(candidate.option)
-          )
+          isBetterPrice(optionCandidate, perVideoByOption.get(candidate.option))
         ) {
-          perVideoSecondByOption.set(candidate.option, secondCandidate)
+          perVideoByOption.set(candidate.option, optionCandidate)
         }
       }
       // The official price is display-only, so group ratios never apply.
       for (const row of getOfficialVideoPricing(model)?.rows ?? []) {
+        if (!(row.secondPrice > 0)) continue
         const option = row.option.toLowerCase()
-        if (!officialByOption.has(option) && row.secondPrice > 0) {
-          officialByOption.set(option, row.secondPrice)
-        }
+        const officials = officialsByOption.get(option) ?? new Map()
+        officials.set(model.model_name, row.secondPrice)
+        officialsByOption.set(option, officials)
       }
       const range = getModelDurationRange(model)
       if (range) {
@@ -316,8 +319,18 @@ export function useVideoSeriesPricing(): VideoSeriesPricing[] {
       ]
     }
 
+    const billedPerVideo = bestByOption.size === 0
     const toRow = (candidate: PriceCandidate): SeriesPriceRow => {
-      const official = officialByOption.get(candidate.option)
+      // The price's own model sets the official price, so the discount never
+      // depends on the order models arrive in; another model's price is used
+      // only when it has none, and then the lowest, to never overstate it.
+      const officials = officialsByOption.get(candidate.option)
+      let official =
+        officials?.get(candidate.modelName) ??
+        (officials ? Math.min(...officials.values()) : undefined)
+      if (official && billedPerVideo) {
+        official = candidate.seconds ? official * candidate.seconds : undefined
+      }
       return {
         option: candidate.option,
         price: candidate.price,
@@ -331,9 +344,8 @@ export function useVideoSeriesPricing(): VideoSeriesPricing[] {
       }
     }
 
-    const billedPerVideo = bestByOption.size === 0
-    const secondRows = billedPerVideo ? perVideoSecondByOption : bestByOption
-    const ranked = [...secondRows.values()].sort(
+    const optionRows = billedPerVideo ? perVideoByOption : bestByOption
+    const ranked = [...optionRows.values()].sort(
       (a, b) => resolutionRank(a.option) - resolutionRank(b.option)
     )
     const lowest = ranked.reduce<PriceCandidate | undefined>(

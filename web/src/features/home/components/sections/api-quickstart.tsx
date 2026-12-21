@@ -16,25 +16,28 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
 import { CopyButton } from '@/components/copy-button'
 import { useStatus } from '@/hooks/use-status'
-
-import { HERO_VIDEO } from '../../lib/video-home'
 
 export function ApiQuickstart() {
   const { t } = useTranslation()
   const { status } = useStatus()
   const serverAddress =
     (status?.server_address as string | undefined) || window.location.origin
-  const prompt = t(HERO_VIDEO.prompt).replaceAll("'", '’')
+  const docsLink = status?.docs_link as string | undefined
+  // A short prompt keeps the sample from scrolling sideways on phones.
+  const prompt = t(
+    'A silver sports car glides through a rainy neon street at night, cinematic.'
+  ).replaceAll("'", '’')
   const code = [
     `curl ${serverAddress.replace(/\/+$/, '')}/v1/videos \\`,
     '  -H "Authorization: Bearer $API_KEY" \\',
     '  -H "Content-Type: application/json" \\',
     "  -d '{",
-    '    "model": "seedance-2.0",',
+    '    "model": "seedance-2.6",',
     `    "prompt": ${JSON.stringify(prompt)},`,
     '    "seconds": "5",',
     '    "size": "1280x720"',
@@ -45,7 +48,7 @@ export function ApiQuickstart() {
     {
       title: t('Sign up and top up'),
       desc: t(
-        'Pay by card; credits are available as soon as payment completes.'
+        'Pay by card, USDT or redemption code; credits are available as soon as payment completes.'
       ),
     },
     {
@@ -88,6 +91,23 @@ export function ApiQuickstart() {
               </li>
             ))}
           </ol>
+          {docsLink ? (
+            <a
+              href={docsLink}
+              target='_blank'
+              rel='noreferrer'
+              className='text-brand dark:text-brand-on-dark mt-7 inline-block text-sm font-semibold hover:underline'
+            >
+              {t('Read the API docs')} →
+            </a>
+          ) : (
+            <Link
+              to='/docs'
+              className='text-brand dark:text-brand-on-dark mt-7 inline-block text-sm font-semibold hover:underline'
+            >
+              {t('Read the API docs')} →
+            </Link>
+          )}
         </div>
         <div className='border-border/60 bg-ink min-w-0 flex-[1.4_1_28rem] overflow-hidden rounded-2xl border text-white/85'>
           <div className='flex items-center justify-between border-b border-white/10 px-4 py-2'>
