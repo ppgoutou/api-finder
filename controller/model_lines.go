@@ -30,6 +30,11 @@ type modelLineView struct {
 	Cost    *float64           `json:"cost,omitempty"`
 	Success model.RouteSuccess `json:"success"`
 	Paused  bool               `json:"paused"`
+	// ResumeWhenHealthy: the paused line turns back on once the supplier
+	// reports the model healthy. HealthReported: the supplier reports it, so
+	// the line can be paused that way.
+	ResumeWhenHealthy bool `json:"resume_when_healthy"`
+	HealthReported    bool `json:"health_reported"`
 	// Position is the attempt the route gives the line now, from 1, inside
 	// the user groups it serves; 0 for a line that does not serve: disabled
 	// or paused.
@@ -96,6 +101,10 @@ func GetModelLines(c *gin.Context) {
 		// Lines paused for every group; a group's own paused lines only
 		// leave its own order.
 		paused := model.PausedRouteLines(name, "")
+		resuming := make(map[int]bool)
+		for _, line := range route.Lines {
+			resuming[line.ChannelID] = line.Off && line.ResumeWhenHealthy
+		}
 		view := modelLinesView{Mode: route.Mode, Lines: []modelLineView{}}
 		byGroup := make(map[string][]int)
 		priorities := make(map[int]int64)
@@ -110,6 +119,9 @@ func GetModelLines(c *gin.Context) {
 				UpstreamModel: upstreamModelName(generation, channel, name),
 				Success:       model.ModelRouteSuccess(channel.Id, name),
 				Paused:        paused[channel.Id],
+				// Health comes from the MaxForAI price list.
+				ResumeWhenHealthy: paused[channel.Id] && resuming[channel.Id],
+				HealthReported:    channelPluginKey(channel) == maxforaiPluginKey,
 			}
 			if cost, ok := costs[name][channel.Id]; ok {
 				line.Cost = &cost
@@ -171,6 +183,9 @@ type modelLineRequest struct {
 	ModelName string `json:"model_name"`
 	ChannelID int    `json:"channel_id"`
 	Paused    bool   `json:"paused"`
+	// ResumeWhenHealthy, with Paused, turns the line back on once its
+	// supplier reports the model healthy; only suppliers that report it.
+	ResumeWhenHealthy bool `json:"resume_when_healthy"`
 }
 
 // decodeModelLineRequest reads the request and checks the channel serves the
@@ -227,14 +242,20 @@ func PauseModelLine(c *gin.Context) {
 	if !ok {
 		return
 	}
+	resume := request.Paused && request.ResumeWhenHealthy
+	if resume && !reportsLineHealth(request.ChannelID) {
+		common.ApiErrorStatus(c, http.StatusBadRequest, common.NewMessage("This supplier does not report model health"))
+		return
+	}
 	route := model.GetModelRoutes()[request.ModelName]
 	at := slices.IndexFunc(route.Lines, func(line model.ModelRouteLine) bool { return line.ChannelID == request.ChannelID })
 	switch {
 	case at >= 0:
 		route.Lines = slices.Clone(route.Lines)
 		route.Lines[at].Off = request.Paused
+		route.Lines[at].ResumeWhenHealthy = resume
 	case request.Paused:
-		route.Lines = append(slices.Clone(route.Lines), model.ModelRouteLine{ChannelID: request.ChannelID, Off: true})
+		route.Lines = append(slices.Clone(route.Lines), model.ModelRouteLine{ChannelID: request.ChannelID, Off: true, ResumeWhenHealthy: resume})
 	}
 	if err := saveModelRoute(request.ModelName, route); err != nil {
 		common.ApiError(c, err)

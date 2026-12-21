@@ -36,7 +36,11 @@ import { pauseModelLine, removeModelLine } from '../api'
 import { modelsQueryKeys } from '../lib'
 import type { ModelLineView, ModelLinesView } from '../types'
 
-type PendingAction = { kind: 'pause' | 'remove'; line: ModelLineView }
+type PendingAction = {
+  kind: 'pause' | 'remove'
+  line: ModelLineView
+  resumeWhenHealthy?: boolean
+}
 
 /**
  * The supplier lines behind one model, shown under its row on the model
@@ -93,14 +97,26 @@ export function ModelLinesPanel(props: {
       setPending(null)
     }
   }
-  const setPaused = (line: ModelLineView, paused: boolean) =>
+  const setPaused = (
+    line: ModelLineView,
+    paused: boolean,
+    resumeWhenHealthy = false
+  ) =>
     run(line, () =>
       pauseModelLine({
         model_name: props.modelName,
         channel_id: line.channel_id,
         paused,
+        ...(paused && resumeWhenHealthy ? { resume_when_healthy: true } : {}),
       })
     )
+  const askPause = (line: ModelLineView, resumeWhenHealthy: boolean) => {
+    if (isLastServing(line)) {
+      setPending({ kind: 'pause', line, resumeWhenHealthy })
+    } else {
+      void setPaused(line, true, resumeWhenHealthy)
+    }
+  }
   const remove = (line: ModelLineView) =>
     run(line, () =>
       removeModelLine({
@@ -125,7 +141,11 @@ export function ModelLinesPanel(props: {
         <StatusBadge
           size='sm'
           variant='neutral'
-          label={t('Paused')}
+          label={
+            line.resume_when_healthy
+              ? t('Paused until the supplier recovers')
+              : t('Paused')
+          }
           copyable={false}
         />
       )
@@ -215,14 +235,23 @@ export function ModelLinesPanel(props: {
               onClick={() => {
                 if (line.paused) {
                   void setPaused(line, false)
-                } else if (isLastServing(line)) {
-                  setPending({ kind: 'pause', line })
                 } else {
-                  void setPaused(line, true)
+                  askPause(line, false)
                 }
               }}
             >
               {line.paused ? t('Resume routing') : t('Pause routing')}
+            </Button>
+          )}
+          {/* The supplier says when its model is healthy again. */}
+          {line.routable && !line.paused && line.health_reported && (
+            <Button
+              variant='ghost'
+              size='sm'
+              disabled={busy !== null}
+              onClick={() => askPause(line, true)}
+            >
+              {t('Pause until the supplier recovers')}
             </Button>
           )}
           <Button
@@ -291,8 +320,11 @@ export function ModelLinesPanel(props: {
         isLoading={busy !== null}
         handleConfirm={() => {
           if (!target) return
-          if (pending?.kind === 'pause') void setPaused(target, true)
-          else void remove(target)
+          if (pending?.kind === 'pause') {
+            void setPaused(target, true, pending.resumeWhenHealthy)
+          } else {
+            void remove(target)
+          }
         }}
       />
     </>

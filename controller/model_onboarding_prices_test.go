@@ -2004,3 +2004,70 @@ func TestUpstreamGoneNoticeAnnouncesEachLineOnce(t *testing.T) {
 	assert.False(t, urgent)
 	assert.Contains(t, message, "video（B）：还有 1 条线路在供货")
 }
+
+func TestPausedMaxforaiLineResumesWhenTheSiteReportsTheModelHealthy(t *testing.T) {
+	modelManagementDB(t, "sqlite", "")
+	service.InitHttpClient()
+	t.Cleanup(func() { _ = model.LoadModelRoutes("") })
+	health := "unavailable"
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, "Bearer channel-key", r.Header.Get("Authorization"), "health is read with the channel key")
+		_, _ = w.Write([]byte(`{"object":"list","currency":"CNY","data":[
+			{"model":"XK-kling","pricing":{"status":"ready"},"health":{"status":"` + health + `"}},
+			{"model":"官转-wan","pricing":{"status":"ready"},"health":{"status":"available"}}
+		]}`))
+	}))
+	t.Cleanup(upstream.Close)
+	require.NoError(t, model.DB.AutoMigrate(&model.TaskPlugin{}))
+	require.NoError(t, model.SaveTaskPlugin(&model.TaskPlugin{Key: "maxforai", APIVersion: 1, Version: "1.0.0", Source: maxforaiTestPluginSource, SourceHash: "maxforai-1", Enabled: true}))
+	require.NoError(t, model.ActivateTaskPlugin("maxforai", "1.0.0"))
+	require.NoError(t, syncTaskPluginsOnce())
+	t.Cleanup(func() { jsplugin.DefaultRegistry.Unregister("maxforai") })
+	baseURL := upstream.URL
+	setting := `{"task_plugin_key":"maxforai"}`
+	require.NoError(t, model.DB.Create(&model.Channel{
+		Id: 1, Type: constant.ChannelTypeTaskPlugin, Key: "channel-key", Status: common.ChannelStatusEnabled, Name: "MF",
+		Group: "default", Models: "kling-MF,wan-MF", BaseURL: &baseURL, Setting: &setting,
+	}).Error)
+	require.NoError(t, model.DB.Create(&model.Channel{
+		Id: 2, Type: 1, Key: "k", Status: common.ChannelStatusEnabled, Name: "other", Group: "default", Models: "kling-MF",
+	}).Error)
+	pause := func(body string) bool {
+		t.Helper()
+		recorder := httptest.NewRecorder()
+		context, _ := gin.CreateTestContext(recorder)
+		context.Request = httptest.NewRequest(http.MethodPost, "/", strings.NewReader(body))
+		PauseModelLine(context)
+		var response struct {
+			Success bool `json:"success"`
+		}
+		require.NoError(t, common.Unmarshal(recorder.Body.Bytes(), &response))
+		return response.Success
+	}
+	line := func(name string, channelID int) model.ModelRouteLine {
+		for _, line := range model.GetModelRoutes()[name].Lines {
+			if line.ChannelID == channelID {
+				return line
+			}
+		}
+		return model.ModelRouteLine{ChannelID: channelID}
+	}
+
+	assert.False(t, pause(`{"model_name":"kling-MF","channel_id":2,"paused":true,"resume_when_healthy":true}`), "a supplier that reports no health cannot resume a line by itself")
+	require.True(t, pause(`{"model_name":"kling-MF","channel_id":1,"paused":true,"resume_when_healthy":true}`))
+	require.True(t, pause(`{"model_name":"wan-MF","channel_id":1,"paused":true}`))
+	assert.True(t, lineResumeHandler{}.Enabled(), "the check runs while a line waits for its supplier")
+
+	resumed, err := resumeHealthyLines(context.Background())
+	require.NoError(t, err)
+	assert.Empty(t, resumed)
+	assert.Equal(t, model.ModelRouteLine{ChannelID: 1, Off: true, ResumeWhenHealthy: true}, line("kling-MF", 1), "an unavailable model keeps its line paused")
+	assert.Equal(t, model.ModelRouteLine{ChannelID: 1, Off: true}, line("wan-MF", 1), "a line paused by hand stays paused however healthy its model is")
+
+	health = "available"
+	resumed, err = resumeHealthyLines(context.Background())
+	require.NoError(t, err)
+	assert.Equal(t, []string{"kling-MF · MF（渠道 1）· 上游 XK-kling"}, resumed)
+	assert.Equal(t, model.ModelRouteLine{ChannelID: 1}, line("kling-MF", 1), "the line serves again and forgets the mark")
+	assert.False(t, lineResumeHandler{}.Enabled(), "nothing left to wait for")
+}

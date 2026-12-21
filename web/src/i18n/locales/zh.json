@@ -9805,6 +9805,9 @@
     "How creating works": "创作须知",
     "The price shows before you generate": "生成前先看到价格",
     "Failed videos are refunded automatically": "失败的视频自动退款",
-    "Videos are kept for {{days}} days, so download the ones you want": "视频保留 {{days}} 天，想留的记得下载"
+    "Videos are kept for {{days}} days, so download the ones you want": "视频保留 {{days}} 天，想留的记得下载",
+    "Paused until the supplier recovers": "已暂停，上游恢复后自动打开",
+    "Pause until the supplier recovers": "暂停，上游恢复后自动打开",
+    "This supplier does not report model health": "该上游不提供模型健康状态"
   }
 }

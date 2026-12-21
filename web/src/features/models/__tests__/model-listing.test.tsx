@@ -884,6 +884,8 @@ it('expands a model into its supplier lines and pauses or takes one down', async
     groups: ['default'],
     success: { successes: 9, total: 10 },
     paused: false,
+    resume_when_healthy: false,
+    health_reported: false,
     routable: true,
   }
   const { get } = await renderList([served], {
@@ -905,6 +907,7 @@ it('expands a model into its supplier lines and pauses or takes one down', async
             channel_name: 'South',
             upstream_model: 'S-clip',
             position: 2,
+            health_reported: true,
           },
         ],
       },
@@ -942,12 +945,28 @@ it('expands a model into its supplier lines and pauses or takes one down', async
     paused: true,
   })
   expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+  expect(
+    within(north).queryByRole('button', {
+      name: 'Pause until the supplier recovers',
+    })
+  ).not.toBeInTheDocument()
 
   const south = screen.getByText('S-clip').closest('tr') as HTMLElement
+  await user.click(
+    within(south).getByRole('button', {
+      name: 'Pause until the supplier recovers',
+    })
+  )
+  expect(post).toHaveBeenLastCalledWith('/api/models/lines/pause', {
+    model_name: 'clip-MF',
+    channel_id: 2,
+    paused: true,
+    resume_when_healthy: true,
+  })
   await user.click(within(south).getByRole('button', { name: 'Take down' }))
   const dialog = await screen.findByRole('alertdialog')
   expect(dialog).toHaveTextContent('Take clip-MF off South?')
-  expect(post).toHaveBeenCalledTimes(1)
+  expect(post).toHaveBeenCalledTimes(2)
   await user.click(within(dialog).getByRole('button', { name: 'Take down' }))
   await waitFor(() =>
     expect(post).toHaveBeenCalledWith('/api/models/lines/remove', {
@@ -1028,6 +1047,8 @@ it('does not route lines that each sit in their own group', async () => {
               upstream_model: 'seedance',
               success: { successes: 0, total: 0 },
               paused: false,
+              resume_when_healthy: false,
+              health_reported: false,
               position: 1,
               routable: false,
             },
@@ -1039,6 +1060,8 @@ it('does not route lines that each sit in their own group', async () => {
               upstream_model: 'seedance',
               success: { successes: 0, total: 0 },
               paused: false,
+              resume_when_healthy: false,
+              health_reported: false,
               position: 1,
               routable: false,
             },

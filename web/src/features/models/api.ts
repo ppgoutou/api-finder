@@ -371,6 +371,8 @@ export async function pauseModelLine(request: {
   model_name: string
   channel_id: number
   paused: boolean
+  /** With paused: turn the line back on once the supplier reports the model healthy. */
+  resume_when_healthy?: boolean
 }): Promise<{ success: boolean; message?: string }> {
   const res = await api.post('/api/models/lines/pause', request)
   return res.data

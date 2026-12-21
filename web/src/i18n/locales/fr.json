@@ -9805,6 +9805,9 @@
     "How creating works": "Comment fonctionne la création",
     "The price shows before you generate": "Le prix s'affiche avant de générer",
     "Failed videos are refunded automatically": "Les vidéos échouées sont remboursées automatiquement",
-    "Videos are kept for {{days}} days, so download the ones you want": "Les vidéos sont conservées {{days}} jours : téléchargez celles que vous voulez garder"
+    "Videos are kept for {{days}} days, so download the ones you want": "Les vidéos sont conservées {{days}} jours : téléchargez celles que vous voulez garder",
+    "Paused until the supplier recovers": "En pause jusqu’au rétablissement du fournisseur",
+    "Pause until the supplier recovers": "Suspendre jusqu’au rétablissement du fournisseur",
+    "This supplier does not report model health": "Ce fournisseur n’indique pas l’état des modèles"
   }
 }

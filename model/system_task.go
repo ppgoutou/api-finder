@@ -26,6 +26,7 @@ const (
 	SystemTaskTypeTaskErrorAlert    = "task_error_alert"
 	SystemTaskTypeTaskStats         = "task_hourly_stats"
 	SystemTaskTypeFenglangReconcile = "fenglang_reconcile"
+	SystemTaskTypeLineResume        = "line_health_resume"
 )
 
 var ErrSystemTaskLockLost = errors.New("system task lock lost")

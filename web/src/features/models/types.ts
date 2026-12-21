@@ -774,6 +774,10 @@ export type ModelLineView = {
   success: { successes: number; total: number }
   /** A paused line takes none of the model's requests. */
   paused: boolean
+  /** The paused line turns back on once the supplier reports the model healthy. */
+  resume_when_healthy: boolean
+  /** The supplier reports model health, so the line can be paused until it recovers. */
+  health_reported: boolean
   /** The attempt the line gets now inside its groups, from 1; 0 when it does not serve. */
   position: number
   /**

@@ -312,7 +312,7 @@ func pausedOnly(lines []model.ModelRouteLine) []model.ModelRouteLine {
 	paused := make([]model.ModelRouteLine, 0)
 	for _, line := range lines {
 		if line.Off {
-			paused = append(paused, model.ModelRouteLine{ChannelID: line.ChannelID, Off: true})
+			paused = append(paused, model.ModelRouteLine{ChannelID: line.ChannelID, Off: true, ResumeWhenHealthy: line.ResumeWhenHealthy})
 		}
 	}
 	return paused
@@ -351,6 +351,18 @@ func SetModelRoute(c *gin.Context) {
 		}
 	}
 	routes := model.GetModelRoutes()
+	// The route editor does not send the auto resume mark; a line that stays
+	// paused keeps it.
+	route.Lines = slices.Clone(route.Lines)
+	for i, line := range route.Lines {
+		stored := slices.IndexFunc(routes[name].Lines, func(old model.ModelRouteLine) bool { return old.ChannelID == line.ChannelID })
+		if line.Off && stored >= 0 && routes[name].Lines[stored].Off {
+			route.Lines[i].ResumeWhenHealthy = route.Lines[i].ResumeWhenHealthy || routes[name].Lines[stored].ResumeWhenHealthy
+		}
+		if !line.Off {
+			route.Lines[i].ResumeWhenHealthy = false
+		}
+	}
 	routes[name] = route
 	if err := model.ValidateModelRoutes(routes); err != nil {
 		common.ApiErrorStatus(c, http.StatusBadRequest, common.NewMessage("Invalid route settings"))
