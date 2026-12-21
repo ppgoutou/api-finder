@@ -345,9 +345,13 @@ var (
 	// "参考素材未完整到达" is MaxForAI's PROVIDER_REJECTED for an @ reference
 	// whose image, video or audio did not all arrive.
 	promptRefMissingPatterns = []string{"提示词引用了", "requires a corresponding image asset", "参考素材未完整到达"}
-	// MaxForAI refusing the upstream model name we sent ("model 填写有误"):
-	// its catalog changed, which the customer can only wait out.
-	upstreamModelRejectedPatterns = []string{"model 填写有误"}
+	// MaxForAI refusing the upstream model name we sent ("model 填写有误"), or
+	// saying the model behind it was withdrawn ("所选模型已停用或下架"): its
+	// catalog changed, which the customer can only wait out.
+	upstreamModelRejectedPatterns = []string{"model 填写有误", "已停用或下架"}
+	// MaxForAI's lines when too many tasks wait: "当前排队人数较多" on submit,
+	// "当前生成排队较多" on a task it then refunds.
+	queueFullPatterns = []string{"排队人数较多", "排队较多"}
 	// "真人或肖像" is Fenglang's review naming a reference asset.
 	realPersonPatterns = []string{"privacyinformation", "real person", "真人人脸", "隐私信息", "真人或肖像"}
 )
@@ -411,6 +415,7 @@ var textRules = []rule{
 	// failures; the customer can only wait. "idempotency_conflict" is a supplier
 	// refusing a replayed submission, which a new request does not repeat.
 	{CodeServiceBusy, []string{"overloaded", "saturated", "负载已饱和", "model_intake_paused", "失败率太高", "idempotency_conflict"}},
+	{CodeServiceBusy, queueFullPatterns},
 	{CodeUpstreamAuth, []string{"invalid auth"}},
 	{CodeRequestCancelled, []string{"context canceled"}},
 	{CodeConnectionFailed, []string{"dial tcp", "connection refused", "context deadline exceeded", "connection reset", "no such host"}},
@@ -420,7 +425,9 @@ var textRules = []rule{
 	{CodeInternalError, []string{"failed to persist task", "task submission returned no result", "plugin usage enum", "plugin usage value must"}},
 	{CodeSettlementError, []string{"failed to settle task billing"}},
 	{CodeInvalidFormat, []string{"invalidparameter"}},
-	{CodeServiceUnavailable, []string{"video_request_failed", "暂时不可用", "error code: 502", "error code: 503", "error code: 504"}},
+	{CodeServiceUnavailable, []string{"video_request_failed", "暂时不可用", "error code: 502", "error code: 503", "error code: 504",
+		// A supplier's gateway answering with its own HTML error page.
+		"502 bad gateway", "504 gateway time-out"}},
 }
 
 // Task failures are stored without params, because fail reasons are rendered
@@ -486,6 +493,10 @@ var failReasonRules = []rule{
 		"任务未完成，请重新提交", "服务临时波动", "upstream channel is temporarily unavailable", "already in final state",
 		"任务请求失败", "task submission did not finish", "the task has no upstream task id"}},
 	{CodeTaskServiceUnavailable, upstreamModelRejectedPatterns},
+	{CodeTaskServiceUnavailable, queueFullPatterns},
+	// A supplier's gateway HTML error page stored as the fail reason, and
+	// AiMasker's "生成失败，冻结积分已退回" that names no cause.
+	{CodeTaskServiceUnavailable, []string{"502 bad gateway", "504 gateway time-out", "冻结积分已退回"}},
 }
 
 // A supplier that stops tasks after 30 minutes reported the stop with the text
