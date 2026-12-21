@@ -110,3 +110,49 @@ func TestNewUserTopupBonusFollowsRefundAndDisputeRestore(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, 6_000_000, getUserQuotaForPaymentGuardTest(t, 704), "a dispute won gives both back")
 }
+
+func TestNewUserTopupBonusAndAffRebateOneOrTheOther(t *testing.T) {
+	payment := operation_setting.GetPaymentSetting()
+	oldPayment := *payment
+	oldPercent, oldWindow := common.AffRebatePercent, common.AffRebateWindowDays
+	t.Cleanup(func() {
+		*payment = oldPayment
+		common.AffRebatePercent, common.AffRebateWindowDays = oldPercent, oldWindow
+	})
+	payment.ComplianceConfirmed = true
+	payment.ComplianceTermsVersion = operation_setting.CurrentComplianceTermsVersion
+	common.AffRebatePercent, common.AffRebateWindowDays = 10, 0
+
+	rebatesFor := func(tradeNo string) int64 {
+		var count int64
+		require.NoError(t, DB.Model(&AffRebate{}).Where("source_ref = ?", tradeNo).Count(&count).Error)
+		return count
+	}
+	testCases := []struct {
+		name            string
+		exclusive       bool
+		firstHasRebate  int64
+		secondHasRebate int64
+	}{
+		{name: "switch off: bonus and rebate both", exclusive: false, firstHasRebate: 1, secondHasRebate: 1},
+		{name: "switch on: bonus top-up earns no rebate", exclusive: true, firstHasRebate: 0, secondHasRebate: 1},
+	}
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			setting := bonusOn
+			setting.ExclusiveWithAffRebate = tc.exclusive
+			setupNewUserBonusTest(t, setting)
+			require.NoError(t, DB.Create(&User{Id: 710, Username: "inviter", AffCode: "inv710", Status: common.UserStatusEnabled}).Error)
+			newUserWithStripeOrder(t, 711, 60, "NUB-AFF-1", 10)
+			require.NoError(t, DB.Model(&User{}).Where("id = ?", 711).Update("inviter_id", 710).Error)
+
+			require.NoError(t, Recharge("NUB-AFF-1", "cus_5", "127.0.0.1"))
+			assert.Equal(t, 6_000_000, getUserQuotaForPaymentGuardTest(t, 711), "the bonus is paid either way")
+			assert.Equal(t, tc.firstHasRebate, rebatesFor("NUB-AFF-1"))
+
+			addStripeOrder(t, 711, "NUB-AFF-2", 10)
+			require.NoError(t, Recharge("NUB-AFF-2", "cus_5", "127.0.0.1"))
+			assert.Equal(t, tc.secondHasRebate, rebatesFor("NUB-AFF-2"), "a top-up without the bonus earns the rebate")
+		})
+	}
+}

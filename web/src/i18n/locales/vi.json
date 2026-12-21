@@ -9456,6 +9456,8 @@
     "Hours after sign-up": "Số giờ sau khi đăng ký",
     "Bonus (%)": "Thưởng (%)",
     "Largest bonus (USD)": "Thưởng tối đa (USD)",
+    "Bonus or invite rebate, not both": "Thưởng nạp đầu hoặc hoa hồng mời, không cả hai",
+    "When on, the top-up that gets the new-user bonus earns the inviter no rebate. Later top-ups earn the rebate as usual. When off, both are given.": "Khi bật, lần nạp nhận thưởng người dùng mới sẽ không tạo hoa hồng cho người mời. Các lần nạp sau vẫn có hoa hồng như thường. Khi tắt, cả hai đều được áp dụng.",
     "0 means no limit": "0 nghĩa là không giới hạn",
     "{{hours}} h {{minutes}} min left": "Còn {{hours}} giờ {{minutes}} phút",
     "Your first top-up gets {{percent}}% extra credit, up to {{max}}": "Lần nạp đầu được cộng thêm {{percent}}% tín dụng, tối đa {{max}}",

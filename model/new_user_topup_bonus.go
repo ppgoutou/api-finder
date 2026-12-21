@@ -204,3 +204,16 @@ func announceNewUserTopupBonus(bonus *NewUserTopupBonus, callerIp string, paymen
 	syncCreditUserQuotaCache(bonus.UserId, bonus.BonusQuota, common.LogText("new user top-up bonus"))
 	RecordTopupLog(bonus.UserId, common.NewMessage("New-user top-up bonus added: {{quota}} ({{percent}}%)", map[string]any{"quota": quota, "percent": bonus.Percent}), callerIp, paymentMethod, provider)
 }
+
+// withholdAffRebateForNewUserBonus drops, in tx, the inviter's rebate on a
+// top-up that got the new-user bonus when the two are set to be one or the
+// other. It returns the rebate still owed, nil when it was dropped.
+func withholdAffRebateForNewUserBonus(tx *gorm.DB, bonus *NewUserTopupBonus, rebate *AffRebate) (*AffRebate, error) {
+	if bonus == nil || rebate == nil || !operation_setting.GetNewUserTopupBonusSetting().ExclusiveWithAffRebate {
+		return rebate, nil
+	}
+	if err := tx.Delete(&AffRebate{}, rebate.Id).Error; err != nil {
+		return nil, err
+	}
+	return nil, nil
+}

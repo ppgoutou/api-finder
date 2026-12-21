@@ -9456,6 +9456,8 @@
     "Hours after sign-up": "Heures après l'inscription",
     "Bonus (%)": "Bonus (%)",
     "Largest bonus (USD)": "Bonus maximum (USD)",
+    "Bonus or invite rebate, not both": "Bonus ou commission de parrainage, pas les deux",
+    "When on, the top-up that gets the new-user bonus earns the inviter no rebate. Later top-ups earn the rebate as usual. When off, both are given.": "Activé : la recharge qui reçoit le bonus nouvel utilisateur ne rapporte aucune commission au parrain. Les recharges suivantes rapportent la commission comme d'habitude. Désactivé : les deux sont accordés.",
     "0 means no limit": "0 signifie sans limite",
     "{{hours}} h {{minutes}} min left": "Encore {{hours}} h {{minutes}} min",
     "Your first top-up gets {{percent}}% extra credit, up to {{max}}": "Votre première recharge reçoit {{percent}} % de crédit en plus, jusqu'à {{max}}",

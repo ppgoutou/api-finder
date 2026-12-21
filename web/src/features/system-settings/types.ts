@@ -403,6 +403,7 @@ export type BillingSettings = {
   'new_user_topup_bonus_setting.window_hours': number
   'new_user_topup_bonus_setting.percent': number
   'new_user_topup_bonus_setting.max_bonus_usd': number
+  'new_user_topup_bonus_setting.exclusive_with_aff_rebate': boolean
 }
 
 export type OperationsSettings = {

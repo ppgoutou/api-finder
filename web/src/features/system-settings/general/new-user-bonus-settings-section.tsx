@@ -48,6 +48,7 @@ const schema = z.object({
   windowHours: z.coerce.number().int().min(1),
   percent: z.coerce.number().min(0).max(100),
   maxBonusUSD: z.coerce.number().min(0),
+  exclusiveWithAffRebate: z.boolean(),
 })
 
 type Values = z.infer<typeof schema>
@@ -57,6 +58,8 @@ const OPTION_KEYS: Record<keyof Values, string> = {
   windowHours: 'new_user_topup_bonus_setting.window_hours',
   percent: 'new_user_topup_bonus_setting.percent',
   maxBonusUSD: 'new_user_topup_bonus_setting.max_bonus_usd',
+  exclusiveWithAffRebate:
+    'new_user_topup_bonus_setting.exclusive_with_aff_rebate',
 }
 
 /** Extra credit on a new user's first top-up made soon after signing up. */
@@ -164,6 +167,33 @@ export function NewUserBonusSettingsSection(props: { defaultValues: Values }) {
                 )}
               />
             </div>
+          )}
+          {enabled && (
+            <FormField
+              control={form.control}
+              name='exclusiveWithAffRebate'
+              render={({ field }) => (
+                <SettingsSwitchItem>
+                  <SettingsSwitchContent>
+                    <FormLabel>
+                      {t('Bonus or invite rebate, not both')}
+                    </FormLabel>
+                    <FormDescription>
+                      {t(
+                        'When on, the top-up that gets the new-user bonus earns the inviter no rebate. Later top-ups earn the rebate as usual. When off, both are given.'
+                      )}
+                    </FormDescription>
+                  </SettingsSwitchContent>
+                  <FormControl>
+                    <Switch
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                      disabled={busy}
+                    />
+                  </FormControl>
+                </SettingsSwitchItem>
+              )}
+            />
           )}
         </SettingsForm>
       </Form>

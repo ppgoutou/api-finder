@@ -150,6 +150,7 @@ const defaultBillingSettings: BillingSettings = {
   'new_user_topup_bonus_setting.window_hours': 24,
   'new_user_topup_bonus_setting.percent': 20,
   'new_user_topup_bonus_setting.max_bonus_usd': 10,
+  'new_user_topup_bonus_setting.exclusive_with_aff_rebate': false,
 }
 
 export function BillingSettings() {
