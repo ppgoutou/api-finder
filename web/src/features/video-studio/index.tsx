@@ -40,6 +40,7 @@ import { ImageWorksList } from './components/image-works-list'
 import { NextOrderOffer } from './components/next-order-offer'
 import { NotifyOffer } from './components/notify-offer'
 import { StudioChat } from './components/studio-chat'
+import { StudioRules } from './components/studio-rules'
 import { WorksList } from './components/works-list'
 import { keepDraftAside, wouldLoseDraft } from './lib/draft-storage'
 import type { StudioDraft, StudioKind, StudioTab } from './types'
@@ -82,7 +83,14 @@ export function VideoStudio() {
   const [replacing, setReplacing] = useState<Omit<EditedWork, 'key'> | null>(
     null
   )
-  const [worksTab, setWorksTab] = useState<WorksTab>('mine')
+  // Someone who has never been charged has no videos to look at yet, so the
+  // gallery's examples come first.
+  const neverCharged = useAuthStore(
+    (state) => state.auth.user?.used_quota === 0
+  )
+  const [worksTab, setWorksTab] = useState<WorksTab>(
+    neverCharged ? 'gallery' : 'mine'
+  )
   const [topupOpen, setTopupOpen] = useState(false)
   const composerRef = useRef<HTMLElement>(null)
   const worksRef = useRef<HTMLElement>(null)
@@ -247,6 +255,7 @@ export function VideoStudio() {
                 />
               )}
             </div>
+            {tab === 'video' && neverCharged && <StudioRules />}
           </section>
           {!isChat && (
             <section ref={worksRef} className='flex scroll-mt-4 flex-col gap-4'>
@@ -272,6 +281,7 @@ export function VideoStudio() {
                       onEdit={(draft, pickModel) =>
                         editWork(draft, undefined, pickModel)
                       }
+                      onBrowseGallery={() => setWorksTab('gallery')}
                     />
                   </TabsContent>
                   <TabsContent value='gallery' className='flex flex-col gap-4'>

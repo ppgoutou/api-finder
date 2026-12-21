@@ -9762,6 +9762,11 @@
     "Your balance is {{balance}}. Top up to make it.": "你的余额 {{balance}}，充值后即可生成",
     "Your balance {{balance}} makes about {{count}} of these": "余额 {{balance}}，够做约 {{count}} 条",
     "A sample is ready on the creation page, with its price shown.": "创作页已备好一条示例视频，价格写在上面。",
-    "Videos from {{price}} each ({{resolution}}, {{seconds}}s)": "视频 {{price}}/条起（{{resolution}}、{{seconds}} 秒）"
+    "Videos from {{price}} each ({{resolution}}, {{seconds}}s)": "视频 {{price}}/条起（{{resolution}}、{{seconds}} 秒）",
+    "See what others made": "看看别人做的",
+    "How creating works": "创作须知",
+    "The price shows before you generate": "生成前先看到价格",
+    "Failed videos are refunded automatically": "失败的视频自动退款",
+    "Videos are kept for {{days}} days, so download the ones you want": "视频保留 {{days}} 天，想留的记得下载"
   }
 }

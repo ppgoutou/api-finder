@@ -9762,6 +9762,11 @@
     "Your balance is {{balance}}. Top up to make it.": "Your balance is {{balance}}. Top up to make it.",
     "Your balance {{balance}} makes about {{count}} of these": "Your balance {{balance}} makes about {{count}} of these",
     "A sample is ready on the creation page, with its price shown.": "A sample is ready on the creation page, with its price shown.",
-    "Videos from {{price}} each ({{resolution}}, {{seconds}}s)": "Videos from {{price}} each ({{resolution}}, {{seconds}}s)"
+    "Videos from {{price}} each ({{resolution}}, {{seconds}}s)": "Videos from {{price}} each ({{resolution}}, {{seconds}}s)",
+    "See what others made": "See what others made",
+    "How creating works": "How creating works",
+    "The price shows before you generate": "The price shows before you generate",
+    "Failed videos are refunded automatically": "Failed videos are refunded automatically",
+    "Videos are kept for {{days}} days, so download the ones you want": "Videos are kept for {{days}} days, so download the ones you want"
   }
 }

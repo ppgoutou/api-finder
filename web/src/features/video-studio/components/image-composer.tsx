@@ -198,6 +198,7 @@ export function ImageComposer(props: ImageComposerProps) {
                   value: option.name,
                   label: option.label ?? option.name,
                   group: option.group,
+                  badge: option.recommended ? t('Recommended') : undefined,
                   icon: option.icon ? (
                     <span className='flex size-4 shrink-0 items-center justify-center'>
                       {getLobeIcon(option.icon, 16)}

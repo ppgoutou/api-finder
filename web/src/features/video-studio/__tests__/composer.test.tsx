@@ -539,6 +539,21 @@ describe('Composer', () => {
     expect(items[2]).toHaveTextContent(/^seedance2\.0-720p-P/)
   })
 
+  it('marks the models the plaza recommends in the model menu', async () => {
+    studioModels.current = [
+      { ...studioModels.current[1], recommended: true },
+      { ...studioModels.current[0], recommended: false },
+    ]
+    const user = userEvent.setup()
+    render(<Composer onSubmitted={vi.fn()} />)
+
+    await user.click(screen.getByRole('button', { name: /^Model:/ }))
+
+    const items = screen.getAllByRole('menuitemradio')
+    expect(items[0]).toHaveTextContent('Recommended')
+    expect(items[1]).not.toHaveTextContent('Recommended')
+  })
+
   it('keeps each model name of the model menu on a single line', async () => {
     studioModels.current = [
       {

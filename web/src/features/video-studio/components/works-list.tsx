@@ -25,6 +25,7 @@ import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Button } from '@/components/ui/button'
 import {
   Empty,
+  EmptyContent,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
@@ -93,6 +94,8 @@ export function WorksList(props: {
   /** The state filter, when the page above controls it. */
   filter?: WorkFilter
   onFilterChange?: (filter: WorkFilter) => void
+  /** With no works yet, offers the gallery's examples instead. */
+  onBrowseGallery?: () => void
 }) {
   const { t, i18n } = useTranslation()
   const firstPageSize = props.limit ?? WORKS_PAGE_SIZE
@@ -200,6 +203,13 @@ export function WorksList(props: {
             )}
           </EmptyDescription>
         </EmptyHeader>
+        {props.onBrowseGallery && (
+          <EmptyContent>
+            <Button variant='outline' size='sm' onClick={props.onBrowseGallery}>
+              {t('See what others made')}
+            </Button>
+          </EmptyContent>
+        )}
       </Empty>
     )
   }

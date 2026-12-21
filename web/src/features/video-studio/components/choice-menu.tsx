@@ -51,6 +51,8 @@ interface ChoiceMenuProps<T extends string> {
     description?: string
     /** Text at the end of the row, such as the price. */
     detail?: string
+    /** Short highlight after the label, such as Recommended. */
+    badge?: string
   }[]
   /** Shown after the label on the trigger. */
   triggerDetail?: string
@@ -131,13 +133,19 @@ export function ChoiceMenu<T extends string>(props: ChoiceMenuProps<T>) {
                   {option.icon}
                   {option.description ? (
                     <span className='flex flex-col'>
-                      <span>{option.label}</span>
+                      <span>
+                        {option.label}
+                        {option.badge && <OptionBadge text={option.badge} />}
+                      </span>
                       <span className='text-muted-foreground text-caption'>
                         {option.description}
                       </span>
                     </span>
                   ) : (
-                    option.label
+                    <span>
+                      {option.label}
+                      {option.badge && <OptionBadge text={option.badge} />}
+                    </span>
                   )}
                   {option.detail && !option.unavailableLabel && (
                     <span className='text-muted-foreground ml-auto pl-6 text-xs tabular-nums'>
@@ -167,5 +175,13 @@ export function ChoiceMenu<T extends string>(props: ChoiceMenuProps<T>) {
         )}
       </DropdownMenuContent>
     </DropdownMenu>
+  )
+}
+
+function OptionBadge(props: { text: string }) {
+  return (
+    <span className='bg-brand text-micro ml-1.5 rounded-md px-1.5 py-0.5 align-middle leading-4 text-white'>
+      {props.text}
+    </span>
   )
 }

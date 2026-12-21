@@ -387,6 +387,7 @@ export function Composer(props: ComposerProps) {
                   ) : (
                     <Film className='size-3.5' aria-hidden />
                   ),
+                  badge: option.recommended ? t('Recommended') : undefined,
                   description: describeModel(option),
                   detail: optionPrice
                     ? unitPriceDetail(optionPrice)
