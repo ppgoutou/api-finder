@@ -10,6 +10,7 @@ import (
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/pkg/billingexpr"
 	"github.com/QuantumNous/new-api/pkg/jsplugin"
+	"github.com/QuantumNous/new-api/setting/billing_setting"
 
 	"github.com/gin-gonic/gin"
 )
@@ -98,7 +99,75 @@ func modelRouteCosts(rows []upstreamPriceChannel, snapshots map[string]upstreamP
 			}
 		}
 	}
+	addSupplyPriceLineCosts(costs, examples, exprs)
 	return costs, examples, exprs
+}
+
+// addSupplyPriceLineCosts costs a serving line whose supplier lists no price
+// for the model (a per-video deal line, say) at the supply price under the
+// model's own price: the markup's line when it names one, else the model's
+// only line still without a cost. Lines priced from a supplier list keep
+// that price.
+func addSupplyPriceLineCosts(costs map[string]map[int]float64, examples map[string]string, exprs map[string]map[int]string) {
+	channels, err := routeChannels()
+	if err != nil {
+		common.SysError(common.LogText("failed to read channels for route costs: %s", err.Error()))
+		return
+	}
+	unpriced := make(map[string][]int)
+	for _, channel := range channels {
+		for _, name := range channel.GetModels() {
+			name = strings.TrimSpace(name)
+			if _, priced := costs[name][channel.Id]; name != "" && !priced && !slices.Contains(unpriced[name], channel.Id) {
+				unpriced[name] = append(unpriced[name], channel.Id)
+			}
+		}
+	}
+	generation := jsplugin.DefaultRegistry.Generation()
+	for name, channelIDs := range unpriced {
+		supply, ok := model.GetCurrentSupplyPrice(name)
+		if !ok {
+			continue
+		}
+		channelID := supply.ChannelID
+		if channelID == 0 {
+			if len(channelIDs) != 1 {
+				continue
+			}
+			channelID = channelIDs[0]
+		}
+		if !slices.Contains(channelIDs, channelID) {
+			continue
+		}
+		pricing := model.PricingValues{}
+		if supply.Fixed() {
+			pricing["ModelPrice"] = supply.BasePrice
+		} else {
+			pricing["billing_setting.billing_mode"] = billing_setting.BillingModeTieredExpr
+			pricing["billing_setting.billing_expr"] = supply.BaseExpr
+		}
+		facts := map[string]any{}
+		if plugin, found := generation.GetByModel(name); found {
+			if _, usageExamples := plugin.Meta.UsageForModel(name); len(usageExamples) > 0 {
+				maps.Copy(facts, usageExamples[0].Facts)
+				examples[name] = usageExamples[0].Label
+			}
+		}
+		cost, ok := referenceRequestCost(pricing, facts)
+		if !ok {
+			continue
+		}
+		if costs[name] == nil {
+			costs[name] = make(map[int]float64)
+		}
+		costs[name][channelID] = cost
+		if !supply.Fixed() && len(billingexpr.UsedUsageKeys(supply.BaseExpr)) > 0 {
+			if exprs[name] == nil {
+				exprs[name] = make(map[int]string)
+			}
+			exprs[name][channelID] = supply.BaseExpr
+		}
+	}
 }
 
 // referenceRequestCost prices one request: a per-request price as it is, an
