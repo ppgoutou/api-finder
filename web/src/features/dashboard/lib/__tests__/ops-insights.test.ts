@@ -39,7 +39,8 @@ function upstream(overrides: Partial<OpsUpstream>): OpsUpstream {
     balance_updated_time: 0,
     task_success: 0,
     task_failure: 0,
-    recent_quota: 0,
+    recent_daily_quota: null,
+    recent_hour_quota: 0,
     task_cost_quota: 0,
     task_cost_charged: 0,
     task_cost_estimated: 0,
@@ -97,23 +98,54 @@ describe('opsProfitBreakdown', () => {
 })
 
 describe('supplierRunwayDays', () => {
-  test('divides the wallet by seven days of usage on all its channels', () => {
-    // $14 in 7 days at a 50% cost rate plus $7 at full rate is $2 a day.
+  const unit = 500000
+
+  test('matches the seven-day average when spending is steady', () => {
+    // $2 a day at a 50% cost rate plus $1 a day at full rate is $2 a day,
+    // and the last hour keeps the same pace.
     const channels = [
-      upstream({ quota: 200, cost_quota: 100, recent_quota: 14 * 500000 }),
+      upstream({
+        quota: 200,
+        cost_quota: 100,
+        recent_daily_quota: Array(7).fill(2 * unit),
+        recent_hour_quota: (2 * unit) / 24,
+      }),
       upstream({
         channel_id: 2,
         cost_status: 'no_token',
-        recent_quota: 7 * 500000,
+        recent_daily_quota: Array(7).fill(unit),
+        recent_hour_quota: unit / 24,
       }),
     ]
 
-    expect(supplierRunwayDays(30, channels, 500000)).toBeCloseTo(15)
+    expect(supplierRunwayDays(30, channels, unit)).toBeCloseTo(15)
+  })
+
+  test('shortens when spending is rising and the last hour is busy', () => {
+    // Average $4 a day, weighted towards the latest $5 a day, last hour at
+    // $12 a day: 0.4 * 4 + 0.4 * 5 + 0.2 * 12 = $6 a day.
+    const rising = upstream({
+      cost_status: 'no_token',
+      recent_daily_quota: [1, 2, 3, 4, 5, 6, 7].map((usd) => usd * unit),
+      recent_hour_quota: unit / 2,
+    })
+
+    expect(supplierRunwayDays(30, [rising], unit)).toBeCloseTo(5)
+  })
+
+  test('still counts the earlier days when the last hour is idle', () => {
+    // 0.4 * 4 + 0.4 * 5 + 0.2 * 0 = $3.6 a day.
+    const quiet = upstream({
+      cost_status: 'no_token',
+      recent_daily_quota: [1, 2, 3, 4, 5, 6, 7].map((usd) => usd * unit),
+    })
+
+    expect(supplierRunwayDays(36, [quiet], unit)).toBeCloseTo(10)
   })
 
   test('is unknown without recent usage', () => {
-    expect(supplierRunwayDays(5, [upstream({})], 500000)).toBeNull()
-    expect(supplierRunwayDays(5, [], 500000)).toBeNull()
+    expect(supplierRunwayDays(5, [upstream({})], unit)).toBeNull()
+    expect(supplierRunwayDays(5, [], unit)).toBeNull()
   })
 })
 

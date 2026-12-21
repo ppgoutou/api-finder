@@ -383,8 +383,13 @@ export interface OpsUpstream {
   balance_updated_time: number
   task_success: number
   task_failure: number
-  /** What users were charged on the channel in the last seven days. */
-  recent_quota: number
+  /**
+   * What users were charged on the channel in each of the last seven
+   * 24-hour spans, oldest first; null without usage.
+   */
+  recent_daily_quota: number[] | null
+  /** The same for the last hour, net of refunds. */
+  recent_hour_quota: number
   /** Supplier cost added up from task charges, for suppliers without logs. */
   task_cost_quota: number
   /** Tasks that carried a charge, and tasks priced at the same ratio. */

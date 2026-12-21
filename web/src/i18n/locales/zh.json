@@ -557,6 +557,8 @@
     "A vendor with this name already exists.": "此供应商名称已存在。",
     "About": "关于",
     "About {{days}} days left": "约剩 {{days}} 天",
+    "About {{hours}} hours left": "约剩 {{hours}} 小时",
+    "Estimated from the 7-day average, the 7-day trend weighted towards recent days, and the last hour": "按近 7 天平均、近 7 天走势（越近的天权重越高）和近 1 小时用量综合预估",
     "About pricing currency": "关于定价货币",
     "Accept Unpriced Models": "接受未定价模型",
     "Accept upstream certificates that fail validation, such as self-signed ones. Only enable for trusted internal upstreams.": "接受无法通过校验的上游证书，例如自签名证书。仅对可信的内网上游开启。",

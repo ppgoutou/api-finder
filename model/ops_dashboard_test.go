@@ -243,8 +243,8 @@ func assertOpsDashboardFigures(t *testing.T) {
 	}, got.Tasks)
 
 	assert.Equal(t, []OpsUpstream{
-		{ChannelId: 1, Name: "low", Quota: 70, Count: 2, Balance: 10, BalanceUpdatedTime: 1, TaskSuccess: 1, TaskFailure: 2, RecentQuota: 107},
-		{ChannelId: 2, Name: "healthy", Quota: 30, Count: 1, Balance: 500, BalanceUpdatedTime: 1, RecentQuota: 40},
+		{ChannelId: 1, Name: "low", Quota: 70, Count: 2, Balance: 10, BalanceUpdatedTime: 1, TaskSuccess: 1, TaskFailure: 2, RecentDailyQuota: []int64{0, 0, 0, 7, 100, 0, 0}},
+		{ChannelId: 2, Name: "healthy", Quota: 30, Count: 1, Balance: 500, BalanceUpdatedTime: 1, RecentDailyQuota: []int64{0, 0, 0, 0, 0, 40, 0}},
 		{ChannelId: 4, Name: "unfetched"},
 	}, got.Upstream)
 	assert.Equal(t, []OpsTopUser{
@@ -492,6 +492,9 @@ func TestGetOpsDashboardChannelRevenueKeepsUpWithLogs(t *testing.T) {
 		{UserId: 3, Type: LogTypeConsume, ChannelId: 2, Quota: 400, CreatedAt: opsTestStart + 20},
 		{UserId: 3, Type: LogTypeRefund, ChannelId: 2, Quota: 100, CreatedAt: opsTestStart + 30},
 		{UserId: 2, Type: LogTypeConsume, ChannelId: 4, Quota: 60, CreatedAt: opsTestStart + 40},
+		// The last hour of the period, partly refunded.
+		{UserId: 2, Type: LogTypeConsume, ChannelId: 4, Quota: 9, CreatedAt: opsTestEnd - 200},
+		{UserId: 2, Type: LogTypeRefund, ChannelId: 4, Quota: 2, CreatedAt: opsTestEnd - 100},
 		// Administrators are left out, and so is usage outside the period.
 		{UserId: 1, Type: LogTypeConsume, ChannelId: 2, Quota: 5000, CreatedAt: opsTestStart + 50},
 		{UserId: 2, Type: LogTypeConsume, ChannelId: 2, Quota: 5000, CreatedAt: opsTestStart - 50},
@@ -502,13 +505,16 @@ func TestGetOpsDashboardChannelRevenueKeepsUpWithLogs(t *testing.T) {
 	require.NoError(t, err)
 
 	revenue := make(map[int]int64)
+	lastHour := make(map[int]int64)
 	for _, row := range got.Upstream {
 		revenue[row.ChannelId] = row.Quota
+		lastHour[row.ChannelId] = row.RecentHourQuota
 	}
 	// Logs run ahead of the batched quota_data on channels 2 and 4
 	// (1000 + 400 - 100 - the seeded refund of 10); channel 1 keeps its
 	// quota_data figure, which its logs do not fully cover.
-	assert.Equal(t, map[int]int64{1: 70, 2: 1290, 4: 60}, revenue)
+	assert.Equal(t, map[int]int64{1: 70, 2: 1290, 4: 67}, revenue)
+	assert.Equal(t, map[int]int64{1: 0, 2: 0, 4: 7}, lastHour, "the last hour is read from the logs, net of refunds")
 }
 
 func TestOpsCreditedQuotaMirrorsProviderSettlement(t *testing.T) {

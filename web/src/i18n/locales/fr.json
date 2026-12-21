@@ -557,6 +557,8 @@
     "A vendor with this name already exists.": "Un fournisseur porte déjà ce nom.",
     "About": "À propos",
     "About {{days}} days left": "Environ {{days}} jours restants",
+    "About {{hours}} hours left": "Environ {{hours}} heures restantes",
+    "Estimated from the 7-day average, the 7-day trend weighted towards recent days, and the last hour": "Estimation à partir de la moyenne sur 7 jours, de la tendance sur 7 jours pondérée vers les jours récents et de la dernière heure",
     "About pricing currency": "À propos de la devise de tarification",
     "Accept Unpriced Models": "Accepter les modèles non tarifés",
     "Accept upstream certificates that fail validation, such as self-signed ones. Only enable for trusted internal upstreams.": "Accepte les certificats amont qui échouent à la validation, comme les certificats auto-signés. À n'activer que pour des serveurs amont internes de confiance.",

@@ -92,10 +92,15 @@ export function opsDashboardProfit(data: OpsDashboardData, allTime: boolean) {
   })
 }
 
+/** How much each estimate of a day's spending counts in the blend. */
+const RUNWAY_WEIGHTS = { average: 0.4, trend: 0.4, lastHour: 0.2 }
+
 /**
- * Days a supplier wallet lasts at the last seven days of usage on its
- * channels, each priced at the channel's cost rate (full rate when the
- * supplier cost is unknown). Null without recent usage.
+ * Days a supplier wallet lasts at the recent spending on its channels, each
+ * priced at the channel's cost rate (full rate when the supplier cost is
+ * unknown). A day's spending blends three estimates: the seven-day average,
+ * the same seven days weighted towards the latest (1 to 7), and the last
+ * hour kept up for a day. Null without recent usage.
  */
 export function supplierRunwayDays(
   balanceUSD: number,
@@ -106,7 +111,22 @@ export function supplierRunwayDays(
   const dailyUSD = channels.reduce((sum, row) => {
     const costRate =
       row.cost_status === 'ok' && row.quota > 0 ? row.cost_quota / row.quota : 1
-    return sum + (row.recent_quota * costRate) / quotaPerUnit / 7
+    const days = row.recent_daily_quota ?? []
+    let total = 0
+    let weighted = 0
+    let weights = 0
+    days.forEach((quota, index) => {
+      total += quota
+      weighted += quota * (index + 1)
+      weights += index + 1
+    })
+    const average = days.length > 0 ? total / days.length : 0
+    const trend = weights > 0 ? weighted / weights : 0
+    const dailyQuota =
+      RUNWAY_WEIGHTS.average * average +
+      RUNWAY_WEIGHTS.trend * trend +
+      RUNWAY_WEIGHTS.lastHour * row.recent_hour_quota * 24
+    return sum + (dailyQuota * costRate) / quotaPerUnit
   }, 0)
   if (dailyUSD <= 0) return null
   return balanceUSD / dailyUSD
