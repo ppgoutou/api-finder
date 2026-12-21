@@ -9762,6 +9762,11 @@
     "Your balance is {{balance}}. Top up to make it.": "Ваш баланс {{balance}}. Пополните, чтобы создать.",
     "Your balance {{balance}} makes about {{count}} of these": "Вашего баланса {{balance}} хватит примерно на {{count}} таких видео",
     "A sample is ready on the creation page, with its price shown.": "На странице создания готов пример с указанной ценой.",
-    "Videos from {{price}} each ({{resolution}}, {{seconds}}s)": "Видео от {{price}} ({{resolution}}, {{seconds}} с)"
+    "Videos from {{price}} each ({{resolution}}, {{seconds}}s)": "Видео от {{price}} ({{resolution}}, {{seconds}} с)",
+    "See what others made": "Посмотреть работы других",
+    "How creating works": "Как устроено создание",
+    "The price shows before you generate": "Цена видна до генерации",
+    "Failed videos are refunded automatically": "За неудавшиеся видео деньги возвращаются автоматически",
+    "Videos are kept for {{days}} days, so download the ones you want": "Видео хранятся {{days}} дн. — скачайте те, что хотите сохранить"
   }
 }

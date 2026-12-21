@@ -146,6 +146,26 @@ describe('WorksList', () => {
     )
   })
 
+  it('offers the gallery when there are no videos yet', async () => {
+    vi.mocked(getUserTaskLogs).mockResolvedValue({
+      data: { items: [], total: 0 },
+    } as never)
+    const onBrowseGallery = vi.fn()
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+    render(
+      <QueryClientProvider client={client}>
+        <WorksList onBrowseGallery={onBrowseGallery} />
+      </QueryClientProvider>
+    )
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'See what others made' })
+    )
+    expect(onBrowseGallery).toHaveBeenCalledOnce()
+  })
+
   it('hides a work in this browser after the delete is confirmed', async () => {
     vi.mocked(getUserTaskLogs).mockResolvedValue({
       data: { items: [failedTask('task_1', 'seedance-2.0')] },

@@ -9762,6 +9762,11 @@
     "Your balance is {{balance}}. Top up to make it.": "残高は {{balance}} です。チャージすると生成できます。",
     "Your balance {{balance}} makes about {{count}} of these": "残高 {{balance}} でこの動画を約 {{count}} 本作れます",
     "A sample is ready on the creation page, with its price shown.": "作成ページにサンプルを用意しました。価格も表示されています。",
-    "Videos from {{price}} each ({{resolution}}, {{seconds}}s)": "動画は {{price}}/本から（{{resolution}}・{{seconds}}秒）"
+    "Videos from {{price}} each ({{resolution}}, {{seconds}}s)": "動画は {{price}}/本から（{{resolution}}・{{seconds}}秒）",
+    "See what others made": "ほかの人の作品を見る",
+    "How creating works": "作成のルール",
+    "The price shows before you generate": "生成前に価格が表示されます",
+    "Failed videos are refunded automatically": "失敗した動画は自動で返金されます",
+    "Videos are kept for {{days}} days, so download the ones you want": "動画の保存期間は {{days}} 日です。残したいものはダウンロードしてください"
   }
 }

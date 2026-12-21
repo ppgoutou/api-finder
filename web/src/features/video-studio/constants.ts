@@ -20,6 +20,8 @@ import type { AssetKind, StudioDraft, StudioMode, StudioRatio } from './types'
 
 /** A model listed on the canvas that refuses new requests for now. */
 export interface StudioModelAvailability {
+  /** The model plaza card carries the administrator's Recommended badge. */
+  recommended?: boolean
   unavailable?: boolean
   /** Administrator note shown while the model is unavailable. */
   unavailableReason?: string

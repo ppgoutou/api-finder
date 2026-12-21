@@ -163,11 +163,13 @@ export function replacementModel<
 
 /**
  * Studio models in the model plaza's order: by administrator category, each
- * tagged with its category name, then the uncategorized ones by name. The
- * pricing list's own order is not stable between requests, so it is never
- * used as is.
+ * tagged with its category name and whether the category marks it
+ * Recommended, then the uncategorized ones by name. The pricing list's own
+ * order is not stable between requests, so it is never used as is.
  */
-export function inPlazaOrder<T extends { name: string; group?: string }>(
+export function inPlazaOrder<
+  T extends { name: string; group?: string; recommended?: boolean },
+>(
   models: readonly PricingModel[],
   categories: readonly PricingCategory[],
   toStudioModels: (models: readonly PricingModel[]) => T[]
@@ -177,12 +179,17 @@ export function inPlazaOrder<T extends { name: string; group?: string }>(
   )
   const sections = groupModelsByCategory(byName, [...categories])
   if (sections.length === 0) return toStudioModels(byName)
-  return sections.flatMap((section) =>
-    toStudioModels(section.models).map((model) => ({
+  const badgesById = new Map(
+    categories.map((category) => [category.id, category.badges ?? {}])
+  )
+  return sections.flatMap((section) => {
+    const badges = badgesById.get(section.id) ?? {}
+    return toStudioModels(section.models).map((model) => ({
       ...model,
       group: section.name,
+      recommended: badges[model.name]?.includes('recommended') === true,
     }))
-  )
+  })
 }
 
 /**

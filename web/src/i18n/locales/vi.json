@@ -9762,6 +9762,11 @@
     "Your balance is {{balance}}. Top up to make it.": "Số dư của bạn là {{balance}}. Nạp tiền để tạo.",
     "Your balance {{balance}} makes about {{count}} of these": "Số dư {{balance}} đủ tạo khoảng {{count}} video như vậy",
     "A sample is ready on the creation page, with its price shown.": "Một video mẫu đã sẵn sàng ở trang sáng tạo, kèm giá.",
-    "Videos from {{price}} each ({{resolution}}, {{seconds}}s)": "Video từ {{price}}/video ({{resolution}}, {{seconds}} giây)"
+    "Videos from {{price}} each ({{resolution}}, {{seconds}}s)": "Video từ {{price}}/video ({{resolution}}, {{seconds}} giây)",
+    "See what others made": "Xem tác phẩm của người khác",
+    "How creating works": "Cách tạo video",
+    "The price shows before you generate": "Giá hiển thị trước khi tạo",
+    "Failed videos are refunded automatically": "Video lỗi được hoàn tiền tự động",
+    "Videos are kept for {{days}} days, so download the ones you want": "Video được lưu {{days}} ngày, hãy tải về video bạn muốn giữ"
   }
 }

@@ -803,6 +803,25 @@ describe('inPlazaOrder', () => {
     ])
   })
 
+  it('marks the models a category badges Recommended', () => {
+    const models = inPlazaOrder(
+      [videoModel('seedance-2.5', ['720p']), videoModel('wan3.0', ['720p'])],
+      [
+        {
+          id: 'video',
+          name: 'Video',
+          models: ['seedance-2.5', 'wan3.0'],
+          badges: { 'seedance-2.5': ['recommended', 'hot'], 'wan3.0': ['new'] },
+        },
+      ],
+      studioModelsFromPricing
+    )
+    expect(models.map((model) => [model.name, model.recommended])).toEqual([
+      ['seedance-2.5', true],
+      ['wan3.0', false],
+    ])
+  })
+
   it('sorts by name without groups when no category is configured', () => {
     const models = inPlazaOrder(
       [videoModel('wan3.0', ['720p']), videoModel('seedance-2.0', ['720p'])],
