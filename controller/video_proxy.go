@@ -294,8 +294,10 @@ func proxyTaskMedia(c *gin.Context, task *model.Task, descriptor *relaychannel.T
 		if c.Request.Method == http.MethodHead || resp.StatusCode == http.StatusNotModified {
 			return nil
 		}
+		// A body cut short (the upstream connection dropped) is an error, so the
+		// media copy job retries instead of storing a truncated file.
 		if _, err := io.Copy(c.Writer, resp.Body); err != nil {
-			logger.LogError(c.Request.Context(), common.LogText("Failed to stream task media: %v", err))
+			return fmt.Errorf("stream task media: %w", err)
 		}
 		return nil
 	case http.StatusUnauthorized, http.StatusForbidden:
