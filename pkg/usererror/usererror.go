@@ -283,8 +283,10 @@ var codeRules = map[string]string{
 // generated video blocked for copyright is a result, not an asset.
 var (
 	promptTooLongPatterns    = []string{"字符，最多允许", "prompt is too long", "prompt too long", "characters, at most", "prompt must be at most"}
-	taskTypeMismatchPatterns = []string{"inner_generation__classification", "classified your task as", "identified your task as", "识别为视频编辑", "task type does not match"}
-	inputModerationPatterns  = []string{"未通过内容安全检查", "参考视频：审核", "参考图片：审核", "参考音频：审核", "素材不符合社区规范", "参考素材审核不通过"}
+	taskTypeMismatchPatterns = []string{"inner_generation__classification", "classified your task as", "identified your task as", "识别为视频编辑", "task type does not match",
+		// Fenglang: "生成任务类型与请求不一致，请检查所选模型和生成模式".
+		"任务类型与请求不一致"}
+	inputModerationPatterns = []string{"未通过内容安全检查", "参考视频：审核", "参考图片：审核", "参考音频：审核", "素材不符合社区规范", "参考素材审核不通过"}
 	// "generated video copyright" is a platform's check on the finished video;
 	// "blocked by safety filters" and "生成结果未通过" are a supplier's filter
 	// stopping what was generated. "设置为无声输出" is a copyright stop that
@@ -331,7 +333,10 @@ var (
 	inputSensitivePatterns  = []string{"may contain sensitive information"}
 	// A refusal that names both the prompt and the assets, or the request as a
 	// whole, without saying which one was at fault.
-	contentRefusalPatterns = []string{"未通过安全审核", "did not pass content safety review"}
+	// "prompt or image unsafe" is MaxForAI's image route; "can't generate an
+	// image that depicts" is a Gemini image model refusing the request.
+	contentRefusalPatterns = []string{"未通过安全审核", "did not pass content safety review", "prompt or image unsafe",
+		"can't generate an image that depicts", "cannot generate an image that depicts"}
 	// A refusal that names the input and the result together. It is checked
 	// before outputModerationPatterns, whose "生成结果未通过" it contains.
 	inputOrOutputRefusalPatterns = []string{"输入内容或生成结果"}
@@ -340,6 +345,9 @@ var (
 	// "参考素材未完整到达" is MaxForAI's PROVIDER_REJECTED for an @ reference
 	// whose image, video or audio did not all arrive.
 	promptRefMissingPatterns = []string{"提示词引用了", "requires a corresponding image asset", "参考素材未完整到达"}
+	// MaxForAI refusing the upstream model name we sent ("model 填写有误"):
+	// its catalog changed, which the customer can only wait out.
+	upstreamModelRejectedPatterns = []string{"model 填写有误"}
 	// "真人或肖像" is Fenglang's review naming a reference asset.
 	realPersonPatterns = []string{"privacyinformation", "real person", "真人人脸", "隐私信息", "真人或肖像"}
 )
@@ -356,6 +364,7 @@ var textRules = []rule{
 	// specific ones above win.
 	{CodeNoLineForSpec, []string{"no_line_for_request", "没有线路能接这一单", "capability_unsupported", "当前线路不支持的"}},
 	{CodeModelUnavailable, []string{"model_not_found", "no available channel", "无可用渠道", "無可用管道", "可用渠道不存在"}},
+	{CodeModelUnavailable, upstreamModelRejectedPatterns},
 	{CodeModerationRealPerson, realPersonPatterns},
 	{CodeModerationMusicCopyright, musicCopyrightPatterns},
 	{CodeModerationInput, inputModerationPatterns},
@@ -476,6 +485,7 @@ var failReasonRules = []rule{
 	{CodeTaskServiceUnavailable, []string{"all_platforms_paused", "暂不可用", "生成服务暂时不可用", "线路繁忙", "fetch failed", "查询生图任务失败", "过程中重启",
 		"任务未完成，请重新提交", "服务临时波动", "upstream channel is temporarily unavailable", "already in final state",
 		"任务请求失败", "task submission did not finish", "the task has no upstream task id"}},
+	{CodeTaskServiceUnavailable, upstreamModelRejectedPatterns},
 }
 
 // A supplier that stops tasks after 30 minutes reported the stop with the text
