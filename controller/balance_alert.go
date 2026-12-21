@@ -26,6 +26,9 @@ import (
 const (
 	maxBalanceAlertResponseBytes = 64 << 10
 	maxBalanceAlertRawPreview    = 2000
+	// newAPIAccountBalancePath is a new-api supplier's own account route,
+	// whose data.quota is the wallet in quota units.
+	newAPIAccountBalancePath = "/api/user/self"
 	// balanceAlertFailureLimit consecutive failed checks send one
 	// "check failed" message, so a broken key or path does not stay silent
 	// while a single network blip does not page anyone.
@@ -248,10 +251,22 @@ func fetchUpstreamBalance(ctx context.Context, monitor system_setting.BalanceAle
 	result.ChannelName = channel.Name
 
 	keys := channel.GetKeys()
-	if len(keys) == 0 || strings.TrimSpace(keys[0]) == "" {
+	key := ""
+	if len(keys) > 0 {
+		key = strings.TrimSpace(keys[0])
+	}
+	// A new-api supplier's account route does not take API keys, and a key
+	// without a quota limit reports no wallet, so that route is read with
+	// the supplier access token stored for the channel.
+	if strings.TrimRight(strings.TrimSpace(monitor.Path), "/") == newAPIAccountBalancePath {
+		key = strings.TrimSpace(readOnboardingOption[map[string]string](onboardingPricingTokenOption)[strconv.Itoa(monitor.ChannelId)])
+		if key == "" {
+			return result, 0, fmt.Errorf("channel has no supplier token for %s", newAPIAccountBalancePath)
+		}
+	}
+	if key == "" {
 		return result, 0, fmt.Errorf("channel has no key")
 	}
-	key := strings.TrimSpace(keys[0])
 	field := strings.TrimSpace(monitor.Field)
 	if field == "" {
 		return result, 0, fmt.Errorf("balance field is empty")
