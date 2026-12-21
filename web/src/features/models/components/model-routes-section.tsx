@@ -17,7 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Search, Settings2 } from 'lucide-react'
+import { ChevronRight, Search, Settings2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -26,6 +26,11 @@ import { EmptyState } from '@/components/empty-state'
 import { ErrorState } from '@/components/error-state'
 import { LoadingState } from '@/components/loading-state'
 import { Button } from '@/components/ui/button'
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@/components/ui/collapsible'
 import { Input } from '@/components/ui/input'
 import {
   Select,
@@ -39,7 +44,7 @@ import { cn } from '@/lib/utils'
 
 import { getModelRouteSettings, getModelRoutes, setModelRoute } from '../api'
 import { modelsQueryKeys } from '../lib'
-import type { ModelRoute } from '../types'
+import type { ModelRoute, ModelRouteView } from '../types'
 import { RouteSettingsDialog } from './dialogs/route-settings-dialog'
 import { ModelRouteCard } from './model-route-card'
 
@@ -95,6 +100,23 @@ export function ModelRoutesSection(props: {
     if (filter === 'default') return view.route.mode === ''
     return true
   })
+  // A model whose lines never share a group has nothing to route; it stays
+  // listed only for its saved route, folded under the main list.
+  const competing = props.modelName
+    ? shown
+    : shown.filter((view) => view.lines.some((line) => line.routable))
+  const single = props.modelName
+    ? []
+    : shown.filter((view) => !view.lines.some((line) => line.routable))
+  const card = (view: ModelRouteView) => (
+    <ModelRouteCard
+      key={view.model_name}
+      view={view}
+      saving={save.isPending}
+      defaultMinMargin={settings.data?.min_margin_percent}
+      onSave={(route) => save.mutate({ ...route, model_name: view.model_name })}
+    />
+  )
   const filters: { value: RouteFilter; label: string }[] = [
     { value: 'all', label: t('All models') },
     { value: 'routed', label: t('With a route') },
@@ -141,7 +163,7 @@ export function ModelRoutesSection(props: {
           />
         </div>
         <span className='text-muted-foreground text-sm'>
-          {t('{{count}} models', { count: shown.length })}
+          {t('{{count}} models', { count: competing.length })}
         </span>
         <Button
           variant='outline'
@@ -171,17 +193,33 @@ export function ModelRoutesSection(props: {
         />
       ) : (
         <div className='min-h-0 flex-1 space-y-4 overflow-y-auto pb-4'>
-          {shown.map((view) => (
-            <ModelRouteCard
-              key={view.model_name}
-              view={view}
-              saving={save.isPending}
-              defaultMinMargin={settings.data?.min_margin_percent}
-              onSave={(route) =>
-                save.mutate({ ...route, model_name: view.model_name })
-              }
-            />
-          ))}
+          {competing.map(card)}
+          {competing.length === 0 && (
+            <EmptyState title={t('No models found')} bordered />
+          )}
+          {single.length > 0 && (
+            <Collapsible className='rounded-lg border'>
+              <CollapsibleTrigger className='group flex w-full cursor-pointer items-center gap-2 p-3 text-left text-sm'>
+                <ChevronRight
+                  aria-hidden
+                  className='text-muted-foreground size-4 transition-transform group-data-[panel-open]:rotate-90'
+                />
+                <span className='font-medium'>
+                  {t('Only one supplier line ({{count}})', {
+                    count: single.length,
+                  })}
+                </span>
+                <span className='text-muted-foreground'>
+                  {t(
+                    'Each group has only this one line, so these are not routed; they move back up once a second line joins'
+                  )}
+                </span>
+              </CollapsibleTrigger>
+              <CollapsibleContent>
+                <div className='space-y-4 p-3 pt-0'>{single.map(card)}</div>
+              </CollapsibleContent>
+            </Collapsible>
+          )}
         </div>
       )}
     </div>

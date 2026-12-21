@@ -9747,6 +9747,8 @@
     "Insufficient balance · refused {{count}} times": "Недостаточно средств · отклонено {{count}} раз",
     "This client kept sending requests with too low a balance: {{count}} requests were refused, the last at {{time}}. Each refusal is counted here instead of a log of its own.": "Клиент продолжал отправлять запросы при недостаточном балансе: отклонено запросов — {{count}}, последний в {{time}}. Повторные отказы учитываются в этой записи, а не отдельными записями.",
     "Upload speed limit (Mbps)": "Ограничение скорости загрузки (Мбит/с)",
-    "Keeps copies to this bucket from using the whole outbound line of the server, so site and API replies stay fast. Keep it below the server bandwidth. 0 means no limit.": "Не даёт копированию в этот бакет занимать весь исходящий канал сервера, чтобы сайт и API отвечали быстро. Указывайте значение ниже пропускной способности сервера. 0 — без ограничения."
+    "Keeps copies to this bucket from using the whole outbound line of the server, so site and API replies stay fast. Keep it below the server bandwidth. 0 means no limit.": "Не даёт копированию в этот бакет занимать весь исходящий канал сервера, чтобы сайт и API отвечали быстро. Указывайте значение ниже пропускной способности сервера. 0 — без ограничения.",
+    "Only one supplier line ({{count}})": "Только одна линия поставщика ({{count}})",
+    "Each group has only this one line, so these are not routed; they move back up once a second line joins": "В каждой группе только эта линия, поэтому маршрутизации нет; модель вернётся наверх, когда появится вторая линия"
   }
 }
