@@ -9753,6 +9753,15 @@
     "Upload speed limit (Mbps)": "Ограничение скорости загрузки (Мбит/с)",
     "Keeps copies to this bucket from using the whole outbound line of the server, so site and API replies stay fast. Keep it below the server bandwidth. 0 means no limit.": "Не даёт копированию в этот бакет занимать весь исходящий канал сервера, чтобы сайт и API отвечали быстро. Указывайте значение ниже пропускной способности сервера. 0 — без ограничения.",
     "Only one supplier line ({{count}})": "Только одна линия поставщика ({{count}})",
-    "Each group has only this one line, so these are not routed; they move back up once a second line joins": "В каждой группе только эта линия, поэтому маршрутизации нет; модель вернётся наверх, когда появится вторая линия"
+    "Each group has only this one line, so these are not routed; they move back up once a second line joins": "В каждой группе только эта линия, поэтому маршрутизации нет; модель вернётся наверх, когда появится вторая линия",
+    "Make a sample video first": "Сначала сделайте пробное видео",
+    "Make this sample": "Создать этот пример",
+    "Make this sample · {{price}}": "Создать этот пример · {{price}}",
+    "Top up and make this": "Пополнить и создать",
+    "Edit it first": "Сначала изменить",
+    "Your balance is {{balance}}. Top up to make it.": "Ваш баланс {{balance}}. Пополните, чтобы создать.",
+    "Your balance {{balance}} makes about {{count}} of these": "Вашего баланса {{balance}} хватит примерно на {{count}} таких видео",
+    "A sample is ready on the creation page, with its price shown.": "На странице создания готов пример с указанной ценой.",
+    "Videos from {{price}} each ({{resolution}}, {{seconds}}s)": "Видео от {{price}} ({{resolution}}, {{seconds}} с)"
   }
 }

@@ -120,14 +120,12 @@ export function WelcomeGift() {
         onClose={close}
         onUsePrize={() => {
           close()
-          // A first video is filled in, so the next tap makes it.
-          firstVideo.start('gift_box')
+          // The creation page shows the sample first video and its price.
+          firstVideo.visit('gift_box')
         }}
       />
       {/* The creation page shows the offer above its composer instead. */}
-      {!open && !pathname.startsWith('/video-studio') && (
-        <FirstVideoOffer placement='reminder' />
-      )}
+      {!open && !pathname.startsWith('/video-studio') && <FirstVideoOffer />}
     </>
   )
 }

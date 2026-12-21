@@ -46,8 +46,8 @@ function readClosed(userId: number): boolean {
 export type FirstVideoPlacement = 'gift_box' | 'reminder' | 'studio'
 
 /**
- * The filled-in first video offered to a user who drew their welcome gift and
- * has not been charged for anything yet. Using or closing the offer hides it
+ * The sample first video offered to a user who has not been charged for
+ * anything yet, gift or not. Using or closing the offer hides it
  * for the rest of the visit; it comes back on the next one.
  */
 export function useFirstVideoOffer() {
@@ -75,16 +75,24 @@ export function useFirstVideoOffer() {
     }
   }
 
-  const start = (placement: FirstVideoPlacement) => {
+  /** Fills the sample into the composer, to change before generating. */
+  const edit = (placement: FirstVideoPlacement) => {
     close()
-    trackEvent('welcome_gift_first_video', { placement })
+    trackEvent('first_video_edit', { placement })
     setHandoff(firstVideoHandoff(i18n.resolvedLanguage || i18n.language))
+    void navigate({ to: '/video-studio', search: { kind: 'video' } })
+  }
+
+  /** Opens the creation page, where the offer shows its price and button. */
+  const visit = (placement: FirstVideoPlacement) => {
+    trackEvent('first_video_visit', { placement })
     void navigate({ to: '/video-studio', search: { kind: 'video' } })
   }
 
   return {
     pending: userId > 0 && !closed && status.data?.first_video_pending === true,
-    start,
+    edit,
+    visit,
     close,
   }
 }

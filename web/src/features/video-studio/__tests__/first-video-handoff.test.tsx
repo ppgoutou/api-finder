@@ -104,7 +104,7 @@ test('a work without the first-video mark shows no first-video note', () => {
   expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 })
 
-test('a user who drew the gift but made nothing sees a first-video offer that fills the composer', async () => {
+test('a user never charged can put the sample first video into the composer to edit it', async () => {
   const state = useAuthStore.getState()
   useAuthStore.setState({
     auth: { ...state.auth, user: { ...state.auth.user, id: 42 } as never },
@@ -123,9 +123,7 @@ test('a user who drew the gift but made nothing sees a first-video offer that fi
   renderStudio()
 
   const offer = await screen.findByRole('region', { name: 'Your first video' })
-  await user.click(
-    within(offer).getByRole('button', { name: 'Make my first video' })
-  )
+  await user.click(within(offer).getByRole('button', { name: 'Edit it first' }))
 
   expect(screen.getByTestId('composer-prompt')).not.toHaveTextContent(/^$/)
   expect(screen.getByRole('alert')).toHaveTextContent(

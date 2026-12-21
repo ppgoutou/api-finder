@@ -1,3 +1,4 @@
+import type { StudioDraft } from '@/features/video-studio/types'
 /*
 Copyright (C) 2023-2026 QuantumNous
 
@@ -42,20 +43,21 @@ export function firstVideoPrompt(language: string): string {
   )
 }
 
+/** The first video as a full draft, before it is fitted to the models. */
+export function firstVideoDraft(language: string): StudioDraft {
+  return {
+    mode: 'text',
+    model: FIRST_VIDEO_MODEL,
+    prompt: firstVideoPrompt(language),
+    ratio: '16:9',
+    resolution: '480p',
+    seconds: 5,
+    count: 1,
+    references: [],
+  }
+}
+
 /** The first video, as a work handed to the creation page. */
 export function firstVideoHandoff(language: string): StudioHandoff {
-  return {
-    kind: 'video',
-    firstVideo: true,
-    draft: {
-      mode: 'text',
-      model: FIRST_VIDEO_MODEL,
-      prompt: firstVideoPrompt(language),
-      ratio: '16:9',
-      resolution: '480p',
-      seconds: 5,
-      count: 1,
-      references: [],
-    },
-  }
+  return { kind: 'video', firstVideo: true, draft: firstVideoDraft(language) }
 }

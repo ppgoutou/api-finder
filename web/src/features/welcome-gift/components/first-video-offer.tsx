@@ -20,47 +20,32 @@ import { Sparkles } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
 
-import {
-  type FirstVideoPlacement,
-  useFirstVideoOffer,
-} from '../hooks/use-first-video-offer'
-
-type FirstVideoOfferProps = {
-  /** A card in the corner of any page, or a strip inside the creation page. */
-  placement: Exclude<FirstVideoPlacement, 'gift_box'>
-}
+import { useFirstVideoOffer } from '../hooks/use-first-video-offer'
 
 /**
- * Reminds a user who drew the welcome gift but has not made anything yet that
- * a first video is one tap away.
+ * Reminds a user who has not made anything yet, in the corner of any page but
+ * the creation page, that a sample first video is waiting there.
  */
-export function FirstVideoOffer(props: FirstVideoOfferProps) {
+export function FirstVideoOffer() {
   const { t } = useTranslation()
   const offer = useFirstVideoOffer()
   if (!offer.pending) return null
 
-  const floating = props.placement === 'reminder'
   return (
     <section
       aria-label={t('Your first video')}
-      className={cn(
-        'rounded-card flex flex-wrap items-center gap-x-4 gap-y-2 border px-4 py-3',
-        floating
-          ? 'bg-popover text-popover-foreground fixed right-4 bottom-4 z-40 w-[min(24rem,calc(100vw-2rem))] shadow-lg sm:right-6 sm:bottom-6'
-          : 'bg-primary/5 border-primary/20 w-full max-w-5xl'
-      )}
+      className='bg-popover text-popover-foreground rounded-card fixed right-4 bottom-4 z-40 flex w-[min(24rem,calc(100vw-2rem))] flex-wrap items-center gap-x-4 gap-y-2 border px-4 py-3 shadow-lg sm:right-6 sm:bottom-6'
     >
       <Sparkles className='text-primary size-4 shrink-0' aria-hidden />
       <div className='min-w-0 flex-1 basis-52 text-sm'>
-        <p className='font-medium'>{t('Your welcome gift is waiting')}</p>
+        <p className='font-medium'>{t('Make a sample video first')}</p>
         <p className='text-muted-foreground'>
-          {t('We can fill in a first video for you. One tap to try it.')}
+          {t('A sample is ready on the creation page, with its price shown.')}
         </p>
       </div>
       <div className='flex gap-2'>
-        <Button size='sm' onClick={() => offer.start(props.placement)}>
+        <Button size='sm' onClick={() => offer.visit('reminder')}>
           {t('Make my first video')}
         </Button>
         <Button variant='ghost' size='sm' onClick={offer.close}>

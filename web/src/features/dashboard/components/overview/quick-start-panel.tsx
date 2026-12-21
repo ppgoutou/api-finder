@@ -23,6 +23,7 @@ import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { useStartingVideoPrice } from '@/features/video-studio/hooks/use-starting-video-price'
 import { useStudioBalance } from '@/features/video-studio/hooks/use-studio-balance'
 import { useTypicalVideoCost } from '@/features/video-studio/hooks/use-typical-video-cost'
 import { handoffFromPrompt } from '@/features/video-studio/lib/prompt-handoff'
@@ -31,7 +32,8 @@ import { useStudioHandoff } from '@/stores/studio-handoff-store'
 
 /**
  * The creator's start: a prompt that opens the creation page with it, and
- * the balance with about how many videos it pays for.
+ * the balance with about how many videos it pays for, or, when it pays for
+ * none, what the cheapest video costs.
  */
 export function QuickStartPanel() {
   const { t } = useTranslation()
@@ -40,6 +42,7 @@ export function QuickStartPanel() {
   const [prompt, setPrompt] = useState('')
   const balance = useStudioBalance(null)
   const video = useTypicalVideoCost()
+  const starting = useStartingVideoPrice()
 
   const start = (event: React.FormEvent) => {
     event.preventDefault()
@@ -52,6 +55,8 @@ export function QuickStartPanel() {
     const balanceUSD = balance.quota / getCurrencyDisplay().config.quotaPerUnit
     videos = Math.floor(balanceUSD / video.costUSD)
   }
+  // Too little for one video: say what one costs, and make topping up the step.
+  const empty = videos === 0
 
   return (
     <div className='grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]'>
@@ -104,9 +109,18 @@ export function QuickStartPanel() {
               })}
             </p>
           )}
+          {empty && starting && (
+            <p className='text-sm'>
+              {t('Videos from {{price}} each ({{resolution}}, {{seconds}}s)', {
+                price: starting.label,
+                resolution: starting.resolution,
+                seconds: starting.seconds,
+              })}
+            </p>
+          )}
         </div>
         <Button
-          variant='outline'
+          variant={empty ? 'default' : 'outline'}
           nativeButton={false}
           render={<Link to='/wallet' />}
         >

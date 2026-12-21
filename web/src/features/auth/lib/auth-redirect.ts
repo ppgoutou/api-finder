@@ -16,7 +16,21 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { ROLE } from '@/lib/roles'
 import type { AuthUser } from '@/stores/auth-store'
+
+/**
+ * Where a sign-in with no redirect lands: the creation page for a customer
+ * who has never been charged, so their first step is a first video; the
+ * overview for everyone else.
+ */
+export function defaultLandingPath(
+  user: Pick<AuthUser, 'role' | 'used_quota'>
+): '/video-studio' | '/dashboard' {
+  return user.role < ROLE.ADMIN && user.used_quota === 0
+    ? '/video-studio'
+    : '/dashboard'
+}
 
 const allowedRedirectProtocols = new Set(['http:', 'https:'])
 

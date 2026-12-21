@@ -11,8 +11,8 @@ import (
 
 // GetWelcomeGift tells the signed-in user whether they can open the welcome
 // gift box, and what they won if they already have. first_video_pending says
-// they drew but have not been charged for anything yet, so the site keeps
-// offering them a filled-in first video.
+// they have not been charged for anything yet, gift or not, so the site keeps
+// offering them a sample first video.
 func GetWelcomeGift(c *gin.Context) {
 	user, err := model.GetUserById(c.GetInt("id"), false)
 	if err != nil {
@@ -27,7 +27,7 @@ func GetWelcomeGift(c *gin.Context) {
 	common.ApiSuccess(c, gin.H{
 		"eligible":            eligible,
 		"draw":                draw,
-		"first_video_pending": draw != nil && user.UsedQuota == 0,
+		"first_video_pending": user.UsedQuota == 0,
 	})
 }
 

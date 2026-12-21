@@ -21,11 +21,12 @@ import i18n from 'i18next'
 import { useCallback, useEffect, useRef } from 'react'
 
 import {
+  defaultLandingPath,
   getSavedLanguage,
   sanitizeAuthRedirect,
 } from '@/features/auth/lib/auth-redirect'
 import { saveInterfaceLanguage } from '@/i18n/languages'
-import { trackSignUp } from '@/lib/analytics'
+import { trackEvent, trackSignUp } from '@/lib/analytics'
 import { applyAuthBundle, isAuthBundle } from '@/lib/api'
 import { AuthOperationError } from '@/lib/secure-verification'
 import { useAuthStore, type AuthBundle } from '@/stores/auth-store'
@@ -67,8 +68,11 @@ export function useAuthRedirect() {
         await i18n.changeLanguage(savedLang)
       }
 
-      const targetPath =
-        sanitizeAuthRedirect(redirectTo, window.location.origin) ?? '/dashboard'
+      const redirect = sanitizeAuthRedirect(redirectTo, window.location.origin)
+      const targetPath = redirect ?? defaultLandingPath(bundle.user)
+      trackEvent('auth_landing', {
+        page: redirect ? 'redirect' : targetPath.slice(1),
+      })
       await navigate({ href: targetPath, replace: true })
     },
     [navigate, sessionID]
