@@ -27,7 +27,9 @@ import { useVideoSeriesPricing } from '@/features/home/hooks/use-video-series-pr
  */
 export function LandingPricing() {
   const { t } = useTranslation()
-  const seriesList = useVideoSeriesPricing()
+  const allSeries = useVideoSeriesPricing()
+  // The table prices seconds; a series billed per video is in the note below.
+  const seriesList = allSeries.filter((series) => !series.billedPerVideo)
   const options = [
     ...new Set(
       seriesList.flatMap((series) => series.rows.map((row) => row.option))
@@ -44,7 +46,7 @@ export function LandingPricing() {
         ]
       : []
   )
-  const perVideo = seriesList.flatMap((series) =>
+  const perVideo = allSeries.flatMap((series) =>
     series.perVideo
       ? [
           `${series.name} · ${t('{{price}} / video', {

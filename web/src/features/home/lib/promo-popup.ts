@@ -30,6 +30,11 @@ export const PROMO_POPUP_MAX_TIERS = 3
 export const PROMO_POPUP_MAX_DEALS = 4
 export const PROMO_POPUP_DEFAULT_DAILY_LIMIT = 1
 export const PROMO_POPUP_MAX_DAILY_LIMIT = 20
+/**
+ * The popup waits this long, or until the visitor scrolls past the first
+ * screen, so it never covers the page before they have seen it.
+ */
+export const PROMO_POPUP_DELAY_MS = 6000
 
 export const PROMO_CARD_KINDS = [
   'model',

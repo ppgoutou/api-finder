@@ -250,6 +250,10 @@ function SeriesCard(props: SeriesCardProps) {
   // has none to show.
   const showNewCorner = series.isNew && !bestDiscount
   const hasCorner = Boolean(bestDiscount) || showNewCorner
+  // When the rows come from different models (Seedance 2.6 and its Flash),
+  // each resolution names the model that offers its price.
+  const showRowModel =
+    !isImage && new Set(series.rows.map((row) => row.modelName)).size > 1
 
   const specs = isImage
     ? [t('{{count}} models', { count: series.rows.length })]
@@ -266,6 +270,9 @@ function SeriesCard(props: SeriesCardProps) {
           t('{{count}} ratios', { count: series.aspectRatioCount }),
       ].filter((spec): spec is string => Boolean(spec))
 
+  let priceHeader = t('Price / s')
+  if (isImage) priceHeader = t('Price / image')
+  else if (series.billedPerVideo) priceHeader = t('Price / video')
   const allColumns: StaticDataTableColumn<SeriesPriceRow>[] = [
     {
       id: 'option',
@@ -274,12 +281,22 @@ function SeriesCard(props: SeriesCardProps) {
       cellClassName: isImage
         ? 'px-1 py-2 font-medium break-all'
         : 'px-1 py-2 font-medium',
-      cell: (row) =>
-        isImage ? displayName(row.modelName) : formatResolution(row.option),
+      cell: (row) => {
+        if (isImage) return displayName(row.modelName)
+        if (!showRowModel) return formatResolution(row.option)
+        return (
+          <>
+            {formatResolution(row.option)}
+            <span className='text-muted-foreground text-caption block font-normal'>
+              {displayName(row.modelName)}
+            </span>
+          </>
+        )
+      },
     },
     {
       id: 'price',
-      header: isImage ? t('Price / image') : t('Price / s'),
+      header: priceHeader,
       className: HEADER_CELL,
       cellClassName:
         'px-1 py-2 font-mono font-semibold whitespace-nowrap tabular-nums',

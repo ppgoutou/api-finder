@@ -234,10 +234,11 @@ describe('home model pricing', () => {
     )
     renderPricing()
 
+    // Rows from different models name the model under the resolution.
     expect(await seriesRows('Seedance 2.0')).toEqual([
-      ['480p', '$0.1', '$0.4 75% off'],
-      ['720p', '$0.15', '$0.5 70% off'],
-      ['4K', '$0.5', '—'],
+      ['480pE-seedance-2.0', '$0.1', '$0.4 75% off'],
+      ['720pG-seedance-2.0', '$0.15', '$0.5 70% off'],
+      ['4KE-seedance-2.0', '$0.5', '—'],
     ])
     const card = screen
       .getByRole('heading', { level: 3, name: 'Seedance 2.0' })
@@ -254,6 +255,26 @@ describe('home model pricing', () => {
     expect(within(card).getByText('4–15 seconds')).toBeVisible()
     expect(within(card).getByText('3 ratios')).toBeVisible()
     expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(1)
+  })
+
+  it('compares each price with the official price of its own model, whatever order the models arrive in', async () => {
+    const withOfficial = (model: PricingModel, official: number) => ({
+      ...model,
+      official_price_expr: `tier("720p", u("seconds") * ${official})`,
+    })
+    mockPricingApi(
+      [
+        withOfficial(secondModel('seedance-2.6', { '720p': 0.8 }), 2),
+        withOfficial(secondModel('seedance-2.6-flash', { '720p': 0.2 }), 0.5),
+      ],
+      [{ name: 'Seedance 2.6', models: ['seedance-2.6', 'seedance-2.6-flash'] }]
+    )
+    renderPricing()
+
+    // Flash's $0.1 against Flash's own $0.5, not the other model's $2.
+    expect(await seriesRows('Seedance 2.6')).toEqual([
+      ['720p', '$0.1', '$0.5 80% off'],
+    ])
   })
 
   it('shows every priced video category as its own card in category order, merging resolutions spelled in either case and hiding official price columns when none is configured', async () => {
@@ -274,9 +295,9 @@ describe('home model pricing', () => {
     renderPricing()
 
     expect(await seriesRows('MiniMax-H3')).toEqual([
-      ['768p', '$0.1'],
-      ['1080p', '$0.15'],
-      ['2K', '$0.2'],
+      ['768pE-MiniMax-H3', '$0.1'],
+      ['1080pH-MiniMax-H3-Fast', '$0.15'],
+      ['2KE-MiniMax-H3', '$0.2'],
     ])
     expect(
       screen
@@ -375,8 +396,8 @@ describe('home model pricing', () => {
     renderPricing()
 
     expect(await seriesRows('Seedance 2.0 Mini')).toEqual([
-      ['480p', '$0.05'],
-      ['720p', '≈$0.03'],
+      ['480pE-seedance-2.0-mini', '$0.05'],
+      ['720pA-seedance-2.0-mini-P', '≈$0.03'],
     ])
   })
 
@@ -396,7 +417,7 @@ describe('home model pricing', () => {
     )
   })
 
-  it('leads a series billed only per video with its per-video price and lists per-second prices over the longest video', async () => {
+  it('leads a series billed only per video with its per-video price and lists per-video prices', async () => {
     mockPricingApi(
       [{ ...PER_VIDEO, model_limits: { minDuration: 4, maxDuration: 10 } }],
       [{ name: 'MAGI-2', models: ['D-sd2.5'] }]
@@ -404,9 +425,12 @@ describe('home model pricing', () => {
     renderPricing()
 
     expect(await seriesRows('MAGI-2')).toEqual([
-      ['480p', '$0.1'],
-      ['720p', '$0.15'],
+      ['480p', '$1'],
+      ['720p', '$1.5'],
     ])
+    expect(
+      screen.getByRole('columnheader', { name: 'Price / video' })
+    ).toBeVisible()
     const card = screen
       .getByRole('heading', { level: 3, name: 'MAGI-2' })
       .closest('article') as HTMLElement

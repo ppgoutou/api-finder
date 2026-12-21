@@ -33,6 +33,15 @@ vi.mock('@tanstack/react-router', () => ({
   }) => options.select({ location: { pathname: route.pathname } }),
 }))
 
+// Tests open the popup at once unless they set a delay to wait out.
+const delay = vi.hoisted(() => ({ ms: 0 }))
+vi.mock('../lib/promo-popup', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../lib/promo-popup')>()),
+  get PROMO_POPUP_DELAY_MS() {
+    return delay.ms
+  },
+}))
+
 const SETTINGS = JSON.stringify({
   enabled: true,
   cards: [
@@ -100,6 +109,7 @@ function renderPopup() {
 beforeEach(() => {
   localStorage.clear()
   route.pathname = '/pricing'
+  delay.ms = 0
   vi.stubGlobal(
     'IntersectionObserver',
     class {
@@ -505,6 +515,22 @@ describe('VIP promotion card', () => {
 })
 
 describe('promo popup entry page', () => {
+  it('waits until the visitor scrolls past the first screen, counting the view only then', async () => {
+    delay.ms = 60_000
+    mockSettings(SETTINGS)
+    renderPopup()
+    await waitFor(() => expect(api.get).toHaveBeenCalled())
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(localStorage.length).toBe(0)
+
+    vi.spyOn(window, 'scrollY', 'get').mockReturnValue(window.innerHeight + 1)
+    await waitFor(() => {
+      window.dispatchEvent(new Event('scroll'))
+      expect(screen.getByRole('dialog')).toBeInTheDocument()
+    })
+    expect(localStorage.length).toBeGreaterThan(0)
+  })
+
   it('opens on the first page of a visit that is not the home page', async () => {
     route.pathname = '/video-api/seedance'
     mockSettings(SETTINGS)
