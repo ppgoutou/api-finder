@@ -247,7 +247,7 @@ task_error_alert.action.unrecognized: "Add a rule for this error (customers only
 upstream_gone.digest: "The supplier dropped {{.Count}} lines (all still have other lines; nothing was changed):\n{{.Lines}}"
 feishu_digest.title: "📊 Run digest {{.Period}}"
 feishu_digest.tasks: "Tasks: {{.Submitted}} submitted, {{.Finished}} finished, success rate {{.Rate}} ({{.Failed}} failed: {{.Ours}} upstream/system, {{.Customer}} customer)"
-feishu_digest.balances: "Upstream balances:"
+feishu_digest.balances: "🏦 Upstream balances {{.Time}}"
 feishu_digest.auto: "Handled automatically:"
 feishu_digest.upstream: "{{.Total}} upstream failures (retried, moved to another line or paused):"
 feishu_digest.customer: "{{.Total}} customer-caused errors: {{.Kinds}}\nUsers with the most errors: {{.Users}}"

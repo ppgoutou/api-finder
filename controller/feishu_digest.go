@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/i18n"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/pkg/usererror"
@@ -42,8 +43,6 @@ type feishuDigest struct {
 	// the customer caused; cancelled tasks are in neither.
 	Ours     int
 	Customer int
-	// Balances are the latest upstream balance lines.
-	Balances []string
 	// Upstream counts the upstream failures that were retried, moved to
 	// another line or paused by the breaker on their own.
 	Upstream      map[feishuDigestLine]int
@@ -130,8 +129,7 @@ func feishuDigestCategory(category string) string {
 // to tell.
 func feishuDigestText(digest feishuDigest) string {
 	finished := digest.Succeeded + digest.Failed
-	if digest.Submitted == 0 && finished == 0 && len(digest.Balances) == 0 &&
-		digest.UpstreamTotal == 0 && len(digest.Notes) == 0 && digest.CustomerTotal == 0 {
+	if digest.Submitted == 0 && finished == 0 && digest.UpstreamTotal == 0 && len(digest.Notes) == 0 && digest.CustomerTotal == 0 {
 		return ""
 	}
 	translate := func(key string, args map[string]any) string {
@@ -150,10 +148,6 @@ func feishuDigestText(digest feishuDigest) string {
 			"Submitted": digest.Submitted, "Finished": finished, "Rate": rate,
 			"Failed": digest.Failed, "Ours": digest.Ours, "Customer": digest.Customer,
 		}))
-	}
-
-	if len(digest.Balances) > 0 {
-		parts = append(parts, translate(i18n.MsgFeishuDigestBalances, nil)+"\n· "+strings.Join(digest.Balances, "\n· "))
 	}
 
 	if digest.UpstreamTotal > 0 || len(digest.Notes) > 0 {
@@ -192,9 +186,48 @@ func feishuDigestText(digest feishuDigest) string {
 }
 
 var (
-	feishuDigestMu      sync.Mutex
-	feishuDigestSentEnd time.Time
+	feishuDigestMu       sync.Mutex
+	feishuDigestSentEnd  time.Time
+	feishuBalanceSentEnd time.Time
 )
+
+// feishuBalanceReportEvery is how often the upstream balances go to the
+// group, on their own and apart from the run digest.
+const feishuBalanceReportEvery = time.Hour
+
+// feishuBalanceReportText is the hourly upstream balance message, or "" when
+// no balance has been read.
+func feishuBalanceReportText(at time.Time, lines []string) string {
+	if len(lines) == 0 {
+		return ""
+	}
+	title := i18n.Translate(balanceAlertLanguage, i18n.MsgFeishuDigestBalances, map[string]any{"Time": service.FeishuClock(at, "01-02 15:04")})
+	return title + "\n· " + strings.Join(lines, "\n· ")
+}
+
+// runFeishuBalanceReport sends the latest upstream balances once each hour
+// ends. Like the digest, after a restart it waits for the hour under way.
+func runFeishuBalanceReport(ctx context.Context) error {
+	_, end := service.FeishuDigestWindow(time.Now(), feishuBalanceReportEvery)
+	feishuDigestMu.Lock()
+	defer feishuDigestMu.Unlock()
+	if feishuBalanceSentEnd.IsZero() {
+		feishuBalanceSentEnd = end
+	}
+	if !end.After(feishuBalanceSentEnd) {
+		return nil
+	}
+	feishuBalanceSentEnd = end
+	bot := system_setting.GetBalanceAlertSettings()
+	if !bot.Enabled {
+		return nil
+	}
+	text := feishuBalanceReportText(end, currentDigestBalanceLines(bot.Monitors))
+	if text == "" || ctx.Err() != nil {
+		return ctx.Err()
+	}
+	return service.SendFeishuText(bot.FeishuWebhookURL, bot.FeishuSignSecret, text)
+}
 
 // runFeishuDigest sends the digest of the last full period once it is over.
 // After a restart it waits for the period under way to end, so no period is
@@ -226,9 +259,6 @@ func runFeishuDigest(ctx context.Context) (feishuDigestSummary, error) {
 	}
 	digest := collectFeishuDigest(start, end, submitted, counts, failed, events)
 	bot := system_setting.GetBalanceAlertSettings()
-	if bot.Enabled {
-		digest.Balances = currentDigestBalanceLines(bot.Monitors)
-	}
 	digest.Notes = service.TakeFeishuDigestNotes()
 	feishuDigestSentEnd = end
 
@@ -271,6 +301,9 @@ type feishuDigestSummary struct {
 }
 
 func (feishuDigestHandler) Run(ctx context.Context, task *model.SystemTask, runnerID string) {
+	if err := runFeishuBalanceReport(ctx); err != nil {
+		common.SysLog(common.LogText("failed to send upstream balance report: %s", err.Error()))
+	}
 	summary, err := runFeishuDigest(ctx)
 	if err != nil {
 		finishSystemTaskHandler(task, runnerID, model.SystemTaskStatusFailed, summary, err)

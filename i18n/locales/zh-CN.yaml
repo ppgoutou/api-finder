@@ -248,7 +248,7 @@ task_error_alert.action.unrecognized: "给这条报错补归类（客户现在�
 upstream_gone.digest: "供应商下架 {{.Count}} 条线路（都还有其他线路在供货，没有自动改动）：\n{{.Lines}}"
 feishu_digest.title: "📊 运行摘要 {{.Period}}"
 feishu_digest.tasks: "任务：新提交 {{.Submitted}}，完成 {{.Finished}}，成功率 {{.Rate}}（失败 {{.Failed}}：上游/系统 {{.Ours}}，客户侧 {{.Customer}}）"
-feishu_digest.balances: "上游余额："
+feishu_digest.balances: "🏦 上游余额 {{.Time}}"
 feishu_digest.auto: "已自动处理："
 feishu_digest.upstream: "上游失败 {{.Total}} 次（已重试、换线或熔断）："
 feishu_digest.customer: "客户侧报错 {{.Total}} 次：{{.Kinds}}\n出错最多的用户：{{.Users}}"
