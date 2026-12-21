@@ -158,7 +158,7 @@ user_error.frames_with_references: "First or last frame images cannot be used to
 user_error.single_image_only: "This model makes one image per request. To get several images, send several requests."
 user_error.ref_video_over_output: "The reference videos add up to more than the video length you chose. Any charge has been refunded. Please shorten or remove reference videos, or choose a longer length, then submit again."
 user_error.task_type_mismatch: "The assets do not match the selected generation mode, for example reference images were treated as a first frame. Any charge has been refunded. Please check the mode and assets, then submit again."
-user_error.prompt_ref_missing: "The prompt refers to a reference image (such as @Image1) that was not uploaded. Any charge has been refunded. Please upload the image or remove the reference from the prompt, then submit again."
+user_error.prompt_ref_missing: "The prompt refers to a reference asset (such as @Image1 or @Video1) that was not received in full. Any charge has been refunded. Please check that every referenced image, video and audio is uploaded and numbered as in the prompt, or remove the reference, then submit again."
 user_error.moderation_input: "An uploaded asset did not pass the content review, so generation did not start. Any charge has been refunded. Please replace that asset and submit again."
 user_error.moderation_input_image: "Reference image {{.n}} did not pass the content review, so generation did not start. Any charge has been refunded. Please replace that image and submit again."
 user_error.moderation_input_video: "Reference video {{.n}} did not pass the content review, so generation did not start. Any charge has been refunded. Please replace that video and submit again."
