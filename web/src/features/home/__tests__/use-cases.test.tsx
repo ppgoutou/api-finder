@@ -16,30 +16,130 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import type { ReactNode } from 'react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import { api } from '@/lib/api'
+import { useStudioHandoff } from '@/stores/studio-handoff-store'
 
 import { UseCases } from '../components/sections/use-cases'
 
+vi.mock('@tanstack/react-router', () => ({
+  Link: (props: {
+    to: string
+    className?: string
+    onClick?: () => void
+    children: ReactNode
+  }) => (
+    <a
+      href={props.to}
+      className={props.className}
+      onClick={(event) => {
+        event.preventDefault()
+        props.onClick?.()
+      }}
+    >
+      {props.children}
+    </a>
+  ),
+}))
+
+function clip(title: string, category: string) {
+  return {
+    title,
+    category,
+    prompt: `${title} prompt`,
+    spec: 'seedance 2.0 · 720P · 10s',
+    video: `https://cdn.example.com/${title}.mp4`,
+    poster: '',
+  }
+}
+
+function renderUseCases(showcase: ReturnType<typeof clip>[]) {
+  vi.spyOn(api, 'get').mockResolvedValue({
+    data: { success: true, data: JSON.stringify({ showcase }) },
+  })
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  })
+  return render(
+    <QueryClientProvider client={client}>
+      <UseCases />
+    </QueryClientProvider>
+  )
+}
+
+function useCaseCard(title: string): HTMLElement {
+  return screen
+    .getByRole('heading', { level: 3, name: title })
+    .closest('li') as HTMLElement
+}
+
+afterEach(() => {
+  vi.restoreAllMocks()
+  useStudioHandoff.getState().set(null)
+})
+
 describe('UseCases', () => {
-  it('links only the partner use cases to PX Show in a new tab, tagged with the placement', () => {
-    render(<UseCases />)
+  it('links to PX Show once, in the partner strip, in a new tab tagged with the placement', () => {
+    renderUseCases([])
 
     const links = screen.getAllByRole('link', {
       name: /Make it with our partner PX Show/,
     })
-    expect(links).toHaveLength(2)
-    for (const link of links) {
-      const url = new URL(link.getAttribute('href') ?? '')
-      expect(url.origin).toBe('https://www.pxshow.com')
-      expect(url.searchParams.get('invite')).toBe('YRBTAW7N')
-      expect(url.searchParams.get('utm_source')).toBe('api-finder')
-      expect(url.searchParams.get('utm_medium')).toBe('home-use-cases')
-      expect(link).toHaveAttribute('target', '_blank')
-      expect(link).toHaveAttribute('rel', 'noopener noreferrer')
-    }
+    expect(links).toHaveLength(1)
+    const url = new URL(links[0].getAttribute('href') ?? '')
+    expect(url.origin).toBe('https://www.pxshow.com')
+    expect(url.searchParams.get('invite')).toBe('YRBTAW7N')
+    expect(url.searchParams.get('utm_source')).toBe('api-finder')
+    expect(url.searchParams.get('utm_medium')).toBe('home-use-cases')
+    expect(links[0]).toHaveAttribute('target', '_blank')
+    expect(links[0]).toHaveAttribute('rel', 'noopener noreferrer')
+  })
+
+  it('covers each use case with a showcase clip of a matching category, leaving a case without one on its icon', async () => {
+    renderUseCases([
+      clip('Rooftop vlog', 'Vlog'),
+      clip('Mech transformation', 'Cinematic'),
+      clip('Spirits meet an angel', 'Animation'),
+    ])
+
+    // The built-in examples show until the admin clips arrive; Vlog is
+    // only among the admin clips.
     expect(
-      links.map((link) => link.closest('li')?.querySelector('h3')?.textContent)
-    ).toEqual(['AI short dramas', 'E-commerce product images'])
+      await within(useCaseCard('Social media shorts')).findByRole('link', {
+        name: /Use this prompt/,
+      })
+    ).toBeVisible()
+    expect(
+      within(useCaseCard('Anime and game art')).getByRole('link', {
+        name: /Use this prompt/,
+      })
+    ).toBeVisible()
+    expect(
+      within(useCaseCard('Film and storyboards')).getByRole('link', {
+        name: /Use this prompt/,
+      })
+    ).toBeVisible()
+    expect(
+      within(useCaseCard('Product and e-commerce ads')).queryByRole('link')
+    ).not.toBeInTheDocument()
+  })
+
+  it('hands the cover clip prompt to AI Studio when the prompt link is used', async () => {
+    renderUseCases([clip('Rooftop vlog', 'Vlog')])
+
+    await userEvent.click(
+      await within(useCaseCard('Social media shorts')).findByRole('link', {
+        name: /Use this prompt/,
+      })
+    )
+
+    expect(useStudioHandoff.getState().handoff?.draft.prompt).toBe(
+      'Rooftop vlog prompt'
+    )
   })
 })

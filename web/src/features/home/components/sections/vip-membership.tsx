@@ -18,19 +18,19 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { CrownIcon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
+import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
+import { buttonVariants } from '@/components/ui/button'
 import {
   getVipSavingPercent,
   getVipUpgradeRule,
   useMembership,
-  VipActions,
-  VipBenefitGrid,
-  VipCompareButton,
 } from '@/features/membership'
-import { trackSpotlight } from '@/lib/spotlight'
+import { trackEvent } from '@/lib/analytics'
+import { cn } from '@/lib/utils'
 
-/** The home page's VIP section: the headline benefits and how to get them. */
+/** The home page's VIP banner: the saving, the benefits in a line and a link. */
 export function VipMembership() {
   const { t } = useTranslation()
   const { data: info } = useMembership()
@@ -45,49 +45,44 @@ export function VipMembership() {
     })
   }
 
+  // One banner: the saving, the headline benefits in a line, and the way in.
+  // The full list of benefits is on the VIP page.
   return (
     <section
       id='vip'
-      className='relative z-10 scroll-mt-20 px-6 py-14 md:py-20'
+      className='relative z-10 scroll-mt-20 px-6 py-10 md:py-14'
     >
-      <div className='rounded-panel border-vip/30 from-vip/15 via-vip/5 to-vip/10 mx-auto max-w-6xl border bg-gradient-to-br p-5 sm:p-8 lg:p-10'>
-        <div className='flex flex-wrap items-end justify-between gap-4'>
-          <div className='max-w-2xl'>
-            <span className='border-vip/40 bg-vip-soft text-caption text-vip inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-semibold'>
-              <HugeiconsIcon
-                icon={CrownIcon}
-                className='size-3.5'
-                aria-hidden
-              />
-              {t('VIP membership')}
-            </span>
-            <h2 className='cinema-reveal text-heading-2 mt-4'>{title}</h2>
-            <p className='text-muted-foreground mt-3'>
-              {rule
-                ? t(
-                    'Higher concurrency, dedicated priority lines and 24/7 support. {{rule}} and you are upgraded automatically, with no membership fee.',
-                    { rule }
-                  )
-                : t(
-                    'Higher concurrency, dedicated priority lines and 24/7 support, with no membership fee.'
-                  )}
-            </p>
-          </div>
-          <VipCompareButton source='home-section' variant='outline' />
-        </div>
-        <div onPointerMove={trackSpotlight} className='spotlight-group mt-8'>
-          <VipBenefitGrid
-            info={info}
-            limit={6}
-            itemClassName='spotlight-card'
-          />
-        </div>
-        <VipActions
-          info={info}
-          source='home-section'
-          showLearnMore
-          className='mt-8'
+      <div className='rounded-panel border-vip/30 from-vip/15 via-vip/5 to-vip/10 mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-4 border bg-gradient-to-br p-5 sm:px-7'>
+        <HugeiconsIcon
+          icon={CrownIcon}
+          className='text-vip size-9 shrink-0'
+          aria-hidden
         />
+        <div className='min-w-64 flex-1'>
+          <h2 className='text-xl font-bold tracking-tight'>{title}</h2>
+          <p className='text-muted-foreground mt-1 text-sm'>
+            {rule
+              ? t(
+                  'Higher concurrency, dedicated priority lines and 24/7 support. {{rule}} and you are upgraded automatically, with no membership fee.',
+                  { rule }
+                )
+              : t(
+                  'Higher concurrency, dedicated priority lines and 24/7 support, with no membership fee.'
+                )}
+          </p>
+        </div>
+        <Link
+          to='/vip'
+          onClick={() =>
+            trackEvent('vip_cta_click', {
+              placement: 'home-section',
+              target: 'vip-page',
+            })
+          }
+          className={cn(buttonVariants(), 'shrink-0')}
+        >
+          {t('Learn about VIP')}
+        </Link>
       </div>
     </section>
   )

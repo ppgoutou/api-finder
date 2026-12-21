@@ -28,9 +28,11 @@ import { useAuthStore } from '@/stores/auth-store'
 
 import {
   ApiQuickstart,
+  ClosingCta,
   FilmStrip,
-  ImageToVideo,
+  ModeDemo,
   ModelPricing,
+  ProofStrip,
   Showcase,
   UseCases,
   VideoHero,
@@ -146,14 +148,16 @@ export function Home() {
       <div aria-hidden className='cinema-grain' />
       <HomePlaybackProvider>
         <VideoHero isAuthenticated={isAuthenticated} />
+        <ProofStrip />
         <FilmStrip />
+        <ModelPricing />
+        <ModeDemo isAuthenticated={isAuthenticated} />
         <Showcase isAuthenticated={isAuthenticated} />
-        <ImageToVideo />
+        <UseCases isAuthenticated={isAuthenticated} />
       </HomePlaybackProvider>
-      <UseCases />
-      <ModelPricing />
       <VipMembership />
       <ApiQuickstart />
+      <ClosingCta isAuthenticated={isAuthenticated} />
       <Footer />
     </PublicLayout>
   )
