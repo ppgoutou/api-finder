@@ -31,21 +31,15 @@ import {
   CARD_RATE_FILL_CLASS,
   CARD_RATE_TEXT_CLASS,
   cardRateGrade,
+  CARD_VERDICT_LABEL,
   cardVerdict,
   formatApproxLatency,
   formatCardLatency,
   formatCardRate,
   MIN_CARD_BARS,
-  type CardVerdict,
 } from '../lib/card-performance'
 import { UptimeSparkline } from './model-details-uptime-sparkline'
 import { RollingPrice } from './rolling-price'
-
-const VERDICT_LABEL: Record<CardVerdict, string> = {
-  'all-succeeded': 'Recent requests all succeeded',
-  normal: 'Running normally',
-  collecting: 'Collecting data',
-}
 
 interface ModelCardPerformanceProps {
   /** Absent while loading and for models without requests in 7 days. */
@@ -108,7 +102,7 @@ export function ModelCardPerformance(props: ModelCardPerformanceProps) {
           {verdict !== 'collecting' && (
             <Check aria-hidden className='size-3.5 shrink-0' />
           )}
-          {t(VERDICT_LABEL[verdict])}
+          {t(CARD_VERDICT_LABEL[verdict])}
         </span>
         {performance.avgLatencyMs > 0 && (
           <TimeValue

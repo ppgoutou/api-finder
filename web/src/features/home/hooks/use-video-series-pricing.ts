@@ -26,10 +26,12 @@ import {
 } from '@/features/pricing/lib/model-helpers'
 import {
   getModelDurationRange,
+  getImageStartingPricing,
   getOfficialVideoPricing,
   getPerVideoPricing,
   getTokenVideoPricing,
   getVideoPricing,
+  imagePriceFractionDigits,
   VIDEO_PRICE_FRACTION_DIGITS,
 } from '@/features/pricing/lib/video-pricing'
 import type { PricingCategory } from '@/features/pricing/types'
@@ -77,6 +79,10 @@ export type VideoSeriesPricing = {
    */
   variants: string[]
   isNew: boolean
+  /** Icon of the first model in the series that has one. */
+  icon?: string
+  /** The models the viewer can buy, in category order. */
+  modelNames: string[]
   /**
    * Lowest price for each resolution, in resolution order: per second, or
    * per video for a series billed only per video.
@@ -100,6 +106,8 @@ type PriceCandidate = Omit<
   'officialPrice' | 'discount' | 'vipPrice'
 > & {
   value: number
+  /** Decimals of an image price, as the model square shows it. */
+  fractionDigits?: number
   /**
    * Longest video of a per-video price, which turns the per-second official
    * price into a per-video one.
@@ -173,13 +181,16 @@ export function useVideoSeriesPricing(): VideoSeriesPricing[] {
   // Prices are formatted in the site currency; re-render when it changes.
   useSystemConfigStore((state) => state.config.currency)
 
-  const formatPrice = (value: number) =>
+  const formatPrice = (
+    value: number,
+    fractionDigits = VIDEO_PRICE_FRACTION_DIGITS
+  ) =>
     formatTaskUsageUnitPrice(value, {
       tokenUnit: 'M',
       showRechargePrice: false,
       priceRate: pricing.priceRate,
       usdExchangeRate: pricing.usdExchangeRate,
-      fractionDigits: VIDEO_PRICE_FRACTION_DIGITS,
+      fractionDigits,
     })
 
   const categories = pricing.categories
@@ -199,23 +210,41 @@ export function useVideoSeriesPricing(): VideoSeriesPricing[] {
     const isNew = Object.values(series.badges ?? {}).some((badges) =>
       badges.includes('new')
     )
+    const ordered = [...models].sort(
+      (a, b) =>
+        series.models.indexOf(a.model_name) -
+        series.models.indexOf(b.model_name)
+    )
+    const common = {
+      name: series.name,
+      variants,
+      isNew,
+      icon: ordered.find((model) => model.icon)?.icon,
+      modelNames: ordered.map((model) => model.model_name),
+    }
 
     const imageRows: PriceCandidate[] = []
     for (const model of models) {
-      if (
-        !isImagePricingModel(model) ||
-        model.quota_type !== QUOTA_TYPE_VALUES.REQUEST ||
-        !(model.model_price && model.model_price > 0)
-      ) {
-        continue
+      if (!isImagePricingModel(model)) continue
+      // A fixed price per request, or the cheapest option of a model priced
+      // per image by its billing expression.
+      let base: number | undefined
+      if (model.quota_type === QUOTA_TYPE_VALUES.REQUEST) {
+        base = model.model_price
+      } else {
+        const rows = getImageStartingPricing(model)?.rows ?? []
+        if (rows.length > 0) base = Math.min(...rows.map((row) => row.price))
       }
-      const value = model.model_price * getDisplayGroupRatio(model)
+      if (!(base && base > 0)) continue
+      const value = base * getDisplayGroupRatio(model)
+      const digits = imagePriceFractionDigits(model)
       imageRows.push({
         option: model.model_name,
-        price: formatPrice(value),
+        price: formatPrice(value, digits),
         modelName: model.model_name,
         approximate: false,
         value,
+        fractionDigits: digits,
       })
     }
     // Image rows list models in the order the admin set for the category.
@@ -302,14 +331,14 @@ export function useVideoSeriesPricing(): VideoSeriesPricing[] {
         approximate: false,
         officialPrice: null,
         discount: null,
-        vipPrice: vipRate ? formatPrice(candidate.value * vipRate) : null,
+        vipPrice: vipRate
+          ? formatPrice(candidate.value * vipRate, candidate.fractionDigits)
+          : null,
       })
       return [
         {
-          name: series.name,
+          ...common,
           unit: 'image',
-          variants,
-          isNew,
           rows: imageRows.map(toImageRow),
           lowest: toImageRow(cheapest),
           perVideo: null,
@@ -354,10 +383,8 @@ export function useVideoSeriesPricing(): VideoSeriesPricing[] {
     )
     return [
       {
-        name: series.name,
+        ...common,
         unit: 'second',
-        variants,
-        isNew,
         rows: ranked.map(toRow),
         lowest: lowest ? toRow(lowest) : null,
         perVideo: perVideo

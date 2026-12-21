@@ -29,7 +29,9 @@ export function LandingPricing() {
   const { t } = useTranslation()
   const allSeries = useVideoSeriesPricing()
   // The table prices seconds; a series billed per video is in the note below.
-  const seriesList = allSeries.filter((series) => !series.billedPerVideo)
+  const seriesList = allSeries.filter(
+    (series) => series.unit === 'second' && !series.billedPerVideo
+  )
   const options = [
     ...new Set(
       seriesList.flatMap((series) => series.rows.map((row) => row.option))

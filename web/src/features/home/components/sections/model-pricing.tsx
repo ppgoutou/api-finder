@@ -16,10 +16,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { CrownIcon } from '@hugeicons/core-free-icons'
-import { HugeiconsIcon } from '@hugeicons/react'
 import { Link } from '@tanstack/react-router'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
@@ -27,23 +25,18 @@ import {
   staticDataTableClassNames,
   type StaticDataTableColumn,
 } from '@/components/data-table'
-import { Badge } from '@/components/ui/badge'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useCardPerformance } from '@/features/pricing/hooks/use-card-performance'
 import {
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-  CarouselNext,
-  CarouselPrevious,
-  useCarousel,
-} from '@/components/ui/carousel'
-import {
-  getVipSavingPercent,
-  useMembership,
-  VIP_SURFACE,
-  VIP_TEXT,
-  VipCompareButton,
-} from '@/features/membership'
-import { useModelDisplayName } from '@/features/pricing/hooks'
+  CARD_RATE_TEXT_CLASS,
+  CARD_VERDICT_LABEL,
+  cardRateGrade,
+  cardVerdict,
+  formatApproxLatency,
+  formatCardLatency,
+  formatCardRate,
+} from '@/features/pricing/lib/card-performance'
+import { getLobeIcon } from '@/lib/lobe-icon'
 import { cn } from '@/lib/utils'
 
 import {
@@ -52,14 +45,19 @@ import {
   type VideoSeriesPricing,
 } from '../../hooks/use-video-series-pricing'
 
+type PricingKind = 'video' | 'image'
+
 const formatResolution = (option: string) => option.replace(/k$/i, 'K')
 const formatPrice = (row: SeriesPriceRow) =>
   row.approximate ? `≈${row.price}` : row.price
-// Short header words keep every language on one line in the narrowest card.
-const HEADER_CELL =
-  'text-muted-foreground h-auto px-1 py-2 text-caption! font-medium whitespace-nowrap'
+const HEADER_CELL = cn(
+  staticDataTableClassNames.compactHeaderCell,
+  'whitespace-nowrap'
+)
+// Length, resolution and performance give way to the prices on phones.
+const WIDE_ONLY = 'hidden md:table-cell'
 
-/** The deepest discount of any resolution, for the card headline. */
+/** The deepest discount of any resolution, for the headline. */
 function getBestDiscount(series: VideoSeriesPricing) {
   return series.rows.reduce<SeriesPriceRow['discount']>(
     (best, row) =>
@@ -70,16 +68,39 @@ function getBestDiscount(series: VideoSeriesPricing) {
   )
 }
 
+/**
+ * Every video and image series of the model square in one table, video and
+ * image apart behind a switch, in category order. Each row shows the series'
+ * lowest price and links on to the studio.
+ */
 export function ModelPricing() {
   const { t } = useTranslation()
-  const seriesList = useVideoSeriesPricing()
-  // Cards share one height and one layout: a slot one card fills is kept
-  // open on the others, so their tables start at the same height.
-  const showOfficialPrice = seriesList.some((series) =>
-    series.rows.some((row) => row.officialPrice)
+  const allSeries = useVideoSeriesPricing()
+  const [kind, setKind] = useState<PricingKind>('video')
+
+  // Rows keep the category order the admin set in the model square.
+  const byKind = useMemo(
+    () => ({
+      video: allSeries.filter((series) => series.unit === 'second'),
+      image: allSeries.filter((series) => series.unit === 'image'),
+    }),
+    [allSeries]
   )
-  // The headline quotes the deepest discount any card shows.
-  const headlineDiscount = seriesList.reduce<SeriesPriceRow['discount']>(
+  const shownKind = byKind[kind].length > 0 ? kind : 'video'
+  const seriesList = byKind[shownKind]
+
+  // One request covers the model each row quotes.
+  const headlineModels = useMemo(
+    () =>
+      allSeries.flatMap((series) => {
+        const name = series.lowest?.modelName
+        return name ? [name] : []
+      }),
+    [allSeries]
+  )
+  const performance = useCardPerformance(headlineModels)
+
+  const headlineDiscount = byKind.video.reduce<SeriesPriceRow['discount']>(
     (best, series) => {
       const discount = getBestDiscount(series)
       return discount && (!best || discount.percentOff > best.percentOff)
@@ -88,20 +109,219 @@ export function ModelPricing() {
     },
     null
   )
-  // A VIP member already sees VIP prices, so their cards say so instead of
-  // quoting a second price.
-  const { data: membership } = useMembership()
-  const vipSavingPercent = membership?.enabled
-    ? getVipSavingPercent(membership)
-    : 0
-  const isVipMember = Boolean(
-    membership?.enabled && membership.is_vip && vipSavingPercent > 0
-  )
-  const reserveVip =
-    isVipMember || seriesList.some((series) => series.lowest?.vipPrice)
-  const reserveVariants = seriesList.some(
-    (series) => series.variants.length > 0
-  )
+  const modelCount = (list: VideoSeriesPricing[]) =>
+    list.reduce((sum, series) => sum + series.modelNames.length, 0)
+  const isImage = shownKind === 'image'
+  const showVip = seriesList.some((series) => series.lowest?.vipPrice)
+  const showOfficial =
+    !isImage && seriesList.some((series) => series.lowest?.discount)
+
+  const columns: StaticDataTableColumn<VideoSeriesPricing>[] = [
+    {
+      id: 'model',
+      header: t('Model'),
+      className: HEADER_CELL,
+      cellClassName: 'py-3 pe-2',
+      cell: (series) => (
+        <div className='flex min-w-0 items-center gap-3'>
+          <span
+            aria-hidden='true'
+            className='bg-muted flex size-9 shrink-0 items-center justify-center rounded-[10px]'
+          >
+            {/* A series whose models have no logo shows its initial. */}
+            {series.icon ? (
+              getLobeIcon(series.icon, 22)
+            ) : (
+              <span className='text-sm font-semibold'>
+                {series.name.charAt(0)}
+              </span>
+            )}
+          </span>
+          <span className='min-w-0'>
+            <span className='block font-semibold'>{series.name}</span>
+            {series.variants.length > 0 && (
+              <span className='text-muted-foreground text-caption block truncate'>
+                {t('Also in the series: {{models}}', {
+                  models: series.variants.join(' · '),
+                })}
+              </span>
+            )}
+          </span>
+        </div>
+      ),
+    },
+    {
+      id: 'price',
+      header: t('From'),
+      className: HEADER_CELL,
+      cellClassName: 'py-3 whitespace-nowrap',
+      cell: (series) => {
+        const headline = series.lowest
+        if (!headline) return '—'
+        let unit = t('/ second')
+        if (isImage) unit = t('/ image')
+        else if (series.billedPerVideo) unit = t('/ video')
+        return (
+          <>
+            <span className='font-display text-base font-bold tabular-nums'>
+              {formatPrice(headline)}
+            </span>{' '}
+            <span className='text-muted-foreground text-xs'>{unit}</span>
+          </>
+        )
+      },
+    },
+    {
+      id: 'vip',
+      header: 'VIP',
+      // Phones keep the price and the discount; the VIP price waits for a
+      // wider screen.
+      className: cn(HEADER_CELL, 'text-vip! hidden sm:table-cell'),
+      cellClassName:
+        'text-vip hidden py-3 font-semibold whitespace-nowrap tabular-nums sm:table-cell',
+      cell: (series) => {
+        const headline = series.lowest
+        return headline?.vipPrice
+          ? formatPrice({ ...headline, price: headline.vipPrice })
+          : '—'
+      },
+    },
+    {
+      id: 'official',
+      header: t('List price'),
+      className: HEADER_CELL,
+      cellClassName: 'py-3 whitespace-nowrap',
+      cell: (series) => {
+        const discount = series.lowest?.discount
+        if (!discount) return <span className='text-muted-foreground'>—</span>
+        return (
+          <span className='text-destructive font-semibold'>
+            {t('{{percentOff}}% off', {
+              percentOff: discount.percentOff,
+              zhe: discount.zhe,
+            })}
+          </span>
+        )
+      },
+    },
+    {
+      id: 'length',
+      header: isImage ? t('Includes') : t('Clip length'),
+      className: cn(HEADER_CELL, WIDE_ONLY),
+      cellClassName: cn('py-3 whitespace-nowrap', WIDE_ONLY),
+      cell: (series) => {
+        if (isImage) {
+          return t('{{count}} models', { count: series.modelNames.length })
+        }
+        return series.durationRange
+          ? t('{{min}}–{{max}} seconds', {
+              min: series.durationRange[0],
+              max: series.durationRange[1],
+            })
+          : '—'
+      },
+    },
+    {
+      id: 'resolution',
+      header: t('Resolution'),
+      className: cn(HEADER_CELL, WIDE_ONLY),
+      cellClassName: cn('py-3 whitespace-nowrap', WIDE_ONLY),
+      cell: (series) => {
+        const first = series.rows[0]
+        const last = series.rows.at(-1)
+        if (!first || !last) return '—'
+        return first === last
+          ? formatResolution(first.option)
+          : `${formatResolution(first.option)}–${formatResolution(last.option)}`
+      },
+    },
+    {
+      id: 'performance',
+      header: t('Success rate · time'),
+      className: cn(HEADER_CELL, WIDE_ONLY),
+      cellClassName: cn('py-3 whitespace-nowrap', WIDE_ONLY),
+      cell: (series) => {
+        const name = series.lowest?.modelName
+        const item = name ? performance.get(name) : undefined
+        if (!item || !Number.isFinite(item.successRate)) {
+          return (
+            <span className='text-muted-foreground'>
+              {t('Collecting data')}
+            </span>
+          )
+        }
+        // Too few requests for a rate: a verdict and a rounded time, as on
+        // the model square cards.
+        if (item.sample === 'few') {
+          const verdict = cardVerdict(item.successRate)
+          return (
+            <>
+              <span
+                className={
+                  verdict === 'collecting'
+                    ? 'text-muted-foreground'
+                    : 'text-success'
+                }
+              >
+                {t(CARD_VERDICT_LABEL[verdict])}
+              </span>
+              {verdict !== 'collecting' && item.avgLatencyMs > 0 && (
+                <span className='text-muted-foreground'>
+                  {' · '}
+                  {formatApproxLatency(item.avgLatencyMs, t)}
+                </span>
+              )}
+            </>
+          )
+        }
+        return (
+          <>
+            <span
+              className={cn(
+                'font-semibold tabular-nums',
+                CARD_RATE_TEXT_CLASS[cardRateGrade(item.successRate)]
+              )}
+            >
+              {formatCardRate(item.successRate)}
+            </span>
+            <span className='text-muted-foreground'>
+              {' · '}
+              {formatCardLatency(item.avgLatencyMs, t)}
+            </span>
+          </>
+        )
+      },
+    },
+    {
+      id: 'try',
+      header: <span className='sr-only'>{t('Generate')}</span>,
+      className: cn(
+        HEADER_CELL,
+        staticDataTableClassNames.actionHeaderCell,
+        'hidden sm:table-cell'
+      ),
+      cellClassName: cn(
+        'hidden py-3 sm:table-cell',
+        staticDataTableClassNames.actionCell
+      ),
+      cell: (series) => (
+        <Link
+          to='/video-studio'
+          search={{ model: series.lowest?.modelName, kind: shownKind }}
+          aria-label={`${t('Generate')} · ${series.name}`}
+          className='text-brand dark:text-brand-on-dark text-sm font-semibold whitespace-nowrap hover:underline'
+        >
+          {t('Generate')} →
+        </Link>
+      ),
+    },
+  ]
+  const shownColumns = columns.filter((column) => {
+    if (column.id === 'vip') return showVip
+    if (column.id === 'official') return showOfficial
+    if (column.id === 'resolution') return !isImage
+    return true
+  })
 
   return (
     <section
@@ -128,363 +348,53 @@ export function ModelPricing() {
               )}
             </p>
           </div>
-          <Link
-            to='/pricing'
-            className='text-brand dark:text-brand-on-dark text-sm font-semibold hover:underline'
-          >
-            {t('See prices in the model square')}
-          </Link>
+          {byKind.video.length > 0 && byKind.image.length > 0 && (
+            <Tabs
+              value={shownKind}
+              onValueChange={(value) => setKind(value as PricingKind)}
+            >
+              <TabsList aria-label={t('Models and pricing')}>
+                <TabsTrigger value='video'>
+                  {t('Video models')} · {modelCount(byKind.video)}
+                </TabsTrigger>
+                <TabsTrigger value='image'>
+                  {t('Image models')} · {modelCount(byKind.image)}
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+          )}
         </div>
 
         {seriesList.length > 0 && (
-          <Carousel
-            className='mt-8'
-            opts={{ align: 'start', containScroll: 'trimSnaps' }}
-            aria-label={t('Models and pricing')}
-          >
-            <CarouselContent className='-ml-4 sm:-ml-5'>
-              {seriesList.map((series) => (
-                <CarouselItem
-                  key={series.name}
-                  // One card per screen on phones with the next one peeking,
-                  // two on tablets, three on desktops; the rest slide in.
-                  className='flex basis-[92%] pl-4 sm:basis-1/2 sm:pl-5 lg:basis-1/3'
-                >
-                  <SeriesCard
-                    series={series}
-                    showOfficialPrice={showOfficialPrice}
-                    reserveVip={reserveVip}
-                    isVipMember={isVipMember}
-                    vipSavingPercent={vipSavingPercent}
-                    reserveVariants={reserveVariants}
-                  />
-                </CarouselItem>
-              ))}
-            </CarouselContent>
-            <SeriesCarouselControls />
-          </Carousel>
+          <StaticDataTable
+            className={cn(
+              staticDataTableClassNames.sectionContainer,
+              'bg-card mt-8 rounded-2xl'
+            )}
+            tableClassName={staticDataTableClassNames.compactTable}
+            headerRowClassName={staticDataTableClassNames.mutedHeaderRow}
+            getRowClassName={() => 'h-auto!'}
+            columns={shownColumns}
+            data={seriesList}
+            getRowKey={(series) => series.name}
+            tableProps={{ 'aria-label': t('Models and pricing') }}
+          />
         )}
+
+        <p className='text-muted-foreground mt-4 flex flex-wrap items-center justify-between gap-3 text-sm'>
+          <span>
+            {t(
+              'Prices per resolution and every model are in the model square.'
+            )}
+          </span>
+          <Link
+            to='/pricing'
+            className='text-brand dark:text-brand-on-dark font-semibold hover:underline'
+          >
+            {t('See prices in the model square')} →
+          </Link>
+        </p>
       </div>
     </section>
-  )
-}
-
-/**
- * Arrows and position dots under the cards, shown only when some cards are
- * off screen.
- */
-function SeriesCarouselControls() {
-  const carousel = useCarousel()
-  const api = carousel.api
-  const [snaps, setSnaps] = useState<number[]>([])
-  const [selected, setSelected] = useState(0)
-
-  useEffect(() => {
-    if (!api) return
-    const sync = () => {
-      setSnaps(api.scrollSnapList())
-      setSelected(api.selectedScrollSnap())
-    }
-    sync()
-    // Resizing changes how many cards fit, and with it the snap count.
-    api.on('select', sync).on('reInit', sync).on('resize', sync)
-    return () => {
-      api.off('select', sync).off('reInit', sync).off('resize', sync)
-    }
-  }, [api])
-
-  if (snaps.length < 2) return null
-  return (
-    <div className='mt-6 flex items-center justify-center gap-3'>
-      <CarouselPrevious className='static translate-y-0' />
-      <div className='flex items-center gap-1.5'>
-        {snaps.map((snap, index) => (
-          // oxlint-disable-next-line design/no-raw-button -- carousel position dot
-          <button
-            key={snap}
-            type='button'
-            aria-label={`${index + 1} / ${snaps.length}`}
-            aria-current={index === selected}
-            onClick={() => api?.scrollTo(index)}
-            className={cn(
-              'h-1.5 rounded-full transition-all duration-200',
-              index === selected
-                ? 'bg-foreground w-5'
-                : 'bg-muted-foreground/30 hover:bg-muted-foreground/50 w-1.5'
-            )}
-          />
-        ))}
-      </div>
-      <CarouselNext className='static translate-y-0' />
-    </div>
-  )
-}
-
-type SeriesCardProps = {
-  series: VideoSeriesPricing
-  /** Show the official price and discount columns. */
-  showOfficialPrice: boolean
-  /** Keep room for the VIP price bar even when this card has none. */
-  reserveVip: boolean
-  /** The viewer is VIP, so the prices shown already are VIP prices. */
-  isVipMember: boolean
-  /** Whole-percent saving VIP prices give, for the upgrade link. */
-  vipSavingPercent: number
-  /** Keep room for the variants line even when this card has none. */
-  reserveVariants: boolean
-}
-
-function SeriesCard(props: SeriesCardProps) {
-  const { t } = useTranslation()
-  const displayName = useModelDisplayName()
-  const series = props.series
-  const first = series.rows[0]
-  const last = series.rows.at(-1)
-  const bestDiscount = getBestDiscount(series)
-  const isImage = series.unit === 'image'
-  // A series billed only per video leads with its per-video price; its rows
-  // spread that price over the longest video.
-  const headline =
-    series.billedPerVideo && series.perVideo ? series.perVideo : series.lowest
-  // The corner tag shows the deepest discount, or marks a new series that
-  // has none to show.
-  const showNewCorner = series.isNew && !bestDiscount
-  const hasCorner = Boolean(bestDiscount) || showNewCorner
-  // When the rows come from different models (Seedance 2.6 and its Flash),
-  // each resolution names the model that offers its price.
-  const showRowModel =
-    !isImage && new Set(series.rows.map((row) => row.modelName)).size > 1
-
-  const specs = isImage
-    ? [t('{{count}} models', { count: series.rows.length })]
-    : [
-        first && last && first !== last
-          ? `${formatResolution(first.option)}–${formatResolution(last.option)}`
-          : first && formatResolution(first.option),
-        series.durationRange &&
-          t('{{min}}–{{max}} seconds', {
-            min: series.durationRange[0],
-            max: series.durationRange[1],
-          }),
-        series.aspectRatioCount > 0 &&
-          t('{{count}} ratios', { count: series.aspectRatioCount }),
-      ].filter((spec): spec is string => Boolean(spec))
-
-  let priceHeader = t('Price / s')
-  if (isImage) priceHeader = t('Price / image')
-  else if (series.billedPerVideo) priceHeader = t('Price / video')
-  const allColumns: StaticDataTableColumn<SeriesPriceRow>[] = [
-    {
-      id: 'option',
-      header: isImage ? t('Model') : t('Resolution'),
-      className: HEADER_CELL,
-      cellClassName: isImage
-        ? 'px-1 py-2 font-medium break-all'
-        : 'px-1 py-2 font-medium',
-      cell: (row) => {
-        if (isImage) return displayName(row.modelName)
-        if (!showRowModel) return formatResolution(row.option)
-        return (
-          <>
-            {formatResolution(row.option)}
-            <span className='text-muted-foreground text-caption block font-normal'>
-              {displayName(row.modelName)}
-            </span>
-          </>
-        )
-      },
-    },
-    {
-      id: 'price',
-      header: priceHeader,
-      className: HEADER_CELL,
-      cellClassName:
-        'px-1 py-2 font-mono font-semibold whitespace-nowrap tabular-nums',
-      cell: formatPrice,
-    },
-    {
-      id: 'vip',
-      header: 'VIP',
-      className: cn(HEADER_CELL, 'text-vip!'),
-      cellClassName:
-        'px-1 py-2 font-mono font-semibold whitespace-nowrap text-vip tabular-nums',
-      cell: (row) =>
-        row.vipPrice ? formatPrice({ ...row, price: row.vipPrice }) : '—',
-    },
-    {
-      id: 'official',
-      header: t('List price'),
-      className: HEADER_CELL,
-      cellClassName: 'px-1 py-2 whitespace-nowrap',
-      cell: (row) => {
-        if (!row.officialPrice) {
-          return <span className='text-muted-foreground'>—</span>
-        }
-        return (
-          <>
-            <span className='text-muted-foreground font-mono tabular-nums line-through'>
-              {row.officialPrice}
-            </span>
-            {row.discount && (
-              <>
-                {' '}
-                <span className='text-caption text-destructive font-semibold'>
-                  {t('{{percentOff}}% off', {
-                    percentOff: row.discount.percentOff,
-                    zhe: row.discount.zhe,
-                  })}
-                </span>
-              </>
-            )}
-          </>
-        )
-      },
-    },
-  ]
-  // Without any configured official price the comparison column would only
-  // hold dashes, so the tables keep resolution and price alone. Image models
-  // have no official price to compare with.
-  const showVip = series.rows.some((row) => row.vipPrice)
-  const columns = allColumns.filter((column) => {
-    if (column.id === 'vip') return showVip
-    if (column.id === 'official') {
-      return props.showOfficialPrice && !isImage
-    }
-    return true
-  })
-
-  let unitLabel = t('/ second')
-  if (isImage) unitLabel = t('/ image')
-  else if (series.billedPerVideo) unitLabel = t('/ video')
-  let vipBar: ReactNode = null
-  if (headline?.vipPrice) {
-    vipBar = (
-      <div
-        className={cn(
-          'mt-3 flex min-h-14 items-center justify-between gap-3 rounded-xl border px-3 py-2',
-          VIP_SURFACE
-        )}
-      >
-        <p className={cn('min-w-0', VIP_TEXT)}>
-          <span className='flex items-center gap-1 text-xs font-medium'>
-            <HugeiconsIcon icon={CrownIcon} className='size-3.5' aria-hidden />
-            {t('VIP from')}
-          </span>
-          <span className='font-display text-xl font-bold tracking-tight tabular-nums'>
-            {formatPrice({ ...headline, price: headline.vipPrice })}
-          </span>{' '}
-          <span className='text-xs'>{unitLabel}</span>
-        </p>
-        <VipCompareButton
-          source='home-pricing-card'
-          label={t('Save {{percent}}% with VIP', {
-            percent: props.vipSavingPercent,
-          })}
-          standardOnly
-          className='shrink-0 text-xs'
-        />
-      </div>
-    )
-  } else if (props.isVipMember) {
-    vipBar = (
-      <p
-        className={cn(
-          'mt-3 flex min-h-14 items-center gap-1.5 rounded-xl border px-3 py-2 text-sm font-semibold',
-          VIP_SURFACE,
-          VIP_TEXT
-        )}
-      >
-        <HugeiconsIcon icon={CrownIcon} className='size-4' aria-hidden />
-        {t('VIP prices applied, {{percent}}% off', {
-          percent: props.vipSavingPercent,
-        })}
-      </p>
-    )
-  } else if (props.reserveVip) {
-    vipBar = <div aria-hidden='true' className='mt-3 min-h-14' />
-  }
-
-  return (
-    <article className='bg-card border-border/60 relative flex w-full flex-col overflow-hidden rounded-2xl border p-4 shadow-sm transition-shadow duration-200 hover:shadow-md sm:p-6 lg:p-5'>
-      {bestDiscount && (
-        <p className='bg-destructive text-destructive-foreground absolute top-0 right-0 flex flex-col items-center rounded-bl-2xl px-3 py-1.5 leading-tight shadow-sm'>
-          <span className='text-caption font-medium'>{t('List price')}</span>{' '}
-          <span className='font-display text-base font-bold whitespace-nowrap'>
-            {t('{{percentOff}}% off', {
-              percentOff: bestDiscount.percentOff,
-              zhe: bestDiscount.zhe,
-            })}
-          </span>
-        </p>
-      )}
-      {showNewCorner && (
-        <p className='bg-brand font-display absolute top-0 right-0 rounded-bl-2xl px-3 py-1.5 text-base font-bold tracking-wide text-white shadow-sm'>
-          NEW
-        </p>
-      )}
-      <div
-        className={cn(
-          'flex flex-wrap items-center gap-2',
-          hasCorner && 'pe-20'
-        )}
-      >
-        <h3 className='text-lg font-semibold tracking-tight sm:text-xl'>
-          {series.name}
-        </h3>
-        {series.isNew && !showNewCorner && <Badge>{t('New')}</Badge>}
-      </div>
-      {series.variants.length > 0 ? (
-        <p className='text-muted-foreground mt-1 min-h-4 text-xs'>
-          {t('Also in the series: {{models}}', {
-            models: series.variants.join(' · '),
-          })}
-        </p>
-      ) : (
-        props.reserveVariants && <div aria-hidden='true' className='mt-1 h-4' />
-      )}
-
-      {headline && (
-        <p className='mt-4 flex flex-wrap items-baseline gap-1.5'>
-          <span className='text-muted-foreground text-xs'>{t('From')}</span>
-          <span className='font-display text-3xl font-bold tracking-tight tabular-nums'>
-            {formatPrice(headline)}
-          </span>
-          <span className='text-muted-foreground text-sm'>{unitLabel}</span>
-        </p>
-      )}
-      {vipBar}
-
-      {specs.length > 0 && (
-        <ul className='mt-3 flex flex-wrap gap-1.5'>
-          {specs.map((spec) => (
-            <li key={spec}>
-              <Badge variant='secondary'>{spec}</Badge>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {series.rows.length > 0 && (
-        <StaticDataTable
-          className={cn(staticDataTableClassNames.sectionContainer, 'mt-5')}
-          tableClassName={staticDataTableClassNames.compactTable}
-          headerRowClassName={staticDataTableClassNames.mutedHeaderRow}
-          getRowClassName={() => 'h-auto!'}
-          columns={columns}
-          data={series.rows}
-          getRowKey={(row) => row.option}
-        />
-      )}
-
-      {series.perVideo && !series.billedPerVideo && (
-        <p className='text-muted-foreground mt-auto pt-4 text-xs'>
-          {t('Per video')}{' '}
-          <span className='text-foreground font-mono font-semibold'>
-            {t('{{price}} / video', { price: series.perVideo.price })}
-          </span>{' '}
-          · {displayName(series.perVideo.modelName)}
-        </p>
-      )}
-    </article>
   )
 }
