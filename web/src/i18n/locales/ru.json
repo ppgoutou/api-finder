@@ -9533,6 +9533,7 @@
     "{{count}} models cost more": "Себестоимость выросла у {{count}} моделей",
     "{{count}} models need a supplier review": "{{count}} моделей ждут проверки поставщика",
     "Taken down by supplier ({{count}})": "Снято поставщиком ({{count}})",
+    "Needs action ({{count}})": "Требует внимания ({{count}})",
     "{{count}} supplier lines were taken down by the supplier": "{{count}} линий поставщиков сняты поставщиком",
     "Supplier cost went up ({{count}})": "Себестоимость выросла ({{count}})",
     "Supplier cost fell, sale price kept: {{names}}": "Себестоимость снизилась, цена продажи сохранена: {{names}}",

@@ -9533,6 +9533,7 @@
     "{{count}} models cost more": "{{count}} 個模型成本上漲",
     "{{count}} models need a supplier review": "{{count}} 個模型的供應商線路待處理",
     "Taken down by supplier ({{count}})": "上游已下架（{{count}}）",
+    "Needs action ({{count}})": "待處理（{{count}}）",
     "{{count}} supplier lines were taken down by the supplier": "{{count}} 條線路已被供應商下架",
     "Supplier cost went up ({{count}})": "成本上漲（{{count}}）",
     "Supplier cost fell, sale price kept: {{names}}": "成本下降，售價不變，已降低成本價：{{names}}",

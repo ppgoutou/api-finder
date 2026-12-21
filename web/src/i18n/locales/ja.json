@@ -9533,6 +9533,7 @@
     "{{count}} models cost more": "{{count}} 件のモデルで原価が上昇",
     "{{count}} models need a supplier review": "{{count}} 件のモデルで仕入ラインの確認待ち",
     "Taken down by supplier ({{count}})": "仕入先で提供終了（{{count}}）",
+    "Needs action ({{count}})": "要対応（{{count}}）",
     "{{count}} supplier lines were taken down by the supplier": "{{count}} 件の仕入ラインが仕入先で提供終了",
     "Supplier cost went up ({{count}})": "原価上昇（{{count}}）",
     "Supplier cost fell, sale price kept: {{names}}": "原価が下がったため売価を据え置いて原価を更新：{{names}}",
