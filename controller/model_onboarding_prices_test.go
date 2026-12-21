@@ -576,6 +576,75 @@ func TestUpstreamPriceCheckReadsShishikejiPublicPriceList(t *testing.T) {
 	assert.Equal(t, "changed", changes[0].Kind)
 }
 
+const youzanTestPluginSource = `
+const perVideo = {
+	videos: {type: "number", unit: "count", description: "Video generation unit price"},
+	resolution: {enum: ["1080p"], description: "Output video resolution"},
+};
+export const meta = {
+	apiVersion: 1,
+	key: "youzan",
+	name: "Youzan",
+	version: "1.0.0",
+	author: {name: "Test"},
+	models: ["magi-shared", "o-flat"],
+	upstreamModels: {"magi-shared": "o-magi"},
+	fetchMode: "per_task",
+	usageSchema: perVideo,
+};
+export function buildSubmitRequest() { return {}; }
+export function parseSubmitResponse() { return {}; }
+export function buildQueryRequest() { return {}; }
+export function parseTaskResult() { return {}; }
+`
+
+func TestUpstreamPriceCheckReadsYouzanPublicPriceList(t *testing.T) {
+	modelManagementDB(t, "sqlite", "")
+	service.InitHttpClient()
+	previous := operation_setting.USDExchangeRate
+	operation_setting.USDExchangeRate = 8
+	t.Cleanup(func() { operation_setting.USDExchangeRate = previous })
+	perVideo := func(resolution, price string) string {
+		return `(u(\"resolution\") == \"` + resolution + `\") ? (u(\"reference_video\") == \"none\" ? tier(\"video-rate-v1:per_call:` + resolution + `:none\", ` + price + `) : tier(\"video-rate-v1:per_call:` + resolution + `:present\", 9)) : `
+	}
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/pricing" {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		assert.Empty(t, r.Header.Get("Authorization"), "the public price list is read without the channel key")
+		_, _ = w.Write([]byte(`{"success":true,"data":[
+			{"model_name":"o-magi","billing_expr":"` + perVideo("480p", "5") + perVideo("1080p", "7") + `tier(\"video-rate-v1:unmatched\", -1)","duration_by_resolution":{"1080p":{"min":4,"max":30}}},
+			{"model_name":"o-flat","billing_expr":"` + perVideo("720p", "1.5") + `tier(\"video-rate-v1:unmatched\", -1)"},
+			{"model_name":"o-chat","billing_expr":"tier(\"base\", p * 1.65 + c * 8.25)"},
+			{"model_name":"o-unserved","billing_expr":"` + perVideo("720p", "4") + `tier(\"video-rate-v1:unmatched\", -1)"}]}`))
+	}))
+	t.Cleanup(upstream.Close)
+	require.NoError(t, model.DB.AutoMigrate(&model.TaskPlugin{}))
+	require.NoError(t, model.SaveTaskPlugin(&model.TaskPlugin{Key: "youzan", APIVersion: 1, Version: "1.0.0", Source: youzanTestPluginSource, SourceHash: "youzan-1", Enabled: true}))
+	require.NoError(t, model.ActivateTaskPlugin("youzan", "1.0.0"))
+	require.NoError(t, syncTaskPluginsOnce())
+	t.Cleanup(func() { jsplugin.DefaultRegistry.Unregister("youzan") })
+	baseURL := upstream.URL
+	setting := `{"task_plugin_key":"youzan"}`
+	require.NoError(t, model.DB.Create(&model.Channel{
+		Id: 1, Type: constant.ChannelTypeTaskPlugin, Key: "channel-key", Status: common.ChannelStatusEnabled, Name: "youzan",
+		Group: "default", Models: "magi-shared,o-flat,o-chat", BaseURL: &baseURL, Setting: &setting,
+	}).Error)
+	require.True(t, hasUpstreamPricingToken(), "a youzan channel needs no stored token for the scheduled check")
+
+	result, err := checkUpstreamPrices(context.Background())
+	require.NoError(t, err)
+
+	require.Equal(t, "baseline", result.Rows[0].Status, result.Rows[0].Error)
+	snapshot := readOnboardingOption[map[string]upstreamPriceSnapshot](onboardingPriceSnapshotOption)["1"]
+	assert.Equal(t, map[string]map[string]any{
+		"magi-shared": {"billing_mode": "tiered_expr", upstreamKeyGroupRatioField: 1.0, "billing_expr": `tier("1080p", u("videos") * 7)`},
+		"o-flat":      {"billing_mode": "tiered_expr", upstreamKeyGroupRatioField: 1.0, "billing_expr": `tier("720p", u("videos") * 1.5)`},
+	}, snapshot.Latest, "a served model takes the per-video price of the site id its plugin declares, in yuan, without the resolutions the site does not generate; token models and models the channel does not serve are left out")
+	assert.InDelta(t, 7.0/8, model.GetModelRouteCosts()["magi-shared"][1], 1e-9, "the route line costs the site's price at the local rate of 8")
+}
+
 const maxforaiTestPluginSource = `
 const perSecond = {
 	seconds: {type: "number", unit: "second", description: "Video generation unit price"},
