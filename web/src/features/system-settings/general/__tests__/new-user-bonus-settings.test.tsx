@@ -45,6 +45,7 @@ function Fixture() {
             windowHours: 24,
             percent: 20,
             maxBonusUSD: 10,
+            exclusiveWithAffRebate: false,
           }}
         />
       </SettingsPageProvider>
@@ -79,7 +80,7 @@ test('turning the bonus on and changing the percent saves only those two', async
   const user = userEvent.setup()
   await renderSettings()
 
-  await user.click(screen.getByRole('switch'))
+  await user.click(screen.getAllByRole('switch')[0])
   const percent = screen.getByRole('spinbutton', { name: 'Bonus (%)' })
   await user.clear(percent)
   await user.type(percent, '30')
@@ -101,4 +102,37 @@ test('the amounts stay hidden while the bonus is off', async () => {
   await renderSettings()
 
   expect(screen.queryByRole('spinbutton', { name: 'Bonus (%)' })).toBeNull()
+})
+
+test('turning on bonus-or-rebate saves that switch', async () => {
+  const user = userEvent.setup()
+  await renderSettings()
+
+  await user.click(screen.getAllByRole('switch')[0])
+  await user.click(
+    screen.getByRole('switch', { name: 'Bonus or invite rebate, not both' })
+  )
+  await user.click(
+    screen.getByRole('button', { name: 'Save new-user bonus settings' })
+  )
+
+  await waitFor(() => expect(api.put).toHaveBeenCalledTimes(2))
+  const saved = vi
+    .mocked(api.put)
+    .mock.calls.map(([, body]) => body as { key: string; value: string })
+  expect(saved).toEqual([
+    { key: 'new_user_topup_bonus_setting.enabled', value: 'true' },
+    {
+      key: 'new_user_topup_bonus_setting.exclusive_with_aff_rebate',
+      value: 'true',
+    },
+  ])
+})
+
+test('the bonus-or-rebate switch stays hidden while the bonus is off', async () => {
+  await renderSettings()
+
+  expect(
+    screen.queryByRole('switch', { name: 'Bonus or invite rebate, not both' })
+  ).toBeNull()
 })

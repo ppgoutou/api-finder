@@ -9456,6 +9456,8 @@
     "Hours after sign-up": "Часов после регистрации",
     "Bonus (%)": "Бонус (%)",
     "Largest bonus (USD)": "Максимальный бонус (USD)",
+    "Bonus or invite rebate, not both": "Бонус или реферальное вознаграждение, не оба",
+    "When on, the top-up that gets the new-user bonus earns the inviter no rebate. Later top-ups earn the rebate as usual. When off, both are given.": "Если включено, за пополнение с бонусом нового пользователя пригласивший не получает вознаграждение. За следующие пополнения вознаграждение начисляется как обычно. Если выключено, начисляются оба.",
     "0 means no limit": "0 — без ограничения",
     "{{hours}} h {{minutes}} min left": "Осталось {{hours}} ч {{minutes}} мин",
     "Your first top-up gets {{percent}}% extra credit, up to {{max}}": "Первое пополнение получает +{{percent}}% кредита, до {{max}}",

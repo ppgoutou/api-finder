@@ -9456,6 +9456,8 @@
     "Hours after sign-up": "注册后小时数",
     "Bonus (%)": "加赠比例（%）",
     "Largest bonus (USD)": "加赠上限（美元）",
+    "Bonus or invite rebate, not both": "首充奖励与邀请返佣二选一",
+    "When on, the top-up that gets the new-user bonus earns the inviter no rebate. Later top-ups earn the rebate as usual. When off, both are given.": "打开后，拿到新人首充奖励的那笔充值不给邀请人返佣，之后的充值照常返佣。关闭时两个都给。",
     "0 means no limit": "0 表示不设上限",
     "{{hours}} h {{minutes}} min left": "还剩 {{hours}} 小时 {{minutes}} 分",
     "Your first top-up gets {{percent}}% extra credit, up to {{max}}": "首次充值加赠 {{percent}}% 额度，最多 {{max}}",

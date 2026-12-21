@@ -258,7 +258,10 @@ func RechargeEpay(tradeNo string, actualPaymentMethod string, callerIp string) (
 			return rebateErr
 		}
 		var bonusErr error
-		newUserBonus, bonusErr = grantNewUserTopupBonus(tx, topUp, quotaToAdd)
+		if newUserBonus, bonusErr = grantNewUserTopupBonus(tx, topUp, quotaToAdd); bonusErr != nil {
+			return bonusErr
+		}
+		rebate, bonusErr = withholdAffRebateForNewUserBonus(tx, newUserBonus, rebate)
 		return bonusErr
 	})
 	if err != nil {
@@ -338,7 +341,10 @@ func Recharge(referenceId string, customerId string, callerIp string) (err error
 			return rebateErr
 		}
 		var bonusErr error
-		newUserBonus, bonusErr = grantNewUserTopupBonus(tx, topUp, quota)
+		if newUserBonus, bonusErr = grantNewUserTopupBonus(tx, topUp, quota); bonusErr != nil {
+			return bonusErr
+		}
+		rebate, bonusErr = withholdAffRebateForNewUserBonus(tx, newUserBonus, rebate)
 		return bonusErr
 	})
 
@@ -774,6 +780,9 @@ func ManualCompleteTopUp(tradeNo string, callerIp string) error {
 		if newUserBonus, bonusErr = grantNewUserTopupBonus(tx, topUp, quotaToAdd); bonusErr != nil {
 			return bonusErr
 		}
+		if rebate, bonusErr = withholdAffRebateForNewUserBonus(tx, newUserBonus, rebate); bonusErr != nil {
+			return bonusErr
+		}
 
 		userId = topUp.UserId
 		payMoney = topUp.Money
@@ -867,7 +876,10 @@ func RechargeCreem(referenceId string, customerEmail string, customerName string
 			return rebateErr
 		}
 		var bonusErr error
-		newUserBonus, bonusErr = grantNewUserTopupBonus(tx, topUp, quota)
+		if newUserBonus, bonusErr = grantNewUserTopupBonus(tx, topUp, quota); bonusErr != nil {
+			return bonusErr
+		}
+		rebate, bonusErr = withholdAffRebateForNewUserBonus(tx, newUserBonus, rebate)
 		return bonusErr
 	})
 
@@ -946,7 +958,10 @@ func RechargeWaffo(tradeNo string, callerIp string) (err error) {
 			return rebateErr
 		}
 		var bonusErr error
-		newUserBonus, bonusErr = grantNewUserTopupBonus(tx, topUp, quotaToAdd)
+		if newUserBonus, bonusErr = grantNewUserTopupBonus(tx, topUp, quotaToAdd); bonusErr != nil {
+			return bonusErr
+		}
+		rebate, bonusErr = withholdAffRebateForNewUserBonus(tx, newUserBonus, rebate)
 		return bonusErr
 	})
 
@@ -1027,7 +1042,10 @@ func RechargeWaffoPancake(tradeNo string) (err error) {
 			return rebateErr
 		}
 		var bonusErr error
-		newUserBonus, bonusErr = grantNewUserTopupBonus(tx, topUp, quotaToAdd)
+		if newUserBonus, bonusErr = grantNewUserTopupBonus(tx, topUp, quotaToAdd); bonusErr != nil {
+			return bonusErr
+		}
+		rebate, bonusErr = withholdAffRebateForNewUserBonus(tx, newUserBonus, rebate)
 		return bonusErr
 	})
 

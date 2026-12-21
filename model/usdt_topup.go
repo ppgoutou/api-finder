@@ -267,6 +267,11 @@ func SettleUSDTIntent(snapshot *USDTIntentSnapshot, callerIp string) error {
 			if newUserBonus, err = grantNewUserTopupBonus(tx, topUp, firstCredit); err != nil {
 				return err
 			}
+			for i := range credits {
+				if credits[i].rebate, err = withholdAffRebateForNewUserBonus(tx, newUserBonus, credits[i].rebate); err != nil {
+					return err
+				}
+			}
 		}
 
 		order.IntentId = snapshot.IntentId

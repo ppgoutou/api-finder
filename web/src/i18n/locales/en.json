@@ -9456,6 +9456,8 @@
     "Hours after sign-up": "Hours after sign-up",
     "Bonus (%)": "Bonus (%)",
     "Largest bonus (USD)": "Largest bonus (USD)",
+    "Bonus or invite rebate, not both": "Bonus or invite rebate, not both",
+    "When on, the top-up that gets the new-user bonus earns the inviter no rebate. Later top-ups earn the rebate as usual. When off, both are given.": "When on, the top-up that gets the new-user bonus earns the inviter no rebate. Later top-ups earn the rebate as usual. When off, both are given.",
     "0 means no limit": "0 means no limit",
     "{{hours}} h {{minutes}} min left": "{{hours}} h {{minutes}} min left",
     "Your first top-up gets {{percent}}% extra credit, up to {{max}}": "Your first top-up gets {{percent}}% extra credit, up to {{max}}",

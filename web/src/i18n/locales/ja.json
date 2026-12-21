@@ -9456,6 +9456,8 @@
     "Hours after sign-up": "登録後の時間数",
     "Bonus (%)": "特典率（%）",
     "Largest bonus (USD)": "特典の上限（USD）",
+    "Bonus or invite rebate, not both": "初回チャージ特典と招待報酬はどちらか一方",
+    "When on, the top-up that gets the new-user bonus earns the inviter no rebate. Later top-ups earn the rebate as usual. When off, both are given.": "オンにすると、新規ユーザーの初回チャージ特典が付いたチャージでは招待者に報酬を付与しません。以降のチャージは通常どおり報酬が付きます。オフのときは両方付与します。",
     "0 means no limit": "0 は上限なし",
     "{{hours}} h {{minutes}} min left": "残り {{hours}} 時間 {{minutes}} 分",
     "Your first top-up gets {{percent}}% extra credit, up to {{max}}": "初回チャージで {{percent}}% 増額（最大 {{max}}）",

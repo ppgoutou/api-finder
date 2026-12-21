@@ -270,6 +270,8 @@ const BILLING_SECTIONS = [
           windowHours: settings['new_user_topup_bonus_setting.window_hours'],
           percent: settings['new_user_topup_bonus_setting.percent'],
           maxBonusUSD: settings['new_user_topup_bonus_setting.max_bonus_usd'],
+          exclusiveWithAffRebate:
+            settings['new_user_topup_bonus_setting.exclusive_with_aff_rebate'],
         }}
       />
     ),

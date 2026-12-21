@@ -11,6 +11,9 @@ type NewUserTopupBonusSetting struct {
 	Percent     float64 `json:"percent"`
 	// MaxBonusUSD caps one bonus; 0 leaves it uncapped.
 	MaxBonusUSD float64 `json:"max_bonus_usd"`
+	// ExclusiveWithAffRebate makes the bonus and the inviter's rebate one or
+	// the other: the top-up that gets the bonus earns the inviter nothing.
+	ExclusiveWithAffRebate bool `json:"exclusive_with_aff_rebate"`
 }
 
 var newUserTopupBonusSetting = NewUserTopupBonusSetting{
