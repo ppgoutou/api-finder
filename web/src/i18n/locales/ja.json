@@ -9747,6 +9747,8 @@
     "Insufficient balance · refused {{count}} times": "残高不足 · {{count}} 回拒否",
     "This client kept sending requests with too low a balance: {{count}} requests were refused, the last at {{time}}. Each refusal is counted here instead of a log of its own.": "このクライアントは残高不足のままリクエストを送り続けました：{{count}} 件を拒否し、最後は {{time}} です。繰り返しの拒否は個別に記録せず、このログにまとめています。",
     "Upload speed limit (Mbps)": "アップロード速度の上限（Mbps）",
-    "Keeps copies to this bucket from using the whole outbound line of the server, so site and API replies stay fast. Keep it below the server bandwidth. 0 means no limit.": "このバケットへのコピーがサーバーの送信帯域を使い切らないように制限し、サイトと API の応答を速く保ちます。サーバーの帯域より低く設定してください。0 は無制限です。"
+    "Keeps copies to this bucket from using the whole outbound line of the server, so site and API replies stay fast. Keep it below the server bandwidth. 0 means no limit.": "このバケットへのコピーがサーバーの送信帯域を使い切らないように制限し、サイトと API の応答を速く保ちます。サーバーの帯域より低く設定してください。0 は無制限です。",
+    "Only one supplier line ({{count}})": "供給ラインが1本のみ（{{count}}）",
+    "Each group has only this one line, so these are not routed; they move back up once a second line joins": "各グループにこのラインしかないためルーティングされません。2本目のラインが加わると上に戻ります"
   }
 }
