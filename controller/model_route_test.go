@@ -532,3 +532,73 @@ func TestRouteGroupsBackupShareAndWalletPause(t *testing.T) {
 	service.AddUpstreamWalletFilter(only, "vip", "reel")
 	assert.Equal(t, []int{2, 2}, attempts("vip", service.GetChannelConstraints(only).Filters), "with no other line the request still goes to the low line")
 }
+
+// TestRouteCostsFallBackToTheSupplyPrice checks a line whose supplier lists
+// no price for the model: it is costed at the supply price under the model's
+// own price, so a cost-first route can weigh it against a listed line.
+func TestRouteCostsFallBackToTheSupplyPrice(t *testing.T) {
+	modelManagementDB(t, "sqlite", "")
+	common.MemoryCacheEnabled = false
+	for id := 1; id <= 3; id++ {
+		served := "flat"
+		if id == 3 {
+			served = "other"
+		}
+		channel := &model.Channel{Id: id, Type: 1, Key: "k", Status: common.ChannelStatusEnabled,
+			Name: string(rune('a' + id)), Group: "default", Models: served}
+		require.NoError(t, model.DB.Create(channel).Error)
+	}
+	// The model sells at 2 a video: the supply price 1.5 plus a 0.5 markup.
+	// Loaded straight into the setting: the option check wants a task plugin
+	// that declares videos.
+	billing := config.GlobalConfig.Get("billing_setting")
+	previousBilling, err := config.ConfigToMap(billing)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = config.UpdateConfigFromMap(billing, previousBilling) })
+	require.NoError(t, config.UpdateConfigFromMap(billing, map[string]string{
+		"billing_mode": `{"flat":"tiered_expr"}`,
+		"billing_expr": `{"flat":"tier(\"default\", u(\"videos\") * 2)"}`,
+	}))
+	// Channel 2's supplier lists the model at 1.8 a video; channel 1's lists
+	// nothing for it.
+	rows := []upstreamPriceChannel{{ID: 2, Name: "listed", models: []string{"flat"}}}
+	snapshots := map[string]upstreamPriceSnapshot{"2": {
+		LatestTime:     1,
+		Latest:         map[string]map[string]any{"flat": {"billing_mode": "tiered_expr", "billing_expr": `tier("default", u("videos") * 1.8)`}},
+		LatestCurrency: &upstreamCurrency{DisplayType: "USD"},
+		LatestKeyGroup: &upstreamKeyGroup{Name: "default", Ratio: 1},
+	}}
+	markup := func(channelID int) map[string]onboardingMarkup {
+		return map[string]onboardingMarkup{"flat": {BaseExpr: `tier("default", u("videos") * 1.5)`,
+			Tiers: map[string]tierMarkup{"default": {Field: "videos", PerSecond: 0.5}}, ChannelID: channelID}}
+	}
+
+	for _, tc := range []struct {
+		name    string
+		markups map[string]onboardingMarkup
+		want    map[int]float64
+	}{
+		{name: "a markup naming no line costs the only unlisted line", markups: markup(0), want: map[int]float64{1: 1.5, 2: 1.8}},
+		{name: "a markup naming the unlisted line costs it", markups: markup(1), want: map[int]float64{1: 1.5, 2: 1.8}},
+		{name: "a listed line keeps its listed price", markups: markup(2), want: map[int]float64{2: 1.8}},
+		{name: "no markup leaves the unlisted line uncosted", markups: map[string]onboardingMarkup{}, want: map[int]float64{2: 1.8}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			require.NoError(t, writeOnboardingOption(onboardingMarkupOption, tc.markups))
+			costs, _, exprs := modelRouteCosts(rows, snapshots)
+			assert.Equal(t, tc.want, costs["flat"])
+			if _, costed := tc.want[1]; costed {
+				assert.Equal(t, `tier("default", u("videos") * 1.5)`, exprs["flat"][1], "requests on the line are priced on the supply expression")
+			}
+			assert.NotContains(t, costs, "other", "a model without a supply price gets no cost")
+		})
+	}
+
+	// Two unlisted lines and a markup naming neither: the supply price could
+	// be either's, so neither is costed.
+	second := &model.Channel{Id: 4, Type: 1, Key: "k", Status: common.ChannelStatusEnabled, Name: "e", Group: "default", Models: "flat"}
+	require.NoError(t, model.DB.Create(second).Error)
+	require.NoError(t, writeOnboardingOption(onboardingMarkupOption, markup(0)))
+	costs, _, _ := modelRouteCosts(rows, snapshots)
+	assert.Equal(t, map[int]float64{2: 1.8}, costs["flat"])
+}

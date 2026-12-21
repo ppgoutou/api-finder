@@ -495,11 +495,12 @@ export const meta = {
 	name: "Shishikeji",
 	version: "1.0.0",
 	author: {name: "Test"},
-	models: ["seedance-2.5-tehui-SJ", "happywan-prime-SJ"],
+	models: ["seedance-2.5-tehui-SJ", "happywan-prime-SJ", "seedance-2.5-flat"],
+	upstreamModels: {"seedance-2.5-flat": "tehui-2.5"},
 	fetchMode: "per_task",
 	usageSchema: perVideo,
 	usageProfiles: [
-		{models: ["seedance-2.5-tehui-SJ"], schema: perVideo},
+		{models: ["seedance-2.5-tehui-SJ", "seedance-2.5-flat"], schema: perVideo},
 		{models: ["happywan-prime-SJ"], schema: perSecond},
 	],
 };
@@ -537,7 +538,7 @@ func TestUpstreamPriceCheckReadsShishikejiPublicPriceList(t *testing.T) {
 	setting := `{"task_plugin_key":"shishikeji"}`
 	require.NoError(t, model.DB.Create(&model.Channel{
 		Id: 1, Type: constant.ChannelTypeTaskPlugin, Key: "license-key", Status: common.ChannelStatusEnabled, Name: "shishikeji",
-		Group: "default", Models: "seedance-2.5-tehui-SJ,happywan-prime-SJ", BaseURL: &baseURL, Setting: &setting,
+		Group: "default", Models: "seedance-2.5-tehui-SJ,happywan-prime-SJ,seedance-2.5-flat", BaseURL: &baseURL, Setting: &setting,
 	}).Error)
 	require.True(t, hasUpstreamPricingToken(), "a shishikeji channel needs no stored token for the scheduled check")
 
@@ -546,16 +547,18 @@ func TestUpstreamPriceCheckReadsShishikejiPublicPriceList(t *testing.T) {
 
 	require.Equal(t, "baseline", result.Rows[0].Status, result.Rows[0].Error)
 	assert.True(t, result.Rows[0].HasToken)
-	assert.ElementsMatch(t, []string{"seedance-2.5-tehui-SJ", "happywan-prime-SJ"}, result.Applied)
+	assert.ElementsMatch(t, []string{"seedance-2.5-tehui-SJ", "happywan-prime-SJ", "seedance-2.5-flat"}, result.Applied)
 	snapshot := readOnboardingOption[map[string]upstreamPriceSnapshot](onboardingPriceSnapshotOption)["1"]
 	assert.Equal(t, map[string]map[string]any{
 		"seedance-2.5-tehui-SJ": {"billing_mode": "tiered_expr", upstreamKeyGroupRatioField: 1.0,
+			"billing_expr": `u("resolution") == "480p" ? tier("480p", u("videos") * 4.03) : tier("720p", u("videos") * 5)`},
+		"seedance-2.5-flat": {"billing_mode": "tiered_expr", upstreamKeyGroupRatioField: 1.0,
 			"billing_expr": `u("resolution") == "480p" ? tier("480p", u("videos") * 4.03) : tier("720p", u("videos") * 5)`},
 		"happywan-prime-SJ": {"billing_mode": "tiered_expr", upstreamKeyGroupRatioField: 1.0,
 			"billing_expr": `u("resolution") == "480p" ? tier("480p", u("seconds") * 0.15 + u("input_video_seconds") * 0.15) : tier("720p", u("seconds") * 0.25 + u("input_video_seconds") * 0.25)`},
 		"xingyun-2.0-fast": {"billing_mode": "tiered_expr",
 			"billing_expr": `tier("480p", u("seconds") * 0.08)`},
-	}, snapshot.Latest, "credits become yuan per video or per second, aliased and -SJ channel models take the site's prices, metered models also bill reference-video seconds, unknown price types are left out")
+	}, snapshot.Latest, "credits become yuan per video or per second, aliased, plugin-declared shared names and -SJ channel models take the site's prices, metered models also bill reference-video seconds, unknown price types are left out")
 	local, err := model.GetModelPricingSnapshot([]string{"seedance-2.5-tehui-SJ"})
 	require.NoError(t, err)
 	charged, err := billingexpr.ScalePrices(`u("resolution") == "480p" ? tier("480p", u("videos") * 4.03) : tier("720p", u("videos") * 5)`, decimal.RequireFromString("0.125"))

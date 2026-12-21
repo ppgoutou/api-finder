@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/pkg/jsplugin"
 	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/setting/billing_setting"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
@@ -120,12 +121,18 @@ func fetchShishikejiPricing(ctx context.Context, baseURL string, served []string
 	return models, group, currency, &upstreamKeyGroup{Name: shishikejiKeyGroup, Ratio: 1}, nil
 }
 
-// shishikejiServedModel names the site model a channel model sells: an alias,
-// else the channel name without its "-SJ" suffix. Callers compare it with the
-// site's names ignoring case, so "happywan-prime-SJ" sells "happywan-Prime".
-// Empty when the name has neither.
+// shishikejiServedModel names the site model a channel model sells: the site
+// id the plugin declares for it (a name shared with another supplier, such as
+// "seedance-2.5-flat"), an alias, else the channel name without its "-SJ"
+// suffix. Callers compare it with the site's names ignoring case, so
+// "happywan-prime-SJ" sells "happywan-Prime". Empty when the name has none.
 func shishikejiServedModel(name string) string {
 	name = strings.TrimSpace(name)
+	if plugin, ok := jsplugin.DefaultRegistry.Get(shishikejiPluginKey); ok {
+		if upstream := plugin.Meta.UpstreamModels[name]; upstream != "" {
+			return upstream
+		}
+	}
 	if upstream, ok := shishikejiModelAliases[name]; ok {
 		return upstream
 	}
