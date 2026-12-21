@@ -38,7 +38,6 @@ import { useAuthStore } from '@/stores/auth-store'
 import { useStudioHandoff } from '@/stores/studio-handoff-store'
 
 import { WelcomeGift } from '../components/welcome-gift'
-import { FIRST_VIDEO_MODEL } from '../lib/first-video'
 
 function mockStatus(eligible: boolean, firstVideoPending = false) {
   vi.spyOn(api, 'get').mockResolvedValue({
@@ -110,7 +109,7 @@ test('closing the box unopened keeps it closed for the session', async () => {
   expect(window.sessionStorage.getItem('welcome-gift-dismissed:42')).toBe('1')
 })
 
-test('using a credit prize opens the video page with a first video filled in', async () => {
+test('using a credit prize opens the video page, where the sample first video waits', async () => {
   mockStatus(true)
   vi.spyOn(api, 'post').mockResolvedValue({
     data: {
@@ -132,23 +131,15 @@ test('using a credit prize opens the video page with a first video filled in', a
     )
   )
 
-  const handoff = useStudioHandoff.getState().handoff
-  expect(handoff?.firstVideo).toBe(true)
-  expect(handoff?.draft).toMatchObject({
-    mode: 'text',
-    model: FIRST_VIDEO_MODEL,
-    resolution: '480p',
-    seconds: 5,
-    references: [],
-  })
-  expect(handoff?.draft.prompt).toBeTruthy()
+  // The page's own card shows the sample and its price; nothing is filled in.
+  expect(useStudioHandoff.getState().handoff).toBeNull()
   await waitFor(() =>
     expect(router.state.location.pathname).toBe('/video-studio')
   )
   expect(router.state.location.search).toEqual({ kind: 'video' })
 })
 
-test('a user who drew but made nothing yet is reminded of a first video', async () => {
+test('a user who made nothing yet is reminded of a first video and sent to the creation page', async () => {
   mockStatus(false, true)
   const user = userEvent.setup()
   const router = renderGift()
@@ -160,7 +151,7 @@ test('a user who drew but made nothing yet is reminded of a first video', async 
     within(reminder).getByRole('button', { name: 'Make my first video' })
   )
 
-  expect(useStudioHandoff.getState().handoff?.firstVideo).toBe(true)
+  expect(useStudioHandoff.getState().handoff).toBeNull()
   await waitFor(() =>
     expect(router.state.location.pathname).toBe('/video-studio')
   )

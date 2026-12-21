@@ -26,8 +26,8 @@ import { Main } from '@/components/layout'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { QuickTopupDialog } from '@/features/wallet/components/quick-topup-dialog'
-import { FirstVideoOffer } from '@/features/welcome-gift'
 import { TopupReturnNotice } from '@/features/wallet/components/topup-return-notice'
+import { FirstVideoCard } from '@/features/welcome-gift'
 import { PX_SHOW_LINKS_ENABLED, pxShowUrl } from '@/lib/partner-links'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
@@ -210,7 +210,7 @@ export function VideoStudio() {
               </TabsList>
             </Tabs>
             {tab === 'video' && !editedDraft?.firstVideo && (
-              <FirstVideoOffer placement='studio' />
+              <FirstVideoCard onSubmitted={showSubmitted} />
             )}
             {tab === 'video' && editedDraft?.firstVideo && (
               <Alert variant='info' className='w-full max-w-5xl'>

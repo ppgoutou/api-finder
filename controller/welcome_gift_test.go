@@ -41,7 +41,8 @@ func TestGetWelcomeGiftOffersAFirstVideoUntilTheUserIsCharged(t *testing.T) {
 	}{
 		{name: "drew and never charged", drawn: true, usedQuota: 0, want: true},
 		{name: "drew and already charged", drawn: true, usedQuota: 1200, want: false},
-		{name: "has not drawn", drawn: false, usedQuota: 0, want: false},
+		{name: "never drew and never charged", drawn: false, usedQuota: 0, want: true},
+		{name: "never drew and already charged", drawn: false, usedQuota: 800, want: false},
 	}
 	for i, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

@@ -20,7 +20,11 @@ import { describe, expect, test } from 'vitest'
 
 import type { AuthUser } from '@/stores/auth-store'
 
-import { getSavedLanguage, sanitizeAuthRedirect } from './auth-redirect'
+import {
+  defaultLandingPath,
+  getSavedLanguage,
+  sanitizeAuthRedirect,
+} from './auth-redirect'
 
 const origin = 'https://dashboard.example.com'
 
@@ -87,5 +91,23 @@ describe('saved authentication language', () => {
     expect(getSavedLanguage({ ...user, setting: { language: 123 } })).toBe(
       undefined
     )
+  })
+})
+
+describe('landing page after sign-in without a redirect', () => {
+  test('a customer never charged lands on the creation page', () => {
+    expect(defaultLandingPath({ role: 1, used_quota: 0 })).toBe('/video-studio')
+  })
+
+  test('a customer who has been charged lands on the overview', () => {
+    expect(defaultLandingPath({ role: 1, used_quota: 1200 })).toBe('/dashboard')
+  })
+
+  test('an administrator lands on the overview even when never charged', () => {
+    expect(defaultLandingPath({ role: 10, used_quota: 0 })).toBe('/dashboard')
+  })
+
+  test('a user whose usage is not reported lands on the overview', () => {
+    expect(defaultLandingPath({ role: 1 })).toBe('/dashboard')
   })
 })

@@ -9753,6 +9753,15 @@
     "Upload speed limit (Mbps)": "アップロード速度の上限（Mbps）",
     "Keeps copies to this bucket from using the whole outbound line of the server, so site and API replies stay fast. Keep it below the server bandwidth. 0 means no limit.": "このバケットへのコピーがサーバーの送信帯域を使い切らないように制限し、サイトと API の応答を速く保ちます。サーバーの帯域より低く設定してください。0 は無制限です。",
     "Only one supplier line ({{count}})": "供給ラインが1本のみ（{{count}}）",
-    "Each group has only this one line, so these are not routed; they move back up once a second line joins": "各グループにこのラインしかないためルーティングされません。2本目のラインが加わると上に戻ります"
+    "Each group has only this one line, so these are not routed; they move back up once a second line joins": "各グループにこのラインしかないためルーティングされません。2本目のラインが加わると上に戻ります",
+    "Make a sample video first": "まずはサンプル動画を作ってみましょう",
+    "Make this sample": "このサンプルを生成",
+    "Make this sample · {{price}}": "このサンプルを生成 · {{price}}",
+    "Top up and make this": "チャージして生成",
+    "Edit it first": "先に編集する",
+    "Your balance is {{balance}}. Top up to make it.": "残高は {{balance}} です。チャージすると生成できます。",
+    "Your balance {{balance}} makes about {{count}} of these": "残高 {{balance}} でこの動画を約 {{count}} 本作れます",
+    "A sample is ready on the creation page, with its price shown.": "作成ページにサンプルを用意しました。価格も表示されています。",
+    "Videos from {{price}} each ({{resolution}}, {{seconds}}s)": "動画は {{price}}/本から（{{resolution}}・{{seconds}}秒）"
   }
 }

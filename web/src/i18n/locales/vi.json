@@ -9753,6 +9753,15 @@
     "Upload speed limit (Mbps)": "Giới hạn tốc độ tải lên (Mbps)",
     "Keeps copies to this bucket from using the whole outbound line of the server, so site and API replies stay fast. Keep it below the server bandwidth. 0 means no limit.": "Giới hạn tốc độ sao chép vào bucket này để không chiếm hết băng thông ra của máy chủ, giúp trang web và API phản hồi nhanh. Hãy đặt thấp hơn băng thông máy chủ. 0 là không giới hạn.",
     "Only one supplier line ({{count}})": "Chỉ còn một tuyến nhà cung cấp ({{count}})",
-    "Each group has only this one line, so these are not routed; they move back up once a second line joins": "Mỗi nhóm chỉ có tuyến này nên không định tuyến; sẽ quay lại phía trên khi có tuyến thứ hai"
+    "Each group has only this one line, so these are not routed; they move back up once a second line joins": "Mỗi nhóm chỉ có tuyến này nên không định tuyến; sẽ quay lại phía trên khi có tuyến thứ hai",
+    "Make a sample video first": "Thử làm một video mẫu trước",
+    "Make this sample": "Tạo video mẫu này",
+    "Make this sample · {{price}}": "Tạo video mẫu này · {{price}}",
+    "Top up and make this": "Nạp tiền và tạo",
+    "Edit it first": "Chỉnh sửa trước",
+    "Your balance is {{balance}}. Top up to make it.": "Số dư của bạn là {{balance}}. Nạp tiền để tạo.",
+    "Your balance {{balance}} makes about {{count}} of these": "Số dư {{balance}} đủ tạo khoảng {{count}} video như vậy",
+    "A sample is ready on the creation page, with its price shown.": "Một video mẫu đã sẵn sàng ở trang sáng tạo, kèm giá.",
+    "Videos from {{price}} each ({{resolution}}, {{seconds}}s)": "Video từ {{price}}/video ({{resolution}}, {{seconds}} giây)"
   }
 }

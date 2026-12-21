@@ -9753,6 +9753,15 @@
     "Upload speed limit (Mbps)": "Upload speed limit (Mbps)",
     "Keeps copies to this bucket from using the whole outbound line of the server, so site and API replies stay fast. Keep it below the server bandwidth. 0 means no limit.": "Keeps copies to this bucket from using the whole outbound line of the server, so site and API replies stay fast. Keep it below the server bandwidth. 0 means no limit.",
     "Only one supplier line ({{count}})": "Only one supplier line ({{count}})",
-    "Each group has only this one line, so these are not routed; they move back up once a second line joins": "Each group has only this one line, so these are not routed; they move back up once a second line joins"
+    "Each group has only this one line, so these are not routed; they move back up once a second line joins": "Each group has only this one line, so these are not routed; they move back up once a second line joins",
+    "Make a sample video first": "Make a sample video first",
+    "Make this sample": "Make this sample",
+    "Make this sample · {{price}}": "Make this sample · {{price}}",
+    "Top up and make this": "Top up and make this",
+    "Edit it first": "Edit it first",
+    "Your balance is {{balance}}. Top up to make it.": "Your balance is {{balance}}. Top up to make it.",
+    "Your balance {{balance}} makes about {{count}} of these": "Your balance {{balance}} makes about {{count}} of these",
+    "A sample is ready on the creation page, with its price shown.": "A sample is ready on the creation page, with its price shown.",
+    "Videos from {{price}} each ({{resolution}}, {{seconds}}s)": "Videos from {{price}} each ({{resolution}}, {{seconds}}s)"
   }
 }
