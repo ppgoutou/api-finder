@@ -59,4 +59,26 @@ describe('home hero eyebrow', () => {
     expect(eyebrow).toHaveTextContent(/^New/)
     expect(screen.queryByText(/Seedance 2\.5/)).toBeNull()
   })
+
+  it('grows the hero copy with the screen but never past 22px', () => {
+    vi.spyOn(api, 'get').mockResolvedValue({
+      data: { success: true, data: [] },
+    })
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+    render(
+      <QueryClientProvider client={client}>
+        <HomePlaybackProvider>
+          <VideoHero />
+        </HomePlaybackProvider>
+      </QueryClientProvider>
+    )
+
+    // Every size in the copy block is in em of this one base size.
+    const copy = screen.getByRole('heading', { level: 1 }).parentElement
+    expect(copy?.className).toContain(
+      'text-[length:clamp(1rem,min(1.15vw,2svh),1.375rem)]'
+    )
+  })
 })

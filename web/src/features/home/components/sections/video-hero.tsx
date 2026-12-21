@@ -139,10 +139,10 @@ export function VideoHero(props: VideoHeroProps) {
       {/*
         The copy block scales as one piece: its base font size follows the
         smaller of the viewport width and height, and every size inside is in
-        em. Phones and laptops keep the 16px layout; larger screens grow it so
-        the copy still covers about a third to half of the first screen.
+        em. Phones and laptops keep the 16px layout; larger screens grow it,
+        up to 22px, so the copy does not overwhelm a wide screen.
       */}
-      <div className='relative z-[3] mx-auto flex w-full max-w-7xl flex-col items-start gap-[1em] px-6 pt-36 pb-[2em] text-[length:clamp(1rem,min(1.15vw,2svh),1.75rem)] md:px-8 md:pb-[2.5em]'>
+      <div className='relative z-[3] mx-auto flex w-full max-w-7xl flex-col items-start gap-[1em] px-6 pt-36 pb-[2em] text-[length:clamp(1rem,min(1.15vw,2svh),1.375rem)] md:px-8 md:pb-[2.5em]'>
         {/*
           The eyebrow announces the newest model, so it sits in a lit pill
           with a NEW tag and the model name in the headline's shimmer.
