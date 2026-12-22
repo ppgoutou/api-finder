@@ -185,9 +185,10 @@ const supplierSingleTier = "default"
 // with tiers spelled as the model's usage reports its resolution; the
 // supplier may write "1k" where the usage reports "1K". A supplier model no
 // served model sells is keyed by its own id. Ids are compared exactly:
-// suppliers list ids that differ only in case at different prices.
-func addPluginSupplierRows(models map[string]map[string]any, meta *jsplugin.Meta, served []string, upstream string, tiers map[string]float64, quantities ...string) {
-	sold := false
+// suppliers list ids that differ only in case at different prices. It
+// returns the keys of the rows it added.
+func addPluginSupplierRows(models map[string]map[string]any, meta *jsplugin.Meta, served []string, upstream string, tiers map[string]float64, quantities ...string) []string {
+	var keyed []string
 	for _, name := range served {
 		name = strings.TrimSpace(name)
 		sells := name
@@ -197,7 +198,7 @@ func addPluginSupplierRows(models map[string]map[string]any, meta *jsplugin.Meta
 		if sells != upstream {
 			continue
 		}
-		sold = true
+		keyed = append(keyed, name)
 		named := tiers
 		if meta != nil {
 			schema, _ := meta.UsageForModel(name)
@@ -219,12 +220,14 @@ func addPluginSupplierRows(models map[string]map[string]any, meta *jsplugin.Meta
 			"billing_expr": resolutionTierExpression(named, quantities...),
 		}
 	}
-	if !sold {
+	if len(keyed) == 0 {
+		keyed = []string{upstream}
 		models[upstream] = map[string]any{
 			"billing_mode": billing_setting.BillingModeTieredExpr,
 			"billing_expr": resolutionTierExpression(tiers, quantities...),
 		}
 	}
+	return keyed
 }
 
 // resolutionTierPixels orders resolution names such as 480p, 720P, 1.5K and

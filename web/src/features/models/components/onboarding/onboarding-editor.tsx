@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Eye, EyeOff } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -32,10 +32,18 @@ import type {
   PricingCategory,
   PricingModelBadge,
 } from '@/features/pricing/types'
-import { createServerError } from '@/lib/server-error-message'
+import {
+  createServerError,
+  requireServerSuccess,
+} from '@/lib/server-error-message'
 
-import { applyChannelUpstreamModels } from '../../api'
+import {
+  applyChannelUpstreamModels,
+  markUpstreamUnavailable,
+  takeDownUpstreamModel,
+} from '../../api'
 import { assignModelCategory, channelGroups } from '../../lib/onboarding'
+import { modelsQueryKeys } from '../../lib/query-keys'
 import type {
   OnboardingChannel,
   OnboardingModel,
@@ -96,10 +104,15 @@ export function OnboardingEditor(props: {
     },
     []
   )
+  const reportedLines = [
+    ...(props.priceReport?.gone_lines ?? []),
+    ...(props.priceReport?.unavailable_lines ?? []),
+  ]
   const channelWork =
     props.item.channels.length === 0 ||
     props.item.pending_channels.length > 0 ||
-    props.item.removed_channels.length > 0
+    props.item.removed_channels.length > 0 ||
+    reportedLines.some((line) => line.model_name === props.item.model_name)
 
   return (
     <div className='space-y-4 pb-4 lg:min-h-0 lg:overflow-auto'>
@@ -137,7 +150,11 @@ export function OnboardingEditor(props: {
         onChanged={props.onChanged}
       />
       {channelWork && (
-        <OnboardingChannelsCard item={props.item} onChanged={props.onChanged} />
+        <OnboardingChannelsCard
+          item={props.item}
+          report={props.priceReport}
+          onChanged={props.onChanged}
+        />
       )}
       <OnboardingMetadataCard
         item={props.item}
@@ -172,11 +189,30 @@ type ChannelAction = 'add' | 'ignore' | 'remove'
 
 function OnboardingChannelsCard(props: {
   item: OnboardingModel
+  report: UpstreamPriceReport | undefined
   onChanged: () => Promise<void>
 }) {
   const { t } = useTranslation()
+  const queryClient = useQueryClient()
   const pending = props.item.pending_channels
-  const removed = props.item.removed_channels
+  // Delisted: the channel's model list dropped it, or the supplier's price
+  // list did.
+  const goneIds = new Set(
+    (props.report?.gone_lines ?? [])
+      .filter((line) => line.model_name === props.item.model_name)
+      .map((line) => line.channel_id)
+  )
+  const removed = [
+    ...props.item.removed_channels,
+    ...props.item.channels.filter(
+      (channel) =>
+        goneIds.has(channel.id) &&
+        !props.item.removed_channels.some((gone) => gone.id === channel.id)
+    ),
+  ]
+  const unavailable = (props.report?.unavailable_lines ?? []).filter(
+    (line) => line.model_name === props.item.model_name
+  )
   // A channel whose plugin does not list the model would fail every call, so
   // it is left for the admin to pick after updating the plugin.
   const [selectedPending, setSelectedPending] = useState<Set<number>>(
@@ -201,7 +237,17 @@ function OnboardingChannelsCard(props: {
   const apply = useMutation({
     mutationFn: async (action: ChannelAction) => {
       const name = props.item.model_name
-      const targets = action === 'remove' ? chosenRemoved : chosenPending
+      if (action === 'remove') {
+        const report = requireServerSuccess(
+          await takeDownUpstreamModel({
+            model_name: name,
+            channel_ids: chosenRemoved.map((channel) => channel.id),
+          })
+        ).data
+        queryClient.setQueryData(modelsQueryKeys.upstreamPrices(), report)
+        return { action, count: chosenRemoved.length }
+      }
+      const targets = chosenPending
       for (const channel of targets) {
         let request: Parameters<typeof applyChannelUpstreamModels>[0] = {
           id: channel.id,
@@ -209,8 +255,6 @@ function OnboardingChannelsCard(props: {
         }
         if (action === 'ignore') {
           request = { id: channel.id, ignore_models: [name] }
-        } else if (action === 'remove') {
-          request = { id: channel.id, remove_models: [name] }
         }
         const response = await applyChannelUpstreamModels(request)
         if (!response.success) {
@@ -231,11 +275,23 @@ function OnboardingChannelsCard(props: {
           t('Ignored on {{count}} channels', { count: result.count })
         )
       } else {
-        toast.success(
-          t('Removed from {{count}} channels', { count: result.count })
-        )
+        toast.success(t('Model taken down'))
       }
     },
+  })
+  const markUnavailable = useMutation({
+    mutationFn: async (channelId: number) =>
+      requireServerSuccess(
+        await markUpstreamUnavailable({
+          model_name: props.item.model_name,
+          channel_id: channelId,
+        })
+      ).data,
+    onSuccess: (report) => {
+      queryClient.setQueryData(modelsQueryKeys.upstreamPrices(), report)
+      toast.success(t('Marked temporarily unavailable'))
+    },
+    onSettled: () => props.onChanged(),
   })
 
   return (
@@ -286,9 +342,50 @@ function OnboardingChannelsCard(props: {
                 disabled={apply.isPending || chosenRemoved.length === 0}
                 onClick={() => setConfirmRemove(true)}
               >
-                {t('Remove from selected channels')}
+                {t('Take down')}
               </Button>
             </div>
+          </section>
+        )}
+        {unavailable.length > 0 && (
+          <section className='space-y-2'>
+            <h3 className='text-warning text-sm font-medium'>
+              {t('Unavailable upstream')}
+            </h3>
+            <p className='text-muted-foreground text-xs'>
+              {t(
+                'The supplier still lists the model but reports it cannot serve it now. Marking it keeps channels and price: while another line serves the model only this line is paused, otherwise the model becomes temporarily unavailable. It comes back by itself when the supplier recovers.'
+              )}
+            </p>
+            <ul className='space-y-2'>
+              {unavailable.map((line) => (
+                <li
+                  key={line.channel_id}
+                  className='flex flex-wrap items-center justify-between gap-2'
+                >
+                  <span className='flex min-w-0 flex-wrap items-center gap-1.5 text-sm'>
+                    <span className='truncate'>{line.channel_name}</span>
+                    <span className='text-muted-foreground text-xs'>
+                      #{line.channel_id}
+                    </span>
+                    <StatusBadge
+                      variant='warning'
+                      label={line.state}
+                      copyable={false}
+                    />
+                  </span>
+                  <Button
+                    type='button'
+                    variant='outline'
+                    size='sm'
+                    disabled={markUnavailable.isPending}
+                    onClick={() => markUnavailable.mutate(line.channel_id)}
+                  >
+                    {t('Mark temporarily unavailable')}
+                  </Button>
+                </li>
+              ))}
+            </ul>
           </section>
         )}
         {pending.length > 0 && (
@@ -332,14 +429,11 @@ function OnboardingChannelsCard(props: {
         open={confirmRemove}
         onOpenChange={setConfirmRemove}
         destructive
-        title={t('Remove {{name}} from {{count}} channels?', {
-          name: props.item.model_name,
-          count: chosenRemoved.length,
-        })}
+        title={t('Take down {{model}}?', { model: props.item.model_name })}
         desc={t(
-          'The channels stop serving this model. Metadata, price and category stay.'
+          'If another supplier line still serves this model, it only leaves the delisted line and stays on sale. Otherwise the model is taken down: it is hidden from the model square, removed from every channel, and its price is removed.'
         )}
-        confirmText={t('Remove')}
+        confirmText={t('Take down')}
         handleConfirm={() => {
           setConfirmRemove(false)
           apply.mutate('remove')

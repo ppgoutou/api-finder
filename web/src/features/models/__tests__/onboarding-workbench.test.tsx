@@ -192,7 +192,7 @@ afterEach(() => {
 })
 
 describe('model onboarding workbench', () => {
-  it('removes a delisted model only from the checked channels after confirmation', async () => {
+  it('takes a delisted model down on the checked channels after confirmation', async () => {
     const user = userEvent.setup()
     const { post } = mockApi()
     renderSection()
@@ -206,22 +206,54 @@ describe('model onboarding workbench', () => {
       .closest('section') as HTMLElement
     await user.click(within(delisted).getAllByRole('checkbox')[1])
     await user.click(
-      within(delisted).getByRole('button', {
-        name: 'Remove from selected channels',
-      })
+      within(delisted).getByRole('button', { name: 'Take down' })
     )
     expect(post).not.toHaveBeenCalled()
     await user.click(
       within(await screen.findByRole('alertdialog')).getByRole('button', {
-        name: 'Remove',
+        name: 'Take down',
       })
     )
 
     await waitFor(() => expect(post).toHaveBeenCalledOnce())
-    expect(post).toHaveBeenCalledWith('/api/channel/upstream_updates/apply', {
-      id: 1,
-      remove_models: ['gpt-gone'],
-    })
+    expect(post).toHaveBeenCalledWith(
+      '/api/models/onboarding/upstream_prices/takedown',
+      { model_name: 'gpt-gone', channel_ids: [1] }
+    )
+  })
+
+  it('marks a model its supplier reports down as temporarily unavailable', async () => {
+    const user = userEvent.setup()
+    signInAsRoot()
+    const { post } = mockApi({
+      ...upstreamReport,
+      unavailable_lines: [
+        {
+          model_name: 'gpt-done',
+          channel_id: 1,
+          channel_name: 'alpha',
+          state: 'unavailable',
+          other_lines: 0,
+        },
+      ],
+    } as typeof upstreamReport)
+    renderSection()
+
+    // A finished model its supplier reports down is back under To do.
+    await user.click(await screen.findByRole('button', { name: /gpt-done/ }))
+    const down = screen
+      .getByRole('heading', { name: 'Unavailable upstream' })
+      .closest('section') as HTMLElement
+    await user.click(
+      within(down).getByRole('button', { name: 'Mark temporarily unavailable' })
+    )
+
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith(
+        '/api/models/onboarding/upstream_prices/unavailable',
+        { model_name: 'gpt-done', channel_id: 1 }
+      )
+    )
   })
 
   it('lists unfinished models under To do and every model under All', async () => {

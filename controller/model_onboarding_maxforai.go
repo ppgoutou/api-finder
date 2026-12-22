@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/QuantumNous/new-api/common"
@@ -37,8 +38,15 @@ type maxforaiPricing struct {
 				Price      float64 `json:"price"`
 			} `json:"tiers"`
 		} `json:"pricing"`
+		Health struct {
+			Status string `json:"status"`
+		} `json:"health"`
 	} `json:"data"`
 }
+
+// maxforaiDownStates are the health words the site gives a listed model it
+// cannot serve now. "degraded" still takes orders.
+var maxforaiDownStates = []string{"unavailable", "backend_error"}
 
 // fetchMaxforaiPricing reads the site's price list for the channel key and
 // turns its video and image models into supplier rows shaped like new-api
@@ -123,7 +131,12 @@ func fetchMaxforaiPricing(ctx context.Context, baseURL, key string, served []str
 			continue
 		}
 
-		addPluginSupplierRows(models, meta, served, entry.Model, tiers, quantities...)
+		keyed := addPluginSupplierRows(models, meta, served, entry.Model, tiers, quantities...)
+		if slices.Contains(maxforaiDownStates, entry.Health.Status) {
+			for _, name := range keyed {
+				models[name][upstreamStateField] = entry.Health.Status
+			}
+		}
 	}
 	currency := &upstreamCurrency{DisplayType: operation_setting.QuotaDisplayTypeCNY, Rate: 1}
 	return models, map[string]any{group: 1.0}, currency, &upstreamKeyGroup{Name: group, Ratio: 1}, nil

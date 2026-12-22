@@ -53,6 +53,11 @@ var upstreamPriceFields = []string{
 // sends it, but a change to it changes what each of those models costs.
 const upstreamKeyGroupRatioField = "key_group_ratio"
 
+// upstreamStateField is stamped on the supplier row of a model the supplier
+// lists but reports it cannot serve now, with the supplier's word for it. It
+// is not a price and never takes part in price comparisons.
+const upstreamStateField = "supplier_state"
+
 // upstreamComparedFields are the per-model fields a price check compares.
 var upstreamComparedFields = append(slices.Clone(upstreamPriceFields), upstreamKeyGroupRatioField)
 
@@ -524,6 +529,9 @@ type upstreamModelLine struct {
 	Changed bool `json:"changed"`
 	// Gone reports a model the supplier's latest list dropped.
 	Gone bool `json:"gone,omitempty"`
+	// State is the supplier's own word for a listed model it cannot serve
+	// now, such as "unavailable"; empty while it serves it or says nothing.
+	State string `json:"state,omitempty"`
 }
 
 // upstreamModelLines lists, per model, every watched channel that serves or
@@ -562,6 +570,7 @@ func upstreamModelLines(rows []upstreamPriceChannel, snapshots map[string]upstre
 					line.Baseline, _ = upstreamModelPricing(baseline, baseScale)
 				}
 				if listed {
+					line.State, _ = latest[upstreamStateField].(string)
 					pricing, err := upstreamModelPricing(latest, scale)
 					if scaleErr != nil {
 						err = scaleErr
@@ -889,15 +898,21 @@ func upstreamPriceReport(rows []upstreamPriceChannel) (gin.H, error) {
 		}
 	}
 	lines := upstreamModelLines(rows, snapshots, changes)
+	unavailable, err := upstreamUnavailableLines(lines)
+	if err != nil {
+		return nil, err
+	}
 	return gin.H{
 		"channels": rows, "changes": changes, "models": prices,
 		"lines": lines,
 		// Serving lines whose cost rose and wait for review.
 		"cost_rises": upstreamCostRises(lines),
 		// Serving lines the supplier's list dropped, waiting for review.
-		"gone_lines":   upstreamGoneLines(lines, snapshots),
-		"markups":      readOnboardingOption[map[string]onboardingMarkup](onboardingMarkupOption),
-		"price_factor": ratio_setting.PublicPriceFactor(),
+		"gone_lines": upstreamGoneLines(lines, snapshots),
+		// Serving lines the supplier lists but cannot serve now.
+		"unavailable_lines": unavailable,
+		"markups":           readOnboardingOption[map[string]onboardingMarkup](onboardingMarkupOption),
+		"price_factor":      ratio_setting.PublicPriceFactor(),
 		// Option values no longer sold, per model: usage field → values.
 		"withdrawn_options": model.GetModelWithdrawnOptions(),
 	}, nil
@@ -1203,6 +1218,7 @@ func checkUpstreamPricesOf(ctx context.Context, only []string) (upstreamPriceChe
 	notifyUpstreamCostRises(rises, snapshots)
 	gone := upstreamGoneLines(lines, snapshots)
 	notifyUpstreamGoneLines(gone)
+	restoreUpstreamUnavailableModels(lines)
 	return upstreamPriceCheckResult{Rows: rows, Applied: applied, Adapted: adapted, Waiting: waiting, Lowered: lowered, Rises: len(rises), Gone: len(gone)}, nil
 }
 
@@ -1339,72 +1355,116 @@ func ApplyOnboardingUpstreamPrice(c *gin.Context) {
 	respondUpstreamPriceReport(c, rows)
 }
 
-// TakeDownOnboardingUpstreamModel stops selling a model through one supplier
-// line. While another enabled channel still serves the model it only leaves
-// this channel; otherwise the model itself is disabled, so it leaves the
-// catalog and its requests get the taken-down answer. Both can be undone in
-// the channel or the model editor.
+// TakeDownOnboardingUpstreamModel stops selling a model through the given
+// supplier lines, for a model their supplier no longer offers. While another
+// enabled channel still serves the model it only leaves those channels.
+// Otherwise the model is taken down whole: it leaves every channel, is
+// hidden from the catalog and loses its charged price and markup, so nothing
+// of it is left on sale.
 func TakeDownOnboardingUpstreamModel(c *gin.Context) {
 	var request struct {
-		ModelName string `json:"model_name"`
-		ChannelID int    `json:"channel_id"`
+		ModelName  string `json:"model_name"`
+		ChannelID  int    `json:"channel_id"`
+		ChannelIDs []int  `json:"channel_ids"`
 	}
-	if err := common.DecodeJson(c.Request.Body, &request); err != nil || strings.TrimSpace(request.ModelName) == "" || request.ChannelID <= 0 {
+	if err := common.DecodeJson(c.Request.Body, &request); err != nil || strings.TrimSpace(request.ModelName) == "" {
 		common.ApiErrorStatus(c, http.StatusBadRequest, common.NewMessage("Invalid request parameter format"))
 		return
 	}
 	name := strings.TrimSpace(request.ModelName)
+	lineIDs := request.ChannelIDs
+	if request.ChannelID > 0 {
+		lineIDs = append(lineIDs, request.ChannelID)
+	}
 	var channels []*model.Channel
 	if err := model.DB.Order("id").Find(&channels).Error; err != nil {
 		common.ApiError(c, err)
 		return
 	}
-	var line *model.Channel
+	var leaving, staying []*model.Channel
 	otherLines := false
 	for _, channel := range channels {
-		if !slices.Contains(channel.GetModels(), name) {
+		if !slices.Contains(servedModels(channel), name) {
 			continue
 		}
-		if channel.Id == request.ChannelID {
-			line = channel
-		} else if channel.Status == common.ChannelStatusEnabled {
-			otherLines = true
+		if slices.Contains(lineIDs, channel.Id) {
+			leaving = append(leaving, channel)
+			continue
 		}
+		staying = append(staying, channel)
+		otherLines = otherLines || channel.Status == common.ChannelStatusEnabled
 	}
-	if line == nil {
+	if len(leaving) == 0 {
 		common.ApiErrorStatus(c, http.StatusBadRequest, common.NewMessage("This channel does not serve the model"))
 		return
 	}
-	if otherLines {
-		line.Models = strings.Join(slices.DeleteFunc(line.GetModels(), func(served string) bool { return served == name }), ",")
-		if err := model.DB.Model(line).Update("models", line.Models).Error; err != nil {
+	// Without an enabled line left, disabled channels drop the model too:
+	// enabling one must not put a model without a price back on sale.
+	if !otherLines {
+		leaving = append(leaving, staying...)
+	}
+	left := make([]int, 0, len(leaving))
+	for _, channel := range leaving {
+		channel.Models = strings.Join(slices.DeleteFunc(servedModels(channel), func(served string) bool { return served == name }), ",")
+		if err := model.DB.Model(channel).Update("models", channel.Models).Error; err != nil {
 			common.ApiError(c, err)
 			return
 		}
-		if err := line.UpdateAbilities(nil); err != nil {
+		if err := channel.UpdateAbilities(nil); err != nil {
 			common.ApiError(c, err)
 			return
 		}
-		model.InitChannelCache()
-	} else {
+		left = append(left, channel.Id)
+	}
+	model.InitChannelCache()
+	if route, routed := model.GetModelRoutes()[name]; routed {
+		if otherLines {
+			route.Lines = slices.DeleteFunc(slices.Clone(route.Lines), func(line model.ModelRouteLine) bool { return slices.Contains(left, line.ChannelID) })
+		} else {
+			route = model.ModelRoute{}
+		}
+		if err := saveModelRoute(name, route); err != nil {
+			common.ApiError(c, err)
+			return
+		}
+	}
+	if !otherLines {
 		var meta model.Model
 		err := model.DB.Where("model_name = ?", name).First(&meta).Error
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			meta = model.Model{ModelName: name, Status: model.ModelStatusDisabled}
 			err = meta.Insert()
 		} else if err == nil {
-			err = model.DB.Model(&model.Model{}).Where("id = ?", meta.Id).Update("status", model.ModelStatusDisabled).Error
+			err = model.DB.Model(&model.Model{}).Where("id = ?", meta.Id).Updates(map[string]any{"status": model.ModelStatusDisabled, "unavailable_reason": ""}).Error
 		}
 		if err != nil {
 			common.ApiError(c, err)
 			return
 		}
 		service.ClearModelBreaker(name)
+		// Off every channel first, then the price: a served model is never
+		// left without one.
+		local, err := model.GetModelPricingSnapshot([]string{name})
+		if err == nil && len(local.Entries) > 0 && len(chargedModelPricing(local.Entries[0].Configured)) > 0 {
+			err = model.UpdateModelPricing([]model.ModelPricingChange{{ModelName: name, ExpectedVersion: local.Entries[0].Version, Reset: true}})
+		}
+		if err == nil {
+			err = saveOnboardingMarkup(name, nil)
+		}
+		if err != nil {
+			common.ApiError(c, err)
+			return
+		}
 	}
 	model.RefreshPricing()
-	// The line's change is handled either way.
+	// The lines' change is handled either way.
 	snapshots := readOnboardingOption[map[string]upstreamPriceSnapshot](onboardingPriceSnapshotOption)
-	if snapshot, ok := snapshots[strconv.Itoa(line.Id)]; ok && snapshot.LatestTime > 0 {
+	handled := false
+	for _, id := range left {
+		snapshot, ok := snapshots[strconv.Itoa(id)]
+		if !ok || snapshot.LatestTime == 0 {
+			continue
+		}
 		if latest, listed := snapshot.Latest[name]; listed {
 			if snapshot.Baseline == nil {
 				snapshot.Baseline = map[string]map[string]any{}
@@ -1413,13 +1473,16 @@ func TakeDownOnboardingUpstreamModel(c *gin.Context) {
 		} else {
 			delete(snapshot.Baseline, name)
 		}
-		snapshots[strconv.Itoa(line.Id)] = snapshot
+		snapshots[strconv.Itoa(id)] = snapshot
+		handled = true
+	}
+	if handled {
 		if err := writeOnboardingOption(onboardingPriceSnapshotOption, snapshots); err != nil {
 			common.ApiError(c, err)
 			return
 		}
 	}
-	recordManageAudit(c, "model.takedown", map[string]any{"model": name, "channel_id": line.Id, "removed_from_channel": otherLines})
+	recordManageAudit(c, "model.takedown", map[string]any{"model": name, "channel_ids": left, "taken_down": !otherLines})
 	priceChannels, err := upstreamPriceChannels()
 	if err != nil {
 		common.ApiError(c, err)

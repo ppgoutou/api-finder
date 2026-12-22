@@ -40,6 +40,8 @@ export type OnboardingStatus = {
   priceChanged: boolean
   /** The supplier's price list dropped the model, so it has no new price. */
   priceRemoved: boolean
+  /** A serving line's supplier reports the model down. */
+  unavailable: boolean
   onChannel: boolean
   hasMetadata: boolean
   hasPrice: boolean | undefined
@@ -143,9 +145,11 @@ export function onboardingStatus(
   priced: Set<string> | undefined,
   categoryOwners: Map<string, string>,
   repriced: Set<string> = new Set(),
-  delistedPrices: Set<string> = new Set()
+  delistedPrices: Set<string> = new Set(),
+  unavailable: Set<string> = new Set()
 ): OnboardingStatus {
   return {
+    unavailable: unavailable.has(item.model_name),
     priceRemoved: delistedPrices.has(item.model_name),
     priceChanged: repriced.has(item.model_name),
     pending: item.pending_channels.length > 0,
@@ -174,13 +178,15 @@ export function delistedPriceModels(
 
 /**
  * Unfinished means it still waits on a channel, metadata, or a price, or its
- * upstream dropped it. Supplier repricing is handled on the prices page.
+ * upstream dropped it or reports it down. Supplier repricing is handled on
+ * the prices page.
  */
 export function isOnboardingUnfinished(status: OnboardingStatus): boolean {
   return (
     status.pending ||
     status.removed ||
     status.priceRemoved ||
+    status.unavailable ||
     !status.onChannel ||
     !status.hasMetadata ||
     status.hasPrice === false

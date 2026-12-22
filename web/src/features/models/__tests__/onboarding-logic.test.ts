@@ -126,6 +126,20 @@ describe('onboarding status', () => {
     expect(matchesOnboardingFilter(status, 'removed')).toBe(true)
     expect(matchesOnboardingFilter(status, 'pending')).toBe(false)
   })
+
+  it('lists a finished model under to-do when its supplier reports it down', () => {
+    const status = onboardingStatus(
+      item({ channels: [channel], metadata_id: 3 }),
+      new Set(['gpt-new']),
+      new Map(),
+      new Set(),
+      new Set(),
+      new Set(['gpt-new'])
+    )
+
+    expect(status.unavailable).toBe(true)
+    expect(matchesOnboardingFilter(status, 'todo')).toBe(true)
+  })
 })
 
 describe('undeclaredUsageKeys', () => {

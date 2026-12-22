@@ -188,6 +188,13 @@ function OnboardingStatusBadges(props: { status: OnboardingStatus }) {
           label={t('Delisted upstream')}
         />
       )}
+      {status.unavailable && (
+        <StatusBadge
+          size='sm'
+          variant='warning'
+          label={t('Unavailable upstream')}
+        />
+      )}
       {status.priceChanged && (
         <StatusBadge
           size='sm'

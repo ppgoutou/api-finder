@@ -149,11 +149,23 @@ export function OnboardingSection() {
     const owners = pricingCategoryOwners(categories)
     const repriced = new Set(priceChanges.map((change) => change.model_name))
     const delisted = delistedPriceModels(priceChanges)
+    const unavailable = new Set(
+      (upstreamPrices.data?.unavailable_lines ?? []).map(
+        (line) => line.model_name
+      )
+    )
     return (overview.data?.items ?? []).map((item) => ({
       item,
-      status: onboardingStatus(item, priced, owners, repriced, delisted),
+      status: onboardingStatus(
+        item,
+        priced,
+        owners,
+        repriced,
+        delisted,
+        unavailable
+      ),
     }))
-  }, [overview.data, priced, categories, priceChanges])
+  }, [overview.data, priced, categories, priceChanges, upstreamPrices.data])
   const workbenchModels = useMemo(
     () => new Set(allRows.map((row) => row.item.model_name)),
     [allRows]
