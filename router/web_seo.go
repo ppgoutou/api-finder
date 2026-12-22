@@ -844,7 +844,8 @@ func redirectToCanonicalHost(c *gin.Context) bool {
 // A test keeps this list in step with web/src/routes.
 var spaRouteRoots = map[string]bool{
 	"401": true, "403": true, "404": true, "500": true, "503": true,
-	"about": true, "affiliate": true, "commercial-disclosure": true, "channels": true, "chat": true, "chat2link": true,
+	"account": true,
+	"about":   true, "affiliate": true, "commercial-disclosure": true, "channels": true, "chat": true, "chat2link": true,
 	"console": true, "dashboard": true, "design": true, "docs": true, "errors": true, "faq": true,
 	"forgot-password": true, "image-api": true, "keys": true, "landing": true, "login": true,
 	"models": true, "my-works": true, "oauth": true, "otp": true, "playground": true,
@@ -905,7 +906,8 @@ func indexPageStatus(path string) int {
 // Signed-in areas are disallowed so crawlers spend their budget on public pages.
 var robotsDisallow = []string{
 	"/api/", "/v1/", "/dashboard", "/keys", "/wallet", "/usage-logs",
-	"/profile", "/security", "/system-settings", "/channels", "/users",
+	"/account", "/profile", "/security", "/system-settings", "/channels",
+	"/users",
 	"/models", "/redemption-codes", "/subscriptions", "/task-plugins",
 	"/playground", "/chat", "/video-studio", "/my-works", "/setup", "/oauth",
 	"/design",

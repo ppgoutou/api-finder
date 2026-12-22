@@ -176,9 +176,11 @@ export function LoginSessionsCard() {
     <>
       <Card data-card-hover='false'>
         <CardHeader>
-          <CardTitle>{t('Login sessions')}</CardTitle>
+          <CardTitle>{t('Signed-in devices')}</CardTitle>
           <CardDescription>
-            {t('Review and sign out devices currently using your account.')}
+            {t(
+              'If you see a device you do not know, sign it out and change your password.'
+            )}
           </CardDescription>
           <CardAction>
             <Button
@@ -193,7 +195,7 @@ export function LoginSessionsCard() {
                 data-icon='inline-start'
                 strokeWidth={2}
               />
-              {t('Sign out other sessions')}
+              {t('Sign out all other devices')}
             </Button>
           </CardAction>
         </CardHeader>

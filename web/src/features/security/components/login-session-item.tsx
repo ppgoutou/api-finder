@@ -57,7 +57,9 @@ export function LoginSessionItem({ session, onRevoke }: LoginSessionItemProps) {
               maxTouchPoints
             )}
           </p>
-          {session.current && <Badge variant='secondary'>{t('Current')}</Badge>}
+          {session.current && (
+            <Badge variant='secondary'>{t('This device')}</Badge>
+          )}
         </div>
         <p className='text-muted-foreground mt-1 text-xs'>
           {t('IP: {{ip}} · Method: {{method}}', {
@@ -78,11 +80,11 @@ export function LoginSessionItem({ session, onRevoke }: LoginSessionItemProps) {
       </div>
       <Button
         type='button'
-        variant={session.current ? 'outline' : 'ghost'}
+        variant='outline'
         size='sm'
         onClick={() => onRevoke(session)}
       >
-        {session.current ? t('Sign out') : t('Revoke')}
+        {t('Sign out')}
       </Button>
     </div>
   )

@@ -34,12 +34,11 @@ import {
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { Profile } from '@/features/profile'
 import type { UserProfile } from '@/features/profile/types'
 import { api } from '@/lib/api'
 import { useAuthStore } from '@/stores/auth-store'
 
-import { Security } from '../index'
+import { Account } from '../index'
 
 const profile: UserProfile = {
   id: 1,
@@ -111,12 +110,13 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-async function renderPage(path = '/security') {
+async function renderPage(status: Record<string, unknown> = {}) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
   client.setQueryData(['status'], {
     checkin_enabled: false,
+    ...status,
     wechat_login: true,
     github_oauth: true,
     oidc_enabled: true,
@@ -132,19 +132,14 @@ async function renderPage(path = '/security') {
     ],
   })
   const root = createRootRoute()
-  const security = createRoute({
+  const account = createRoute({
     getParentRoute: () => root,
-    path: '/security',
-    component: Security,
-  })
-  const personal = createRoute({
-    getParentRoute: () => root,
-    path: '/profile',
-    component: Profile,
+    path: '/account',
+    component: Account,
   })
   const router = createRouter({
-    routeTree: root.addChildren([security, personal]),
-    history: createMemoryHistory({ initialEntries: [path] }),
+    routeTree: root.addChildren([account]),
+    history: createMemoryHistory({ initialEntries: ['/account'] }),
   })
   await router.load()
   const rendered = render(
@@ -155,71 +150,77 @@ async function renderPage(path = '/security') {
   return { ...rendered, router }
 }
 
-describe('security page migration', () => {
-  it('places account management on the left and verification and privacy on the right', async () => {
+describe('account page', () => {
+  it('puts details, sign-in, devices, reminders and tokens on one page', async () => {
     await renderPage()
-    const login = await screen.findByRole('region', {
-      name: 'Login & Authentication',
+    const details = await screen.findByRole('region', {
+      name: 'Account details',
     })
+    const sections = [
+      'Account details',
+      'Sign-in methods',
+      'Signed-in devices',
+      'Reminders and privacy',
+      'Access tokens',
+      'Delete Account',
+    ]
     expect(
       screen
         .getAllByRole('region')
-        .map((region) => within(region).getAllByRole('heading')[0].textContent)
-    ).toEqual([
-      'Login & Authentication',
-      'Sessions & Access',
-      'Account Actions',
-      'Privacy',
-    ])
+        .map((region) => region.getAttribute('aria-label'))
+    ).toEqual(sections)
+    const menu = screen.getByRole('navigation', { name: 'Account settings' })
     expect(
-      within(login).getByRole('button', { name: 'Change Password' })
-    ).toBeVisible()
-    expect(within(login).getByText('Account Bindings')).toBeVisible()
-    const verification = screen.getByRole('complementary', {
-      name: 'Security verification',
-    })
-    expect(await within(verification).findByText('Passkey Login')).toBeVisible()
+      within(menu)
+        .getAllByRole('button')
+        .map((button) => button.textContent)
+    ).toEqual(sections)
+
+    expect(within(details).getByText('alice')).toBeVisible()
     expect(
-      await within(verification).findByText('Two-Factor Authentication')
+      within(details).getByRole('button', { name: 'Copy: User ID' })
     ).toBeVisible()
     expect(
-      within(verification).getByRole('switch', { name: 'Record IP Address' })
-    ).toBeVisible()
-    expect(verification).toHaveClass('xl:sticky', 'xl:top-0')
-    expect(verification.parentElement).toHaveClass(
-      'grid',
-      'xl:grid-cols-[minmax(0,1fr)_minmax(360px,0.46fr)]'
-    )
-    const access = screen.getByRole('region', { name: 'Sessions & Access' })
-    expect(within(access).getByText('Access tokens')).toBeVisible()
-    expect(
-      await within(access).findByText('No active login sessions')
-    ).toBeVisible()
-    expect(
-      screen.getByRole('switch', { name: 'Record IP Address' })
-    ).toBeVisible()
-    expect(
-      within(screen.getByRole('region', { name: 'Account Actions' })).getByRole(
-        'button',
-        { name: 'Delete Account' }
-      )
-    ).toBeVisible()
+      within(details).getByRole('button', { name: 'Bind: Email' })
+    ).toBeEnabled()
+    const signIn = screen.getByRole('region', { name: 'Sign-in methods' })
+    expect(await within(signIn).findByText('Passkey')).toBeVisible()
+    for (const provider of ['WeChat', 'GitHub', 'OIDC', 'Gitea']) {
+      expect(within(signIn).getByText(provider)).toBeVisible()
+    }
+    expect(within(signIn).queryByText('Email')).not.toBeInTheDocument()
+    expect(await screen.findByText('No active login sessions')).toBeVisible()
   })
 
-  it('built-in and custom bindings share one compact responsive grid', async () => {
+  it('jumps to a section from the menu', async () => {
+    const user = userEvent.setup()
     await renderPage()
-    const bindings = await screen.findByRole('list', {
-      name: 'Account Bindings',
+    const menu = await screen.findByRole('navigation', {
+      name: 'Account settings',
     })
-    expect(within(bindings).getAllByRole('listitem')).toHaveLength(5)
-    expect(within(bindings).getByText('Gitea')).toBeVisible()
-    expect(bindings).toHaveClass(
-      'grid-cols-1',
-      'sm:grid-cols-2',
-      'lg:grid-cols-3',
-      'gap-2'
+    const jump = vi
+      .spyOn(HTMLElement.prototype, 'scrollIntoView')
+      .mockImplementation(() => {})
+    await user.click(
+      within(menu).getByRole('button', { name: 'Access tokens' })
     )
-    expect(screen.queryByText('Custom OAuth')).not.toBeInTheDocument()
+    expect(jump.mock.contexts[0]).toBe(
+      screen.getByRole('region', { name: 'Access tokens' })
+    )
+  })
+
+  it('leaves out sign-in and access controls the administrator switched off', async () => {
+    await renderPage({
+      SidebarModulesAdmin: JSON.stringify({
+        personal: { enabled: true, security: false },
+      }),
+    })
+    await screen.findByRole('region', { name: 'Account details' })
+    expect(screen.getAllByRole('region')).toHaveLength(2)
+    expect(
+      screen.queryByRole('switch', { name: 'Record IP Address' })
+    ).not.toBeInTheDocument()
+    expect(api.get).not.toHaveBeenCalledWith('/api/user/sessions')
   })
 
   it('the password action opens the existing dialog by keyboard and Escape closes it', async () => {
@@ -243,25 +244,6 @@ describe('security page migration', () => {
     )
   })
 
-  it('Profile retains preferences and no longer mounts security controls or requests', async () => {
-    await renderPage('/profile')
-    await waitFor(() =>
-      expect(
-        screen.getByRole('button', { name: 'Save Settings' })
-      ).toBeVisible()
-    )
-    expect(
-      screen.queryByRole('button', { name: 'Change Password' })
-    ).not.toBeInTheDocument()
-    expect(screen.queryByText('Account Bindings')).not.toBeInTheDocument()
-    expect(
-      screen.queryByRole('switch', { name: 'Record IP Address' })
-    ).not.toBeInTheDocument()
-    expect(api.get).not.toHaveBeenCalledWith('/api/user/passkey')
-    expect(api.get).not.toHaveBeenCalledWith('/api/user/2fa/status')
-    expect(api.get).not.toHaveBeenCalledWith('/api/user/sessions')
-  })
-
   it('a failed profile load offers retry before exposing account actions', async () => {
     vi.mocked(api.get).mockResolvedValueOnce({ data: { success: false } })
     const user = userEvent.setup()
@@ -272,7 +254,7 @@ describe('security page migration', () => {
     ).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Retry' }))
     expect(
-      await screen.findByRole('button', { name: 'Delete Account' })
+      await screen.findByRole('region', { name: 'Delete Account' })
     ).toBeVisible()
   })
 })

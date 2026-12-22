@@ -17,39 +17,27 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useMutation } from '@tanstack/react-query'
-import { Loader2 } from 'lucide-react'
-import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
-import { Button } from '@/components/ui/button'
-import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
-import { TitledCard } from '@/components/ui/titled-card'
+import { AccountRow } from '@/features/account/components/account-row'
 import { updateUserSettings } from '@/features/profile/api'
 import { parseUserSettings } from '@/features/profile/lib/format'
 import type { UserProfile } from '@/features/profile/types'
 import { handleServerError } from '@/lib/handle-server-error'
 import { createServerError } from '@/lib/server-error-message'
 
-type PrivacyCardProps = {
+interface RecordIpRowProps {
   profile: UserProfile
   onUpdate: () => void
 }
 
-export function PrivacyCard(props: PrivacyCardProps) {
+export function RecordIpRow(props: RecordIpRowProps) {
   const { t } = useTranslation()
-  const [recordIpLog, setRecordIpLog] = useState(() =>
-    Boolean(parseUserSettings(props.profile.setting).record_ip_log)
-  )
-  useEffect(() => {
-    setRecordIpLog(
-      Boolean(parseUserSettings(props.profile.setting).record_ip_log)
-    )
-  }, [props.profile.setting])
-
+  const saved = Boolean(parseUserSettings(props.profile.setting).record_ip_log)
   const save = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (recordIpLog: boolean) => {
       const response = await updateUserSettings({ record_ip_log: recordIpLog })
       if (!response.success) {
         throw createServerError(response, t('Failed to update settings'))
@@ -64,30 +52,20 @@ export function PrivacyCard(props: PrivacyCardProps) {
   })
 
   return (
-    <TitledCard
+    <AccountRow
+      htmlFor='security-record-ip'
       title={t('Record IP Address')}
-      description={t('Log IP address for usage and error logs')}
-      disableHoverEffect
+      description={t(
+        'Keeps the IP of each request in your call records, so you can trace anything unusual'
+      )}
     >
-      <div className='flex items-center justify-between gap-4'>
-        <Label htmlFor='security-record-ip'>{t('Record IP Address')}</Label>
-        <Switch
-          id='security-record-ip'
-          checked={recordIpLog}
-          onCheckedChange={setRecordIpLog}
-          disabled={save.isPending}
-        />
-      </div>
-      <div className='mt-4 flex justify-end'>
-        <Button
-          type='button'
-          onClick={() => save.mutate()}
-          disabled={save.isPending}
-        >
-          {save.isPending && <Loader2 className='size-4 animate-spin' />}
-          {save.isPending ? t('Saving...') : t('Save Settings')}
-        </Button>
-      </div>
-    </TitledCard>
+      <Switch
+        id='security-record-ip'
+        // While saving, show the state being saved; a failure falls back.
+        checked={save.isPending ? save.variables : saved}
+        disabled={save.isPending}
+        onCheckedChange={(checked) => save.mutate(checked)}
+      />
+    </AccountRow>
   )
 }

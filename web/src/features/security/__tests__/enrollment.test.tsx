@@ -35,8 +35,8 @@ import { api } from '@/lib/api'
 import { STATUS_QUERY_KEY } from '@/lib/status-query'
 
 import { AccountBindings } from '../components/account-bindings'
-import { PasskeyCard } from '../components/passkey-card'
-import { TwoFACard } from '../components/two-fa-card'
+import { PasskeyRow } from '../components/passkey-row'
+import { TwoFARow } from '../components/two-fa-row'
 
 const credentialsDescriptor = Object.getOwnPropertyDescriptor(
   navigator,
@@ -57,6 +57,7 @@ const credential = {
   getClientExtensionResults: () => ({}),
 }
 
+const ENABLE_2FA = 'Enable: Two-Factor Authentication'
 let client: QueryClient
 beforeEach(() => {
   client = new QueryClient({
@@ -110,15 +111,9 @@ it.each(['2fa', 'passkey'] as const)(
     }))
     const post = vi.spyOn(api, 'post')
     const user = userEvent.setup()
-    render(
-      factor === '2fa' ? (
-        <TwoFACard loading={false} />
-      ) : (
-        <PasskeyCard loading={false} />
-      )
-    )
+    render(factor === '2fa' ? <TwoFARow /> : <PasskeyRow />)
     const enable = await screen.findByRole('button', {
-      name: factor === '2fa' ? 'Enable' : 'Enable Passkey',
+      name: factor === '2fa' ? ENABLE_2FA : 'Enable Passkey',
     })
     await waitFor(() => expect(enable).toBeEnabled())
     await user.click(enable)
@@ -190,14 +185,16 @@ it('refreshes Telegram bindings from the server result after the callback popup 
   render(
     <QueryClientProvider client={client}>
       <AccountBindings
+        only='providers'
         profile={{ email: 'bound@example.com' } as UserProfile}
         onUpdate={onUpdate}
       />
     </QueryClientProvider>
   )
-  const telegram = (await screen.findByText('Telegram')).closest('li')
-  if (!telegram) throw new Error('Telegram binding entry is missing')
-  await user.click(within(telegram).getByRole('button', { name: 'Bind' }))
+  const telegram = await screen.findByRole('button', {
+    name: 'Bind: Telegram',
+  })
+  await user.click(telegram)
   const verification = await screen.findByRole('dialog', {
     name: 'Security verification',
   })
@@ -260,12 +257,12 @@ it('shows a retry when the 2FA status query fails instead of offering enrollment
     .spyOn(api, 'get')
     .mockRejectedValue(new Error('Status unavailable'))
   const user = userEvent.setup()
-  render(<TwoFACard loading={false} />)
+  render(<TwoFARow />)
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'Status unavailable'
   )
   expect(
-    screen.queryByRole('button', { name: 'Enable' })
+    screen.queryByRole('button', { name: ENABLE_2FA })
   ).not.toBeInTheDocument()
   get.mockResolvedValue({
     data: {
@@ -273,8 +270,12 @@ it('shows a retry when the 2FA status query fails instead of offering enrollment
       data: { enabled: false, locked: false, backup_codes_remaining: 0 },
     },
   })
-  await user.click(screen.getByRole('button', { name: 'Retry' }))
-  expect(await screen.findByRole('button', { name: 'Enable' })).toBeEnabled()
+  await user.click(
+    screen.getByRole('button', {
+      name: 'Retry: Two-Factor Authentication',
+    })
+  )
+  expect(await screen.findByRole('button', { name: ENABLE_2FA })).toBeEnabled()
 })
 
 it('consumes Passkey authorization at setup and activates using only the dedicated flow', async () => {
@@ -355,10 +356,10 @@ it('consumes Passkey authorization at setup and activates using only the dedicat
   client.setQueryData(STATUS_QUERY_KEY, { passkey_rp_ids: ['localhost'] })
   render(
     <QueryClientProvider client={client}>
-      <TwoFACard loading={false} />
+      <TwoFARow />
     </QueryClientProvider>
   )
-  await user.click(await screen.findByRole('button', { name: 'Enable' }))
+  await user.click(await screen.findByRole('button', { name: ENABLE_2FA }))
   await screen.findByText(
     'We will prompt your device to confirm using biometrics or your hardware key.'
   )
@@ -458,7 +459,7 @@ it('reports registration failure without treating a successful password check as
   const success = vi.spyOn(toast, 'success')
   const failure = vi.spyOn(toast, 'error')
   const user = userEvent.setup()
-  render(<PasskeyCard loading={false} />)
+  render(<PasskeyRow />)
   const enable = await screen.findByRole('button', { name: 'Enable Passkey' })
   await waitFor(() => expect(enable).toBeEnabled())
   await user.click(enable)
@@ -558,8 +559,8 @@ it.each(['proof', 'setup'] as const)(
     const user = userEvent.setup()
     const info = vi.spyOn(toast, 'info')
     const success = vi.spyOn(toast, 'success')
-    render(<TwoFACard loading={false} />)
-    await user.click(await screen.findByRole('button', { name: 'Enable' }))
+    render(<TwoFARow />)
+    await user.click(await screen.findByRole('button', { name: ENABLE_2FA }))
     await user.type(
       await screen.findByLabelText('Password', { selector: 'input' }),
       'password'
@@ -682,8 +683,8 @@ it.each(['wrong code', 'response lost'] as const)(
       throw new Error(`Unexpected POST ${url}`)
     })
     const user = userEvent.setup()
-    render(<TwoFACard loading={false} />)
-    await user.click(await screen.findByRole('button', { name: 'Enable' }))
+    render(<TwoFARow />)
+    await user.click(await screen.findByRole('button', { name: ENABLE_2FA }))
     await user.type(
       await screen.findByLabelText('Password', { selector: 'input' }),
       'password'
@@ -725,7 +726,7 @@ it.each(['wrong code', 'response lost'] as const)(
       expect(config?.headers).toBeUndefined()
     }
     expect(
-      screen.queryByRole('button', { name: 'Enable' })
+      screen.queryByRole('button', { name: ENABLE_2FA })
     ).not.toBeInTheDocument()
   }
 )

@@ -565,7 +565,7 @@ func quotaNotifyContent(userSetting dto.UserSetting, titleKey string, remaining 
 		content := NewBrandedEmail(lang, prompt, i18n.Translate(lang, intro)).
 			AddFigure(i18n.Translate(lang, label), quota).
 			AddButton(i18n.Translate(lang, i18n.MsgEmailQuotaLowButton), PaymentReturnURL("/wallet")).
-			AddNote(i18n.Translate(lang, i18n.MsgEmailQuotaLowThreshold), i18n.Translate(lang, i18n.MsgEmailQuotaLowThresholdLink), PaymentReturnURL("/profile"))
+			AddNote(i18n.Translate(lang, i18n.MsgEmailQuotaLowThreshold), i18n.Translate(lang, i18n.MsgEmailQuotaLowThresholdLink), PaymentReturnURL("/account"))
 		return i18n.Translate(lang, subject, map[string]any{"Quota": quota}), content.String(), nil
 	}
 }

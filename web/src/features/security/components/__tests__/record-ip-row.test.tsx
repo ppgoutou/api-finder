@@ -25,7 +25,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { UserProfile } from '@/features/profile/types'
 import { api } from '@/lib/api'
 
-import { PrivacyCard } from '../privacy-card'
+import { RecordIpRow } from '../record-ip-row'
 
 const profile: UserProfile = {
   id: 1,
@@ -56,15 +56,15 @@ function renderPrivacy() {
   const onUpdate = vi.fn()
   const rendered = render(
     <QueryClientProvider client={client}>
-      <PrivacyCard profile={profile} onUpdate={onUpdate} />
+      <RecordIpRow profile={profile} onUpdate={onUpdate} />
       <Toaster />
     </QueryClientProvider>
   )
   return { ...rendered, onUpdate }
 }
 
-describe('privacy settings', () => {
-  it('keyboard toggling off saves false and refreshes the displayed profile', async () => {
+describe('record IP switch', () => {
+  it('saves at once when toggled by keyboard', async () => {
     vi.spyOn(api, 'get').mockResolvedValue({
       data: { success: true, data: profile },
     })
@@ -77,8 +77,6 @@ describe('privacy settings', () => {
     expect(toggle).toBeChecked()
     toggle.focus()
     await user.keyboard(' ')
-    expect(toggle).not.toBeChecked()
-    await user.click(screen.getByRole('button', { name: 'Save Settings' }))
     await waitFor(() => expect(onUpdate).toHaveBeenCalled())
     expect(put).toHaveBeenCalledWith(
       '/api/user/setting',
@@ -86,23 +84,21 @@ describe('privacy settings', () => {
     )
   })
 
-  it('failed configuration reads preserve the edited toggle and do not submit or refresh', async () => {
+  it('writes nothing and goes back when the current settings cannot be read', async () => {
     vi.spyOn(api, 'get').mockRejectedValue(new Error('offline'))
     const put = vi.spyOn(api, 'put')
     const user = userEvent.setup()
     const { onUpdate } = renderPrivacy()
     await user.click(screen.getByRole('switch', { name: 'Record IP Address' }))
-    await user.click(screen.getByRole('button', { name: 'Save Settings' }))
     expect(await screen.findByText('offline')).toBeVisible()
     expect(put).not.toHaveBeenCalled()
     expect(onUpdate).not.toHaveBeenCalled()
     expect(
       screen.getByRole('switch', { name: 'Record IP Address' })
-    ).not.toBeChecked()
-    expect(screen.getByRole('button', { name: 'Save Settings' })).toBeEnabled()
+    ).toBeChecked()
   })
 
-  it('failed saves keep the draft available for retry without refreshing the profile', async () => {
+  it('goes back to the saved state when saving fails', async () => {
     vi.spyOn(api, 'get').mockResolvedValue({
       data: { success: true, data: profile },
     })
@@ -110,11 +106,10 @@ describe('privacy settings', () => {
     const user = userEvent.setup()
     const { onUpdate } = renderPrivacy()
     await user.click(screen.getByRole('switch', { name: 'Record IP Address' }))
-    await user.click(screen.getByRole('button', { name: 'Save Settings' }))
     expect(await screen.findByText('Failed to update settings')).toBeVisible()
     expect(onUpdate).not.toHaveBeenCalled()
     expect(
       screen.getByRole('switch', { name: 'Record IP Address' })
-    ).not.toBeChecked()
+    ).toBeChecked()
   })
 })
