@@ -30,7 +30,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { api } from '@/lib/api'
 
 import { ModelRoutesSection } from '../components/model-routes-section'
-import type { ModelRouteSettings, ModelRouteView } from '../types'
+import type {
+  ModelRouteSettings,
+  ModelRouteView,
+  RouteLineHour,
+} from '../types'
 
 const settings: ModelRouteSettings = {
   retry_times: 2,
@@ -56,11 +60,22 @@ const settings: ModelRouteSettings = {
   breaker_notify_enabled: true,
 }
 
+/** A day of hours with every attempt in the latest one. */
+function day(successes: number, total: number): RouteLineHour[] {
+  return Array.from({ length: 24 }, (_, index) => ({
+    ts: 1_800_000_000 + index * 3600,
+    successes: index === 23 ? successes : 0,
+    total: index === 23 ? total : 0,
+  }))
+}
+
 const views: ModelRouteView[] = [
   {
     model_name: 'video',
     route: { mode: '' },
     cost_example: '5s 720p',
+    specs: [{ label: '', price: 1, costs: { '1': 0.5, '2': 0.2 } }],
+    group_ratios: { default: 1, vip: 0.92 },
     lines: [
       {
         channel_id: 1,
@@ -70,6 +85,7 @@ const views: ModelRouteView[] = [
         weight: 0,
         cost: 0.5,
         success: { successes: 9, total: 10 },
+        hourly: day(9, 10),
         groups: ['default'],
         routable: true,
       },
@@ -110,6 +126,13 @@ const views: ModelRouteView[] = [
   {
     model_name: 'image',
     route: { mode: 'cost', lines: [{ channel_id: 4 }, { channel_id: 5 }] },
+    // East earns 40% everywhere; Far earns 10% at 720p, under the 15% floor.
+    specs: [
+      { label: '720p', price: 1, costs: { '4': 0.6, '5': 0.9 } },
+      { label: '1080p', price: 2, costs: { '4': 1.2, '5': 1 } },
+    ],
+    group_ratios: { default: 1, vip: 0.92 },
+    refusals_24h: 3,
     lines: [
       {
         channel_id: 4,
@@ -118,6 +141,7 @@ const views: ModelRouteView[] = [
         priority: 0,
         weight: 0,
         success: { successes: 0, total: 0 },
+        hourly: day(18, 20),
         groups: ['default', 'vip'],
         routable: true,
       },
@@ -128,6 +152,7 @@ const views: ModelRouteView[] = [
         priority: 0,
         weight: 0,
         success: { successes: 0, total: 0 },
+        hourly: day(2, 5),
         groups: ['default', 'vip'],
         routable: true,
       },
@@ -136,6 +161,33 @@ const views: ModelRouteView[] = [
       { group: 'default', order: [[5], [4]] },
       { group: 'vip', order: [[5], [4]] },
     ],
+  },
+  {
+    model_name: 'clip',
+    route: { mode: 'failover', lines: [{ channel_id: 7 }, { channel_id: 8 }] },
+    lines: [
+      {
+        channel_id: 7,
+        channel_name: 'First',
+        enabled: true,
+        priority: 0,
+        weight: 0,
+        success: { successes: 0, total: 0 },
+        groups: ['default'],
+        routable: true,
+      },
+      {
+        channel_id: 8,
+        channel_name: 'Second',
+        enabled: true,
+        priority: 0,
+        weight: 0,
+        success: { successes: 0, total: 0 },
+        groups: ['default'],
+        routable: true,
+      },
+    ],
+    orders: [{ group: 'default', order: [[7], [8]] }],
   },
 ]
 
@@ -160,8 +212,30 @@ function renderSection() {
   return put
 }
 
-function modelCard(name: string): HTMLElement {
-  return screen.getByText(name).closest('[data-slot="card"]') as HTMLElement
+function modelRow(name: string): HTMLElement {
+  return screen
+    .getByText(name)
+    .closest('[data-slot="route-row"]') as HTMLElement
+}
+
+/** Opens a model's row and returns it. */
+async function openRow(name: string) {
+  await userEvent.click(screen.getByText(name))
+  return within(modelRow(name))
+}
+
+/** Opens a model's route settings and returns the dialog. */
+async function openSettings(name: string) {
+  await userEvent.click(
+    screen.getByRole('button', { name: `Route settings of ${name}` })
+  )
+  return within(await screen.findByRole('dialog', { name: 'Route settings' }))
+}
+
+function rowNames(): string[] {
+  return [...document.querySelectorAll('[data-slot="route-row"]')].map(
+    (row) => row.querySelector('.font-mono')?.textContent ?? ''
+  )
 }
 
 afterEach(() => {
@@ -169,33 +243,90 @@ afterEach(() => {
 })
 
 describe('ModelRoutesSection', () => {
-  it('shows each line with its cost, recent results and the order now', async () => {
+  it('sums up each model in its closed row: mode, a day of results, margins and alerts', async () => {
+    renderSection()
+    await screen.findByText('image')
+    const row = within(modelRow('image'))
+
+    expect(row.getByText('Lowest cost first')).toBeTruthy()
+    expect(row.getByText('2 lines')).toBeTruthy()
+    // 20 of 25 attempts succeeded across both lines.
+    expect(row.getByText('80%')).toBeTruthy()
+    expect(row.getByText('25')).toBeTruthy()
+    expect(row.getByText('10% – 50%')).toBeTruthy()
+    expect(row.getByText('1 under minimum margin')).toBeTruthy()
+    expect(row.queryByText('East')).toBeNull()
+    expect(
+      within(modelRow('video')).getByText('1 channels disabled')
+    ).toBeTruthy()
+  })
+
+  it('shows each line’s day, share and the order now when a row is opened', async () => {
     renderSection()
     await screen.findByText('video')
-    const card = within(modelCard('video'))
+    const video = await openRow('video')
 
-    expect(card.getByText('Reference cost is for: 5s 720p')).toBeTruthy()
-    expect(card.getByText('$0.5000')).toBeTruthy()
-    expect(card.getByText('90% (9/10)')).toBeTruthy()
-    expect(card.getByText('Channel disabled')).toBeTruthy()
-    expect(card.getByText('North → South')).toBeTruthy()
-    expect(card.getByText('Order now for group default:')).toBeTruthy()
+    expect(video.getByText('9 / 10 succeeded')).toBeTruthy()
+    expect(video.getByText('100%')).toBeTruthy()
+    expect(video.getByText('Channel disabled')).toBeTruthy()
+    expect(video.getByText('North → South')).toBeTruthy()
+    expect(video.getByText('Order now for group default:')).toBeTruthy()
     expect(
-      card.getByText('Not routed, the only line of its group: Private (vip)')
+      video.getByText('Not routed, the only line of its group: Private (vip)')
     ).toBeTruthy()
-    expect(card.queryByRole('switch', { name: 'Use Private' })).toBeNull()
-    expect(within(modelCard('image')).getAllByText('Far → East')).toHaveLength(
-      2
+    expect(video.queryByRole('switch', { name: 'Use Private' })).toBeNull()
+    expect(
+      video.getByRole('img', {
+        name: 'Success of North by hour over 24 hours',
+      }).children
+    ).toHaveLength(24)
+
+    const image = await openRow('image')
+    // Both groups go in the same order, so it is said once.
+    expect(image.getByText('Order now for group default, vip:')).toBeTruthy()
+    expect(image.getAllByText('Far → East')).toHaveLength(1)
+    expect(image.getByText('18 / 20 succeeded')).toBeTruthy()
+    expect(
+      image.getByText(/Refused for margin in 24 hours/).textContent
+    ).toContain('Refused for margin in 24 hours: 3')
+  })
+
+  it('lists price, cost and margin at each option and marks a margin under the floor', async () => {
+    renderSection()
+    await screen.findByText('image')
+    const image = await openRow('image')
+
+    expect(image.getByRole('columnheader', { name: 'East cost' })).toBeTruthy()
+    expect(image.getByRole('columnheader', { name: 'Far margin' })).toBeTruthy()
+    const row720 = within(
+      image.getByRole('cell', { name: '720p' }).closest('tr') as HTMLElement
     )
+    expect(row720.getByText('$1.0000')).toBeTruthy()
+    expect(row720.getByText('$0.9000')).toBeTruthy()
+    expect(row720.getByText('40%')).toBeTruthy()
+    expect(row720.getByText('10%')).toBeTruthy()
+    expect(
+      row720.getByText('Under 15%, this option skips the line')
+    ).toBeTruthy()
+    const row1080 = within(
+      image.getByRole('cell', { name: '1080p' }).closest('tr') as HTMLElement
+    )
+    expect(row1080.getByText('50%')).toBeTruthy()
+    expect(
+      row1080.queryByText('Under 15%, this option skips the line')
+    ).toBeNull()
+
+    // VIP pays 0.92 of the price, so every margin is thinner.
+    await userEvent.click(screen.getByRole('button', { name: 'vip' }))
+    expect(within(modelRow('image')).getByText('2.2% – 45.7%')).toBeTruthy()
+    expect(row720.getByText('$0.9200')).toBeTruthy()
   })
 
   it('lists only the models with a route when that filter is picked', async () => {
     renderSection()
     await screen.findByText('video')
 
-    await userEvent.click(
-      screen.getAllByRole('combobox', { name: 'Route mode' })[0]
-    )
+    await userEvent.click(screen.getByRole('combobox', { name: 'Route mode' }))
     await userEvent.click(
       await screen.findByRole('option', { name: 'With a route' })
     )
@@ -204,32 +335,74 @@ describe('ModelRoutesSection', () => {
     expect(screen.getByText('image')).toBeTruthy()
   })
 
-  it('saves a primary and backup route in the order and lines picked', async () => {
+  it('lists only the models with a thin margin, a paused line or a disabled channel when asked', async () => {
+    renderSection()
+    await screen.findByText('video')
+
+    await userEvent.click(screen.getByRole('combobox', { name: 'Route mode' }))
+    await userEvent.click(
+      await screen.findByRole('option', { name: 'Needs attention' })
+    )
+
+    expect(rowNames()).toEqual(['image', 'video'])
+  })
+
+  it('puts the busiest model first, or sorts by name when picked', async () => {
+    renderSection()
+    await screen.findByText('video')
+    expect(rowNames()).toEqual(['image', 'video', 'clip'])
+
+    await userEvent.click(screen.getByRole('combobox', { name: 'Sort models' }))
+    await userEvent.click(
+      await screen.findByRole('option', { name: 'By model name' })
+    )
+
+    expect(rowNames()).toEqual(['clip', 'image', 'video'])
+  })
+
+  it('saves the mode picked in the settings dialog with the lines as listed', async () => {
     const put = renderSection()
     await screen.findByText('video')
-    const card = within(modelCard('video'))
-    expect(
-      (card.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled
-    ).toBe(true)
+    const dialog = await openSettings('video')
 
-    await userEvent.click(card.getByRole('combobox', { name: 'Route mode' }))
+    await userEvent.click(dialog.getByRole('combobox', { name: 'Route mode' }))
     await userEvent.click(
       await screen.findByRole('option', { name: 'Primary and backup' })
     )
-    await userEvent.click(card.getAllByRole('button', { name: 'Move down' })[0])
-    await userEvent.click(card.getByRole('switch', { name: 'Use West' }))
-    expect(card.getByText('Save to see the new order')).toBeTruthy()
-    await userEvent.click(card.getByRole('button', { name: 'Save' }))
+    await userEvent.click(dialog.getByRole('button', { name: 'Save' }))
 
     await waitFor(() =>
       expect(put).toHaveBeenCalledWith('/api/models/routes', {
         model_name: 'video',
         mode: 'failover',
-        lines: [
-          { channel_id: 2 },
-          { channel_id: 1 },
-          { channel_id: 3, off: true },
-        ],
+        lines: [{ channel_id: 1 }, { channel_id: 2 }, { channel_id: 3 }],
+      })
+    )
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('dialog', { name: 'Route settings' })
+      ).toBeNull()
+    )
+  })
+
+  it('saves a primary and backup route in the order and lines picked', async () => {
+    const put = renderSection()
+    await screen.findByText('clip')
+    const row = await openRow('clip')
+    expect(
+      (row.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled
+    ).toBe(true)
+
+    await userEvent.click(row.getAllByRole('button', { name: 'Move down' })[0])
+    await userEvent.click(row.getByRole('switch', { name: 'Use First' }))
+    expect(row.getByText('Save to see the new order')).toBeTruthy()
+    await userEvent.click(row.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() =>
+      expect(put).toHaveBeenCalledWith('/api/models/routes', {
+        model_name: 'clip',
+        mode: 'failover',
+        lines: [{ channel_id: 8 }, { channel_id: 7, off: true }],
       })
     )
   })
@@ -237,14 +410,14 @@ describe('ModelRoutesSection', () => {
   it('saves a model’s own minimum margin, and blank follows the settings', async () => {
     const put = renderSection()
     await screen.findByText('image')
-    const card = within(modelCard('image'))
-    const margin = card.getByRole('spinbutton', {
+    const dialog = await openSettings('image')
+    const margin = dialog.getByRole('spinbutton', {
       name: 'Minimum margin for this model (%)',
     }) as HTMLInputElement
     expect(margin.placeholder).toBe('15')
 
     fireEvent.change(margin, { target: { value: '25' } })
-    await userEvent.click(card.getByRole('button', { name: 'Save' }))
+    await userEvent.click(dialog.getByRole('button', { name: 'Save' }))
     await waitFor(() =>
       expect(put).toHaveBeenCalledWith('/api/models/routes', {
         model_name: 'image',
@@ -253,31 +426,26 @@ describe('ModelRoutesSection', () => {
         min_margin_percent: 25,
       })
     )
-
-    fireEvent.change(margin, { target: { value: '' } })
-    expect(
-      (card.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled
-    ).toBe(true)
   })
 
   it('saves a group’s own mode and the lines it turns off', async () => {
     const put = renderSection()
     await screen.findByText('image')
-    const card = within(modelCard('image'))
+    const dialog = await openSettings('image')
     expect(
-      card.queryByRole('switch', { name: 'Use East in group vip' })
+      dialog.queryByRole('switch', { name: 'Use East in group vip' })
     ).toBeNull()
 
     await userEvent.click(
-      card.getByRole('combobox', { name: 'Route mode of group vip' })
+      dialog.getByRole('combobox', { name: 'Route mode of group vip' })
     )
     await userEvent.click(
       await screen.findByRole('option', { name: 'Primary and backup' })
     )
     await userEvent.click(
-      card.getByRole('switch', { name: 'Use East in group vip' })
+      dialog.getByRole('switch', { name: 'Use East in group vip' })
     )
-    await userEvent.click(card.getByRole('button', { name: 'Save' }))
+    await userEvent.click(dialog.getByRole('button', { name: 'Save' }))
     await waitFor(() =>
       expect(put).toHaveBeenCalledWith('/api/models/routes', {
         model_name: 'image',

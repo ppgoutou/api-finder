@@ -11,6 +11,7 @@ import (
 	"github.com/QuantumNous/new-api/pkg/billingexpr"
 	"github.com/QuantumNous/new-api/pkg/jsplugin"
 	"github.com/QuantumNous/new-api/setting/billing_setting"
+	"github.com/QuantumNous/new-api/setting/ratio_setting"
 
 	"github.com/gin-gonic/gin"
 )
@@ -25,6 +26,9 @@ type modelRouteLineView struct {
 	// site's price unit; absent before its supplier's prices were read.
 	Cost    *float64           `json:"cost,omitempty"`
 	Success model.RouteSuccess `json:"success"`
+	// Hourly is the line's results in each of the last 24 clock hours,
+	// oldest first; absent when it served nothing in them.
+	Hourly []model.RouteLineHour `json:"hourly,omitempty"`
 	// Groups are the user groups the channel serves. A request only picks
 	// among the channels of its own group.
 	Groups []string `json:"groups"`
@@ -40,9 +44,103 @@ type modelRouteGroupOrder struct {
 	Order [][]int `json:"order"`
 }
 
+// modelRouteSpec is the model's price and each line's cost of one request at
+// one value of the options that change the price, such as a resolution.
+type modelRouteSpec struct {
+	// Label joins the option values; empty when no option changes the price,
+	// and for the row of the values no option list names.
+	Label string `json:"label"`
+	// Price is the sale price before the group ratio; absent for a model
+	// without a per-request or expression price.
+	Price *float64 `json:"price,omitempty"`
+	// Costs is each costed line's supply cost, by channel id.
+	Costs map[int]float64 `json:"costs"`
+}
+
+// maxModelRouteSpecs bounds the rows of a model with many priced options.
+const maxModelRouteSpecs = 24
+
+// modelRouteSpecs prices one request of the model at every value of its
+// priced options: the usage example's quantities, or one unit of each usage
+// field without reference media when the plugin gives no example.
+func modelRouteSpecs(name string, facts map[string]any, costs map[int]float64, exprs map[int]string) []modelRouteSpec {
+	expression, tiered := "", billing_setting.GetBillingMode(name) == billing_setting.BillingModeTieredExpr
+	if tiered {
+		expression, tiered = billing_setting.GetBillingExpr(name)
+	}
+	base := map[string]any{}
+	for key, value := range facts {
+		if _, text := value.(string); !text {
+			base[key] = value
+		}
+	}
+	if len(facts) == 0 {
+		used := billingexpr.UsedUsageKeys(expression)
+		for _, lineExpr := range exprs {
+			maps.Copy(used, billingexpr.UsedUsageKeys(lineExpr))
+		}
+		for key := range used {
+			if strings.HasPrefix(key, "input_") {
+				base[key] = 0.0
+			}
+		}
+	}
+	variants := model.RouteUsageVariants(name, base)
+	if len(variants) > maxModelRouteSpecs {
+		variants = variants[:maxModelRouteSpecs]
+	}
+	// The usage without any option is priced too: an expression's last
+	// branch can be a value no option list names. It gets a row of its own
+	// when no named value costs the same.
+	if len(variants) > 0 && len(variants[0]) > len(base) {
+		variants = append(variants, base)
+	}
+	specs := make([]modelRouteSpec, 0, len(variants))
+	for _, variant := range variants {
+		labels := make([]string, 0)
+		for _, key := range slices.Sorted(maps.Keys(variant)) {
+			if value, text := variant[key].(string); text {
+				labels = append(labels, value)
+			}
+		}
+		spec := modelRouteSpec{Label: strings.Join(labels, " · "), Costs: map[int]float64{}}
+		if tiered {
+			if price, ok := model.ExpressionRequestCost(expression, variant); ok {
+				spec.Price = &price
+			}
+		} else if price, ok := ratio_setting.GetModelPrice(name, false); ok {
+			spec.Price = &price
+		}
+		for channelID, cost := range costs {
+			if lineExpr, ok := exprs[channelID]; ok {
+				if priced, ok := model.ExpressionRequestCost(lineExpr, variant); ok {
+					cost = priced
+				}
+			}
+			spec.Costs[channelID] = cost
+		}
+		unnamed := len(variant) == len(base) && len(specs) > 0
+		if unnamed && slices.ContainsFunc(specs, func(named modelRouteSpec) bool {
+			samePrice := named.Price == nil && spec.Price == nil || named.Price != nil && spec.Price != nil && *named.Price == *spec.Price
+			return samePrice && maps.Equal(named.Costs, spec.Costs)
+		}) {
+			continue
+		}
+		specs = append(specs, spec)
+	}
+	return specs
+}
+
 type modelRouteView struct {
 	ModelName string           `json:"model_name"`
 	Route     model.ModelRoute `json:"route"`
+	// Specs is the price and line costs at each priced option value.
+	Specs []modelRouteSpec `json:"specs"`
+	// GroupRatios is the price ratio of each user group the lines serve.
+	GroupRatios map[string]float64 `json:"group_ratios"`
+	// Refusals24h counts the requests the margin floor refused in the last
+	// 24 hours.
+	Refusals24h int64 `json:"refusals_24h"`
 	// CostExample names the usage the line costs were worked out for.
 	CostExample string               `json:"cost_example,omitempty"`
 	Lines       []modelRouteLineView `json:"lines"`
@@ -221,8 +319,14 @@ func GetModelRoutes(c *gin.Context) {
 	}
 	snapshots := readOnboardingOption[map[string]upstreamPriceSnapshot](onboardingPriceSnapshotOption)
 	rows := upstreamPriceChannelRows(priceChannels)
-	costs, examples, _ := modelRouteCosts(rows, snapshots)
+	costs, examples, exprs := modelRouteCosts(rows, snapshots)
 	refreshModelRouteCosts(rows, snapshots)
+	// The routes stay editable when the results cannot be read.
+	hourly, refusals, err := model.RouteLineHours(24)
+	if err != nil {
+		common.SysError(common.LogText("failed to read route line stats: %s", err.Error()))
+	}
+	generation := jsplugin.DefaultRegistry.Generation()
 
 	serving := make(map[string][]*model.Channel)
 	for _, channel := range channels {
@@ -263,7 +367,15 @@ func GetModelRoutes(c *gin.Context) {
 	views := make([]modelRouteView, 0, len(names))
 	for _, name := range names {
 		view := modelRouteView{ModelName: name, Route: routes[name], CostExample: examples[name],
-			Lines: []modelRouteLineView{}, Orders: []modelRouteGroupOrder{}}
+			Lines: []modelRouteLineView{}, Orders: []modelRouteGroupOrder{},
+			GroupRatios: map[string]float64{}, Refusals24h: refusals[name]}
+		var facts map[string]any
+		if plugin, ok := generation.GetByModel(name); ok {
+			if _, usageExamples := plugin.Meta.UsageForModel(name); len(usageExamples) > 0 {
+				facts = usageExamples[0].Facts
+			}
+		}
+		view.Specs = modelRouteSpecs(name, facts, costs[name], exprs[name])
 		shared := groupLines(name)
 		priorities := make(map[int]int64)
 		for _, channel := range serving[name] {
@@ -272,6 +384,7 @@ func GetModelRoutes(c *gin.Context) {
 				Enabled:  channel.Status == common.ChannelStatusEnabled,
 				Priority: channel.GetPriority(), Weight: channel.GetWeight(),
 				Success: model.ModelRouteSuccess(channel.Id, name),
+				Hourly:  hourly[name][channel.Id],
 				Groups:  channel.GetGroups(),
 				Routable: slices.ContainsFunc(channel.GetGroups(), func(group string) bool {
 					return len(shared[group]) > 0
@@ -282,6 +395,11 @@ func GetModelRoutes(c *gin.Context) {
 			}
 			view.Lines = append(view.Lines, line)
 			priorities[channel.Id] = channel.GetPriority()
+			for _, group := range channel.GetGroups() {
+				if group != "" {
+					view.GroupRatios[group] = ratio_setting.GetGroupRatio(group)
+				}
+			}
 		}
 		for _, group := range slices.Sorted(maps.Keys(shared)) {
 			route := view.Route.ForGroup(group)

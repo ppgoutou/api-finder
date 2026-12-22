@@ -709,15 +709,35 @@ export type ModelRouteLineView = {
   /** Supply cost of the reference request, in the site's price unit. */
   cost?: number
   success: { successes: number; total: number }
+  /** Results in each of the last 24 clock hours, oldest first. */
+  hourly?: RouteLineHour[]
   /** The user groups the channel serves; requests stay inside their group. */
   groups: string[]
   /** False for a line alone in its groups, which a route cannot affect. */
   routable: boolean
 }
 
+/** One clock hour of a line's results; ts is the hour's start in seconds. */
+export type RouteLineHour = { ts: number; successes: number; total: number }
+
+/** The model's price and line costs at one priced option, such as 720p. */
+export type ModelRouteSpec = {
+  /** The option values; empty when no option changes the price. */
+  label: string
+  /** Sale price before the group ratio, in the site's price unit. */
+  price?: number
+  /** Supply cost by channel id. */
+  costs: Record<string, number>
+}
+
 export type ModelRouteView = {
   model_name: string
   route: ModelRoute
+  specs?: ModelRouteSpec[]
+  /** Price ratio of each user group the lines serve. */
+  group_ratios?: Record<string, number>
+  /** Requests the margin floor refused in the last 24 hours. */
+  refusals_24h?: number
   cost_example?: string
   lines: ModelRouteLineView[]
   /**
