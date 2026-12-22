@@ -1,11 +1,14 @@
 package service
 
 import (
+	"context"
 	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/QuantumNous/new-api/model"
+	relaycommon "github.com/QuantumNous/new-api/relay/common"
 	"github.com/QuantumNous/new-api/setting/system_setting"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
@@ -401,6 +404,24 @@ func TestClassifyTaskFailureOutcomeSkipsCustomerCausedFailures(t *testing.T) {
 	for _, tc := range cases {
 		assert.Equal(t, tc.want, ClassifyTaskFailureOutcome(tc.reason, 120), tc.reason)
 	}
+}
+
+// A route ranks its lines by success rate, which a customer's rejected prompt
+// must not lower.
+func TestRouteSuccessRateCountsOnlyTheLinesOwnFailures(t *testing.T) {
+	truncate(t)
+	const channelID, name = 9101, "route-outcome-model"
+	finish := func(status model.TaskStatus, reason string) {
+		task := &model.Task{TaskID: "task_route_outcome", ChannelId: channelID, Status: status, FailReason: reason,
+			SubmitTime: 1000, FinishTime: 1120, Properties: model.Properties{OriginModelName: name}}
+		finalizeTerminalTask(context.Background(), &scriptedPollingAdaptor{}, task, &relaycommon.TaskInfo{})
+	}
+
+	finish(model.TaskStatusSuccess, "")
+	finish(model.TaskStatusFailure, "内容审核未通过，请修改提示词或参考素材后再试。")
+	assert.Equal(t, model.RouteSuccess{Successes: 1, Total: 1}, model.ModelRouteSuccess(channelID, name))
+	finish(model.TaskStatusFailure, "任务请求失败，请直接重新提交")
+	assert.Equal(t, model.RouteSuccess{Successes: 1, Total: 2}, model.ModelRouteSuccess(channelID, name))
 }
 
 // On 2026-12-19 channel 13 took muse-video-2-MF four times in seven minutes

@@ -214,11 +214,11 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 
 		newAPIError = service.NormalizeViolationFeeError(newAPIError)
 		relayInfo.LastError = newAPIError
-		service.RecordModelBreakerAttempt(c, channel.Id, relayInfo.OriginModelName, relayInfo.UserId,
-			service.ClassifyModelBreakerOutcome(newAPIError.Error(), newAPIError.StatusCode, string(newAPIError.GetErrorCode()), false))
+		outcome := service.ClassifyModelBreakerOutcome(newAPIError.Error(), newAPIError.StatusCode, string(newAPIError.GetErrorCode()), false)
+		service.RecordModelBreakerAttempt(c, channel.Id, relayInfo.OriginModelName, relayInfo.UserId, outcome)
 		// A route counts only failures on the supplier's side, not requests
 		// the client got wrong.
-		if newAPIError.StatusCode >= http.StatusInternalServerError || newAPIError.StatusCode == http.StatusTooManyRequests {
+		if outcome.LineFault() && (newAPIError.StatusCode >= http.StatusInternalServerError || newAPIError.StatusCode == http.StatusTooManyRequests) {
 			model.RecordModelRouteOutcome(channel.Id, relayInfo.OriginModelName, false)
 		}
 
@@ -651,9 +651,9 @@ func executeTaskSubmissionWith(
 			diagnostics.attemptSucceeded(retryParam.GetRetry()+1, result)
 			break
 		}
-		service.RecordModelBreakerAttempt(c, channel.Id, relayInfo.OriginModelName, relayInfo.UserId,
-			service.ClassifyModelBreakerOutcome(taskErr.Message, taskErr.StatusCode, taskErr.Code, taskErr.LocalError))
-		if !taskErr.LocalError {
+		outcome := service.ClassifyModelBreakerOutcome(taskErr.Message, taskErr.StatusCode, taskErr.Code, taskErr.LocalError)
+		service.RecordModelBreakerAttempt(c, channel.Id, relayInfo.OriginModelName, relayInfo.UserId, outcome)
+		if outcome.LineFault() {
 			model.RecordModelRouteOutcome(channel.Id, relayInfo.OriginModelName, false)
 		}
 		// A supplier plugin that refuses the request before sending it, such as

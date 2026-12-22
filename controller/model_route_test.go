@@ -536,6 +536,48 @@ func TestRouteGroupsBackupShareAndWalletPause(t *testing.T) {
 	assert.Equal(t, []int{2, 2}, attempts("vip", service.GetChannelConstraints(only).Filters), "with no other line the request still goes to the low line")
 }
 
+// TestRouteRetriesOnALineNotTriedYet checks a request whose line failed goes
+// to another one, though the failure itself moved the lines around, and comes
+// back to a tried line only when no other is left.
+func TestRouteRetriesOnALineNotTriedYet(t *testing.T) {
+	modelManagementDB(t, "sqlite", "")
+	t.Cleanup(func() { _ = model.LoadModelRoutes("") })
+	common.MemoryCacheEnabled = false
+	for id := 1; id <= 2; id++ {
+		channel := &model.Channel{Id: id, Type: 1, Key: "k", Status: common.ChannelStatusEnabled,
+			Name: string(rune('a' + id)), Group: "default", Models: "retry-success,retry-weighted"}
+		require.NoError(t, model.DB.Create(channel).Error)
+		require.NoError(t, channel.AddAbilities(nil))
+	}
+	require.NoError(t, model.LoadModelRoutes(`{
+		"retry-success":{"mode":"success","lines":[{"channel_id":1},{"channel_id":2}]},
+		"retry-weighted":{"mode":"weighted","lines":[{"channel_id":1,"weight":100},{"channel_id":2}]}}`))
+	// Line 1 leads until it fails once more: 2 of 2 against 1 of 1.
+	model.RecordModelRouteOutcome(1, "retry-success", true)
+	model.RecordModelRouteOutcome(1, "retry-success", true)
+	model.RecordModelRouteOutcome(2, "retry-success", true)
+
+	for _, cached := range []bool{false, true} {
+		common.MemoryCacheEnabled = cached
+		model.InitChannelCache()
+		for _, name := range []string{"retry-success", "retry-weighted"} {
+			context, _ := gin.CreateTestContext(httptest.NewRecorder())
+			attempt := func(retry int) int {
+				t.Helper()
+				channel, err := model.GetRandomSatisfiedChannel("default", name, retry, service.GetChannelConstraints(context).Filters)
+				require.NoError(t, err)
+				require.NotNil(t, channel)
+				service.AppendUsedChannel(context, channel.Id)
+				return channel.Id
+			}
+			first := attempt(0)
+			model.RecordModelRouteOutcome(first, name, false)
+			assert.Equal(t, 3-first, attempt(1), "%s retries on the other line", name)
+			assert.Contains(t, []int{1, 2}, attempt(2), "%s still answers once every line was tried", name)
+		}
+	}
+}
+
 // TestRouteCostsFallBackToTheSupplyPrice checks a line whose supplier lists
 // no price for the model: it is costed at the supply price under the model's
 // own price, so a cost-first route can weigh it against a listed line.

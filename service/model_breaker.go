@@ -252,7 +252,7 @@ func RecordModelBreakerOutcome(channelID int, modelName string, userID int, outc
 // customer request: a request retried on the same channel counts as one
 // failure there, however many times it was tried.
 func RecordModelBreakerAttempt(c *gin.Context, channelID int, modelName string, userID int, outcome ModelBreakerOutcome) {
-	if modelBreakerCounts(outcome) {
+	if outcome.LineFault() {
 		counted, _ := c.Get(modelBreakerCountedKey)
 		channels, _ := counted.(map[int]struct{})
 		if _, done := channels[channelID]; done {
@@ -269,7 +269,9 @@ func RecordModelBreakerAttempt(c *gin.Context, channelID int, modelName string, 
 
 const modelBreakerCountedKey = "model_breaker_counted_channels"
 
-func modelBreakerCounts(outcome ModelBreakerOutcome) bool {
+// LineFault tells whether the outcome is the line's own failure, which counts
+// against it in the breaker and in its route's success rate.
+func (outcome ModelBreakerOutcome) LineFault() bool {
 	return outcome == ModelBreakerOutOfStock || outcome == ModelBreakerSubmitFailed || outcome == ModelBreakerGenerationFailed
 }
 

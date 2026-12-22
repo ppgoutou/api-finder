@@ -55,6 +55,10 @@ const (
 	// FilterRouteDraw removes no channel: it carries the request's random
 	// draw, which sends a share of a route's requests to a backup line first.
 	FilterRouteDraw ChannelFilterKind = "route_draw"
+	// FilterRouteTried removes no channel: it carries a channel the request
+	// was already sent to, so a route retries on another line while one is
+	// left and only then goes back to a tried one.
+	FilterRouteTried ChannelFilterKind = "route_tried"
 	// FilterUpstreamWallet keeps a request off the lines whose supplier
 	// wallet is low or empty, while another line can take it.
 	FilterUpstreamWallet ChannelFilterKind = "upstream_wallet"
@@ -69,6 +73,7 @@ type ChannelFilter struct {
 	ExcludedChannelIds     []int
 	RouteUsage             map[string]any
 	RouteDraw              float64
+	TriedChannelId         int
 }
 
 type ChannelConstraints struct {
