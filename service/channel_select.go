@@ -393,9 +393,11 @@ func pinnedChannelUnavailable(pin dto.ChannelPin, statusCode int, messageID stri
 }
 
 // AppendUsedChannel records an attempted channel in the request's channel
-// trail, which the retry log and the consume log's admin_info both read.
+// trail, which the retry log and the consume log's admin_info both read, and
+// tells the model's route so its retry goes to another line.
 func AppendUsedChannel(c *gin.Context, channelID int) {
 	c.Set("use_channel", append(c.GetStringSlice("use_channel"), fmt.Sprintf("%d", channelID)))
+	GetChannelConstraints(c).AddFilter(dto.ChannelFilter{Kind: dto.FilterRouteTried, TriedChannelId: channelID})
 }
 
 // AddRouteUsageFilter hands a cost-first route the usage the request asks

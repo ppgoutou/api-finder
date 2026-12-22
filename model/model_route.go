@@ -491,9 +491,9 @@ func ModelRouteOrder(route ModelRoute, modelName string, candidates []int, prior
 	return order
 }
 
-// routeTiers orders the candidate channels of a model by a route. The n-th
-// retry uses the n-th tier, as it uses the n-th priority level without a
-// route. Lines the route lists come first in the mode's order; a candidate it
+// routeTiers orders the candidate channels of a model by a route. A retry
+// uses the first tier with a line the request has not tried (pickRouteChoice).
+// Lines the route lists come first in the mode's order; a candidate it
 // does not list yet, such as a channel added later, follows by its channel
 // priority; an off line is dropped. A request whose draw falls in the backup
 // share of a cost-first or success-first route starts on one of the other
@@ -612,8 +612,28 @@ func rankLinesByCost(lines []ModelRouteLine, modelName string, costs map[int]flo
 }
 
 // pickRouteChoice draws a channel of the retry's tier by weight; a tier whose
-// weights are all zero is drawn evenly.
-func pickRouteChoice(tiers [][]routeChoice, retry int) int {
+// weights are all zero is drawn evenly. A request that names the lines it
+// already tried goes to the first tier with another one instead: the ranking
+// can change between its attempts, so the retry count alone could lead back
+// to the line that just failed. With every line tried the count decides.
+func pickRouteChoice(tiers [][]routeChoice, retry int, filters []dto.ChannelFilter) int {
+	tried := make([]int, 0)
+	for _, filter := range filters {
+		if filter.Kind == dto.FilterRouteTried {
+			tried = append(tried, filter.TriedChannelId)
+		}
+	}
+	if len(tried) > 0 {
+		for _, tier := range tiers {
+			untried := slices.DeleteFunc(slices.Clone(tier), func(choice routeChoice) bool {
+				return slices.Contains(tried, choice.channelID)
+			})
+			if len(untried) > 0 {
+				tiers, retry = [][]routeChoice{untried}, 0
+				break
+			}
+		}
+	}
 	tier := tiers[min(retry, len(tiers)-1)]
 	total := 0
 	for _, choice := range tier {

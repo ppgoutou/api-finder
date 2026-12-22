@@ -629,13 +629,18 @@ func finalizeTerminalTask(ctx context.Context, adaptor TaskPollingAdaptor, task 
 	if bc := task.PrivateData.BillingContext; bc != nil && bc.OriginModelName != "" {
 		routeModel = bc.OriginModelName
 	}
-	model.RecordModelRouteOutcome(task.ChannelId, routeModel, task.Status == model.TaskStatusSuccess)
 	if task.Status == model.TaskStatusSuccess {
+		model.RecordModelRouteOutcome(task.ChannelId, routeModel, true)
 		model.RecordRouteLineGenerationTime(task, routeModel)
 	}
 	breakerOutcome := ModelBreakerSuccess
 	if task.Status == model.TaskStatusFailure {
 		breakerOutcome = ClassifyTaskFailureOutcome(task.FailReason, task.FinishTime-task.SubmitTime)
+	}
+	// The customer's own prompt or material failing a task says nothing about
+	// the line, so it stays out of the route's success rate too.
+	if breakerOutcome.LineFault() {
+		model.RecordModelRouteOutcome(task.ChannelId, routeModel, false)
 	}
 	RecordModelBreakerOutcome(task.ChannelId, routeModel, task.UserId, breakerOutcome)
 	RecordTaskGenerationTime(ctx, task)

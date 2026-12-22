@@ -161,7 +161,7 @@ func GetRandomSatisfiedChannel(
 		if len(tiers) == 0 {
 			return nil, nil
 		}
-		id := pickRouteChoice(tiers, retry)
+		id := pickRouteChoice(tiers, retry, filters)
 		if channel, ok := channelsIDM[id]; ok {
 			return channel, nil
 		}

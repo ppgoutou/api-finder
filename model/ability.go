@@ -133,7 +133,7 @@ func GetChannel(
 			return nil, nil
 		}
 		channel := Channel{}
-		err = DB.First(&channel, "id = ?", pickRouteChoice(tiers, retry)).Error
+		err = DB.First(&channel, "id = ?", pickRouteChoice(tiers, retry, filters)).Error
 		return &channel, err
 	}
 	if len(abilities) > 0 {
