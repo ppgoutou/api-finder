@@ -99,6 +99,9 @@ func TestAddTokenEmptyAutoGroupsInheritGlobalAuto(t *testing.T) {
 			var token model.Token
 			require.NoError(t, model.DB.Where("name = ?", request["name"]).First(&token).Error)
 			assert.Empty(t, token.AutoGroups)
+			var created map[string]any
+			require.NoError(t, common.Unmarshal(response.Data, &created))
+			assert.Equal(t, map[string]any{"id": float64(token.Id)}, created, "the key itself is never returned here")
 			assert.True(t, token.CrossGroupRetry)
 			payload, err := common.Marshal(buildMaskedTokenResponse(&token))
 			require.NoError(t, err)
