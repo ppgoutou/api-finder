@@ -43,6 +43,7 @@ import { Switch } from '@/components/ui/switch'
 import {
   CARD_RATE_TEXT_CLASS,
   cardRateGrade,
+  formatCardLatency,
 } from '@/features/pricing/lib/card-performance'
 import { formatNumber, formatPercent } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -52,6 +53,7 @@ import { ROUTE_ROW_GAP, ROUTE_ROW_GRID } from '../lib/route-row'
 import {
   marginPercent,
   modelRouteHours,
+  routeGenerationTime,
   routeMarginFloor,
   routeMarginSummary,
   routeSuccessRate,
@@ -193,6 +195,13 @@ export function ModelRouteCard(props: {
     const lineView = byId.get(line.channel_id)
     return lineView ? [{ line, view: lineView, index }] : []
   })
+  // The shortest average among the lines that have generation times.
+  const averages = data.flatMap((row) => {
+    const time = routeGenerationTime(row.view.hourly)
+    return time ? [time.average] : []
+  })
+  const timedLines = averages.length
+  const fastest = timedLines > 0 ? Math.min(...averages) : undefined
   const columns: StaticDataTableColumn<Row>[] = [
     {
       id: 'line',
@@ -262,6 +271,45 @@ export function ModelRouteCard(props: {
           })}
         />
       ),
+    },
+    {
+      id: 'time',
+      header: t('Average generation time'),
+      cell: (row) => {
+        const time = routeGenerationTime(row.view.hourly)
+        if (!time) return <span className='text-muted-foreground'>—</span>
+        const behind = Math.round(time.average) - Math.round(fastest ?? 0)
+        return (
+          <div className='flex flex-col gap-0.5'>
+            <span className='flex flex-wrap items-center gap-x-2'>
+              <span className='text-body-lg leading-tight font-bold tabular-nums'>
+                {formatCardLatency(time.average * 1000, t)}
+              </span>
+              {timedLines > 1 && behind <= 0 && (
+                <StatusBadge
+                  size='sm'
+                  variant='info'
+                  copyable={false}
+                  label={t('Fastest')}
+                />
+              )}
+              {timedLines > 1 && behind > 0 && (
+                <span className='text-warning text-xs'>
+                  {t('{{time}} slower', {
+                    time: formatCardLatency(behind * 1000, t),
+                  })}
+                </span>
+              )}
+            </span>
+            <span className='text-muted-foreground text-xs tabular-nums'>
+              {t('Slowest {{time}} · {{tasks}} finished tasks', {
+                time: formatCardLatency(time.slowest * 1000, t),
+                tasks: formatNumber(time.tasks),
+              })}
+            </span>
+          </div>
+        )
+      },
     },
     {
       id: 'share',

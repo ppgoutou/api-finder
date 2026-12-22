@@ -9835,8 +9835,6 @@
     "{{successes}} / {{total}} succeeded": "{{successes}} / {{total}} succeeded",
     "No requests this hour": "No requests this hour",
     "Option": "Option",
-    "{{name}} cost": "{{name}} cost",
-    "{{name}} margin": "{{name}} margin",
     "Under {{floor}}, this option skips the line": "Under {{floor}}, this option skips the line",
     "Under {{floor}}": "Under {{floor}}",
     "Price and margin by option": "Price and margin by option",
@@ -9865,6 +9863,11 @@
     "Margin range": "Margin range",
     "Alerts": "Alerts",
     "Selling price": "Selling price",
-    "Other options": "Other options"
+    "Other options": "Other options",
+    "Line cost": "Line cost",
+    "Fastest": "Fastest",
+    "{{time}} slower": "{{time}} slower",
+    "Slowest {{time}} · {{tasks}} finished tasks": "Slowest {{time}} · {{tasks}} finished tasks",
+    "{{options}} options at the same price": "{{options}} options at the same price"
   }
 }

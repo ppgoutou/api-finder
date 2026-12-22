@@ -382,10 +382,10 @@ func TestRouteMarginFloorHoldsOnPluginDefaults(t *testing.T) {
 	require.NoError(t, model.LoadModelRoutes(`{"film":{"mode":"cost","lines":[{"channel_id":1},{"channel_id":2}]},`+
 		`"draft":{"mode":"cost","lines":[{"channel_id":1},{"channel_id":2}]}}`))
 	require.NoError(t, model.LoadModelRouteCosts(`{"film":{"1":0.4,"2":0.5},"draft":{"1":0.1,"2":0.1}}`))
-	require.NoError(t, model.LoadModelRouteCostExprs(`{"film":{` +
-		`"1":"u(\"resolution\") == \"720p\" ? tier(\"720p\", u(\"seconds\") * 0.08) : tier(\"4k\", u(\"seconds\") * 0.3)",` +
-		`"2":"tier(\"720p\", u(\"videos\") * 0.5)"},"draft":{` +
-		`"1":"u(\"resolution\") == \"480p\" ? tier(\"480p\", u(\"seconds\") * 0.02) : tier(\"1080p\", u(\"seconds\") * 0.08)",` +
+	require.NoError(t, model.LoadModelRouteCostExprs(`{"film":{`+
+		`"1":"u(\"resolution\") == \"720p\" ? tier(\"720p\", u(\"seconds\") * 0.08) : tier(\"4k\", u(\"seconds\") * 0.3)",`+
+		`"2":"tier(\"720p\", u(\"videos\") * 0.5)"},"draft":{`+
+		`"1":"u(\"resolution\") == \"480p\" ? tier(\"480p\", u(\"seconds\") * 0.02) : tier(\"1080p\", u(\"seconds\") * 0.08)",`+
 		`"2":"u(\"resolution\") == \"480p\" ? tier(\"480p\", u(\"seconds\") * 0.02) : tier(\"1080p\", u(\"seconds\") * 0.08)"}}`))
 
 	attempts := func(modelName, body string) ([]int, *gin.Context) {
@@ -649,6 +649,17 @@ func TestRoutePageShowsHourlyResultsAndPricesByOption(t *testing.T) {
 			model.FlushRouteLineStats()
 			// Not written yet: the page counts it from memory.
 			record(1, 1, 0)
+			// Three of line 1's successes were tasks: 60 and 200 seconds
+			// written in two flushes, 100 still in memory.
+			timed := func(seconds int64) {
+				now := time.Now().Unix()
+				model.RecordRouteLineGenerationTime(&model.Task{ChannelId: 1, SubmitTime: now - seconds, FinishTime: now}, name)
+			}
+			timed(200)
+			model.FlushRouteLineStats()
+			timed(60)
+			model.FlushRouteLineStats()
+			timed(100)
 
 			var rows int64
 			require.NoError(t, db.Model(&model.RouteLineStat{}).Where("model_name = ? AND channel_id = ?", name, 1).Count(&rows).Error)
@@ -670,6 +681,7 @@ func TestRoutePageShowsHourlyResultsAndPricesByOption(t *testing.T) {
 			assert.Equal(t, int64(2), view.Refusals24h)
 			assert.Equal(t, map[string]float64{"default": 1, "vip": 0.92}, view.GroupRatios)
 			totals := map[int][2]int64{}
+			times := map[int][3]int64{}
 			for _, line := range view.Lines {
 				require.Len(t, line.Hourly, 24, "every hour of the day is present")
 				var sum [2]int64
@@ -678,8 +690,17 @@ func TestRoutePageShowsHourlyResultsAndPricesByOption(t *testing.T) {
 					sum[1] += hour.Total
 				}
 				totals[line.ChannelID] = sum
+				var timedSum [3]int64
+				for _, hour := range line.Hourly {
+					timedSum[0] += hour.Timed
+					timedSum[1] += hour.Seconds
+					timedSum[2] = max(timedSum[2], hour.Slowest)
+				}
+				times[line.ChannelID] = timedSum
 			}
 			assert.Equal(t, map[int][2]int64{1: {5, 6}, 2: {1, 1}}, totals)
+			assert.Equal(t, map[int][3]int64{1: {3, 360, 200}, 2: {0, 0, 0}}, times,
+				"generation times add up across flushes and the longest is kept")
 
 			// 0.1 a second at 720p, 0.2 at 1080p, 0.4 above; reference video
 			// seconds cost extra and stay out of the reference request.
@@ -736,6 +757,7 @@ func TestRouteHoursBeforeTheyWereKeptComeFromFinishedTasks(t *testing.T) {
 
 			add := func(channelID int, status model.TaskStatus, finish int64, routed string) {
 				task := &model.Task{TaskID: common.GetUUID(), ChannelId: channelID, Status: status, FinishTime: finish,
+					SubmitTime: max(finish-90, 0),
 					Properties: model.Properties{OriginModelName: name}}
 				if routed != "" {
 					task.Properties.OriginModelName = "upstream-name"
@@ -762,19 +784,32 @@ func TestRouteHoursBeforeTheyWereKeptComeFromFinishedTasks(t *testing.T) {
 			require.NoError(t, err)
 			assert.Zero(t, again, "a second run adds nothing")
 
-			var rows []model.RouteLineStat
-			require.NoError(t, db.Order("bucket_ts, channel_id").Find(&rows).Error)
-			got := make([][4]int64, 0, len(rows))
-			for _, row := range rows {
-				assert.Equal(t, name, row.ModelName)
-				got = append(got, [4]int64{int64(row.ChannelId), row.BucketTs, row.Total, row.Successes})
+			read := func() [][7]int64 {
+				var rows []model.RouteLineStat
+				require.NoError(t, db.Order("bucket_ts, channel_id").Find(&rows).Error)
+				got := make([][7]int64, 0, len(rows))
+				for _, row := range rows {
+					assert.Equal(t, name, row.ModelName)
+					got = append(got, [7]int64{int64(row.ChannelId), row.BucketTs, row.Total, row.Successes, row.Timed, row.Seconds, row.Slowest})
+				}
+				return got
 			}
-			assert.Equal(t, [][4]int64{
-				{1, past, 3, 2},
-				{2, past, 1, 1},
-				{1, past + hour, 1, 1},
-				{1, kept, 9, 9},
-			}, got, "hours from the oldest kept one on are left as they are")
+			assert.Equal(t, [][7]int64{
+				{1, past, 3, 2, 2, 180, 90},
+				{2, past, 1, 1, 1, 90, 90},
+				{1, past + hour, 1, 1, 1, 90, 90},
+				{1, kept, 9, 9, 0, 0, 0},
+			}, read(), "hours from the oldest kept one on are left as they are")
+
+			// The kept hour of the last day has no generation times yet: its
+			// one finished task gives them, once.
+			changed, err := model.BackfillRouteLineGenerationTimes()
+			require.NoError(t, err)
+			assert.Equal(t, 1, changed)
+			changed, err = model.BackfillRouteLineGenerationTimes()
+			require.NoError(t, err)
+			assert.Zero(t, changed, "a second run changes nothing")
+			assert.Equal(t, [7]int64{1, kept, 9, 9, 1, 90, 90}, read()[3])
 		})
 	}
 }

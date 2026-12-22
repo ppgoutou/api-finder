@@ -9835,8 +9835,6 @@
     "{{successes}} / {{total}} succeeded": "Thành công {{successes}} / {{total}}",
     "No requests this hour": "Không có yêu cầu trong giờ này",
     "Option": "Tùy chọn",
-    "{{name}} cost": "Chi phí {{name}}",
-    "{{name}} margin": "Biên lợi nhuận {{name}}",
     "Under {{floor}}, this option skips the line": "Dưới {{floor}}, tùy chọn này bỏ qua tuyến",
     "Under {{floor}}": "Dưới {{floor}}",
     "Price and margin by option": "Giá và biên lợi nhuận theo tùy chọn",
@@ -9865,6 +9863,11 @@
     "Margin range": "Khoảng biên lợi nhuận",
     "Alerts": "Cảnh báo",
     "Selling price": "Giá bán",
-    "Other options": "Tùy chọn khác"
+    "Other options": "Tùy chọn khác",
+    "Line cost": "Giá vốn",
+    "Fastest": "Nhanh nhất",
+    "{{time}} slower": "chậm hơn {{time}}",
+    "Slowest {{time}} · {{tasks}} finished tasks": "Chậm nhất {{time}} · {{tasks}} tác vụ thành công",
+    "{{options}} options at the same price": "{{options}} tùy chọn cùng giá"
   }
 }

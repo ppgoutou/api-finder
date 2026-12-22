@@ -630,6 +630,9 @@ func finalizeTerminalTask(ctx context.Context, adaptor TaskPollingAdaptor, task 
 		routeModel = bc.OriginModelName
 	}
 	model.RecordModelRouteOutcome(task.ChannelId, routeModel, task.Status == model.TaskStatusSuccess)
+	if task.Status == model.TaskStatusSuccess {
+		model.RecordRouteLineGenerationTime(task, routeModel)
+	}
 	breakerOutcome := ModelBreakerSuccess
 	if task.Status == model.TaskStatusFailure {
 		breakerOutcome = ClassifyTaskFailureOutcome(task.FailReason, task.FinishTime-task.SubmitTime)

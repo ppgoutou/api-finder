@@ -9835,8 +9835,6 @@
     "{{successes}} / {{total}} succeeded": "成功 {{successes}} / 共 {{total}}",
     "No requests this hour": "该小时没有请求",
     "Option": "规格",
-    "{{name}} cost": "{{name}} 成本",
-    "{{name}} margin": "{{name}} 毛利率",
     "Under {{floor}}, this option skips the line": "低于 {{floor}}，这档跳过此线路",
     "Under {{floor}}": "低于 {{floor}}",
     "Price and margin by option": "各规格价格与毛利率",
@@ -9865,6 +9863,11 @@
     "Margin range": "毛利率范围",
     "Alerts": "提醒",
     "Selling price": "售价",
-    "Other options": "其他规格"
+    "Other options": "其他规格",
+    "Line cost": "成本",
+    "Fastest": "最快",
+    "{{time}} slower": "慢 {{time}}",
+    "Slowest {{time}} · {{tasks}} finished tasks": "最慢 {{time}} · 按 {{tasks}} 个成功任务",
+    "{{options}} options at the same price": "{{options}} 个规格价格相同"
   }
 }

@@ -9835,8 +9835,6 @@
     "{{successes}} / {{total}} succeeded": "{{successes}} / {{total}} réussies",
     "No requests this hour": "Aucune requête cette heure",
     "Option": "Option",
-    "{{name}} cost": "Coût {{name}}",
-    "{{name}} margin": "Marge {{name}}",
     "Under {{floor}}, this option skips the line": "Sous {{floor}}, cette option évite la ligne",
     "Under {{floor}}": "Sous {{floor}}",
     "Price and margin by option": "Prix et marge par option",
@@ -9865,6 +9863,11 @@
     "Margin range": "Plage de marge",
     "Alerts": "Alertes",
     "Selling price": "Prix de vente",
-    "Other options": "Autres options"
+    "Other options": "Autres options",
+    "Line cost": "Coût",
+    "Fastest": "La plus rapide",
+    "{{time}} slower": "{{time}} de plus",
+    "Slowest {{time}} · {{tasks}} finished tasks": "La plus lente {{time}} · {{tasks}} tâches réussies",
+    "{{options}} options at the same price": "{{options}} options au même prix"
   }
 }

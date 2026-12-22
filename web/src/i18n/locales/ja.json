@@ -9835,8 +9835,6 @@
     "{{successes}} / {{total}} succeeded": "成功 {{successes}} / 全 {{total}}",
     "No requests this hour": "この時間はリクエストなし",
     "Option": "オプション",
-    "{{name}} cost": "{{name}} 原価",
-    "{{name}} margin": "{{name}} 粗利率",
     "Under {{floor}}, this option skips the line": "{{floor}} 未満のため、このオプションではこの回線を使いません",
     "Under {{floor}}": "{{floor}} 未満",
     "Price and margin by option": "オプション別の価格と粗利率",
@@ -9865,6 +9863,11 @@
     "Margin range": "粗利率の範囲",
     "Alerts": "アラート",
     "Selling price": "販売価格",
-    "Other options": "その他のオプション"
+    "Other options": "その他のオプション",
+    "Line cost": "原価",
+    "Fastest": "最速",
+    "{{time}} slower": "{{time}} 遅い",
+    "Slowest {{time}} · {{tasks}} finished tasks": "最長 {{time}} · 成功タスク {{tasks}} 件",
+    "{{options}} options at the same price": "{{options}} 個のオプションが同じ価格"
   }
 }

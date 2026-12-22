@@ -9835,8 +9835,6 @@
     "{{successes}} / {{total}} succeeded": "Успешно {{successes}} из {{total}}",
     "No requests this hour": "Нет запросов за этот час",
     "Option": "Вариант",
-    "{{name}} cost": "Себестоимость {{name}}",
-    "{{name}} margin": "Маржа {{name}}",
     "Under {{floor}}, this option skips the line": "Ниже {{floor}}: для этого варианта линия пропускается",
     "Under {{floor}}": "Ниже {{floor}}",
     "Price and margin by option": "Цена и маржа по вариантам",
@@ -9865,6 +9863,11 @@
     "Margin range": "Диапазон маржи",
     "Alerts": "Оповещения",
     "Selling price": "Цена продажи",
-    "Other options": "Другие варианты"
+    "Other options": "Другие варианты",
+    "Line cost": "Себестоимость",
+    "Fastest": "Самая быстрая",
+    "{{time}} slower": "медленнее на {{time}}",
+    "Slowest {{time}} · {{tasks}} finished tasks": "Самая долгая {{time}} · {{tasks}} успешных задач",
+    "{{options}} options at the same price": "{{options}} вариантов по одной цене"
   }
 }

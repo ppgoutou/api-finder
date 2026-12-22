@@ -250,6 +250,11 @@ func StartRouteLineStatFlush() {
 				} else if rows > 0 {
 					common.SysLog(common.LogText("filled %d hourly route line stats from past tasks", rows))
 				}
+				if rows, err := model.BackfillRouteLineGenerationTimes(); err != nil {
+					common.SysError(common.LogText("failed to fill route line generation times from past tasks: %s", err.Error()))
+				} else if rows > 0 {
+					common.SysLog(common.LogText("filled the generation times of %d hourly route line stats from past tasks", rows))
+				}
 			}
 			ticker := time.NewTicker(time.Minute)
 			defer ticker.Stop()
