@@ -345,8 +345,9 @@ var (
 	// The prompt refers to @ImageN, but fewer reference images were sent.
 	// "requires a corresponding image asset" is MaxForAI's Kling wording;
 	// "参考素材未完整到达" is MaxForAI's PROVIDER_REJECTED for an @ reference
-	// whose image, video or audio did not all arrive.
-	promptRefMissingPatterns = []string{"提示词引用了", "requires a corresponding image asset", "参考素材未完整到达"}
+	// whose image, video or audio did not all arrive; "没有对应素材" is its
+	// Chinese Kling wording for a reference with no asset behind it.
+	promptRefMissingPatterns = []string{"提示词引用了", "requires a corresponding image asset", "参考素材未完整到达", "没有对应素材"}
 	// MaxForAI refusing the upstream model name we sent ("model 填写有误"), or
 	// saying the model behind it was withdrawn ("所选模型已停用或下架"): its
 	// catalog changed, which the customer can only wait out.
@@ -500,8 +501,9 @@ var failReasonRules = []rule{
 	{CodeTaskServiceUnavailable, upstreamModelRejectedPatterns},
 	{CodeTaskServiceUnavailable, queueFullPatterns},
 	// A supplier's gateway HTML error page stored as the fail reason, and
-	// AiMasker's "生成失败，冻结积分已退回" that names no cause.
-	{CodeTaskServiceUnavailable, []string{"502 bad gateway", "504 gateway time-out", "冻结积分已退回"}},
+	// AiMasker's "生成失败，冻结积分已退回" and MaxForAI's "本次生成未成功", which
+	// name no cause.
+	{CodeTaskServiceUnavailable, []string{"502 bad gateway", "504 gateway time-out", "冻结积分已退回", "本次生成未成功"}},
 }
 
 // A supplier that stops tasks after 30 minutes reported the stop with the text
