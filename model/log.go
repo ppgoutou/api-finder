@@ -858,6 +858,43 @@ func SumUsedQuota(logType int, startTimestamp int64, endTimestamp int64, modelNa
 	return stat, nil
 }
 
+// UserSpend is what a user was charged over a period, with refunds taken off.
+type UserSpend struct {
+	// Quota is negative when the period refunded more than it charged.
+	Quota int64 `json:"quota"`
+	// FirstChargeAt is the Unix time of the period's first charge, 0 without one.
+	FirstChargeAt int64 `json:"first_charge_at"`
+}
+
+// GetUserSpend sums a user's charges from start to end, both included, and
+// takes off what was refunded in that time, such as for failed tasks.
+func GetUserSpend(userId int, start int64, end int64) (UserSpend, error) {
+	var rows []struct {
+		Type    int
+		Quota   int64
+		FirstAt int64
+	}
+	err := LOG_DB.Table("logs").
+		Select("type, COALESCE(sum(quota), 0) AS quota, COALESCE(min(created_at), 0) AS first_at").
+		Where("user_id = ? AND type IN ? AND created_at >= ? AND created_at <= ?", userId, []int{LogTypeConsume, LogTypeRefund}, start, end).
+		Group("type").
+		Scan(&rows).Error
+	if err != nil {
+		common.SysError(common.LogText("failed to query user spend: %s", err.Error()))
+		return UserSpend{}, common.NewMessage("Failed to query statistics")
+	}
+	var spend UserSpend
+	for _, row := range rows {
+		if row.Type == LogTypeRefund {
+			spend.Quota -= row.Quota
+			continue
+		}
+		spend.Quota += row.Quota
+		spend.FirstChargeAt = row.FirstAt
+	}
+	return spend, nil
+}
+
 func SumUsedToken(logType int, startTimestamp int64, endTimestamp int64, modelName string, username string, tokenName string) (token int) {
 	tx := LOG_DB.Table("logs").Select("COALESCE(sum(prompt_tokens), 0) + COALESCE(sum(completion_tokens), 0)")
 	if username != "" {

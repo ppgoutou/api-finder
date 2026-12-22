@@ -22,7 +22,7 @@ import { beforeEach, expect, test, vi } from 'vitest'
 
 import { getCurrencyDisplay } from '@/lib/currency'
 
-import { QuickStartPanel } from '../quick-start-panel'
+import { BalanceCard } from '../balance-card'
 
 const wallet = vi.hoisted(() => ({ quota: 0 }))
 
@@ -30,7 +30,6 @@ vi.mock('@tanstack/react-router', () => ({
   Link: (props: { to: string; children?: ReactNode }) => (
     <a href={props.to}>{props.children}</a>
   ),
-  useNavigate: () => vi.fn(),
 }))
 
 vi.mock('@/features/video-studio/hooks/use-studio-balance', () => ({
@@ -58,7 +57,7 @@ beforeEach(() => {
 })
 
 test('a balance that pays for no video shows what the cheapest video costs', () => {
-  render(<QuickStartPanel />)
+  render(<BalanceCard />)
 
   expect(
     screen.getByText('Videos from ¥1.20 each (480P, 5s)')
@@ -67,7 +66,7 @@ test('a balance that pays for no video shows what the cheapest video costs', () 
 
 test('a balance that pays for videos shows how many instead of the starting price', () => {
   wallet.quota = getCurrencyDisplay().config.quotaPerUnit * 2
-  render(<QuickStartPanel />)
+  render(<BalanceCard />)
 
   expect(screen.getByText('About 4 videos at 720P, 5s')).toBeInTheDocument()
   expect(screen.queryByText(/Videos from/)).not.toBeInTheDocument()

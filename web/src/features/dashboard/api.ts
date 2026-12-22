@@ -23,7 +23,6 @@ import type {
   OpsDashboardData,
   OpsSupplierBalances,
   QuotaDataItem,
-  UptimeGroupResult,
 } from './types'
 
 // ============================================================================
@@ -101,14 +100,6 @@ export async function getOpsDashboard(params: {
     data: OpsDashboardData
     message?: string
   }>('/api/data/ops', { params })
-  return res.data
-}
-
-// Get uptime monitoring status for all services
-export async function getUptimeStatus() {
-  const res = await api.get<{ success: boolean; data: UptimeGroupResult[] }>(
-    '/api/uptime/status'
-  )
   return res.data
 }
 
