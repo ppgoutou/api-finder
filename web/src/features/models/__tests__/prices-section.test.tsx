@@ -386,6 +386,20 @@ describe('PricesSection', () => {
     expect(within(row).queryByRole('textbox')).toBeNull()
   })
 
+  it('keeps the text of a row still when it is pressed and opened', async () => {
+    mockApi()
+    renderSection()
+    await screen.findByText('video-b')
+
+    const row = await openRow('video-b')
+    expect(
+      row.querySelector('[data-slot="collapsible-trigger"]')?.className
+    ).toContain('active:transform-none!')
+    expect(
+      row.querySelector('[data-slot="collapsible-content"]')?.className
+    ).toContain('[&_tbody_tr]:animate-none!')
+  })
+
   it('keeps an unsaved adjustment when the row is closed and opened again', async () => {
     mockApi()
     renderSection()

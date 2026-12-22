@@ -596,7 +596,7 @@ export function PricesSection(props: {
           bordered
         />
       ) : (
-        <div className='min-h-0 flex-1 overflow-y-auto pb-4'>
+        <div className='min-h-0 flex-1 [scrollbar-gutter:stable] overflow-y-auto pb-4 [overflow-anchor:none]'>
           <div className='bg-card overflow-clip rounded-xl border'>
             <PriceRowsHeader />
             {shown.map(({ entry, shownName, pricingKind, model }) => {

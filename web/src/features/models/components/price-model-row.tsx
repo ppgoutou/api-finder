@@ -146,14 +146,16 @@ export function PriceModelRow(props: {
       <CollapsibleTrigger
         title={open ? t('Collapse') : t('Expand')}
         className={cn(
-          'group hover:bg-muted/50 flex w-full cursor-pointer flex-wrap items-center gap-y-2 px-4 py-2.5 text-left text-sm tabular-nums transition-colors',
+          // A pressed button shrinks; on a whole row that shifts every column
+          // of text sideways.
+          'group hover:bg-muted/50 flex w-full cursor-pointer flex-wrap items-center gap-y-2 px-4 py-2.5 text-left text-sm tabular-nums active:transform-none!',
           PRICE_ROW_GRID,
           open && 'bg-brand/10 hover:bg-brand/10'
         )}
       >
         <ChevronRight
           aria-hidden
-          className='text-muted-foreground size-4 shrink-0 transition-transform group-data-[panel-open]:rotate-90'
+          className='text-muted-foreground size-4 shrink-0 group-data-[panel-open]:rotate-90'
         />
         <span className='flex min-w-40 flex-1 items-center gap-3 xl:min-w-0'>
           <span className='bg-background rounded-control flex size-9 shrink-0 items-center justify-center border'>
@@ -255,7 +257,8 @@ export function PriceModelRow(props: {
         </span>
       </CollapsibleTrigger>
       {opened && (
-        <CollapsibleContent keepMounted>
+        // Tables slide their rows in on mount, which makes the text shake.
+        <CollapsibleContent keepMounted className='[&_tbody_tr]:animate-none!'>
           <div className='bg-brand/5 space-y-4 border-t p-3 sm:p-4 xl:pl-11 2xl:pl-13'>
             {props.children}
           </div>
