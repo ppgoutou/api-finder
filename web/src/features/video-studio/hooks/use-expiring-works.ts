@@ -21,6 +21,7 @@ import { useEffect, useMemo, useState } from 'react'
 
 import { getUserTaskLogs } from '@/features/usage-logs/api'
 import type { TaskLog } from '@/features/usage-logs/types'
+import { requireServerSuccess } from '@/lib/server-error-message'
 import { useStudioImageWorks } from '@/stores/studio-image-works-store'
 
 import { STUDIO_WORKS_QUERY_KEY } from '../constants'
@@ -53,6 +54,19 @@ export function useUnixNow(intervalMs = 60 * 1000) {
   return now
 }
 
+/** The user's recent tasks, shared by every place that reads them. */
+export const recentTasksQuery = {
+  queryKey: [...STUDIO_WORKS_QUERY_KEY, 'reminder'],
+  queryFn: async () => {
+    const response = requireServerSuccess(
+      await getUserTaskLogs({ p: 1, page_size: REMINDER_TASK_COUNT })
+    )
+    return (response.data?.items ?? []) as TaskLog[]
+  },
+  staleTime: 60 * 1000,
+  meta: { errorToast: false },
+}
+
 /**
  * The user's recent tasks. They are read often, and also while the page is
  * hidden, as long as a task this browser submitted is running, so its end can
@@ -61,18 +75,9 @@ export function useUnixNow(intervalMs = 60 * 1000) {
 export function useRecentTasks() {
   const [running, setRunning] = useState(false)
   const tasks = useQuery({
-    queryKey: [...STUDIO_WORKS_QUERY_KEY, 'reminder'],
-    queryFn: async () => {
-      const response = await getUserTaskLogs({
-        p: 1,
-        page_size: REMINDER_TASK_COUNT,
-      })
-      return (response.data?.items ?? []) as TaskLog[]
-    },
-    staleTime: 60 * 1000,
+    ...recentTasksQuery,
     refetchInterval: running ? RUNNING_POLL_MS : IDLE_POLL_MS,
     refetchIntervalInBackground: running,
-    meta: { errorToast: false },
   })
   const recent = tasks.data
   const runningCount = useMemo(

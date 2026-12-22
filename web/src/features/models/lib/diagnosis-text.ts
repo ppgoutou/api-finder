@@ -259,8 +259,8 @@ function marginReasons(
   }
   reasons.push(
     evidence.routed
-      ? t('This model has a route, so requests under the floor are refused')
-      : t('This model has no route, so the floor only reminds')
+      ? t('Its lines are routed, so requests under the floor are refused')
+      : t('It has one line and no route, so the floor only reminds')
   )
   if (evidence.assumed_cost) {
     reasons.push(

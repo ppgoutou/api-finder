@@ -206,6 +206,20 @@ func testModelDiagnosis(t *testing.T, kind, dsn string) {
 	require.Contains(t, check(now), "unstable/flaky/1")
 	require.NoError(t, saveModelRoute("flaky", model.ModelRoute{Lines: []model.ModelRouteLine{{ChannelID: 1, Off: true}}}))
 	assert.NotContains(t, check(now), "unstable/flaky/1")
+
+	// A model without a stored route is routed too: with its other line off
+	// it has no backup.
+	require.NoError(t, saveModelRoute("flaky", model.ModelRoute{Mode: model.RouteModeDefault}))
+	assert.NotContains(t, check(now), "single_line/flaky/1")
+	require.NoError(t, model.DB.Model(&model.Channel{}).Where("id = ?", 2).Update("status", common.ChannelStatusManuallyDisabled).Error)
+	assert.Contains(t, check(now), "single_line/flaky/1")
+
+	// Its own floor is kept on its route, although none was stored.
+	require.NotContains(t, model.GetModelRoutes(), "flaky")
+	require.True(t, post(SetModelDiagnosisFloor, map[string]any{"model_name": "flaky", "percent": 5}))
+	floor, routed := model.ModelRouteMinMargin("flaky")
+	assert.True(t, routed)
+	assert.InDelta(t, 0.05, floor, 1e-9)
 }
 
 const diagnosisTestPluginSource = `

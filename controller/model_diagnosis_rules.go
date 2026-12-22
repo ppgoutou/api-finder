@@ -760,10 +760,9 @@ func (input *diagnosisInput) diagnoseRoutes() []diagnosisFinding {
 		findings = append(findings, input.finding(model.ModelIssueKindRoute, diagnosisMarginRefusal, severity, name, 0, "",
 			diagnosisEvidence{Refused: count, Floor: floor, Lines: input.lineViews(name)}))
 	}
-	for _, name := range slices.Sorted(maps.Keys(input.Routes)) {
-		if _, routed := model.ModelRouteMinMargin(name); !routed {
-			continue
-		}
+	// Every model with competing lines is routed, by the default mode when no
+	// route is stored for it.
+	for _, name := range slices.Sorted(maps.Keys(competingRouteLines(input.Channels))) {
 		active := input.activeLines(name)
 		lines := input.lineViews(name)
 		wanted := slices.DeleteFunc(slices.Clone(lines), func(line diagnosisLine) bool { return line.Paused })

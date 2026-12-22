@@ -108,7 +108,7 @@ func TestModelRoutesPickChannelsByTheChosenMode(t *testing.T) {
 		model.InitChannelCache()
 
 		save(`{"model_name":"video","mode":""}`)
-		assert.Equal(t, []int{1, 2, 3}, attempts(), "no route follows channel priority")
+		assert.Equal(t, []int{1, 2, 3}, attempts(), "without a route or results the lines go by channel priority")
 
 		save(`{"model_name":"video","mode":"failover","lines":[{"channel_id":3},{"channel_id":1},{"channel_id":2,"off":true}]}`)
 		assert.Equal(t, []int{3, 1, 1}, attempts(), "failover keeps the admin's order and drops an off line")
@@ -166,7 +166,7 @@ func TestModelRoutesPickChannelsByTheChosenMode(t *testing.T) {
 		save(`{"model_name":"video","mode":""}`)
 		ok, data := call(PauseModelLine, http.MethodPost, `{"model_name":"video","channel_id":1,"paused":true}`)
 		require.True(t, ok, data)
-		assert.Equal(t, []int{2, 3, 3}, attempts(), "a paused line takes no requests, also when the channels' priority decides")
+		assert.Equal(t, []int{2, 3, 3}, attempts(), "a paused line takes no requests, also without a route")
 		ok, data = call(PauseModelLine, http.MethodPost, `{"model_name":"video","channel_id":1,"paused":false}`)
 		require.True(t, ok, data)
 		assert.Equal(t, []int{1, 2, 3}, attempts(), "a resumed line serves again")
@@ -213,7 +213,19 @@ func TestModelRoutesPickChannelsByTheChosenMode(t *testing.T) {
 	require.Len(t, views, 1, "a model whose lines sit in different groups has nothing to route")
 	view := views[0].(map[string]any)
 	assert.Equal(t, "video", view["model_name"])
-	assert.Equal(t, []any{map[string]any{"group": "default", "order": []any{[]any{1.0}, []any{2.0}}}}, view["orders"], "no route tries the lines by channel priority")
+	assert.Equal(t, []any{map[string]any{"group": "default", "order": []any{[]any{1.0}, []any{2.0}}}}, view["orders"], "a model without a route goes by recent results")
+	assert.Equal(t, "success", view["route"].(map[string]any)["mode"], "and says so")
+	for range 5 {
+		model.RecordModelRouteOutcome(1, "video", false)
+	}
+	ok, data = call(GetModelRoutes, http.MethodGet, "")
+	require.True(t, ok)
+	assert.Equal(t, []any{map[string]any{"group": "default", "order": []any{[]any{2.0}, []any{1.0}}}}, data.([]any)[0].(map[string]any)["orders"],
+		"a line that keeps failing goes last whatever its channel priority")
+	picked, err := model.GetRandomSatisfiedChannel("default", "video", 0, nil)
+	require.NoError(t, err)
+	assert.Equal(t, 2, picked.Id, "and requests follow that order")
+
 	routeLines := view["lines"].([]any)
 	require.Len(t, routeLines, 3, "the taken-down line is gone")
 	for _, line := range routeLines {
@@ -235,7 +247,7 @@ func TestModelRoutesPickChannelsByTheChosenMode(t *testing.T) {
 	ok, data = call(GetModelRoutes, http.MethodGet, "")
 	require.True(t, ok)
 	assert.Empty(t, data)
-	assert.Equal(t, model.ModelRoute{Lines: []model.ModelRouteLine{{ChannelID: 1, Off: true}}}, model.GetModelRoutes()["video"])
+	assert.Equal(t, model.ModelRoute{Mode: model.RouteModeDefault, Lines: []model.ModelRouteLine{{ChannelID: 1, Off: true}}}, model.GetModelRoutes()["video"])
 
 	ok, data = call(PauseModelLine, http.MethodPost, `{"model_name":"video","channel_id":1,"paused":false}`)
 	require.True(t, ok, data)
@@ -356,10 +368,29 @@ func TestRouteMarginFloorKeepsLossMakingLinesOff(t *testing.T) {
 	assert.Equal(t, []int{1, 2}, attempts("cheap", free), "a model's floor of 0 turns the check off for that model alone")
 	assert.Error(t, model.LoadModelRoutes(`{"clip":{"mode":"cost","min_margin_percent":95,"lines":[{"channel_id":1}]}}`), "a floor no line could meet is refused")
 
-	require.NoError(t, model.LoadModelRoutes(`{"clip":{"mode":"cost","lines":[{"channel_id":1},{"channel_id":2}]}}`))
+	require.NoError(t, model.LoadModelRoutes(""))
+	for _, cached := range []bool{false, true} {
+		common.MemoryCacheEnabled = cached
+		model.InitChannelCache()
+		assert.Equal(t, []int{1, 1}, attempts("default", request("default", `{"model":"clip","seconds":3}`)), "a model without a route of its own keeps the floor too")
+	}
+	require.NoError(t, model.DB.Model(&model.Channel{}).Where("id = ?", 2).Update("models", "other").Error)
+	require.NoError(t, model.DB.Where("channel_id = ?", 2).Delete(&model.Ability{}).Error)
+	for _, cached := range []bool{false, true} {
+		common.MemoryCacheEnabled = cached
+		model.InitChannelCache()
+		assert.Equal(t, []int{1, 1}, attempts("cheap", request("cheap", `{"model":"clip","seconds":3}`)), "a model with a single line is not routed, so the floor never refuses it")
+	}
+	common.MemoryCacheEnabled = false
+	line := &model.Channel{Id: 3, Type: 1, Key: "k", Status: common.ChannelStatusEnabled, Name: "d", Group: "default,cheap", Models: "clip"}
+	require.NoError(t, model.DB.Create(line).Error)
+	require.NoError(t, line.AddAbilities(nil))
+
+	require.NoError(t, model.LoadModelRoutes(`{"clip":{"mode":"cost","lines":[{"channel_id":1},{"channel_id":3}]}}`))
+	require.NoError(t, model.LoadModelRouteCosts(`{"clip":{"1":0.1,"3":0.5}}`))
 	system_setting.GetModelRouteSettings().MinMarginPercent = 0
 	off := request("cheap", `{"model":"clip","seconds":3}`)
-	assert.Equal(t, []int{1, 2}, attempts("cheap", off), "a floor of 0 turns the check off: both lines serve again, cheaper first")
+	assert.Equal(t, []int{1, 3}, attempts("cheap", off), "a floor of 0 turns the check off: both lines serve again, cheaper first")
 }
 
 // TestRouteMarginFloorHoldsOnPluginDefaults checks the floor on requests that

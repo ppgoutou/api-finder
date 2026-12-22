@@ -73,10 +73,10 @@ export function MarginFloorDialog(props: {
       description={
         props.issue.evidence.routed
           ? t(
-              'This model has a route: requests that earn less than this are refused.'
+              'Its lines are routed: requests that earn less than this are refused.'
             )
           : t(
-              'This model has no route: the floor only decides when you are warned.'
+              'It has one line and no route: the floor only decides when you are warned.'
             )
       }
       contentClassName='sm:max-w-md'

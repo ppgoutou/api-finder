@@ -37,7 +37,7 @@ import type { ModelRouteLineView, ModelRouteSpec } from '../types'
 /**
  * A model's price and each line's gross margin and cost at every priced
  * option, such as each resolution, for one user group. Options that cost the
- * same on every line share a row. A margin under the floor is marked: a routed request at that option stays off the line.
+ * same on every line share a row. A margin under the floor is marked: a request at that option stays off the line.
  * Admin only: it shows supply prices.
  */
 export function ModelRouteSpecTable(props: {
@@ -48,8 +48,6 @@ export function ModelRouteSpecTable(props: {
   groupRatio: number
   /** The margin floor as a fraction. */
   floor: number
-  /** Whether the floor is enforced: the model follows a route mode. */
-  routed: boolean
   /** The request the prices are for, when the plugin names one. */
   example?: string
 }) {
@@ -151,11 +149,9 @@ export function ModelRouteSpecTable(props: {
             </span>
             {under && (
               <span className='text-destructive text-xs'>
-                {props.routed
-                  ? t('Under {{floor}}, this option skips the line', {
-                      floor: floorText,
-                    })
-                  : t('Under {{floor}}', { floor: floorText })}
+                {t('Under {{floor}}, this option skips the line', {
+                  floor: floorText,
+                })}
               </span>
             )}
           </div>

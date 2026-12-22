@@ -59,7 +59,7 @@ const video: Model = {
 function route(name: string): ModelRouteView {
   return {
     model_name: name,
-    route: { mode: '' },
+    route: { mode: 'success' },
     lines: [
       {
         channel_id: 1,
