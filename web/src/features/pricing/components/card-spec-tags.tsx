@@ -41,11 +41,17 @@ const TONE_CLASSES: Record<CardSpecTag['tone'], string> = {
  * A model card's facts as a row of tags that wraps. A tag for an input that
  * costs extra carries a "!" and opens what it costs, on hover or on click
  * (touch screens have no hover).
+ *
+ * The list always keeps the height of two rows of tags (2 × 24px + 6px gap),
+ * so the price and the data under it line up across the cards of a row.
  */
 export function CardSpecTags(props: { tags: CardSpecTag[] }) {
   const { t } = useTranslation()
   return (
-    <ul aria-label={t('Model specs')} className='flex flex-wrap gap-1.5'>
+    <ul
+      aria-label={t('Model specs')}
+      className='flex min-h-13.5 flex-wrap content-start gap-1.5'
+    >
       {props.tags.map((tag) => (
         <li key={tag.key} className='flex min-w-0'>
           {tag.tip ? (
