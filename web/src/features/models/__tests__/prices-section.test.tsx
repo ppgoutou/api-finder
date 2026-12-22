@@ -466,6 +466,40 @@ describe('PricesSection', () => {
       },
     }
 
+    it('takes the margin from the latest cost of an only line and flags the price not applied yet', async () => {
+      mockApi({
+        ...report,
+        // The supplier went from 0.1 to 0.2 and the row was marked handled.
+        lines: { 'video-a': [line(1, 'North', 0.2)] },
+      })
+      renderSection()
+
+      await screen.findByText('Zeta Video')
+      const card = await openRow('Zeta Video')
+      const table = within(card).getAllByRole('table')[0]
+      // Sold at 0.1 × 1.2 = 0.12 for 480p, which now costs 0.2.
+      const row = within(table).getByRole('row', { name: /480p/ })
+      expect(within(row).getByText('-66.67%')).toBeTruthy()
+      expect(within(row).getByText('Below supply price')).toBeTruthy()
+      expect(
+        within(row).getByText('Supplier now charges $0.2000, not applied yet')
+      ).toBeTruthy()
+    })
+
+    it('does not flag the supply price when only another line costs more', async () => {
+      mockApi({
+        ...report,
+        lines: {
+          'video-a': [line(1, 'North', 0.1), line(2, 'Backup', 0.11)],
+        },
+      })
+      renderSection()
+
+      await screen.findByText('Zeta Video')
+      const card = await openRow('Zeta Video')
+      expect(within(card).queryByText(/not applied yet/)).toBeNull()
+    })
+
     it('shows each line next to the one sale price and marks the price basis', async () => {
       mockApi(report)
       renderSection()

@@ -10097,6 +10097,7 @@
     "Its lines are routed, so requests under the floor are refused": "Линии выбираются маршрутом, запросы ниже порога отклоняются",
     "Its lines are routed: requests that earn less than this are refused.": "Линии выбираются маршрутом: запросы с меньшей маржой отклоняются.",
     "It has one line and no route, so the floor only reminds": "Одна линия без маршрута, порог служит только напоминанием",
-    "It has one line and no route: the floor only decides when you are warned.": "Одна линия без маршрута: порог определяет только, когда вас предупредить."
+    "It has one line and no route: the floor only decides when you are warned.": "Одна линия без маршрута: порог определяет только, когда вас предупредить.",
+    "Supplier now charges {{price}}, not applied yet": "Поставщик теперь берёт {{price}}, цена ещё не применена"
   }
 }

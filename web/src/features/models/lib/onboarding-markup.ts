@@ -686,7 +686,11 @@ export function lineCostRows(
 }
 
 /** What one supplier line costs for a tier. */
-export type TierLineCost = { channelName: string; cost: number }
+export type TierLineCost = {
+  channelId: number
+  channelName: string
+  cost: number
+}
 
 /**
  * What each serving supplier line costs per tier: its latest price, else the
@@ -712,7 +716,11 @@ export function tierLineCosts(
         continue
       }
       const list = costs.get(item.row.tier) ?? []
-      list.push({ channelName: line.channel_name, cost })
+      list.push({
+        channelId: line.channel_id,
+        channelName: line.channel_name,
+        cost,
+      })
       costs.set(item.row.tier, list)
     }
   }

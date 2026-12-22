@@ -10097,6 +10097,7 @@
     "Its lines are routed, so requests under the floor are refused": "Mô hình được định tuyến nên yêu cầu dưới mức sàn bị từ chối",
     "Its lines are routed: requests that earn less than this are refused.": "Mô hình được định tuyến: yêu cầu lãi thấp hơn mức này bị từ chối.",
     "It has one line and no route, so the floor only reminds": "Chỉ có một tuyến và không có định tuyến nên mức sàn chỉ để nhắc",
-    "It has one line and no route: the floor only decides when you are warned.": "Chỉ có một tuyến và không có định tuyến: mức sàn chỉ quyết định khi nào bạn được nhắc."
+    "It has one line and no route: the floor only decides when you are warned.": "Chỉ có một tuyến và không có định tuyến: mức sàn chỉ quyết định khi nào bạn được nhắc.",
+    "Supplier now charges {{price}}, not applied yet": "Nhà cung cấp hiện tính {{price}}, chưa áp dụng"
   }
 }
