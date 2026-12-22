@@ -279,7 +279,7 @@ export function ModelRoutesSection(props: {
           bordered
         />
       ) : (
-        <div className='min-h-0 flex-1 [scrollbar-gutter:stable] space-y-2 overflow-y-auto pb-4'>
+        <div className='min-h-0 flex-1 [scrollbar-gutter:stable] space-y-2 overflow-y-auto pb-4 [overflow-anchor:none]'>
           {!props.modelName && (
             <div
               className={cn(
