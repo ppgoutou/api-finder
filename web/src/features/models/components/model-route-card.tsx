@@ -16,7 +16,13 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { ArrowDown, ArrowUp, ChevronRight, Settings2 } from 'lucide-react'
+import {
+  ArrowDown,
+  ArrowUp,
+  ChevronRight,
+  ChevronUp,
+  Settings2,
+} from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -366,16 +372,21 @@ export function ModelRouteCard(props: {
     >
       <div
         className={cn(
-          'flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3',
-          open && 'bg-brand/5'
+          'hover:bg-muted/50 flex flex-wrap items-center gap-x-4 gap-y-2 pr-4 transition-colors',
+          open && 'bg-brand/5 hover:bg-brand/10'
         )}
       >
-        <CollapsibleTrigger className='group flex min-w-0 flex-1 cursor-pointer flex-wrap items-center gap-x-4 gap-y-2 text-left text-sm'>
-          <span className='flex min-w-40 flex-1 items-center gap-2'>
-            <ChevronRight
-              aria-hidden
-              className='text-muted-foreground size-4 shrink-0 transition-transform group-data-[panel-open]:rotate-90'
-            />
+        <CollapsibleTrigger
+          title={open ? t('Collapse') : t('Expand')}
+          className='group flex min-w-0 flex-1 cursor-pointer flex-wrap items-center gap-x-4 gap-y-2 py-3 pl-4 text-left text-sm'
+        >
+          <span className='flex min-w-40 flex-1 items-center gap-3'>
+            <span className='bg-background group-hover:border-foreground/40 flex size-7 shrink-0 items-center justify-center rounded-md border transition-colors'>
+              <ChevronRight
+                aria-hidden
+                className='size-4 transition-transform group-data-[panel-open]:rotate-90'
+              />
+            </span>
             <span className='truncate font-mono font-semibold'>
               {view.model_name}
             </span>
@@ -567,6 +578,22 @@ export function ModelRouteCard(props: {
                 .join('; ')}
             </p>
           )}
+          <div className='flex justify-center'>
+            <Button
+              variant='ghost'
+              size='sm'
+              className='text-muted-foreground'
+              onClick={(event) => {
+                setOpen(false)
+                event.currentTarget
+                  .closest('[data-slot="route-row"]')
+                  ?.scrollIntoView({ block: 'nearest' })
+              }}
+            >
+              <ChevronUp aria-hidden className='size-4' />
+              {t('Collapse')}
+            </Button>
+          </div>
         </div>
       </CollapsibleContent>
     </Collapsible>
