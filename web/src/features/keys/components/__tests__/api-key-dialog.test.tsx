@@ -16,6 +16,12 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+  RouterProvider,
+} from '@tanstack/react-router'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, test } from 'vitest'
 
@@ -25,7 +31,7 @@ const { QueryClient, QueryClientProvider } =
   await import('@tanstack/react-query')
 const { api } = await import('@/lib/api')
 const { ApiKeysProvider } = await import('../api-keys-provider')
-const { ApiKeysMutateDrawer } = await import('../api-keys-mutate-drawer')
+const { ApiKeyDialog } = await import('../api-key-dialog')
 
 const i18n = createInstance()
 await i18n.use(initReactI18next).init({
@@ -38,14 +44,14 @@ type MockableApi = {
   get: ApiMethod
   post: ApiMethod
 }
-type RenderedDrawer = {
+type RenderedDialog = {
   queryClient: InstanceType<typeof QueryClient>
 }
 
 const apiClient = api as unknown as MockableApi
 const originalGet = apiClient.get
 const originalPost = apiClient.post
-let renderedDrawer: RenderedDrawer | null = null
+let renderedDialog: RenderedDialog | null = null
 
 function installApiFixtures(createdPayloads: Array<Record<string, unknown>>) {
   apiClient.get = async (url) => {
@@ -77,14 +83,17 @@ function installApiFixtures(createdPayloads: Array<Record<string, unknown>>) {
     }
   }
   apiClient.post = async (url, data) => {
+    if (url === '/api/token/7/key') {
+      return { data: { success: true, data: { key: 'abcdefghijklmnop' } } }
+    }
     expect(url).toBe('/api/token/')
     expect(data && typeof data === 'object').toBeTruthy()
     createdPayloads.push(data as Record<string, unknown>)
-    return { data: { success: true, data: {} } }
+    return { data: { success: true, data: { id: 7 } } }
   }
 }
 
-async function renderCreateDrawer(): Promise<void> {
+async function renderCreateDialog(): Promise<void> {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
@@ -119,20 +128,28 @@ async function renderCreateDrawer(): Promise<void> {
     },
     { updatedAt: freshAt }
   )
-  renderedDrawer = { queryClient }
+  renderedDialog = { queryClient }
 
+  const router = createRouter({
+    routeTree: createRootRoute({
+      component: () => (
+        <ApiKeysProvider>
+          <ApiKeyDialog open onOpenChange={() => undefined} />
+        </ApiKeysProvider>
+      ),
+    }),
+    history: createMemoryHistory({ initialEntries: ['/'] }),
+  })
   render(
     <QueryClientProvider client={queryClient}>
       <I18nextProvider i18n={i18n}>
-        <ApiKeysProvider>
-          <ApiKeysMutateDrawer open onOpenChange={() => undefined} />
-        </ApiKeysProvider>
+        <RouterProvider router={router} />
       </I18nextProvider>
     </QueryClientProvider>
   )
   await waitFor(
     () => {
-      const saveButton = findButton('Save changes', false)
+      const saveButton = findButton('Create key', false)
       expect(saveButton).toBeEnabled()
     },
     { timeout: 1500 }
@@ -175,7 +192,11 @@ function getControlByLabel(labelText: string): HTMLElement {
   return control
 }
 
-function changeInput(input: HTMLInputElement, value: string): void {
+function openAdvanced(): void {
+  fireEvent.click(findButton('Advanced Settings', true))
+}
+
+function changeInput(input: HTMLElement, value: string): void {
   fireEvent.input(input, { target: { value } })
 }
 
@@ -197,17 +218,68 @@ afterEach(() => {
   apiClient.get = originalGet
   apiClient.post = originalPost
   localStorage.clear()
-  if (renderedDrawer) {
-    renderedDrawer.queryClient.clear()
-    renderedDrawer = null
+  if (renderedDialog) {
+    renderedDialog.queryClient.clear()
+    renderedDialog = null
   }
 })
 
-describe('API keys mutate drawer Auto group integration', () => {
+describe('creating a key from its name', () => {
+  test('asks only for a name and creates a key without limits', async () => {
+    const createdPayloads: Array<Record<string, unknown>> = []
+    installApiFixtures(createdPayloads)
+    await renderCreateDialog()
+
+    expect(screen.getAllByRole('textbox')).toHaveLength(1)
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('My key')
+    fireEvent.click(findButton('Create key', true))
+
+    await waitFor(() => expect(createdPayloads).toHaveLength(1))
+    expect(createdPayloads[0]).toMatchObject({
+      name: 'My key',
+      expired_time: -1,
+      unlimited_quota: true,
+      model_limits_enabled: false,
+      allow_ips: '',
+    })
+  })
+
+  test('shows the new key masked with the address to call', async () => {
+    installApiFixtures([])
+    await renderCreateDialog()
+    fireEvent.click(findButton('Create key', true))
+
+    expect(await screen.findByText('API key created')).toBeVisible()
+    expect(await screen.findByText(/^sk-abcd•+mnop$/)).toBeVisible()
+    expect(document.body.textContent).not.toContain('abcdefghijklmnop')
+    expect(screen.getByRole('button', { name: 'Copy: API Key' })).toBeEnabled()
+    expect(screen.getByText(`${window.location.origin}/v1`)).toBeVisible()
+  })
+
+  test('opens the advanced settings when one of them is invalid', async () => {
+    const createdPayloads: Array<Record<string, unknown>> = []
+    installApiFixtures(createdPayloads)
+    await renderCreateDialog()
+    openAdvanced()
+    fireEvent.click(screen.getByRole('switch', { name: 'No spending limit' }))
+    changeInput(screen.getByRole('spinbutton', { name: /^Quota/ }), '-1')
+    openAdvanced()
+    expect(screen.queryByRole('spinbutton', { name: /^Quota/ })).toBeNull()
+    fireEvent.click(findButton('Create key', true))
+
+    expect(
+      await screen.findByText('Quota must be zero or greater')
+    ).toBeVisible()
+    expect(createdPayloads).toHaveLength(0)
+  })
+})
+
+describe('API key dialog Auto group integration', () => {
   test('inherits the root Auto order and sends an empty override for every batch-created key', async () => {
     const createdPayloads: Array<Record<string, unknown>> = []
     installApiFixtures(createdPayloads)
-    await renderCreateDrawer()
+    await renderCreateDialog()
+    openAdvanced()
 
     const groupTrigger = getControlByLabel('Group')
     expect(groupTrigger.textContent?.includes('auto')).toBe(true)
@@ -225,7 +297,7 @@ describe('API keys mutate drawer Auto group integration', () => {
 
     changeInput(getControlByLabel('Name'), 'batch')
     changeInput(getControlByLabel('Quantity'), '2')
-    fireEvent.click(findButton('Save changes', true))
+    fireEvent.click(findButton('Create key', true))
     await waitFor(() => expect(createdPayloads).toHaveLength(2))
 
     expect(createdPayloads.length).toBe(2)
@@ -240,7 +312,8 @@ describe('API keys mutate drawer Auto group integration', () => {
   test('preserves an unsaved custom order and mode after Auto to ordinary to Auto changes', async () => {
     const createdPayloads: Array<Record<string, unknown>> = []
     installApiFixtures(createdPayloads)
-    await renderCreateDrawer()
+    await renderCreateDialog()
+    openAdvanced()
 
     const autoOrderControl = getControlByLabel('Auto group order')
     const addGroupTrigger = autoOrderControl.querySelector<HTMLButtonElement>(
@@ -273,7 +346,7 @@ describe('API keys mutate drawer Auto group integration', () => {
     expect(findButton('Restore global Auto', true).disabled).toBe(false)
 
     changeInput(getControlByLabel('Name'), 'custom')
-    fireEvent.click(findButton('Save changes', true))
+    fireEvent.click(findButton('Create key', true))
     await waitFor(() => expect(createdPayloads).toHaveLength(1))
     expect(createdPayloads[0]?.auto_groups).toEqual(['vip'])
   })
