@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
@@ -704,6 +705,76 @@ func TestRoutePageShowsHourlyResultsAndPricesByOption(t *testing.T) {
 			require.Contains(t, specs, "", "the price's last branch, a value no option names, gets its own row")
 			assert.InDelta(t, 0.4, *specs[""].Price, 1e-9)
 			assert.Len(t, specs, 3)
+		})
+	}
+}
+
+// TestRouteHoursBeforeTheyWereKeptComeFromFinishedTasks checks the fill of
+// past hours: finished tasks of the last days become hourly rows of their
+// line, under the model the customer asked for, while hours already kept,
+// tasks still running and tasks past retention stay out, and a second run
+// adds nothing.
+func TestRouteHoursBeforeTheyWereKeptComeFromFinishedTasks(t *testing.T) {
+	for _, dialect := range []struct{ kind, env string }{{"sqlite", ""}, {"mysql", "TEST_MYSQL_DSN"}, {"postgres", "TEST_POSTGRES_DSN"}} {
+		t.Run(dialect.kind, func(t *testing.T) {
+			if dialect.env != "" && os.Getenv(dialect.env) == "" {
+				t.Skip("set " + dialect.env + " to run this database")
+			}
+			db := modelManagementDB(t, dialect.kind, os.Getenv(dialect.env))
+			require.NoError(t, db.AutoMigrate(&model.Task{}))
+			require.NoError(t, db.Exec("DELETE FROM tasks").Error)
+			require.NoError(t, db.Exec("DELETE FROM route_line_stats").Error)
+			t.Cleanup(func() {
+				db.Exec("DELETE FROM tasks")
+				db.Exec("DELETE FROM route_line_stats")
+			})
+			const hour = int64(3600)
+			name := "past-" + dialect.kind
+			thisHour := time.Now().Unix() / hour * hour
+			kept := thisHour - 2*hour
+			require.NoError(t, db.Create(&model.RouteLineStat{ChannelId: 1, ModelName: name, BucketTs: kept, Total: 9, Successes: 9}).Error)
+
+			add := func(channelID int, status model.TaskStatus, finish int64, routed string) {
+				task := &model.Task{TaskID: common.GetUUID(), ChannelId: channelID, Status: status, FinishTime: finish,
+					Properties: model.Properties{OriginModelName: name}}
+				if routed != "" {
+					task.Properties.OriginModelName = "upstream-name"
+					task.PrivateData.BillingContext = &model.TaskBillingContext{OriginModelName: routed}
+				}
+				require.NoError(t, db.Create(task).Error)
+			}
+			past := thisHour - 30*hour
+			add(1, model.TaskStatusSuccess, past+10, name)
+			add(1, model.TaskStatusSuccess, past+20, "")
+			add(1, model.TaskStatusFailure, past+30, "")
+			add(2, model.TaskStatusSuccess, past+40, "")
+			add(1, model.TaskStatusSuccess, past+hour+5, "")
+			add(1, model.TaskStatusInProgress, 0, "")
+			add(1, model.TaskStatusSuccess, kept+5, "")
+			add(1, model.TaskStatusSuccess, thisHour-hour+5, "")
+			add(1, model.TaskStatusSuccess, thisHour-9*24*hour, "")
+			add(0, model.TaskStatusSuccess, past+50, "")
+
+			written, err := model.BackfillRouteLineStats()
+			require.NoError(t, err)
+			assert.Equal(t, 3, written)
+			again, err := model.BackfillRouteLineStats()
+			require.NoError(t, err)
+			assert.Zero(t, again, "a second run adds nothing")
+
+			var rows []model.RouteLineStat
+			require.NoError(t, db.Order("bucket_ts, channel_id").Find(&rows).Error)
+			got := make([][4]int64, 0, len(rows))
+			for _, row := range rows {
+				assert.Equal(t, name, row.ModelName)
+				got = append(got, [4]int64{int64(row.ChannelId), row.BucketTs, row.Total, row.Successes})
+			}
+			assert.Equal(t, [][4]int64{
+				{1, past, 3, 2},
+				{2, past, 1, 1},
+				{1, past + hour, 1, 1},
+				{1, kept, 9, 9},
+			}, got, "hours from the oldest kept one on are left as they are")
 		})
 	}
 }
