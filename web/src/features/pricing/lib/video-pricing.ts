@@ -513,7 +513,8 @@ export function getPerVideoPricing(model: PricingModel): VideoPricing | null {
 
 /**
  * USD per counted item for each option, in schema order. Null unless every
- * priced option has one plain unit price and nothing else is charged.
+ * priced option has one plain unit price and nothing else is charged. A tier
+ * for an option the model does not declare is left out.
  */
 function countPricesByOption(
   expression: string,
@@ -526,7 +527,18 @@ function countPricesByOption(
 
   const options = schema[optionField]?.enum ?? []
   const prices = new Map<string, number>()
-  for (const tier of getTaskPricingDisplayTiers(split.billingExpr, schema)) {
+  const tiers = getTaskPricingDisplayTiers(split.billingExpr, schema)
+  for (const [index, tier] of tiers.entries()) {
+    // Once every declared option has its own tier, the fallback prices an
+    // option the model does not offer, so no order can reach it.
+    if (
+      tier.conditions.length === 0 &&
+      index === tiers.length - 1 &&
+      prices.size > 0 &&
+      options.every((option) => prices.has(option))
+    ) {
+      continue
+    }
     const option =
       tier.conditions.length === 0 && options.length === 1
         ? options[0]
