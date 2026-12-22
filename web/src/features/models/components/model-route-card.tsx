@@ -48,7 +48,7 @@ import { formatNumber, formatPercent } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 import { ROUTE_MODES } from '../lib/route-modes'
-import { ROUTE_ROW_COLUMNS } from '../lib/route-row'
+import { ROUTE_ROW_GAP, ROUTE_ROW_GRID } from '../lib/route-row'
 import {
   marginPercent,
   modelRouteHours,
@@ -372,26 +372,34 @@ export function ModelRouteCard(props: {
     >
       <div
         className={cn(
-          'hover:bg-muted/50 flex flex-wrap items-center gap-x-4 gap-y-2 pr-4 transition-colors',
+          'hover:bg-muted/50 flex flex-wrap items-center gap-y-2 pr-4 transition-colors',
+          ROUTE_ROW_GRID,
+          ROUTE_ROW_GAP,
           open && 'bg-brand/5 hover:bg-brand/10'
         )}
       >
         <CollapsibleTrigger
           title={open ? t('Collapse') : t('Expand')}
-          className='group flex min-w-0 flex-1 cursor-pointer flex-wrap items-center gap-x-4 gap-y-2 py-3 pl-4 text-left text-sm'
+          className={cn(
+            'group flex min-w-0 flex-1 cursor-pointer flex-wrap items-center gap-y-2 py-3 pl-4 text-left text-sm xl:col-span-7 xl:grid xl:grid-cols-subgrid',
+            ROUTE_ROW_GAP
+          )}
         >
-          <span className='flex min-w-40 flex-1 items-center gap-3'>
+          <span className='flex min-w-40 flex-1 items-center gap-3 xl:min-w-0'>
             <span className='bg-background group-hover:border-foreground/40 flex size-7 shrink-0 items-center justify-center rounded-md border transition-colors'>
               <ChevronRight
                 aria-hidden
                 className='size-4 transition-transform group-data-[panel-open]:rotate-90'
               />
             </span>
-            <span className='truncate font-mono font-semibold'>
+            <span
+              className='truncate font-mono font-semibold'
+              title={view.model_name}
+            >
               {view.model_name}
             </span>
           </span>
-          <span className={cn('shrink-0', ROUTE_ROW_COLUMNS.mode)}>
+          <span className='shrink-0'>
             <StatusBadge
               size='sm'
               variant={draft.mode === '' ? 'neutral' : 'info'}
@@ -399,15 +407,10 @@ export function ModelRouteCard(props: {
               label={t(mode.label)}
             />
           </span>
-          <span className={cn('shrink-0', ROUTE_ROW_COLUMNS.lines)}>
+          <span className='shrink-0'>
             {t('{{count}} lines', { count: rows.length })}
           </span>
-          <span
-            className={cn(
-              'flex shrink-0 items-center gap-2',
-              ROUTE_ROW_COLUMNS.success
-            )}
-          >
+          <span className='flex shrink-0 items-center gap-2 xl:min-w-0 xl:shrink'>
             <span
               className={cn(
                 'w-14 font-semibold tabular-nums',
@@ -421,14 +424,10 @@ export function ModelRouteCard(props: {
               label={t('Success of {{name}} by hour over 24 hours', {
                 name: view.model_name,
               })}
+              className='xl:max-w-64 xl:min-w-0 xl:flex-1'
             />
           </span>
-          <span
-            className={cn(
-              'shrink-0 tabular-nums xl:text-right',
-              ROUTE_ROW_COLUMNS.requests
-            )}
-          >
+          <span className='shrink-0 tabular-nums xl:text-right'>
             {formatNumber(totals.total)}
             <span className='text-muted-foreground xl:hidden'>
               {' '}
@@ -438,15 +437,12 @@ export function ModelRouteCard(props: {
           <span
             className={cn(
               'shrink-0 tabular-nums',
-              ROUTE_ROW_COLUMNS.margin,
               margins.belowFloor > 0 && 'text-destructive font-semibold'
             )}
           >
             {marginText}
           </span>
-          <span
-            className={cn('flex flex-wrap gap-1', ROUTE_ROW_COLUMNS.alerts)}
-          >
+          <span className='flex flex-wrap gap-1'>
             {margins.belowFloor > 0 && (
               <StatusBadge
                 size='sm'
@@ -477,7 +473,7 @@ export function ModelRouteCard(props: {
             )}
           </span>
         </CollapsibleTrigger>
-        <span className={cn('flex justify-end', ROUTE_ROW_COLUMNS.action)}>
+        <span className='flex justify-end'>
           <Button
             variant='outline'
             size='sm'

@@ -45,7 +45,7 @@ import { cn } from '@/lib/utils'
 
 import { getModelRouteSettings, getModelRoutes, setModelRoute } from '../api'
 import { modelsQueryKeys } from '../lib'
-import { ROUTE_ROW_COLUMNS } from '../lib/route-row'
+import { ROUTE_ROW_GAP, ROUTE_ROW_GRID } from '../lib/route-row'
 import {
   modelRouteHours,
   routeNeedsAttention,
@@ -292,21 +292,21 @@ export function ModelRoutesSection(props: {
       ) : (
         <div className='min-h-0 flex-1 space-y-2 overflow-y-auto pb-4'>
           {!props.modelName && competing.length > 0 && (
-            <div className='text-muted-foreground hidden items-center gap-4 px-4 text-xs font-medium xl:flex'>
-              <span className='min-w-40 flex-1 pl-6'>{t('Model')}</span>
-              <span className={ROUTE_ROW_COLUMNS.mode}>{t('Route mode')}</span>
-              <span className={ROUTE_ROW_COLUMNS.lines}>{t('Lines')}</span>
-              <span className={ROUTE_ROW_COLUMNS.success}>
-                {t('Success in 24 hours, one bar an hour')}
-              </span>
-              <span className={cn('text-right', ROUTE_ROW_COLUMNS.requests)}>
-                {t('Requests')}
-              </span>
-              <span className={ROUTE_ROW_COLUMNS.margin}>
-                {t('Margin range')}
-              </span>
-              <span className={ROUTE_ROW_COLUMNS.alerts}>{t('Alerts')}</span>
-              <span className={ROUTE_ROW_COLUMNS.action} />
+            <div
+              className={cn(
+                'text-muted-foreground hidden items-center px-4 text-xs font-medium',
+                ROUTE_ROW_GRID,
+                ROUTE_ROW_GAP
+              )}
+            >
+              <span className='pl-10'>{t('Model')}</span>
+              <span>{t('Route mode')}</span>
+              <span>{t('Lines')}</span>
+              <span>{t('Success in 24 hours, one bar an hour')}</span>
+              <span className='text-right'>{t('Requests')}</span>
+              <span>{t('Margin range')}</span>
+              <span>{t('Alerts')}</span>
+              <span />
             </div>
           )}
           {competing.map(card)}

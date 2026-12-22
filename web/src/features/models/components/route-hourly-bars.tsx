@@ -58,7 +58,9 @@ export function RouteHourlyBars(props: {
   if (props.hours.length === 0) {
     return <span className='text-muted-foreground text-xs'>—</span>
   }
-  const barClass = props.details ? 'h-6 w-2' : 'h-5 w-1'
+  const barClass = props.details
+    ? 'h-6 w-2'
+    : 'h-5 w-1 xl:w-auto xl:min-w-1 xl:flex-1'
   return (
     <span
       role='img'
@@ -75,7 +77,8 @@ export function RouteHourlyBars(props: {
             key={hour.ts}
             data-total={hour.total}
             className={cn(
-              'shrink-0 rounded-[2px]',
+              'rounded-[2px]',
+              props.details && 'shrink-0',
               barClass,
               hourFillClass(hour)
             )}
