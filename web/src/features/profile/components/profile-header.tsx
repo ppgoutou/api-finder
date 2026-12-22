@@ -94,7 +94,7 @@ export function ProfileHeader({ profile, loading }: ProfileHeaderProps) {
     {
       label: t('Current Balance'),
       value: formatQuota(profile.quota),
-      description: t('Remaining quota'),
+      description: t('Credit remaining'),
       icon: WalletCards,
       tone: 'success',
     },

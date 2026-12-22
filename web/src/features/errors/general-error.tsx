@@ -21,9 +21,8 @@ import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
+import { SUPPORT_TELEGRAM } from '@/features/home/lib/video-home'
 import { cn } from '@/lib/utils'
-
-const FEEDBACK_URL = 'https://github.com/QuantumNous/new-api/issues'
 
 type GeneralErrorProps = React.HTMLAttributes<HTMLDivElement> & {
   minimal?: boolean
@@ -89,7 +88,9 @@ export function GeneralError({
         </p>
         {!minimal && (
           <p className='text-muted-foreground text-center text-sm'>
-            {t('If this keeps happening, please report it on GitHub Issues.')}
+            {t(
+              'If this keeps happening, contact support and tell us what you were doing.'
+            )}
           </p>
         )}
         {!minimal && (
@@ -101,13 +102,13 @@ export function GeneralError({
               variant='outline'
               render={
                 <a
-                  href={FEEDBACK_URL}
+                  href={`https://t.me/${SUPPORT_TELEGRAM}`}
                   target='_blank'
                   rel='noopener noreferrer'
                 />
               }
             >
-              {t('Report an issue')}
+              {t('Contact support')}
             </Button>
             <Button onClick={() => navigate({ to: '/' })}>
               {t('Back to Home')}

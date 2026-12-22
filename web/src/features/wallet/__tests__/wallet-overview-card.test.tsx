@@ -148,7 +148,7 @@ it('gives a VIP member the VIP stage with the money VIP prices saved', () => {
     membership: { ...standard, is_vip: true },
     vipSavings: { spentQuota: 920_000, savedQuota: 80_000 },
   })
-  expect(screen.getByText('您的 VIP 权益')).toBeInTheDocument()
+  expect(screen.getByText('你的 VIP 权益')).toBeInTheDocument()
   expect(screen.getByText(/VIP 价已为你节省/)).toBeInTheDocument()
   expect(screen.queryByText('两种方式成为 VIP')).toBeNull()
 })
@@ -164,7 +164,7 @@ it('walks a first-time user with no credit to getting credit first', () => {
   expect(screen.getByText('余额为 0，充值后即可使用。')).toBeInTheDocument()
   const steps = screen.getAllByRole('listitem')
   expect(steps[0]).toHaveAttribute('aria-current', 'step')
-  expect(steps[0]).toHaveTextContent('获取额度')
+  expect(steps[0]).toHaveTextContent('充值余额')
   expect(steps[1]).toHaveTextContent('$10 约可生成 50 条 720P 视频')
   expect(steps[1]).toHaveTextContent('充值后可用')
   expect(screen.getByRole('link', { name: /新建/ })).toHaveAttribute(

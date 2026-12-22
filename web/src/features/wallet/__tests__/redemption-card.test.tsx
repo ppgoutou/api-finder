@@ -63,7 +63,7 @@ it('links the buy button to the configured shop in a new tab', () => {
   expect(link).toHaveAttribute('href', 'https://shop.example/store')
   expect(link).toHaveAttribute('target', '_blank')
   expect(screen.getByText('去小店下单')).toBeVisible()
-  expect(screen.getByText('兑换后额度永久有效')).toBeVisible()
+  expect(screen.getByText('兑换后余额永久有效')).toBeVisible()
 })
 
 it('places the code input between the steps and the buy button', () => {
@@ -96,7 +96,7 @@ it('passes the typed code up and redeems on click', () => {
   fireEvent.change(screen.getByLabelText('输入兑换码'), {
     target: { value: 'abc123' },
   })
-  fireEvent.click(screen.getByRole('button', { name: '兑换额度' }))
+  fireEvent.click(screen.getByRole('button', { name: '兑换' }))
 
   expect(props.onRedemptionCodeChange).toHaveBeenCalledWith('abc123')
   expect(props.onRedeem).toHaveBeenCalledOnce()
@@ -155,11 +155,11 @@ it('lays out the shop steps beside the code field when embedded', () => {
     'href',
     'https://shop.example/store'
   )
-  fireEvent.click(screen.getByRole('button', { name: '兑换额度' }))
+  fireEvent.click(screen.getByRole('button', { name: '兑换' }))
   expect(props.onRedeem).toHaveBeenCalled()
 })
 
 it('keeps the embedded redeem button off until a code is entered', () => {
   renderCard({ embedded: true })
-  expect(screen.getByRole('button', { name: '兑换额度' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: '兑换' })).toBeDisabled()
 })

@@ -166,3 +166,16 @@ test('a chunk failure with blocked session storage shows the error without riski
   expect(screen.queryByText('500')).not.toBeInTheDocument()
   expect(reload).not.toHaveBeenCalled()
 })
+
+test('an error page sends the customer to support, not to a code repository', async () => {
+  const router = createTestRouter(new Error('Render failed'))
+  render(<RouterProvider router={router} />)
+  await screen.findByText('Current page')
+  await act(() => router.navigate({ to: '/wallet' }))
+  expect(
+    await screen.findByRole('button', { name: 'Contact support' })
+  ).toHaveAttribute('href', 'https://t.me/APIFinder_Support')
+  for (const link of document.querySelectorAll('a')) {
+    expect(link.href).not.toContain('github.com')
+  }
+})

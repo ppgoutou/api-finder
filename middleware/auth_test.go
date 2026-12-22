@@ -100,7 +100,7 @@ func TestTokenAuthReadOnlyTranslatesErrors(t *testing.T) {
 		acceptLanguage string
 		want           string
 	}{
-		{"zh-CN", "API 令牌无效或未填写，请到令牌管理页检查。"},
+		{"zh-CN", "API 密钥无效或未填写，请到 API 密钥页面检查。"},
 		{"en-US", "The API token is invalid or missing. Please check it on the tokens page."},
 	} {
 		recorder := httptest.NewRecorder()

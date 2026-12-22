@@ -43,6 +43,7 @@ import { useTranslation } from 'react-i18next'
 
 import { MultiSelect } from '@/components/multi-select'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
 import {
   Empty,
   EmptyDescription,
@@ -94,7 +95,6 @@ import { VCHART_OPTION } from '@/lib/vchart'
 import { useAuthStore } from '@/stores/auth-store'
 
 import { FlowNodeFilterControl } from './flow-node-filter'
-import { Button } from '@/components/ui/button'
 
 interface FlowChartsProps {
   filters?: DashboardFilters
@@ -109,7 +109,7 @@ const FLOW_METRIC_OPTIONS = [
 ] as const
 
 const FLOW_METRIC_LABEL_KEYS: Record<FlowMetric, string> = {
-  quota: 'Quota',
+  quota: 'Spent',
   tokens: 'Tokens',
   requests: 'Requests',
 }
@@ -458,7 +458,7 @@ export function FlowCharts(props: FlowChartsProps) {
   const flowSpec = useMemo(
     () =>
       buildFlowSankeySpec(flowData.flow, chartTitle, formatQuota, {
-        quota: t('Quota'),
+        quota: t('Spent'),
         tokens: t('Tokens'),
         requests: t('Requests'),
         share: t('Share'),
@@ -547,8 +547,8 @@ export function FlowCharts(props: FlowChartsProps) {
                   <TooltipTrigger
                     render={
                       <Button
- variant='ghost'
- size='icon-xs'
+                        variant='ghost'
+                        size='icon-xs'
                         type='button'
                         className='text-muted-foreground/60 shrink-0'
                         aria-label={t('Flow width metric')}
@@ -683,8 +683,8 @@ export function FlowCharts(props: FlowChartsProps) {
                 <TooltipTrigger
                   render={
                     <Button
- variant='ghost'
- size='icon-xs'
+                      variant='ghost'
+                      size='icon-xs'
                       type='button'
                       className='text-muted-foreground/60 shrink-0'
                       aria-label={t('Show or hide flow columns')}
