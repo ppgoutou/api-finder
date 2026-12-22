@@ -19,6 +19,11 @@ For commercial licensing, please contact support@quantumnous.com
 import { api } from '@/lib/api'
 
 import type {
+  DiagnosisRules,
+  ModelDiagnosis,
+  RepriceProposal,
+} from './lib/diagnosis'
+import type {
   GetModelsParams,
   GetModelsResponse,
   GetModelResponse,
@@ -313,6 +318,75 @@ export async function setModelRoute(
   request: ModelRoute & { model_name: string }
 ): Promise<{ success: boolean; message?: string }> {
   const res = await api.put('/api/models/routes', request)
+  return res.data
+}
+
+type ModelDiagnosisResponse = {
+  success: boolean
+  message?: string
+  data?: ModelDiagnosis
+}
+
+/**
+ * The open and ignored issues of the last model check
+ */
+export async function getModelDiagnosis(): Promise<ModelDiagnosisResponse> {
+  const res = await api.get('/api/models/diagnosis')
+  return res.data
+}
+
+/**
+ * Check every model now
+ */
+export async function checkModelDiagnosis(): Promise<ModelDiagnosisResponse> {
+  const res = await api.post('/api/models/diagnosis/check')
+  return res.data
+}
+
+/**
+ * Hide an issue for some hours (0 until its data changes), or show it again
+ */
+export async function ignoreModelIssue(request: {
+  id: number
+  hours?: number
+  restore?: boolean
+}): Promise<ModelDiagnosisResponse> {
+  const res = await api.post('/api/models/diagnosis/ignore', request)
+  return res.data
+}
+
+/**
+ * Save the rules issues are judged by, and check again
+ */
+export async function updateDiagnosisRules(
+  rules: DiagnosisRules
+): Promise<ModelDiagnosisResponse> {
+  const res = await api.put('/api/models/diagnosis/rules', rules)
+  return res.data
+}
+
+/**
+ * Set or, with null, clear the margin floor of one model in percent
+ */
+export async function setModelMarginFloor(request: {
+  model_name: string
+  percent: number | null
+}): Promise<ModelDiagnosisResponse> {
+  const res = await api.put('/api/models/diagnosis/floor', request)
+  return res.data
+}
+
+/**
+ * The price adjustment that lifts a model to its margin floor, not saved
+ */
+export async function previewModelReprice(modelName: string): Promise<{
+  success: boolean
+  message?: string
+  data?: RepriceProposal
+}> {
+  const res = await api.get('/api/models/diagnosis/reprice', {
+    params: { model_name: modelName },
+  })
   return res.data
 }
 

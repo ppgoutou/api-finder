@@ -42,6 +42,7 @@ import {
   MODEL_DETAIL_TABS,
 } from '../lib/model-detail-tabs'
 import type { Model } from '../types'
+import { ModelIssueStrip } from './diagnosis/model-issue-strip'
 import { ModelMutateDrawer } from './drawers/model-mutate-drawer'
 import { ModelAvailabilityToggle } from './model-availability-toggle'
 import { ModelConnections } from './model-connections'
@@ -171,6 +172,7 @@ export function ModelDetail() {
                 ))}
               </TabsList>
             </Tabs>
+            <ModelIssueStrip modelName={modelName} />
             <div className='flex min-h-0 flex-1 flex-col'>{content}</div>
           </div>
         </SectionPageLayout.Content>

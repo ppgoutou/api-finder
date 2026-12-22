@@ -28,6 +28,7 @@ func RegisterScheduledSystemTasks() {
 	service.RegisterSystemTaskHandler(feishuDigestHandler{})
 	service.RegisterSystemTaskHandler(fenglangReconcileHandler{})
 	service.RegisterSystemTaskHandler(lineResumeHandler{})
+	service.RegisterSystemTaskHandler(modelDiagnosisHandler{})
 }
 
 // channelTestHandler runs the scheduled "test all channels" job. Enablement and
@@ -193,6 +194,10 @@ func (upstreamPriceCheckHandler) Run(ctx context.Context, task *model.SystemTask
 			summary.CheckedChannels++
 		}
 		summary.Changes += len(snapshotChanges(row, snapshots[strconv.Itoa(row.ID)]))
+	}
+	// The new costs decide which margins and lines need attention.
+	if _, err := runModelDiagnosis(time.Now()); err != nil {
+		common.SysError(common.LogText("model diagnosis failed: %s", err.Error()))
 	}
 	finishSystemTaskHandler(task, runnerID, model.SystemTaskStatusSucceeded, summary, nil)
 }

@@ -325,9 +325,16 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"POST /api/models/lines/remove":   accessTokenSessionRule,
 	"GET /api/models/route-settings":  accessTokenScopeRule("model:read"),
 	// Changes how every request is retried and when models pause.
-	"PUT /api/models/route-settings":  accessTokenSessionRule,
-	"GET /api/models/merges":          accessTokenScopeRule("model:read"),
-	"POST /api/models/merges/preview": accessTokenScopeRule("model:read"),
+	"PUT /api/models/route-settings": accessTokenSessionRule,
+	// The model diagnosis shows supply prices and what each line earns.
+	"GET /api/models/diagnosis":         accessTokenSessionRule,
+	"POST /api/models/diagnosis/check":  accessTokenSessionRule,
+	"POST /api/models/diagnosis/ignore": accessTokenSessionRule,
+	"PUT /api/models/diagnosis/rules":   accessTokenSessionRule,
+	"PUT /api/models/diagnosis/floor":   accessTokenSessionRule,
+	"GET /api/models/diagnosis/reprice": accessTokenSessionRule,
+	"GET /api/models/merges":            accessTokenScopeRule("model:read"),
+	"POST /api/models/merges/preview":   accessTokenScopeRule("model:read"),
 	// Changes which names customers can call and what they pay, so only a signed-in session may call them.
 	"POST /api/models/merges":                                    accessTokenSessionRule,
 	"POST /api/models/merges/split":                              accessTokenSessionRule,

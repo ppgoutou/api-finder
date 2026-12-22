@@ -164,6 +164,36 @@ func truncateAlertText(text string, limit int) string {
 	return string(runes[:limit]) + "…"
 }
 
+// taskErrorEventOfLog classifies one error log.
+func taskErrorEventOfLog(log *model.Log) taskErrorEvent {
+	values := map[string]any{}
+	if log.Other != "" {
+		_ = common.UnmarshalJsonStr(log.Other, &values)
+	}
+	status, _ := values["status_code"].(float64)
+	errorCode, _ := values["error_code"].(string)
+	errorType, _ := values["error_type"].(string)
+	return taskErrorEvent{
+		// ClickHouse logs have no stable id, so the key also names the request.
+		Key:    fmt.Sprintf("log:%d:%s:%d:%d", log.Id, log.RequestId, log.CreatedAt, log.UserId),
+		Source: taskErrorSourceRequest,
+		At:     log.CreatedAt,
+		Result: usererror.Classify(usererror.Input{
+			Raw:        log.Content,
+			StatusCode: int(status),
+			ErrorCode:  errorCode,
+			ErrorType:  errorType,
+			Model:      log.ModelName,
+		}),
+		ChannelId: log.ChannelId,
+		Model:     log.ModelName,
+		UserId:    log.UserId,
+		Username:  log.Username,
+		RefId:     log.RequestId,
+		Raw:       log.Content,
+	}
+}
+
 // loadTaskErrorEvents reads the failed tasks and error logs since sinceUnix.
 func loadTaskErrorEvents(sinceUnix int64) ([]taskErrorEvent, error) {
 	events := make([]taskErrorEvent, 0)
@@ -193,32 +223,7 @@ func loadTaskErrorEvents(sinceUnix int64) ([]taskErrorEvent, error) {
 		return events, err
 	}
 	for _, log := range logs {
-		values := map[string]any{}
-		if log.Other != "" {
-			_ = common.UnmarshalJsonStr(log.Other, &values)
-		}
-		status, _ := values["status_code"].(float64)
-		errorCode, _ := values["error_code"].(string)
-		errorType, _ := values["error_type"].(string)
-		events = append(events, taskErrorEvent{
-			// ClickHouse logs have no stable id, so the key also names the request.
-			Key:    fmt.Sprintf("log:%d:%s:%d:%d", log.Id, log.RequestId, log.CreatedAt, log.UserId),
-			Source: taskErrorSourceRequest,
-			At:     log.CreatedAt,
-			Result: usererror.Classify(usererror.Input{
-				Raw:        log.Content,
-				StatusCode: int(status),
-				ErrorCode:  errorCode,
-				ErrorType:  errorType,
-				Model:      log.ModelName,
-			}),
-			ChannelId: log.ChannelId,
-			Model:     log.ModelName,
-			UserId:    log.UserId,
-			Username:  log.Username,
-			RefId:     log.RequestId,
-			Raw:       log.Content,
-		})
+		events = append(events, taskErrorEventOfLog(log))
 	}
 	slices.SortStableFunc(events, func(a, b taskErrorEvent) int { return int(a.At - b.At) })
 	return events, nil

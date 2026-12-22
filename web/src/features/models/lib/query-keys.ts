@@ -29,6 +29,7 @@ export const modelsQueryKeys = {
   detail: (id: number) => [...modelsQueryKeys.all, 'detail', id] as const,
   missing: () => [...modelsQueryKeys.all, 'missing'] as const,
   onboarding: () => [...modelsQueryKeys.all, 'onboarding'] as const,
+  diagnosis: () => [...modelsQueryKeys.all, 'diagnosis'] as const,
   merges: () => [...modelsQueryKeys.all, 'merges'] as const,
   routeSettings: () => [...modelsQueryKeys.all, 'route-settings'] as const,
   lines: (names: string[]) => [...modelsQueryKeys.all, 'lines', names] as const,
