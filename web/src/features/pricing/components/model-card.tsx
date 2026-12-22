@@ -793,7 +793,7 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
         {specTags.length > 0 ? (
           <CardSpecTags tags={specTags} />
         ) : (
-          <div className='flex min-w-0 flex-col gap-1.5'>
+          <div className='flex min-h-13.5 min-w-0 flex-col gap-1.5'>
             <p className='text-muted-foreground text-body-sm line-clamp-2 leading-5 break-words'>
               {props.model.description || t('No description available.')}
             </p>

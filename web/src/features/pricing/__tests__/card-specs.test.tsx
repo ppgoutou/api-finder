@@ -159,6 +159,20 @@ describe('model card spec tags', () => {
     ).toBeVisible()
   })
 
+  it('keeps room for two rows of tags when the tags fit on one, so prices line up across cards', () => {
+    render(
+      <ModelCard
+        model={happyWan({
+          model_limits: { minDuration: 4, maxDuration: 30 },
+        })}
+        onClick={vi.fn()}
+      />
+    )
+
+    const specs = screen.getByRole('list', { name: 'Model specs' })
+    expect(specs).toHaveClass('min-h-13.5', 'content-start')
+  })
+
   it('keeps the description of a model without specs', () => {
     render(
       <ModelCard
