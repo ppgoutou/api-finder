@@ -57,7 +57,9 @@ export function ModelRouteSpecTable(props: {
     value === undefined ? '—' : `${symbol}${(value * rate).toFixed(4)}`
 
   const lines = props.lines.filter((line) =>
-    props.specs.some((spec) => spec.costs[String(line.channel_id)] !== undefined)
+    props.specs.some(
+      (spec) => spec.costs[String(line.channel_id)] !== undefined
+    )
   )
   if (lines.length === 0) return null
 

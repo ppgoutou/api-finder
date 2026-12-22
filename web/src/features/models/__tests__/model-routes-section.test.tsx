@@ -379,7 +379,9 @@ describe('ModelRoutesSection', () => {
       })
     )
     await waitFor(() =>
-      expect(screen.queryByRole('dialog', { name: 'Route settings' })).toBeNull()
+      expect(
+        screen.queryByRole('dialog', { name: 'Route settings' })
+      ).toBeNull()
     )
   })
 

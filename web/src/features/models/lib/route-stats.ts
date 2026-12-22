@@ -16,11 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import type {
-  ModelRouteSpec,
-  ModelRouteView,
-  RouteLineHour,
-} from '../types'
+import type { ModelRouteSpec, ModelRouteView, RouteLineHour } from '../types'
 
 /** Successes and attempts over a run of hours. */
 export type RouteTotals = { successes: number; total: number }
