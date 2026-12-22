@@ -17,68 +17,33 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { Link } from '@tanstack/react-router'
-import { ArrowRight, Clapperboard, KeyRound, Wallet } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { buttonVariants } from '@/components/ui/button'
-import { TitledCard } from '@/components/ui/titled-card'
 import { WorksList } from '@/features/video-studio/components/works-list'
-import { cn } from '@/lib/utils'
 
-const RECENT_WORKS_LIMIT = 6
+const RECENT_WORKS_LIMIT = 4
 
-/** The overview's first card: start a video, top up, get a key, and the six latest works. */
+/** The creator's latest works. */
 export function CreationPanel() {
   const { t } = useTranslation()
 
   return (
-    <TitledCard
-      title={t('AI Studio')}
-      icon={<Clapperboard className='h-4 w-4' />}
-      iconClassName='bg-brand rounded-full text-white'
-      disableHoverEffect
-      action={
-        <div className='flex flex-wrap gap-2'>
-          <Link
-            to='/video-studio'
-            className={cn(
-              buttonVariants(),
-              'bg-brand hover:bg-brand-hover h-11 px-5 text-white'
-            )}
-          >
-            <Clapperboard data-icon='inline-start' aria-hidden />
-            {t('Open AI Studio')}
-          </Link>
-          <Link
-            to='/wallet'
-            className={cn(buttonVariants({ variant: 'outline' }), 'h-11 px-4')}
-          >
-            <Wallet data-icon='inline-start' aria-hidden />
-            {t('Recharge')}
-          </Link>
-          <Link
-            to='/keys'
-            className={cn(buttonVariants({ variant: 'outline' }), 'h-11 px-4')}
-          >
-            <KeyRound data-icon='inline-start' aria-hidden />
-            {t('Create API Key')}
-          </Link>
-        </div>
-      }
+    <section
+      aria-labelledby='overview-works'
+      className='bg-card rounded-card flex flex-col gap-3 border p-4 sm:p-5'
     >
-      <div className='flex flex-col gap-3'>
-        <div className='flex items-center justify-between gap-3'>
-          <h3 className='text-sm font-semibold'>{t('Recent works')}</h3>
-          <Link
-            to='/video-studio'
-            className='text-brand dark:text-brand-on-dark inline-flex items-center gap-1 text-sm font-medium hover:underline'
-          >
-            {t('View all')}
-            <ArrowRight className='size-3.5' aria-hidden />
-          </Link>
-        </div>
-        <WorksList limit={RECENT_WORKS_LIMIT} compact />
+      <div className='flex items-center justify-between gap-3'>
+        <h2 id='overview-works' className='text-card-title'>
+          {t('Recent works')}
+        </h2>
+        <Link
+          to='/my-works'
+          className='text-primary text-sm font-medium hover:underline'
+        >
+          {t('View all')}
+        </Link>
       </div>
-    </TitledCard>
+      <WorksList limit={RECENT_WORKS_LIMIT} compact />
+    </section>
   )
 }

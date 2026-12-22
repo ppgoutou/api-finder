@@ -59,11 +59,11 @@ function renderWorks(compact: boolean) {
 }
 
 describe('works list layout', () => {
-  it('lays compact works six to a row on wide screens and drops the failure reason', async () => {
+  it('lays compact works four to a row on wide screens and drops the failure reason', async () => {
     renderWorks(true)
 
     const card = await screen.findByRole('article')
-    expect(card.parentElement).toHaveClass('grid-cols-2', 'lg:grid-cols-6')
+    expect(card.parentElement).toHaveClass('grid-cols-2', 'lg:grid-cols-4')
     expect(screen.getByText('Generation failed')).toBeVisible()
     expect(
       screen.queryByText('Upstream rejected the prompt')
