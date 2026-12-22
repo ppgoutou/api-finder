@@ -579,6 +579,18 @@ export interface GetTaskLogsParams {
   end_timestamp?: number
   // A user's own tasks only: image tasks, or every other task.
   kind?: 'image' | 'video'
+  status?: string
+}
+
+/** What was charged over a period, with refunds taken off. */
+export interface GetUserSpendResponse {
+  success: boolean
+  message?: string
+  data?: {
+    quota: number
+    /** Unix time of the period's first charge, 0 without one. */
+    first_charge_at: number
+  }
 }
 
 // ============================================================================

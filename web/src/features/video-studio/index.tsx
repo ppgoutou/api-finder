@@ -89,7 +89,7 @@ export function VideoStudio() {
     (state) => state.auth.user?.used_quota === 0
   )
   const [worksTab, setWorksTab] = useState<WorksTab>(
-    neverCharged ? 'gallery' : 'mine'
+    neverCharged || search.works === 'gallery' ? 'gallery' : 'mine'
   )
   const [topupOpen, setTopupOpen] = useState(false)
   const composerRef = useRef<HTMLElement>(null)

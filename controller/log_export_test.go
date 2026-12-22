@@ -158,6 +158,16 @@ func TestLogExportDatabaseMatrix(t *testing.T) {
 			assert.Equal(t, "primary", all[2]["channel_name"])
 			assert.Contains(t, all[2]["other"], "admin_info")
 			assert.Equal(t, true, all[3]["success"])
+
+			// A user's spend takes refunds off and counts no one else's logs.
+			spendOf := func(userId int, query string) any {
+				return callLogHandler(t, GetUserSpend, userId, common.RoleCommonUser, query)[0]["data"]
+			}
+			assert.Equal(t, map[string]any{"quota": float64(10), "first_charge_at": float64(now - 3600)}, spendOf(1, query))
+			require.NoError(t, model.LOG_DB.Create(&model.Log{UserId: 1, Username: "alice", CreatedAt: now - 30, Type: model.LogTypeRefund, Quota: 4, RequestId: "a-3"}).Error)
+			assert.Equal(t, map[string]any{"quota": float64(6), "first_charge_at": float64(now - 3600)}, spendOf(1, query))
+			assert.Equal(t, map[string]any{"quota": float64(-4), "first_charge_at": float64(0)}, spendOf(1, fmt.Sprintf("start_timestamp=%d&end_timestamp=%d", now-40, now)))
+			assert.Equal(t, map[string]any{"quota": float64(0), "first_charge_at": float64(0)}, spendOf(3, query))
 		})
 	}
 }
@@ -188,7 +198,7 @@ func TestLogExportRules(t *testing.T) {
 
 		// The dashboard follows the same range instead of its old one-month limit.
 		fortyDays := fmt.Sprintf("start_timestamp=%d&end_timestamp=%d", now-40*24*3600, now)
-		for _, handler := range []gin.HandlerFunc{GetUserQuotaDates, GetUserFlowQuotaDates} {
+		for _, handler := range []gin.HandlerFunc{GetUserQuotaDates, GetUserFlowQuotaDates, GetUserSpend} {
 			assert.Equal(t, "The time range cannot exceed {{days}} days", callLogHandler(t, handler, 1, common.RoleCommonUser, tooLong)[0]["message_key"])
 			assert.Equal(t, true, callLogHandler(t, handler, 1, common.RoleCommonUser, fortyDays)[0]["success"])
 		}
