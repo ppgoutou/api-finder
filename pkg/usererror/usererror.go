@@ -354,7 +354,8 @@ var (
 	upstreamModelRejectedPatterns = []string{"model 填写有误", "已停用或下架"}
 	// MaxForAI's lines when too many tasks wait: "当前排队人数较多" on submit,
 	// "当前生成排队较多" on a task it then refunds.
-	queueFullPatterns = []string{"排队人数较多", "排队较多"}
+	// "experiencing high demand" is Gemini's own text, passed on by a supplier.
+	queueFullPatterns = []string{"排队人数较多", "排队较多", "experiencing high demand"}
 	// "真人或肖像" is Fenglang's review naming a reference asset.
 	realPersonPatterns = []string{"privacyinformation", "real person", "真人人脸", "隐私信息", "真人或肖像"}
 )
