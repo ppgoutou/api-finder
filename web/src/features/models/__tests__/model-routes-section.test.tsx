@@ -261,6 +261,37 @@ describe('ModelRoutesSection', () => {
     ).toBeTruthy()
   })
 
+  it('opens and closes a row from a click on its arrow', async () => {
+    renderSection()
+    await screen.findByText('video')
+    const arrow = modelRow('video').querySelector(
+      '[data-slot="collapsible-trigger"] svg'
+    ) as SVGElement
+    const video = within(modelRow('video'))
+
+    await userEvent.click(arrow)
+    expect(video.getByText('9 / 10 succeeded')).toBeTruthy()
+
+    await userEvent.click(arrow)
+    await waitFor(() =>
+      expect(video.queryByText('9 / 10 succeeded')).toBeNull()
+    )
+  })
+
+  it('closes an open row from the button under its tables', async () => {
+    Element.prototype.scrollIntoView = vi.fn()
+    renderSection()
+    await screen.findByText('video')
+    const video = await openRow('video')
+    expect(video.getByText('9 / 10 succeeded')).toBeTruthy()
+
+    await userEvent.click(video.getByRole('button', { name: 'Collapse' }))
+
+    await waitFor(() =>
+      expect(video.queryByText('9 / 10 succeeded')).toBeNull()
+    )
+  })
+
   it('shows each line’s day, share and the order now when a row is opened', async () => {
     renderSection()
     await screen.findByText('video')
