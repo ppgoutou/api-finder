@@ -476,15 +476,33 @@ export async function acknowledgeUpstreamPrices(request: {
 }
 
 /**
- * Stop selling a model through one supplier line: it leaves that channel
- * while another line serves it, otherwise the model is disabled
+ * Stop selling a model through supplier lines that no longer offer it: it
+ * leaves those channels while another line serves it, otherwise the model is
+ * taken down whole (hidden, off every channel, charged price removed)
  */
 export async function takeDownUpstreamModel(request: {
+  model_name: string
+  channel_id?: number
+  channel_ids?: number[]
+}): Promise<UpstreamPriceReportResponse> {
+  const res = await api.post(
+    '/api/models/onboarding/upstream_prices/takedown',
+    request
+  )
+  return res.data
+}
+
+/**
+ * Handle a line whose supplier reports the model down: the line is paused
+ * while another line serves the model, otherwise the model's status becomes
+ * temporarily unavailable
+ */
+export async function markUpstreamUnavailable(request: {
   model_name: string
   channel_id: number
 }): Promise<UpstreamPriceReportResponse> {
   const res = await api.post(
-    '/api/models/onboarding/upstream_prices/takedown',
+    '/api/models/onboarding/upstream_prices/unavailable',
     request
   )
   return res.data

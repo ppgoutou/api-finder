@@ -448,6 +448,17 @@ export type UpstreamGoneLine = {
   other_lines: number
 }
 
+/** A serving supplier line whose supplier reports the model down. */
+export type UpstreamUnavailableLine = {
+  model_name: string
+  channel_id: number
+  channel_name: string
+  /** The supplier's word for it, such as "unavailable". */
+  state: string
+  /** The model's other lines that still take requests. */
+  other_lines: number
+}
+
 export type UpstreamPriceReport = {
   channels: UpstreamPriceChannel[]
   changes: UpstreamPriceChange[]
@@ -463,6 +474,8 @@ export type UpstreamPriceReport = {
   cost_rises?: UpstreamCostRise[]
   /** Serving lines the supplier's list dropped, waiting for review. */
   gone_lines?: UpstreamGoneLine[]
+  /** Serving lines the supplier lists but cannot serve now. */
+  unavailable_lines?: UpstreamUnavailableLine[]
 }
 
 export interface UpstreamPriceReportResponse {

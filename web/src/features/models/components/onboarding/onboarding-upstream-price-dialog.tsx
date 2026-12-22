@@ -452,7 +452,7 @@ export function UpstreamPriceDialog(props: {
         onOpenChange={setConfirmingTakeDown}
         title={t('Take down {{model}}?', { model: props.modelName })}
         desc={t(
-          'If another supplier line still serves this model, it only leaves this line and stays on sale. Otherwise the model is disabled: it leaves the price page and new requests are refused without charge. Both can be undone.'
+          'If another supplier line still serves this model, it only leaves the delisted line and stays on sale. Otherwise the model is taken down: it is hidden from the model square, removed from every channel, and its price is removed.'
         )}
         confirmText={t('Take down')}
         destructive

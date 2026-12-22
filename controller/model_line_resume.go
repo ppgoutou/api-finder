@@ -77,7 +77,9 @@ func fetchMaxforaiHealthy(ctx context.Context, baseURL, key string) (map[string]
 	}
 	healthy := make(map[string]bool, len(list.Data))
 	for _, entry := range list.Data {
-		healthy[entry.Model] = entry.Pricing.Status == "ready" && entry.Health.Status == "available"
+		// "operational" is the site's word for a model with recent orders
+		// that went through; "available" for one without recent orders.
+		healthy[entry.Model] = entry.Pricing.Status == "ready" && (entry.Health.Status == "available" || entry.Health.Status == "operational")
 	}
 	return healthy, nil
 }

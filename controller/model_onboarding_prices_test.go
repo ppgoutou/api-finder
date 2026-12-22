@@ -1135,7 +1135,7 @@ func TestUpstreamPriceLinesCheckApplyAndHandleOneLine(t *testing.T) {
 		"the line the price was applied from becomes the one the model is compared with")
 
 	// Taking a line down while another serves the model only removes it
-	// from that channel; the last line disables the model instead.
+	// from that channel; the last line takes the whole model down.
 	call(TakeDownOnboardingUpstreamModel, `{"model_name":"shared","channel_id":1}`)
 	var first model.Channel
 	require.NoError(t, model.DB.First(&first, 1).Error)
@@ -1147,13 +1147,115 @@ func TestUpstreamPriceLinesCheckApplyAndHandleOneLine(t *testing.T) {
 	require.NoError(t, model.DB.Model(&model.Model{}).Where("model_name = ? AND status = ?", "shared", model.ModelStatusDisabled).Count(&disabled).Error)
 	assert.Zero(t, disabled, "the model stays on sale through line b")
 
-	call(TakeDownOnboardingUpstreamModel, `{"model_name":"shared","channel_id":2}`)
-	var second model.Channel
+	require.NoError(t, model.DB.Create(&model.Channel{Id: 3, Type: 1, Key: "k3", Status: common.ChannelStatusManuallyDisabled, Name: "idle", Group: "default", Models: "shared,spare"}).Error)
+	call(TakeDownOnboardingUpstreamModel, `{"model_name":"shared","channel_ids":[2]}`)
+	var second, idle model.Channel
 	require.NoError(t, model.DB.First(&second, 2).Error)
-	assert.Equal(t, "shared", second.Models, "the last line keeps the model, so it can be put back in one step")
+	assert.Empty(t, second.Models, "the last line drops the model too")
+	require.NoError(t, model.DB.First(&idle, 3).Error)
+	assert.Equal(t, "spare", idle.Models, "a disabled channel cannot bring the model back by being enabled")
 	var meta model.Model
 	require.NoError(t, model.DB.Where("model_name = ?", "shared").First(&meta).Error)
-	assert.Equal(t, model.ModelStatusDisabled, meta.Status)
+	assert.Equal(t, model.ModelStatusDisabled, meta.Status, "the model leaves the catalog")
+	snapshot, err = model.GetModelPricingSnapshot([]string{"shared"})
+	require.NoError(t, err)
+	assert.Empty(t, chargedModelPricing(snapshot.Entries[0].Configured), "the charged price is removed")
+	assert.NotContains(t, readOnboardingOption[map[string]onboardingMarkup](onboardingMarkupOption), "shared", "and so is its markup")
+}
+
+func TestUpstreamUnavailableLineIsPausedOrMarksTheModelUnavailable(t *testing.T) {
+	modelManagementDB(t, "sqlite", "")
+	service.InitHttpClient()
+	t.Cleanup(func() { _ = model.LoadModelRoutes("") })
+	health := "unavailable"
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"object":"list","currency":"CNY","group":"auto","data":[
+			{"model":"XK-kling","capability":"video","pricing":{"currency":"CNY","billing_type":"per_second","status":"ready","tiers":[{"resolution":"480p","unit":"per_second","price":0.2}]},"health":{"status":"` + health + `"}},
+			{"model":"官转-wan","capability":"video","pricing":{"currency":"CNY","billing_type":"per_second","status":"ready","tiers":[{"resolution":"480p","unit":"per_second","price":0.1}]},"health":{"status":"` + health + `"}},
+			{"model":"IMG-1","capability":"image","pricing":{"currency":"CNY","billing_type":"per_request","status":"ready","tiers":[{"resolution":"1k","unit":"per_request","price":0.05}]},"health":{"status":"degraded"}}
+		]}`))
+	}))
+	t.Cleanup(upstream.Close)
+	require.NoError(t, model.DB.AutoMigrate(&model.TaskPlugin{}))
+	require.NoError(t, model.SaveTaskPlugin(&model.TaskPlugin{Key: "maxforai", APIVersion: 1, Version: "1.0.0", Source: maxforaiTestPluginSource, SourceHash: "maxforai-1", Enabled: true}))
+	require.NoError(t, model.ActivateTaskPlugin("maxforai", "1.0.0"))
+	require.NoError(t, syncTaskPluginsOnce())
+	t.Cleanup(func() { jsplugin.DefaultRegistry.Unregister("maxforai") })
+	baseURL := upstream.URL
+	setting := `{"task_plugin_key":"maxforai"}`
+	require.NoError(t, model.DB.Create(&model.Channel{
+		Id: 1, Type: constant.ChannelTypeTaskPlugin, Key: "channel-key", Status: common.ChannelStatusEnabled, Name: "MF",
+		Group: "default", Models: "kling-MF,wan-MF,image-MF", BaseURL: &baseURL, Setting: &setting,
+	}).Error)
+	require.NoError(t, model.DB.Create(&model.Channel{
+		Id: 2, Type: 1, Key: "k", Status: common.ChannelStatusEnabled, Name: "other", Group: "default", Models: "wan-MF",
+	}).Error)
+	_, err := checkUpstreamPrices(context.Background())
+	require.NoError(t, err)
+
+	mark := func(body string) []upstreamUnavailableLine {
+		t.Helper()
+		recorder := httptest.NewRecorder()
+		context, _ := gin.CreateTestContext(recorder)
+		context.Request = httptest.NewRequest(http.MethodPost, "/", strings.NewReader(body))
+		if body == "" {
+			GetOnboardingUpstreamPrices(context)
+		} else {
+			MarkOnboardingUpstreamUnavailable(context)
+		}
+		var response struct {
+			Success bool `json:"success"`
+			Data    struct {
+				Unavailable []upstreamUnavailableLine `json:"unavailable_lines"`
+			} `json:"data"`
+		}
+		require.NoError(t, common.Unmarshal(recorder.Body.Bytes(), &response))
+		require.True(t, response.Success, recorder.Body.String())
+		return response.Data.Unavailable
+	}
+	status := func(name string) (int, string) {
+		var meta model.Model
+		if err := model.DB.Where("model_name = ?", name).First(&meta).Error; err != nil {
+			return model.ModelStatusEnabled, ""
+		}
+		return meta.Status, meta.UnavailableReason
+	}
+
+	assert.Equal(t, []upstreamUnavailableLine{
+		{ModelName: "kling-MF", ChannelID: 1, ChannelName: "MF", State: "unavailable"},
+		{ModelName: "wan-MF", ChannelID: 1, ChannelName: "MF", State: "unavailable", OtherLines: 1},
+	}, mark(""), "a degraded model still takes orders and is not listed")
+
+	// Another channel still serves the model: only this line is paused.
+	left := mark(`{"model_name":"wan-MF","channel_id":1}`)
+	assert.Equal(t, []model.ModelRouteLine{{ChannelID: 1, Off: true, ResumeWhenHealthy: true}}, model.GetModelRoutes()["wan-MF"].Lines)
+	wanStatus, _ := status("wan-MF")
+	assert.Equal(t, model.ModelStatusEnabled, wanStatus, "the model stays on sale through the other channel")
+	assert.Equal(t, []upstreamUnavailableLine{{ModelName: "kling-MF", ChannelID: 1, ChannelName: "MF", State: "unavailable"}}, left)
+
+	// The only line: the model itself becomes unavailable.
+	assert.Empty(t, mark(`{"model_name":"kling-MF","channel_id":1}`), "a marked model is handled")
+	klingStatus, reason := status("kling-MF")
+	assert.Equal(t, model.ModelStatusUnavailable, klingStatus)
+	assert.Equal(t, upstreamUnavailableReason, reason)
+	var served model.Channel
+	require.NoError(t, model.DB.First(&served, 1).Error)
+	assert.Equal(t, "kling-MF,wan-MF,image-MF", served.Models, "channels and prices are kept for the supplier's recovery")
+
+	_, err = checkUpstreamPrices(context.Background())
+	require.NoError(t, err)
+	klingStatus, _ = status("kling-MF")
+	assert.Equal(t, model.ModelStatusUnavailable, klingStatus, "the mark stays while the supplier is still down")
+
+	health = "operational"
+	_, err = checkUpstreamPrices(context.Background())
+	require.NoError(t, err)
+	klingStatus, reason = status("kling-MF")
+	assert.Equal(t, model.ModelStatusEnabled, klingStatus, "the model is listed again once the supplier serves it")
+	assert.Empty(t, reason)
+	resumed, err := resumeHealthyLines(context.Background())
+	require.NoError(t, err)
+	assert.Equal(t, []string{"wan-MF · MF（渠道 1）· 上游 官转-wan"}, resumed, "the paused line reopens by itself")
 }
 
 func TestSetModelOnboardingIgnoredMovesModelsAside(t *testing.T) {
