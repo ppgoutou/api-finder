@@ -247,7 +247,7 @@ func TestModelRoutesPickChannelsByTheChosenMode(t *testing.T) {
 	ok, data = call(GetModelRoutes, http.MethodGet, "")
 	require.True(t, ok)
 	assert.Empty(t, data)
-	assert.Equal(t, model.ModelRoute{Lines: []model.ModelRouteLine{{ChannelID: 1, Off: true}}}, model.GetModelRoutes()["video"])
+	assert.Equal(t, model.ModelRoute{Mode: model.RouteModeDefault, Lines: []model.ModelRouteLine{{ChannelID: 1, Off: true}}}, model.GetModelRoutes()["video"])
 
 	ok, data = call(PauseModelLine, http.MethodPost, `{"model_name":"video","channel_id":1,"paused":false}`)
 	require.True(t, ok, data)
