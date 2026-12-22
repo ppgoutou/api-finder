@@ -9868,6 +9868,12 @@
     "Fastest": "Fastest",
     "{{time}} slower": "{{time}} slower",
     "Slowest {{time}} · {{tasks}} finished tasks": "Slowest {{time}} · {{tasks}} finished tasks",
-    "{{options}} options at the same price": "{{options}} options at the same price"
+    "{{options}} options at the same price": "{{options}} options at the same price",
+    "{{count}} unsaved": "{{count}} unsaved",
+    "Undo changes": "Undo changes",
+    "Prices in {{unit}}": "Prices in {{unit}}",
+    "Cost went up": "Cost went up",
+    "Taken down by supplier": "Taken down by supplier",
+    "Each cell shows the supply price on the left and the margin at the current final price on the right.": "Each cell shows the supply price on the left and the margin at the current final price on the right."
   }
 }

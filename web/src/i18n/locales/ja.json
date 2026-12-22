@@ -9868,6 +9868,12 @@
     "Fastest": "最速",
     "{{time}} slower": "{{time}} 遅い",
     "Slowest {{time}} · {{tasks}} finished tasks": "最長 {{time}} · 成功タスク {{tasks}} 件",
-    "{{options}} options at the same price": "{{options}} 個のオプションが同じ価格"
+    "{{options}} options at the same price": "{{options}} 個のオプションが同じ価格",
+    "{{count}} unsaved": "未保存 {{count}} 件",
+    "Undo changes": "変更を取り消す",
+    "Prices in {{unit}}": "単位 {{unit}}",
+    "Cost went up": "仕入れ値上昇",
+    "Taken down by supplier": "供給元が提供終了",
+    "Each cell shows the supply price on the left and the margin at the current final price on the right.": "各セルの左は仕入れ価格、右は現在の最終価格での粗利率です。"
   }
 }

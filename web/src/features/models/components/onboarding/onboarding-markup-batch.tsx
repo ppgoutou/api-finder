@@ -26,7 +26,13 @@ import {
   InputGroupInput,
   InputGroupText,
 } from '@/components/ui/input-group'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 
 import type { BatchOperation, MarginBasis } from '../../lib/onboarding-markup'
 
@@ -56,7 +62,7 @@ export function OnboardingMarkupBatch(props: {
   onClear: (onlySelected: boolean) => void
 }) {
   const { t } = useTranslation()
-  const [operation, setOperation] = useState<MarkupBatchOperation>('add')
+  const [operation, setOperation] = useState<MarkupBatchOperation>('margin')
   const [basis, setBasis] = useState<MarginBasis>('floor')
   const [text, setText] = useState('')
   const margin = operation === 'margin'
@@ -76,44 +82,60 @@ export function OnboardingMarkupBatch(props: {
     { value: 'margin', label: t('Target margin') },
   ]
 
+  const bases: { value: MarginBasis; label: string }[] = [
+    { value: 'floor', label: t('Floor on every line') },
+    { value: 'price_basis', label: t('Price basis line') },
+  ]
+
   return (
-    <div className='flex flex-wrap items-center gap-2'>
-      <ToggleGroup
-        value={[operation]}
-        onValueChange={(next) => {
-          const picked = next.find((item) => item !== operation)
-          if (picked) setOperation(picked as MarkupBatchOperation)
+    <div className='flex flex-wrap items-center gap-2 font-normal'>
+      <Select
+        value={operation}
+        items={operations}
+        onValueChange={(value) => {
+          if (value) setOperation(value)
         }}
-        aria-label={t('Batch adjustment type')}
-        variant='outline'
-        size='sm'
       >
-        {operations.map((item) => (
-          <ToggleGroupItem key={item.value} value={item.value}>
-            {item.label}
-          </ToggleGroupItem>
-        ))}
-      </ToggleGroup>
-      {margin && props.showMarginBasis && (
-        <ToggleGroup
-          value={[basis]}
-          onValueChange={(next) => {
-            const picked = next.find((item) => item !== basis)
-            if (picked) setBasis(picked as MarginBasis)
-          }}
-          aria-label={t('Margin basis')}
-          variant='outline'
+        <SelectTrigger
           size='sm'
+          className='bg-background w-32'
+          aria-label={t('Batch adjustment type')}
         >
-          <ToggleGroupItem value='floor'>
-            {t('Floor on every line')}
-          </ToggleGroupItem>
-          <ToggleGroupItem value='price_basis'>
-            {t('Price basis line')}
-          </ToggleGroupItem>
-        </ToggleGroup>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {operations.map((item) => (
+            <SelectItem key={item.value} value={item.value}>
+              {item.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      {margin && props.showMarginBasis && (
+        <Select
+          value={basis}
+          items={bases}
+          onValueChange={(value) => {
+            if (value) setBasis(value)
+          }}
+        >
+          <SelectTrigger
+            size='sm'
+            className='bg-background w-40'
+            aria-label={t('Margin basis')}
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {bases.map((item) => (
+              <SelectItem key={item.value} value={item.value}>
+                {item.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       )}
-      <InputGroup className='w-32'>
+      <InputGroup className='bg-background h-7 w-28'>
         {!percent && (
           <InputGroupAddon>
             <InputGroupText>{props.symbol}</InputGroupText>
@@ -134,18 +156,12 @@ export function OnboardingMarkupBatch(props: {
       <Button
         size='sm'
         variant='outline'
-        disabled={!valid || !hasSelection}
-        onClick={() => props.onApply(operation, value, true, basis)}
-      >
-        {t('Apply to selected ({{count}})', { count: props.selectedCount })}
-      </Button>
-      <Button
-        size='sm'
-        variant='outline'
         disabled={!valid}
-        onClick={() => props.onApply(operation, value, false, basis)}
+        onClick={() => props.onApply(operation, value, hasSelection, basis)}
       >
-        {t('Apply to all')}
+        {hasSelection
+          ? t('Apply to selected ({{count}})', { count: props.selectedCount })
+          : t('Apply to all')}
       </Button>
       <Button
         size='sm'

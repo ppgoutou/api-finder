@@ -17,7 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -45,6 +45,7 @@ import type { PricingCategory } from '@/features/pricing/types'
 import { getCurrencyDisplay } from '@/lib/currency'
 import { formatPercent } from '@/lib/format'
 import { requireServerSuccess } from '@/lib/server-error-message'
+import { cn } from '@/lib/utils'
 import { useSystemConfigStore } from '@/stores/system-config-store'
 
 import { setPriceMarkup } from '../../api'
@@ -64,6 +65,7 @@ import {
 } from '../../lib/onboarding-markup'
 import { modelsQueryKeys } from '../../lib/query-keys'
 import type { OnboardingMarkup, UpstreamModelLine } from '../../types'
+import { PriceSectionCard } from '../price-section-card'
 import {
   OnboardingMarkupBatch,
   type MarkupBatchOperation,
@@ -102,6 +104,8 @@ export function OnboardingMarkupTable(props: {
   group?: string
   /** The model's supplier lines, whose costs bound each tier's margin. */
   lines?: UpstreamModelLine[]
+  /** Shown at the end of the title bar. */
+  action?: ReactNode
 }) {
   const { t, i18n } = useTranslation()
   const queryClient = useQueryClient()
@@ -162,17 +166,8 @@ export function OnboardingMarkupTable(props: {
     group === undefined ? props.priceFactor : props.groupRatios[group]
   const groupScale = groupRatio / props.priceFactor
   let unit = t('s')
-  let priceHeading = t('Price per second')
-  let profitHeading = t('Profit per second')
-  if (perImage) {
-    unit = t('image')
-    priceHeading = t('Price per image')
-    profitHeading = t('Profit per image')
-  } else if (perVideo) {
-    unit = t('video')
-    priceHeading = t('Price per video')
-    profitHeading = t('Profit per video')
-  }
+  if (perImage) unit = t('image')
+  else if (perVideo) unit = t('video')
 
   // Inputs hold display-currency text; saved markups are USD.
   const savedText = useMemo(() => {
@@ -205,8 +200,12 @@ export function OnboardingMarkupTable(props: {
     if (row.supply * props.priceFactor + value <= 0) notPositive.add(row.tier)
   }
   const invalid = badInput.size > 0 || notPositive.size > 0
-  const dirty = rows.some(
-    (row) => (draft[row.tier]?.trim() ?? '') !== (savedText[row.tier] ?? '')
+  const edited = new Set(
+    rows
+      .filter(
+        (row) => (draft[row.tier]?.trim() ?? '') !== (savedText[row.tier] ?? '')
+      )
+      .map((row) => row.tier)
   )
 
   const save = useMutation({
@@ -234,7 +233,7 @@ export function OnboardingMarkupTable(props: {
   })
 
   if (rows.length === 0) return null
-  const price = (usd: number) => `${symbol}${(usd * rate).toFixed(4)}/${unit}`
+  const price = (usd: number) => `${symbol}${(usd * rate).toFixed(4)}`
   const groupFinal = (row: MarkupRow) =>
     (row.supply * props.priceFactor + (amounts[row.tier] ?? 0)) * groupScale
   const inScope = (onlySelected: boolean) =>
@@ -344,20 +343,28 @@ export function OnboardingMarkupTable(props: {
     {
       id: 'supply',
       header: t('Supply price'),
-      cellClassName: 'font-mono',
+      className: 'text-right',
+      cellClassName: 'text-muted-foreground text-right tabular-nums',
       cell: (row) => price(row.supply),
     },
     {
       id: 'ratio',
       header: t('Group ratio price (×{{ratio}})', { ratio: groupRatio }),
-      cellClassName: 'font-mono',
+      className: 'text-right',
+      cellClassName: 'text-muted-foreground text-right tabular-nums',
       cell: (row) => price(row.supply * groupRatio),
     },
     {
       id: 'markup',
       header: t('Price adjustment'),
+      className: 'text-right',
       cell: (row) => (
-        <InputGroup className='w-36'>
+        <InputGroup
+          className={cn(
+            'bg-background ml-auto w-32',
+            edited.has(row.tier) && 'border-warning'
+          )}
+        >
           <InputGroupAddon>
             <InputGroupText>{symbol}</InputGroupText>
           </InputGroupAddon>
@@ -365,9 +372,10 @@ export function OnboardingMarkupTable(props: {
             inputMode='decimal'
             aria-label={adjustmentLabel(row)}
             aria-invalid={badInput.has(row.tier) || notPositive.has(row.tier)}
-            className={
-              (amounts[row.tier] ?? 0) < 0 ? 'text-success' : undefined
-            }
+            className={cn(
+              'text-right tabular-nums',
+              (amounts[row.tier] ?? 0) < 0 && 'text-success'
+            )}
             placeholder='0'
             value={draft[row.tier] ?? ''}
             onChange={(event) =>
@@ -377,23 +385,21 @@ export function OnboardingMarkupTable(props: {
               }))
             }
           />
-          <InputGroupAddon align='inline-end'>
-            <InputGroupText>/{unit}</InputGroupText>
-          </InputGroupAddon>
         </InputGroup>
       ),
     },
     {
       id: 'final',
       header: t('Final price'),
-      cellClassName: 'font-mono font-medium',
+      className: 'text-right',
+      cellClassName: 'text-right font-semibold tabular-nums',
       cell: (row) => {
         const final = groupFinal(row)
         if (final >= row.supply) return price(final)
         return (
           <div className='text-destructive space-y-0.5'>
             <div>{price(final)}</div>
-            <div className='font-sans text-xs font-normal'>
+            <div className='text-xs font-normal'>
               {final > 0 ? t('Below supply price') : t('Must be above 0')}
             </div>
           </div>
@@ -401,51 +407,52 @@ export function OnboardingMarkupTable(props: {
       },
     },
     {
-      id: 'profit',
-      header: profitHeading,
-      cellClassName: 'font-mono',
-      cell: (row) => {
-        const profit = groupFinal(row) - row.supply
-        return (
-          <span className={profit < 0 ? 'text-destructive' : 'text-success'}>
-            {price(profit)}
-          </span>
-        )
-      },
-    },
-    {
       id: 'margin',
-      header: t('Gross margin'),
-      cellClassName: 'font-mono',
+      header: `${t('Gross margin')} / ${t('Profit')}`,
+      className: 'text-right',
+      cellClassName: 'text-right tabular-nums',
       cell: (row) => {
         const final = groupFinal(row)
-        if (final <= 0) return <span className='text-muted-foreground'>—</span>
+        const profit = final - row.supply
         const range = spread(row)
-        if (range) {
-          const lowest = (final - range.dearest.cost) / final
-          const highest = (final - range.cheapest) / final
-          return (
-            <div className='space-y-0.5'>
-              <div className={lowest < 0 ? 'text-destructive' : 'text-success'}>
-                {formatPercent(lowest * 100)} – {formatPercent(highest * 100)}
-              </div>
-              <div className='text-muted-foreground font-sans text-xs'>
+        const lowest = (final - (range?.dearest.cost ?? row.supply)) / final
+        const highest = (final - (range?.cheapest ?? row.supply)) / final
+        let margin = '—'
+        if (final > 0) {
+          margin = formatPercent(lowest * 100)
+          if (range) margin += ` – ${formatPercent(highest * 100)}`
+        }
+        return (
+          <div className='space-y-0.5'>
+            <div
+              className={cn(
+                'font-medium',
+                final <= 0 && 'text-muted-foreground',
+                final > 0 && (lowest < 0 ? 'text-destructive' : 'text-success')
+              )}
+            >
+              {margin}
+            </div>
+            <div className='text-muted-foreground text-xs'>
+              {t('Profit')}{' '}
+              <span className={cn(profit < 0 && 'text-destructive')}>
+                {price(profit)}
+              </span>
+            </div>
+            {final > 0 && range && (
+              <div className='text-muted-foreground text-xs'>
                 {t('Lowest on {{line}}', { line: range.dearest.channelName })}
               </div>
-            </div>
-          )
-        }
-        const margin = (final - row.supply) / final
-        return (
-          <span className={margin < 0 ? 'text-destructive' : 'text-success'}>
-            {formatPercent(margin * 100)}
-          </span>
+            )}
+          </div>
         )
       },
     },
     {
       id: 'official',
       header: t('Share of official price'),
+      className: 'text-right',
+      cellClassName: 'text-right whitespace-normal tabular-nums',
       cell: (row) => {
         const officialPrice = officialSecondPrice(row, official)
         if (!officialPrice) {
@@ -476,7 +483,7 @@ export function OnboardingMarkupTable(props: {
                 discount: Number((share * 10).toFixed(2)),
               })}
             </div>
-            <div className='text-muted-foreground font-mono text-xs'>
+            <div className='text-muted-foreground text-xs'>
               {t('Official {{price}}', { price: price(officialPrice) })}
             </div>
           </div>
@@ -503,83 +510,119 @@ export function OnboardingMarkupTable(props: {
   }
 
   return (
-    <section className='space-y-2'>
-      <div className='flex flex-wrap items-center justify-between gap-2'>
-        <h4 className='text-sm font-medium'>{priceHeading}</h4>
-        {props.group === undefined && groups.length > 1 && (
-          <Select
-            value={group ?? null}
-            items={groups.map((name) => ({
-              value: name,
-              label: `${name} ×${props.groupRatios[name]}`,
-            }))}
-            onValueChange={(value) => {
-              if (value) setPickedGroup(value)
-            }}
-          >
-            <SelectTrigger size='sm' className='w-48' aria-label={t('Group')}>
-              <SelectValue placeholder={t('Group')} />
-            </SelectTrigger>
-            <SelectContent>
-              {groups.map((name) => (
-                <SelectItem key={name} value={name}>
-                  {name} ×{props.groupRatios[name]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        )}
-      </div>
-      <OnboardingMarkupBatch
-        symbol={symbol}
-        unit={unit}
-        selectedCount={selected.size}
-        showMarginBasis={hasSpread}
-        onApply={applyBatch}
-        onClear={clearBatch}
-      />
+    <PriceSectionCard
+      tone='price'
+      title={t('Selling price')}
+      toolbar={
+        <OnboardingMarkupBatch
+          symbol={symbol}
+          unit={unit}
+          selectedCount={selected.size}
+          showMarginBasis={hasSpread}
+          onApply={applyBatch}
+          onClear={clearBatch}
+        />
+      }
+      action={
+        <div className='flex flex-wrap items-center gap-2'>
+          {props.group === undefined && groups.length > 1 && (
+            <Select
+              value={group ?? null}
+              items={groups.map((name) => ({
+                value: name,
+                label: `${name} ×${props.groupRatios[name]}`,
+              }))}
+              onValueChange={(value) => {
+                if (value) setPickedGroup(value)
+              }}
+            >
+              <SelectTrigger
+                size='sm'
+                className='bg-background w-48'
+                aria-label={t('Group')}
+              >
+                <SelectValue placeholder={t('Group')} />
+              </SelectTrigger>
+              <SelectContent>
+                {groups.map((name) => (
+                  <SelectItem key={name} value={name}>
+                    {name} ×{props.groupRatios[name]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+          {props.action}
+        </div>
+      }
+    >
       <StaticDataTable
-        tableClassName='text-sm'
-        headerRowClassName='hover:bg-transparent'
+        className='rounded-none border-0'
+        tableClassName='text-sm [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:last-child]:pr-4'
+        headerRowClassName='bg-brand/5 hover:bg-brand/5'
         data={rows}
         getRowKey={(row) => row.tier}
+        getRowClassName={(row) =>
+          selected.has(row.tier) ? 'bg-brand/5 hover:bg-brand/10' : undefined
+        }
         columns={columns}
       />
-      <p className='text-muted-foreground text-xs'>{footnote}</p>
-      {hasSpread && (
-        <p className='text-muted-foreground text-xs'>
-          {t(
-            'Tiers served by several supplier lines show the margin range across them. A target margin is reached on the dearest line by default, so every line earns at least that much.'
+      <div className='flex flex-wrap items-center justify-end gap-2 border-t px-4 py-2'>
+        <div className='text-muted-foreground min-w-0 flex-1 basis-80 space-y-1 text-xs'>
+          <p>
+            {t('Prices in {{unit}}', { unit: `${symbol}/${unit}` })}
+            {' · '}
+            <span>{footnote}</span>
+          </p>
+          {hasSpread && (
+            <p>
+              {t(
+                'Tiers served by several supplier lines show the margin range across them. A target margin is reached on the dearest line by default, so every line earns at least that much.'
+              )}
+            </p>
           )}
-        </p>
-      )}
-      {group !== factorGroup && (
-        <p className='text-muted-foreground text-xs'>
-          {t(
-            'Adjustments are entered for the {{base}} group; the {{group}} group pays them scaled by its ratio.',
-            { base: factorGroup ?? 'default', group }
+          {group !== factorGroup && (
+            <p>
+              {t(
+                'Adjustments are entered for the {{base}} group; the {{group}} group pays them scaled by its ratio.',
+                { base: factorGroup ?? 'default', group }
+              )}
+            </p>
           )}
-        </p>
-      )}
-      {badInput.size > 0 && (
-        <p role='alert' className='text-destructive text-sm'>
-          {t('Enter a valid adjustment amount')}
-        </p>
-      )}
-      {notPositive.size > 0 && (
-        <p role='alert' className='text-destructive text-sm'>
-          {t('The final price must stay above 0')}
-        </p>
-      )}
-      <div className='flex justify-end'>
-        <Button
-          size='sm'
-          disabled={!dirty || invalid || save.isPending}
-          onClick={() => save.mutate()}
-        >
-          {save.isPending ? t('Saving...') : t('Save price adjustments')}
-        </Button>
+          {badInput.size > 0 && (
+            <p role='alert' className='text-destructive text-sm'>
+              {t('Enter a valid adjustment amount')}
+            </p>
+          )}
+          {notPositive.size > 0 && (
+            <p role='alert' className='text-destructive text-sm'>
+              {t('The final price must stay above 0')}
+            </p>
+          )}
+        </div>
+        {edited.size > 0 && (
+          <div className='flex flex-wrap items-center gap-2'>
+            <span role='status' className='text-warning text-sm font-medium'>
+              {t('{{count}} unsaved', { count: edited.size })}
+            </span>
+            <Button
+              size='sm'
+              variant='outline'
+              disabled={save.isPending}
+              onClick={() => setDraft(savedText)}
+            >
+              {t('Undo changes')}
+            </Button>
+            <Button
+              size='sm'
+              disabled={invalid || save.isPending}
+              onClick={() => save.mutate()}
+            >
+              {save.isPending ? t('Saving...') : t('Save price adjustments')}
+            </Button>
+          </div>
+        )}
       </div>
-    </section>
+    </PriceSectionCard>
   )
 }

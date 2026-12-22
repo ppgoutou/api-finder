@@ -9868,6 +9868,12 @@
     "Fastest": "最快",
     "{{time}} slower": "慢 {{time}}",
     "Slowest {{time}} · {{tasks}} finished tasks": "最慢 {{time}} · 依 {{tasks}} 個成功任務",
-    "{{options}} options at the same price": "{{options}} 個規格價格相同"
+    "{{options}} options at the same price": "{{options}} 個規格價格相同",
+    "{{count}} unsaved": "{{count}} 處未儲存",
+    "Undo changes": "復原",
+    "Prices in {{unit}}": "單位 {{unit}}",
+    "Cost went up": "成本上漲",
+    "Taken down by supplier": "上游已下架",
+    "Each cell shows the supply price on the left and the margin at the current final price on the right.": "每格左側是供貨價，右側是按目前最終價算出的毛利率。"
   }
 }

@@ -31,19 +31,24 @@ import { cn } from '@/lib/utils'
 import { useSystemConfigStore } from '@/stores/system-config-store'
 
 import {
+  entryMarkupRows,
   lineBreakEvenSeconds,
   lineCostRows,
   markupRowCondition,
   type LineCostRow,
+  type MarkupRow,
 } from '../lib/onboarding-markup'
 import type { OnboardingMarkup, UpstreamModelLine } from '../types'
+import { PriceSectionCard } from './price-section-card'
 
-type LineView = { line: UpstreamModelLine; rows: LineCostRow[] }
+type LineView = { line: UpstreamModelLine; rows: Map<string, LineCostRow> }
 
 /**
- * Every supplier line of one model: what each costs per tier, then and now,
- * next to the one sale price customers pay, so each line's margin shows. The
- * line the price is compared with is marked; a changed line opens its review.
+ * Every supplier line of one model side by side: what each costs per tier,
+ * with the cost before a change, and the margin at the one sale price
+ * customers pay. The line the price is compared with is marked; a changed
+ * line opens its review. A single line that costs what the price table above
+ * already shows is one short row instead.
  * Admin only: it shows supply prices.
  */
 export function PriceUpstreamLines(props: {
@@ -64,168 +69,195 @@ export function PriceUpstreamLines(props: {
   const rate = meta.kind === 'tokens' ? 1 : meta.exchangeRate
   const views: LineView[] = props.lines.map((line) => ({
     line,
-    rows: lineCostRows(props.entry, props.markup, line, props.priceFactor),
+    rows: new Map(
+      lineCostRows(props.entry, props.markup, line, props.priceFactor).map(
+        (row) => [row.row.tier, row]
+      )
+    ),
   }))
-
-  const amount = (
-    usd: number | undefined,
-    per: LineCostRow['row']['unit'] | undefined
-  ) => {
-    if (usd === undefined) return '—'
-    let unit = t('s')
-    if (per === 'image') unit = t('image')
-    else if (per === 'video') unit = t('video')
-    return `${symbol}${(usd * rate).toFixed(4)}/${unit}`
+  // Every tier some line has a cost for, in the order the lines list them.
+  const tiers = new Map<string, MarkupRow>()
+  for (const view of views) {
+    for (const [tier, item] of view.rows) {
+      if (!tiers.has(tier)) tiers.set(tier, item.row)
+    }
   }
-  // One line per tier inside a cell, so a line's tiers read across.
-  const perTier = (
-    view: LineView,
-    render: (row: LineCostRow) => React.ReactNode
-  ) =>
-    view.rows.length === 0 ? (
-      '—'
-    ) : (
-      <div className='space-y-1'>
-        {view.rows.map((row) => (
-          <div key={row.row.tier}>{render(row)}</div>
-        ))}
-      </div>
-    )
+  const supplies = new Map(
+    entryMarkupRows(props.entry, props.markup).map((row) => [row.tier, row])
+  )
+  const repeatsPriceTable =
+    views.length === 1 &&
+    !views[0].line.changed &&
+    [...views[0].rows].every(([tier, item]) => {
+      const shown = supplies.get(tier)
+      return (
+        shown?.unit === item.row.unit &&
+        [item.latest, item.baseline].every(
+          (cost) =>
+            cost === undefined || cost.toFixed(6) === shown.supply.toFixed(6)
+        )
+      )
+    })
 
-  const columns: StaticDataTableColumn<LineView>[] = [
-    {
-      id: 'line',
-      header: t('Supplier line'),
-      cell: (view) => (
-        <div className='space-y-1'>
-          <div className='font-medium'>{view.line.channel_name}</div>
-          {view.line.channel_id === props.comparedChannelId &&
-            view.line.serving && (
-              <StatusBadge size='sm' variant='info' label={t('Price basis')} />
-            )}
-        </div>
-      ),
-    },
-    {
-      id: 'status',
-      header: t('Status'),
-      cell: (view) => <LineStatus line={view.line} />,
-    },
+  const amount = (usd: number, unit: MarkupRow['unit']) => {
+    let label = t('s')
+    if (unit === 'image') label = t('image')
+    else if (unit === 'video') label = t('video')
+    return `${symbol}${(usd * rate).toFixed(4)}/${label}`
+  }
+  const lineTitle = (view: LineView) => (
+    <>
+      <span className='text-foreground font-medium'>
+        {view.line.channel_name}
+      </span>
+      {view.line.channel_id === props.comparedChannelId &&
+        view.line.serving && (
+          <StatusBadge
+            size='sm'
+            variant='info'
+            className='bg-info/10'
+            label={t('Price basis')}
+          />
+        )}
+      <LineStatus line={view.line} />
+    </>
+  )
+  const reviewButton = (view: LineView) => {
+    const pending = view.line.changed || view.line.gone
+    if (!view.line.serving || !(view.line.latest || view.line.gone)) return null
+    return (
+      <Button
+        size='sm'
+        className='ml-auto'
+        variant={pending ? 'default' : 'outline'}
+        disabled={props.busy}
+        aria-label={`${pending ? t('Review change') : t('View')} ${view.line.channel_name}`}
+        onClick={() => props.onReview(view.line)}
+      >
+        {pending ? t('Review change') : t('View')}
+      </Button>
+    )
+  }
+
+  if (tiers.size === 0 || repeatsPriceTable) {
+    return (
+      <PriceSectionCard tone='lines' title={t('Supplier lines')}>
+        <ul className='divide-y'>
+          {views.map((view) => (
+            <li
+              key={view.line.channel_id}
+              className='flex min-h-11 flex-wrap items-center gap-2 px-4 py-2 text-sm'
+            >
+              {lineTitle(view)}
+              {reviewButton(view)}
+            </li>
+          ))}
+        </ul>
+      </PriceSectionCard>
+    )
+  }
+
+  const columns: StaticDataTableColumn<[string, MarkupRow]>[] = [
     {
       id: 'condition',
       header: t('Conditions'),
-      cell: (view) =>
-        perTier(view, (row) =>
-          markupRowCondition(
-            row.row,
-            view.rows.length === 1,
-            props.entry.usage_schema,
-            language,
-            t
-          )
+      className: 'min-w-40 pl-4',
+      cellClassName: 'pl-4 font-medium whitespace-normal',
+      cell: ([, row]) =>
+        markupRowCondition(
+          row,
+          tiers.size === 1,
+          props.entry.usage_schema,
+          language,
+          t
         ),
     },
-    {
-      id: 'baseline',
-      header: t('Current supply price'),
-      cellClassName: 'font-mono',
-      cell: (view) =>
-        perTier(view, (row) => amount(row.baseline, row.row.unit)),
-    },
-    {
-      id: 'latest',
-      header: t('Latest supply price'),
-      cellClassName: 'font-mono font-medium',
-      cell: (view) =>
-        perTier(view, (row) => (
-          <span
-            className={cn(
-              row.baseline !== undefined &&
-                row.latest !== undefined &&
-                row.latest > row.baseline &&
-                'text-destructive',
-              row.baseline !== undefined &&
-                row.latest !== undefined &&
-                row.latest < row.baseline &&
-                'text-success'
-            )}
-          >
-            {amount(row.latest, row.row.unit)}
-          </span>
-        )),
-    },
-    {
-      id: 'sale',
-      header: t('Current final price'),
-      cellClassName: 'font-mono',
-      cell: (view) =>
-        perTier(view, (row) => amount(row.sale, row.saleUnit ?? row.row.unit)),
-    },
-    {
-      id: 'margin',
-      header: t('Margin'),
-      cellClassName: 'font-mono',
-      cell: (view) =>
-        perTier(view, (row) => {
-          const breakEven = lineBreakEvenSeconds(row)
-          if (breakEven !== undefined) {
-            return (
-              <span className='font-sans'>
-                {t('Pays off from {{seconds}} s', { seconds: breakEven })}
-              </span>
-            )
-          }
-          const cost = row.latest ?? row.baseline
-          if (
-            cost === undefined ||
-            !row.sale ||
-            (row.saleUnit !== undefined && row.saleUnit !== row.row.unit)
-          ) {
-            return '—'
-          }
-          const value = Number(
-            (((row.sale - cost) / row.sale) * 100).toFixed(2)
-          )
-          return (
-            <span className={cn(value < 0 && 'text-destructive')}>
-              {formatPercent(value)}
-            </span>
-          )
-        }),
-    },
-    {
-      id: 'actions',
-      header: '',
-      cell: (view) =>
-        view.line.serving &&
-        (view.line.latest || view.line.gone) && (
-          <Button
-            size='sm'
-            variant={
-              view.line.changed || view.line.gone ? 'default' : 'outline'
-            }
-            disabled={props.busy}
-            onClick={() => props.onReview(view.line)}
-          >
-            {view.line.changed || view.line.gone
-              ? t('Review change')
-              : t('View')}
-          </Button>
-        ),
-    },
+    ...views.map((view) => ({
+      id: String(view.line.channel_id),
+      header: (
+        <div className='flex flex-wrap items-center gap-2 py-2 whitespace-normal'>
+          {lineTitle(view)}
+          {reviewButton(view)}
+        </div>
+      ),
+      className: 'h-auto min-w-64 border-l px-4',
+      cellClassName: 'border-l px-4 tabular-nums',
+      cell: ([tier]: [string, MarkupRow]) => (
+        <LineCost row={view.rows.get(tier)} amount={amount} />
+      ),
+    })),
   ]
 
   return (
-    <section className='space-y-2'>
-      <h4 className='text-sm font-medium'>{t('Supplier lines')}</h4>
+    <PriceSectionCard tone='lines' title={t('Supplier lines')}>
       <StaticDataTable
+        className='rounded-none border-0'
         tableClassName='text-sm'
-        headerRowClassName='hover:bg-transparent'
-        data={views}
-        getRowKey={(view) => String(view.line.channel_id)}
+        headerRowClassName='bg-muted/40 hover:bg-muted/40'
+        data={[...tiers]}
+        getRowKey={([tier]) => tier}
         columns={columns}
       />
-    </section>
+      <p className='text-muted-foreground border-t px-4 py-2 text-xs'>
+        {t(
+          'Each cell shows the supply price on the left and the margin at the current final price on the right.'
+        )}
+      </p>
+    </PriceSectionCard>
+  )
+}
+
+/** One line's cost of a tier, the cost it replaced, and its margin. */
+function LineCost(props: {
+  row: LineCostRow | undefined
+  amount: (usd: number, unit: MarkupRow['unit']) => string
+}) {
+  const { t } = useTranslation()
+  const row = props.row
+  const cost = row?.latest ?? row?.baseline
+  if (!row || cost === undefined) {
+    return <span className='text-muted-foreground'>—</span>
+  }
+  const unit = row.row.unit
+  const previous =
+    row.latest !== undefined &&
+    row.baseline !== undefined &&
+    row.latest !== row.baseline
+      ? row.baseline
+      : undefined
+  const breakEven = lineBreakEvenSeconds(row)
+  let margin: number | undefined
+  if (row.sale && (row.saleUnit === undefined || row.saleUnit === unit)) {
+    margin = Number((((row.sale - cost) / row.sale) * 100).toFixed(2))
+  }
+  return (
+    <div className='flex flex-wrap items-baseline gap-2'>
+      {previous !== undefined && (
+        <span className='text-muted-foreground'>
+          {props.amount(previous, unit)} →
+        </span>
+      )}
+      <span
+        className={cn(
+          'font-medium',
+          previous !== undefined &&
+            (cost > previous ? 'text-destructive' : 'text-success')
+        )}
+      >
+        {props.amount(cost, unit)}
+      </span>
+      <span
+        className={cn(
+          'text-muted-foreground ml-auto',
+          margin !== undefined && margin < 0 && 'text-destructive'
+        )}
+      >
+        {breakEven !== undefined &&
+          t('Pays off from {{seconds}} s', { seconds: breakEven })}
+        {breakEven === undefined &&
+          (margin === undefined ? '—' : formatPercent(margin))}
+      </span>
+    </div>
   )
 }
 

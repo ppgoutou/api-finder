@@ -133,8 +133,13 @@ function markupInput(tier: string): HTMLInputElement {
   })
 }
 
-function saveButton(): HTMLButtonElement {
-  return screen.getByRole<HTMLButtonElement>('button', {
+async function pickOption(select: string, option: string): Promise<void> {
+  await userEvent.click(screen.getByRole('combobox', { name: select }))
+  await userEvent.click(await screen.findByRole('option', { name: option }))
+}
+
+function saveButton(): HTMLButtonElement | null {
+  return screen.queryByRole<HTMLButtonElement>('button', {
     name: 'Save price adjustments',
   })
 }
@@ -822,12 +827,10 @@ describe('OnboardingMarkupTable', () => {
     await userEvent.type(input, '0.1')
 
     const supply = (28 * 10044) / 1_000_000
-    expect(within(row).getByText(`$${supply.toFixed(4)}/s`)).toBeTruthy()
+    expect(within(row).getByText(`$${supply.toFixed(4)}`)).toBeTruthy()
+    expect(within(row).getByText(`$${(supply * 1.2).toFixed(4)}`)).toBeTruthy()
     expect(
-      within(row).getByText(`$${(supply * 1.2).toFixed(4)}/s`)
-    ).toBeTruthy()
-    expect(
-      within(row).getByText(`$${(supply * 1.2 + 0.1).toFixed(4)}/s`)
+      within(row).getByText(`$${(supply * 1.2 + 0.1).toFixed(4)}`)
     ).toBeTruthy()
   })
 
@@ -843,12 +846,10 @@ describe('OnboardingMarkupTable', () => {
     const row = markupInput('480p·none').closest('tr') as HTMLElement
     const supply = (28 * 10044) / 1_000_000
     const final = (supply * 1.2 + 0.1) * 2
+    expect(within(row).getByText(`$${(supply * 2.4).toFixed(4)}`)).toBeTruthy()
+    expect(within(row).getByText(`$${final.toFixed(4)}`)).toBeTruthy()
     expect(
-      within(row).getByText(`$${(supply * 2.4).toFixed(4)}/s`)
-    ).toBeTruthy()
-    expect(within(row).getByText(`$${final.toFixed(4)}/s`)).toBeTruthy()
-    expect(
-      within(row).getByText(`$${(final - supply).toFixed(4)}/s`)
+      within(row).getByText(`$${(final - supply).toFixed(4)}`)
     ).toBeTruthy()
   })
 
@@ -904,7 +905,7 @@ describe('OnboardingMarkupTable', () => {
     const row = markupInput('480p·none').closest('tr') as HTMLElement
 
     const supply = (28 * 9607.6) / 1_000_000
-    expect(within(row).getByText(`$${supply.toFixed(4)}/s`)).toBeTruthy()
+    expect(within(row).getByText(`$${supply.toFixed(4)}`)).toBeTruthy()
   })
 
   it('labels reference-video rows as priced per output plus reference second', () => {
@@ -973,7 +974,7 @@ describe('OnboardingMarkupTable', () => {
     )
   })
 
-  it('starts from the saved markup and keeps save disabled until it changes', () => {
+  it('starts from the saved markup and offers no save until it changes', () => {
     renderTable({
       base_expr: tokenExpr,
       tiers: {
@@ -986,7 +987,7 @@ describe('OnboardingMarkupTable', () => {
     })
 
     expect(markupInput('480p·none').value).toBe('0.1')
-    expect(saveButton()).toHaveProperty('disabled', true)
+    expect(saveButton()).toBeNull()
   })
 
   it('blocks saving a discount that takes the final price to 0 or below', async () => {
@@ -1014,7 +1015,7 @@ describe('OnboardingMarkupTable', () => {
   it('applies a percentage discount of the ratio price to every tier', async () => {
     renderTable()
 
-    await userEvent.click(screen.getByRole('button', { name: '− Percent' }))
+    await pickOption('Batch adjustment type', '− Percent')
     await userEvent.type(batchValue(), '10')
     await userEvent.click(screen.getByRole('button', { name: 'Apply to all' }))
 
@@ -1034,6 +1035,7 @@ describe('OnboardingMarkupTable', () => {
     await userEvent.click(
       screen.getByRole('checkbox', { name: 'Select 720p·none' })
     )
+    await pickOption('Batch adjustment type', '+ Amount')
     await userEvent.type(batchValue(), '0.2')
     await userEvent.click(
       screen.getByRole('button', { name: 'Apply to selected (1)' })
@@ -1043,14 +1045,15 @@ describe('OnboardingMarkupTable', () => {
     expect(markupInput('480p·none').value).toBe('')
   })
 
-  it('keeps apply to selected disabled until a tier is selected', async () => {
+  it('undoes the typed adjustments back to the saved ones', async () => {
     renderTable()
+    await userEvent.type(markupInput('480p·none'), '0.2')
+    expect(screen.getByRole('status').textContent).toBe('1 unsaved')
 
-    await userEvent.type(batchValue(), '0.2')
+    await userEvent.click(screen.getByRole('button', { name: 'Undo changes' }))
 
-    expect(
-      screen.getByRole('button', { name: 'Apply to selected (0)' })
-    ).toHaveProperty('disabled', true)
+    expect(markupInput('480p·none').value).toBe('')
+    expect(saveButton()).toBeNull()
   })
 
   it('clears only the selected tiers once some are selected', async () => {
@@ -1096,11 +1099,11 @@ describe('OnboardingMarkupTable', () => {
 
     await userEvent.type(input, '0.05')
 
-    expect(within(row).getByText('$0.3000/image')).toBeTruthy()
-    expect(within(row).getByText('$0.3600/image')).toBeTruthy()
-    expect(within(row).getByText('$0.4100/image')).toBeTruthy()
-    expect(within(row).getByText('$0.1100/image')).toBeTruthy()
-    await userEvent.click(saveButton())
+    expect(within(row).getByText('$0.3000')).toBeTruthy()
+    expect(within(row).getByText('$0.3600')).toBeTruthy()
+    expect(within(row).getByText('$0.4100')).toBeTruthy()
+    expect(within(row).getByText('$0.1100')).toBeTruthy()
+    await userEvent.click(saveButton() as HTMLElement)
     await waitFor(() => expect(put).toHaveBeenCalledTimes(1))
     expect(put).toHaveBeenCalledWith(
       '/api/models/onboarding/upstream_prices/markup',
@@ -1136,8 +1139,8 @@ describe('OnboardingMarkupTable', () => {
     await userEvent.type(input, '0.6')
 
     expect(within(row).getByRole('cell', { name: 'Per video' })).toBeTruthy()
-    expect(within(row).getByText('$3.0000/video')).toBeTruthy()
-    await userEvent.click(saveButton())
+    expect(within(row).getByText('$3.0000')).toBeTruthy()
+    await userEvent.click(saveButton() as HTMLElement)
     await waitFor(() => expect(put).toHaveBeenCalledTimes(1))
     expect(put).toHaveBeenCalledWith(
       '/api/models/onboarding/upstream_prices/markup',
@@ -1176,10 +1179,10 @@ describe('OnboardingMarkupTable', () => {
 
     await userEvent.type(input, '-0.05')
 
-    expect(within(row).getByText('$0.3000/image')).toBeTruthy()
-    expect(within(row).getByText('$0.3750/image')).toBeTruthy()
-    expect(within(row).getByText('$0.3250/image')).toBeTruthy()
-    await userEvent.click(saveButton())
+    expect(within(row).getByText('$0.3000')).toBeTruthy()
+    expect(within(row).getByText('$0.3750')).toBeTruthy()
+    expect(within(row).getByText('$0.3250')).toBeTruthy()
+    await userEvent.click(saveButton() as HTMLElement)
     await waitFor(() => expect(put).toHaveBeenCalledTimes(1))
     expect(put).toHaveBeenCalledWith(
       '/api/models/onboarding/upstream_prices/markup',
@@ -1211,9 +1214,9 @@ describe('OnboardingMarkupTable', () => {
 
     expect(input.value).toBe('0.05')
     expect(
-      within(input.closest('tr') as HTMLElement).getByText('$0.3000/image')
+      within(input.closest('tr') as HTMLElement).getByText('$0.3000')
     ).toBeTruthy()
-    expect(saveButton()).toHaveProperty('disabled', true)
+    expect(saveButton()).toBeNull()
   })
 })
 
@@ -1308,7 +1311,6 @@ describe('OnboardingMarkupTable with several supplier lines', () => {
         name: `Price adjustment per video for ${tier}`,
       })
 
-    await userEvent.click(screen.getByRole('button', { name: 'Target margin' }))
     await userEvent.type(batchValue(), '40')
     await userEvent.click(screen.getByRole('button', { name: 'Apply to all' }))
 
@@ -1316,9 +1318,7 @@ describe('OnboardingMarkupTable with several supplier lines', () => {
     expect(input('720p').value).toBe('0.42')
     expect(input('1080p').value).toBe('0.92')
 
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Price basis line' })
-    )
+    await pickOption('Margin basis', 'Price basis line')
     await userEvent.click(screen.getByRole('button', { name: 'Apply to all' }))
 
     expect(input('1080p').value).toBe('0.42')

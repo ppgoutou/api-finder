@@ -9868,6 +9868,12 @@
     "Fastest": "La plus rapide",
     "{{time}} slower": "{{time}} de plus",
     "Slowest {{time}} · {{tasks}} finished tasks": "La plus lente {{time}} · {{tasks}} tâches réussies",
-    "{{options}} options at the same price": "{{options}} options au même prix"
+    "{{options}} options at the same price": "{{options}} options au même prix",
+    "{{count}} unsaved": "{{count}} non enregistré(s)",
+    "Undo changes": "Annuler les modifications",
+    "Prices in {{unit}}": "Prix en {{unit}}",
+    "Cost went up": "Coût en hausse",
+    "Taken down by supplier": "Retiré par le fournisseur",
+    "Each cell shows the supply price on the left and the margin at the current final price on the right.": "Chaque cellule affiche le prix fournisseur à gauche et la marge au prix final actuel à droite."
   }
 }
