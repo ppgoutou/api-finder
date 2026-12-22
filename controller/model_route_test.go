@@ -3,6 +3,8 @@ package controller
 import (
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -601,4 +603,107 @@ func TestRouteCostsFallBackToTheSupplyPrice(t *testing.T) {
 	require.NoError(t, writeOnboardingOption(onboardingMarkupOption, markup(0)))
 	costs, _, _ := modelRouteCosts(rows, snapshots)
 	assert.Equal(t, map[int]float64{2: 1.8}, costs["flat"])
+}
+
+// TestRoutePageShowsHourlyResultsAndPricesByOption checks what the routing
+// page reads: each line's results by clock hour, kept in the database and
+// added up across flushes, the margin refusals, and the model's price and
+// line costs at each priced option without reference media.
+func TestRoutePageShowsHourlyResultsAndPricesByOption(t *testing.T) {
+	for _, dialect := range []struct{ kind, env string }{{"sqlite", ""}, {"mysql", "TEST_MYSQL_DSN"}, {"postgres", "TEST_POSTGRES_DSN"}} {
+		t.Run(dialect.kind, func(t *testing.T) {
+			if dialect.env != "" && os.Getenv(dialect.env) == "" {
+				t.Skip("set " + dialect.env + " to run this database")
+			}
+			db := modelManagementDB(t, dialect.kind, os.Getenv(dialect.env))
+			require.NoError(t, db.AutoMigrate(&model.RouteLineStat{}))
+			require.NoError(t, db.AutoMigrate(&model.RouteLineStat{}), "migrating again changes nothing")
+			t.Cleanup(func() {
+				model.FlushRouteLineStats()
+				_ = model.LoadModelRouteCostExprs("")
+				_ = ratio_setting.UpdateGroupRatioByJSONString(`{"default":1,"vip":1,"svip":1}`)
+			})
+			name := "hourly-" + dialect.kind
+			for id := 1; id <= 2; id++ {
+				channel := &model.Channel{Id: id, Type: 1, Key: "k", Status: common.ChannelStatusEnabled,
+					Name: string(rune('a' + id)), Group: "default,vip", Models: name}
+				require.NoError(t, db.Create(channel).Error)
+			}
+			require.NoError(t, ratio_setting.UpdateGroupRatioByJSONString(`{"default":1,"vip":0.92}`))
+
+			record := func(channelID, successes, failures int) {
+				for range successes {
+					model.RecordModelRouteOutcome(channelID, name, true)
+				}
+				for range failures {
+					model.RecordModelRouteOutcome(channelID, name, false)
+				}
+			}
+			record(1, 3, 1)
+			record(2, 1, 0)
+			model.RecordRouteMarginRefusalStat(name)
+			model.RecordRouteMarginRefusalStat(name)
+			model.FlushRouteLineStats()
+			record(1, 1, 0)
+			model.FlushRouteLineStats()
+			// Not written yet: the page counts it from memory.
+			record(1, 1, 0)
+
+			var rows int64
+			require.NoError(t, db.Model(&model.RouteLineStat{}).Where("model_name = ? AND channel_id = ?", name, 1).Count(&rows).Error)
+			assert.LessOrEqual(t, rows, int64(2), "a later flush adds to the hour's row")
+
+			recorder := httptest.NewRecorder()
+			context, _ := gin.CreateTestContext(recorder)
+			context.Request = httptest.NewRequest(http.MethodGet, "/", nil)
+			GetModelRoutes(context)
+			var response struct {
+				Success bool             `json:"success"`
+				Data    []modelRouteView `json:"data"`
+			}
+			require.NoError(t, common.Unmarshal(recorder.Body.Bytes(), &response))
+			require.True(t, response.Success)
+			index := slices.IndexFunc(response.Data, func(view modelRouteView) bool { return view.ModelName == name })
+			require.GreaterOrEqual(t, index, 0)
+			view := response.Data[index]
+			assert.Equal(t, int64(2), view.Refusals24h)
+			assert.Equal(t, map[string]float64{"default": 1, "vip": 0.92}, view.GroupRatios)
+			totals := map[int][2]int64{}
+			for _, line := range view.Lines {
+				require.Len(t, line.Hourly, 24, "every hour of the day is present")
+				var sum [2]int64
+				for _, hour := range line.Hourly {
+					sum[0] += hour.Successes
+					sum[1] += hour.Total
+				}
+				totals[line.ChannelID] = sum
+			}
+			assert.Equal(t, map[int][2]int64{1: {5, 6}, 2: {1, 1}}, totals)
+
+			// 0.1 a second at 720p, 0.2 at 1080p, 0.4 above; reference video
+			// seconds cost extra and stay out of the reference request.
+			billing := config.GlobalConfig.Get("billing_setting")
+			require.NoError(t, config.UpdateConfigFromMap(billing, map[string]string{
+				"billing_mode": `{"` + name + `":"tiered_expr"}`,
+				"billing_expr": `{"` + name + `":"u(\"resolution\") == \"720p\" ? tier(\"720p\", u(\"seconds\") * 0.1 + u(\"input_video_seconds\") * 0.05) : ` +
+					`u(\"resolution\") == \"1080p\" ? tier(\"1080p\", u(\"seconds\") * 0.2) : tier(\"4k\", u(\"seconds\") * 0.4)"}`,
+			}))
+			exprs := map[int]string{1: `u("resolution") == "720p" ? tier("720p", u("seconds") * 0.08) : tier("1080p", u("seconds") * 0.19)`}
+			require.NoError(t, model.LoadModelRouteCostExprs(`{"`+name+`":{"1":"u(\"resolution\") == \"720p\" ? tier(\"720p\", u(\"seconds\") * 0.08) : tier(\"1080p\", u(\"seconds\") * 0.19)"}}`))
+			specs := map[string]modelRouteSpec{}
+			for _, spec := range modelRouteSpecs(name, nil, map[int]float64{1: 0.3, 2: 0.5}, exprs) {
+				specs[spec.Label] = spec
+			}
+			require.Contains(t, specs, "720p")
+			require.Contains(t, specs, "1080p")
+			assert.InDelta(t, 0.1, *specs["720p"].Price, 1e-9)
+			assert.InDelta(t, 0.08, specs["720p"].Costs[1], 1e-9, "a line priced by usage costs what this option does")
+			assert.InDelta(t, 0.5, specs["720p"].Costs[2], 1e-9, "a line with one cost keeps it at every option")
+			assert.InDelta(t, 0.2, *specs["1080p"].Price, 1e-9)
+			assert.InDelta(t, 0.19, specs["1080p"].Costs[1], 1e-9)
+			require.Contains(t, specs, "", "the price's last branch, a value no option names, gets its own row")
+			assert.InDelta(t, 0.4, *specs[""].Price, 1e-9)
+			assert.Len(t, specs, 3)
+		})
+	}
 }

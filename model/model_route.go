@@ -694,6 +694,11 @@ func RecordModelRouteOutcome(channelID int, modelName string, success bool) {
 	if success {
 		bucket.successes++
 	}
+	hourly := RouteLineStat{Total: 1}
+	if success {
+		hourly.Successes = 1
+	}
+	addRouteLineStat(channelID, modelName, hourly)
 }
 
 // ModelRouteSuccess sums a line's outcomes over the success window.

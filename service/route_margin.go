@@ -20,6 +20,7 @@ import (
 	"github.com/QuantumNous/new-api/setting/ratio_setting"
 	"github.com/QuantumNous/new-api/setting/system_setting"
 
+	"github.com/bytedance/gopkg/util/gopool"
 	"github.com/gin-gonic/gin"
 )
 
@@ -151,8 +152,12 @@ type routeMarginRefusalCount struct {
 // threshold, with each line's margin on the latest one.
 func RecordRouteMarginRefusal(c *gin.Context, modelName string) {
 	decision := RouteMarginDecisionOf(c)
+	if decision == nil {
+		return
+	}
+	model.RecordRouteMarginRefusalStat(modelName)
 	threshold := system_setting.GetModelRouteSettings().MarginAlertPerHour
-	if decision == nil || threshold <= 0 {
+	if threshold <= 0 {
 		return
 	}
 	hour := time.Now().Unix() / 3600
@@ -229,4 +234,21 @@ func routeRequestCharge(c *gin.Context, modelName string, usage map[string]any) 
 		return 0, false
 	}
 	return base * ratio, true
+}
+
+var routeLineStatFlushOnce sync.Once
+
+// StartRouteLineStatFlush writes the hourly line results gathered in memory
+// to their rows every minute. Every node runs it: each counts the attempts
+// it served.
+func StartRouteLineStatFlush() {
+	routeLineStatFlushOnce.Do(func() {
+		gopool.Go(func() {
+			ticker := time.NewTicker(time.Minute)
+			defer ticker.Stop()
+			for range ticker.C {
+				model.FlushRouteLineStats()
+			}
+		})
+	})
 }

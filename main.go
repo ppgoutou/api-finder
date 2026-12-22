@@ -138,6 +138,7 @@ func main() {
 	service.StartSubscriptionQuotaResetTask()
 	service.StartWelcomeGiftTask()
 	service.StartBalanceRefusalLogFlush()
+	service.StartRouteLineStatFlush()
 	service.StartPartnerPriceTask()
 
 	// Report this process as a system instance so the System Info page can show

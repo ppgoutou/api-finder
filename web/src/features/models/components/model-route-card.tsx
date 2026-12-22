@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { ArrowDown, ArrowUp } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronRight, Settings2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -26,37 +26,40 @@ import {
 } from '@/components/data-table'
 import { StatusBadge } from '@/components/status-badge'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@/components/ui/collapsible'
+import { Input } from '@/components/ui/input'
+import { Progress } from '@/components/ui/progress'
 import { Switch } from '@/components/ui/switch'
-import { TitledCard } from '@/components/ui/titled-card'
-import { getCurrencyDisplay } from '@/lib/currency'
-import { formatPercent } from '@/lib/format'
-import { useSystemConfigStore } from '@/stores/system-config-store'
+import {
+  CARD_RATE_TEXT_CLASS,
+  cardRateGrade,
+} from '@/features/pricing/lib/card-performance'
+import { formatNumber, formatPercent } from '@/lib/format'
+import { cn } from '@/lib/utils'
 
 import { ROUTE_MODES } from '../lib/route-modes'
+import { ROUTE_ROW_COLUMNS } from '../lib/route-row'
+import {
+  marginPercent,
+  modelRouteHours,
+  routeMarginFloor,
+  routeMarginSummary,
+  routeSuccessRate,
+  sumRouteHours,
+} from '../lib/route-stats'
 import type {
   ModelRoute,
-  ModelRouteGroup,
   ModelRouteLine,
   ModelRouteLineView,
-  ModelRouteMode,
   ModelRouteView,
 } from '../types'
-
-/** The select value of the default mode, which the route stores as ''. */
-const DEFAULT_MODE = 'default'
-
-/** The select value of a group that follows the model's route. */
-const FOLLOW_ROUTE = 'follow'
-
-const MODES = ROUTE_MODES
+import { ModelRouteSettingsDialog } from './dialogs/model-route-settings-dialog'
+import { ModelRouteSpecTable } from './model-route-spec-table'
+import { RouteHourlyBars } from './route-hourly-bars'
 
 /**
  * The route being edited: the saved lines in order, then the lines the route
@@ -98,23 +101,33 @@ function draftOf(
   }
 }
 
+/** The colour of a success rate, muted without requests. */
+function rateTextClass(rate: number): string {
+  if (Number.isNaN(rate)) return 'text-muted-foreground'
+  return CARD_RATE_TEXT_CLASS[cardRateGrade(rate)]
+}
+
 /**
- * One model's route: the mode the admin picks, its supplier lines with what
- * each costs and how it did lately, and the order attempts use them now.
- * Admin only: it shows supply prices.
+ * One model's route as a row that opens: closed it sums up the mode, the
+ * last 24 hours and the margins; open it lists each supplier line with its
+ * results by hour and share of requests, and the price and margin at every
+ * priced option. The mode, margin floor and group routes are set in a
+ * dialog. Admin only: it shows supply prices.
  */
 export function ModelRouteCard(props: {
   view: ModelRouteView
   saving: boolean
+  /** The user group whose prices and margins are shown. */
+  group: string
   /** The routing settings' margin floor, which a blank model floor follows. */
   defaultMinMargin?: number
-  onSave: (route: ModelRoute) => void
+  /** Starts open, for a page that shows this model alone. */
+  defaultOpen?: boolean
+  onSave: (route: ModelRoute, onSaved?: () => void) => void
 }) {
   const { t } = useTranslation()
-  useSystemConfigStore((s) => s.config.currency)
-  const { meta } = getCurrencyDisplay()
-  const symbol = meta.kind === 'tokens' ? '$' : meta.symbol
-  const rate = meta.kind === 'tokens' ? 1 : meta.exchangeRate
+  const [open, setOpen] = useState(props.defaultOpen ?? false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const [draft, setDraft] = useState(() => draftOf(props.view))
   const [savedFrom, setSavedFrom] = useState(props.view)
   if (savedFrom !== props.view) {
@@ -122,23 +135,26 @@ export function ModelRouteCard(props: {
     setSavedFrom(props.view)
     setDraft(draftOf(props.view))
   }
-  const dirty = JSON.stringify(draft) !== JSON.stringify(draftOf(props.view))
-  const byId = new Map(props.view.lines.map((line) => [line.channel_id, line]))
+  const view = props.view
+  const dirty = JSON.stringify(draft) !== JSON.stringify(draftOf(view))
+  const byId = new Map(view.lines.map((line) => [line.channel_id, line]))
   const rows = draft.lines
-  const mode = MODES.find((item) => item.value === draft.mode) ?? MODES[0]
-  const routed = draft.mode !== ''
+  const mode =
+    ROUTE_MODES.find((item) => item.value === draft.mode) ?? ROUTE_MODES[0]
+  const routed =
+    draft.mode !== '' ||
+    Object.values(draft.group_routes ?? {}).some((rule) => rule.mode !== '')
+  const groups = view.orders.map((item) => item.group)
 
-  const groups = props.view.orders.map((item) => item.group)
-  const setGroupRoute = (group: string, rule?: ModelRouteGroup) =>
-    setDraft((current) => {
-      const next = { ...current.group_routes }
-      if (rule) next[group] = rule
-      else delete next[group]
-      return {
-        ...current,
-        group_routes: Object.keys(next).length ? next : undefined,
-      }
-    })
+  const hours = modelRouteHours(view)
+  const totals = sumRouteHours(hours)
+  const rate = routeSuccessRate(totals)
+  const floor = routeMarginFloor(view, props.defaultMinMargin)
+  const margins = routeMarginSummary(view, props.group, floor)
+  const pausedCount = (view.route.lines ?? []).filter((l) => l.off).length
+  const disabledCount = view.lines.filter(
+    (line) => line.routable && !line.enabled
+  ).length
 
   const update = (channelId: number, change: Partial<ModelRouteLine>) =>
     setDraft((current) => ({
@@ -155,12 +171,21 @@ export function ModelRouteCard(props: {
       return { ...current, lines }
     })
   const lineName = (id: number) => byId.get(id)?.channel_name ?? `#${id}`
-  const exclusive = props.view.lines.filter((line) => !line.routable)
+  const exclusive = view.lines.filter((line) => !line.routable)
+
+  // Groups whose attempts go in the same order share one line of text.
+  const orders = new Map<string, string[]>()
+  for (const item of view.orders) {
+    const text =
+      item.order.map((tier) => tier.map(lineName).join(' / ')).join(' → ') ||
+      t('No line available')
+    orders.set(text, [...(orders.get(text) ?? []), item.group])
+  }
 
   type Row = { line: ModelRouteLine; view: ModelRouteLineView; index: number }
   const data: Row[] = rows.flatMap((line, index) => {
-    const view = byId.get(line.channel_id)
-    return view ? [{ line, view, index }] : []
+    const lineView = byId.get(line.channel_id)
+    return lineView ? [{ line, view: lineView, index }] : []
   })
   const columns: StaticDataTableColumn<Row>[] = [
     {
@@ -172,36 +197,87 @@ export function ModelRouteCard(props: {
           <div className='text-muted-foreground text-xs'>
             {t('Groups: {{groups}}', { groups: row.view.groups.join(', ') })}
           </div>
-          {!row.view.enabled && (
-            <StatusBadge
-              size='sm'
-              variant='neutral'
-              label={t('Channel disabled')}
-            />
-          )}
+          <div className='flex flex-wrap gap-1'>
+            {!row.view.enabled && (
+              <StatusBadge
+                size='sm'
+                variant='neutral'
+                copyable={false}
+                label={t('Channel disabled')}
+              />
+            )}
+            {row.line.off && (
+              <StatusBadge
+                size='sm'
+                variant='warning'
+                copyable={false}
+                label={t('Paused')}
+              />
+            )}
+          </div>
         </div>
       ),
     },
     {
-      id: 'cost',
-      header: t('Reference cost'),
-      cellClassName: 'font-mono',
-      cell: (row) =>
-        row.view.cost === undefined
-          ? '—'
-          : `${symbol}${(row.view.cost * rate).toFixed(4)}`,
+      id: 'success',
+      header: t('Success in 24 hours'),
+      cell: (row) => {
+        const lineTotals = sumRouteHours(row.view.hourly)
+        if (lineTotals.total === 0) {
+          return <span className='text-muted-foreground'>—</span>
+        }
+        const lineRate = routeSuccessRate(lineTotals)
+        return (
+          <div className='flex flex-col gap-0.5'>
+            <span
+              className={cn(
+                'text-body-lg leading-tight font-bold tabular-nums',
+                rateTextClass(lineRate)
+              )}
+            >
+              {formatPercent(lineRate)}
+            </span>
+            <span className='text-muted-foreground text-xs tabular-nums'>
+              {t('{{successes}} / {{total}} succeeded', lineTotals)}
+            </span>
+          </div>
+        )
+      },
     },
     {
-      id: 'success',
-      header: t('Recent success'),
-      cellClassName: 'font-mono',
+      id: 'hourly',
+      header: t('By hour, oldest first'),
+      cell: (row) => (
+        <RouteHourlyBars
+          details
+          hours={row.view.hourly ?? []}
+          label={t('Success of {{name}} by hour over 24 hours', {
+            name: row.view.channel_name,
+          })}
+        />
+      ),
+    },
+    {
+      id: 'share',
+      header: t('Share of requests'),
       cell: (row) => {
-        const success = row.view.success
-        if (success.total === 0) return '—'
-        const value = Number(
-          ((success.successes / success.total) * 100).toFixed(1)
+        const lineTotal = sumRouteHours(row.view.hourly).total
+        if (totals.total === 0) {
+          return <span className='text-muted-foreground'>—</span>
+        }
+        const share = Math.round((lineTotal / totals.total) * 100)
+        return (
+          <div className='flex items-center gap-2'>
+            <Progress
+              value={share}
+              className='w-16'
+              aria-label={t('Share of requests of {{name}}', {
+                name: row.view.channel_name,
+              })}
+            />
+            <span className='tabular-nums'>{formatPercent(share)}</span>
+          </div>
         )
-        return `${formatPercent(value)} (${success.successes}/${success.total})`
       },
     },
     {
@@ -271,223 +347,240 @@ export function ModelRouteCard(props: {
     },
   ]
 
+  let marginText = '—'
+  if (margins.min !== undefined && margins.max !== undefined) {
+    const low = formatPercent(marginPercent(margins.min))
+    const high = formatPercent(marginPercent(margins.max))
+    marginText = low === high ? low : `${low} – ${high}`
+  }
+
   return (
-    <TitledCard
-      title={props.view.model_name}
-      titleClassName='font-mono'
-      description={
-        props.view.cost_example
-          ? t('Reference cost is for: {{example}}', {
-              example: props.view.cost_example,
-            })
-          : undefined
-      }
-      action={
-        <div className='flex items-center gap-2'>
-          <Select
-            value={draft.mode === '' ? DEFAULT_MODE : draft.mode}
-            items={MODES.map((item) => ({
-              value: item.value === '' ? DEFAULT_MODE : item.value,
-              label: t(item.label),
-            }))}
-            onValueChange={(value) => {
-              if (!value) return
-              setDraft((current) => ({
-                ...current,
-                mode: (value === DEFAULT_MODE ? '' : value) as ModelRouteMode,
-              }))
-            }}
-          >
-            <SelectTrigger className='w-52' aria-label={t('Route mode')}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {MODES.map((item) => (
-                <SelectItem
-                  key={item.value || DEFAULT_MODE}
-                  value={item.value || DEFAULT_MODE}
-                >
-                  {t(item.label)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Button
-            size='sm'
-            disabled={!dirty || props.saving}
-            onClick={() => props.onSave(draft)}
-          >
-            {t('Save')}
-          </Button>
-        </div>
-      }
+    <Collapsible
+      open={open}
+      onOpenChange={setOpen}
+      data-slot='route-row'
+      className={cn(
+        'bg-card overflow-hidden rounded-lg border',
+        open && 'border-brand/40'
+      )}
     >
-      <div className='space-y-3'>
-        <p className='text-muted-foreground text-sm'>{t(mode.hint)}</p>
-        {routed && (
-          <div className='flex flex-wrap items-center gap-2 text-sm'>
-            <span>{t('Minimum margin for this model (%)')}</span>
-            <Input
-              type='number'
-              min={0}
-              max={90}
-              className='h-8 w-24'
-              aria-label={t('Minimum margin for this model (%)')}
-              placeholder={
-                props.defaultMinMargin === undefined
-                  ? undefined
-                  : String(props.defaultMinMargin)
-              }
-              value={draft.min_margin_percent ?? ''}
-              onChange={(event) => {
-                const raw = event.target.value.trim()
-                setDraft((current) => ({
-                  ...current,
-                  min_margin_percent:
-                    raw === ''
-                      ? undefined
-                      : Math.min(90, Math.max(0, Math.floor(Number(raw) || 0))),
-                }))
-              }}
+      <div
+        className={cn(
+          'flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3',
+          open && 'bg-brand/5'
+        )}
+      >
+        <CollapsibleTrigger className='group flex min-w-0 flex-1 cursor-pointer flex-wrap items-center gap-x-4 gap-y-2 text-left text-sm'>
+          <span className='flex min-w-40 flex-1 items-center gap-2'>
+            <ChevronRight
+              aria-hidden
+              className='text-muted-foreground size-4 shrink-0 transition-transform group-data-[panel-open]:rotate-90'
             />
-            <span className='text-muted-foreground'>
-              {t('Blank follows the routing settings')}
+            <span className='truncate font-mono font-semibold'>
+              {view.model_name}
             </span>
-          </div>
-        )}
-        <StaticDataTable
-          tableClassName='text-sm'
-          headerRowClassName='hover:bg-transparent'
-          data={data}
-          getRowKey={(row) => String(row.line.channel_id)}
-          columns={columns}
-        />
-        {dirty ? (
-          <p className='text-muted-foreground text-sm'>
-            {t('Save to see the new order')}
-          </p>
-        ) : (
-          props.view.orders.map((item) => (
-            <p key={item.group} className='text-sm'>
-              <span className='text-muted-foreground'>
-                {t('Order now for group {{group}}', { group: item.group })}
-                :{' '}
-              </span>
-              {item.order
-                .map((tier) => tier.map(lineName).join(' / '))
-                .join(' → ') || t('No line available')}
-            </p>
-          ))
-        )}
-        {groups.length > 1 && (
-          <div className='space-y-2'>
-            <p className='text-sm font-medium'>{t('Route by group')}</p>
-            {groups.map((group) => {
-              const rule = draft.group_routes?.[group]
-              let selected = FOLLOW_ROUTE
-              if (rule) selected = rule.mode === '' ? DEFAULT_MODE : rule.mode
-              const groupLines = rows.filter((line) =>
-                byId.get(line.channel_id)?.groups.includes(group)
-              )
-              return (
-                <div
-                  key={group}
-                  className='flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md border px-3 py-2 text-sm'
-                >
-                  <span className='font-mono'>{group}</span>
-                  <Select
-                    value={selected}
-                    items={[
-                      { value: FOLLOW_ROUTE, label: t('Same as the route') },
-                      ...MODES.map((item) => ({
-                        value: item.value === '' ? DEFAULT_MODE : item.value,
-                        label: t(item.label),
-                      })),
-                    ]}
-                    onValueChange={(value) => {
-                      if (!value) return
-                      if (value === FOLLOW_ROUTE) {
-                        setGroupRoute(group)
-                        return
-                      }
-                      setGroupRoute(group, {
-                        mode: (value === DEFAULT_MODE
-                          ? ''
-                          : value) as ModelRouteMode,
-                        off: rule?.off,
-                      })
-                    }}
-                  >
-                    <SelectTrigger
-                      className='h-8 w-52'
-                      aria-label={t('Route mode of group {{group}}', {
-                        group,
-                      })}
-                    >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={FOLLOW_ROUTE}>
-                        {t('Same as the route')}
-                      </SelectItem>
-                      {MODES.map((item) => (
-                        <SelectItem
-                          key={item.value || DEFAULT_MODE}
-                          value={item.value || DEFAULT_MODE}
-                        >
-                          {t(item.label)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  {rule &&
-                    groupLines.map((line) => {
-                      const name =
-                        byId.get(line.channel_id)?.channel_name ??
-                        `#${line.channel_id}`
-                      return (
-                        <span
-                          key={line.channel_id}
-                          className='flex items-center gap-1.5'
-                        >
-                          <Switch
-                            aria-label={t('Use {{name}} in group {{group}}', {
-                              name,
-                              group,
-                            })}
-                            disabled={line.off}
-                            checked={
-                              !line.off && !rule.off?.includes(line.channel_id)
-                            }
-                            onCheckedChange={(checked) =>
-                              setGroupRoute(group, {
-                                ...rule,
-                                off: checked
-                                  ? rule.off?.filter(
-                                      (id) => id !== line.channel_id
-                                    )
-                                  : [...(rule.off ?? []), line.channel_id],
-                              })
-                            }
-                          />
-                          {name}
-                        </span>
-                      )
-                    })}
-                </div>
-              )
+          </span>
+          <span className={cn('shrink-0', ROUTE_ROW_COLUMNS.mode)}>
+            <StatusBadge
+              size='sm'
+              variant={draft.mode === '' ? 'neutral' : 'info'}
+              copyable={false}
+              label={t(mode.label)}
+            />
+          </span>
+          <span className={cn('shrink-0', ROUTE_ROW_COLUMNS.lines)}>
+            {t('{{count}} lines', { count: rows.length })}
+          </span>
+          <span
+            className={cn(
+              'flex shrink-0 items-center gap-2',
+              ROUTE_ROW_COLUMNS.success
+            )}
+          >
+            <span
+              className={cn(
+                'w-14 font-semibold tabular-nums',
+                rateTextClass(rate)
+              )}
+            >
+              {Number.isNaN(rate) ? '—' : formatPercent(rate)}
+            </span>
+            <RouteHourlyBars
+              hours={hours}
+              label={t('Success of {{name}} by hour over 24 hours', {
+                name: view.model_name,
+              })}
+            />
+          </span>
+          <span
+            className={cn(
+              'shrink-0 tabular-nums xl:text-right',
+              ROUTE_ROW_COLUMNS.requests
+            )}
+          >
+            {formatNumber(totals.total)}
+            <span className='text-muted-foreground xl:hidden'>
+              {' '}
+              {t('requests in 24 hours')}
+            </span>
+          </span>
+          <span
+            className={cn(
+              'shrink-0 tabular-nums',
+              ROUTE_ROW_COLUMNS.margin,
+              margins.belowFloor > 0 && 'text-destructive font-semibold'
+            )}
+          >
+            {marginText}
+          </span>
+          <span
+            className={cn('flex flex-wrap gap-1', ROUTE_ROW_COLUMNS.alerts)}
+          >
+            {margins.belowFloor > 0 && (
+              <StatusBadge
+                size='sm'
+                variant='danger'
+                copyable={false}
+                label={t('{{count}} under minimum margin', {
+                  count: margins.belowFloor,
+                })}
+              />
+            )}
+            {pausedCount > 0 && (
+              <StatusBadge
+                size='sm'
+                variant='warning'
+                copyable={false}
+                label={t('{{count}} paused', { count: pausedCount })}
+              />
+            )}
+            {disabledCount > 0 && (
+              <StatusBadge
+                size='sm'
+                variant='neutral'
+                copyable={false}
+                label={t('{{count}} channels disabled', {
+                  count: disabledCount,
+                })}
+              />
+            )}
+          </span>
+        </CollapsibleTrigger>
+        <span className={cn('flex justify-end', ROUTE_ROW_COLUMNS.action)}>
+          <Button
+            variant='outline'
+            size='sm'
+            aria-label={t('Route settings of {{name}}', {
+              name: view.model_name,
             })}
-          </div>
-        )}
-        {exclusive.length > 0 && (
-          <p className='text-muted-foreground text-sm'>
-            {t('Not routed, the only line of its group')}:{' '}
-            {exclusive
-              .map((line) => `${line.channel_name} (${line.groups.join(', ')})`)
-              .join('; ')}
-          </p>
-        )}
+            onClick={() => setSettingsOpen(true)}
+          >
+            <Settings2 aria-hidden className='size-4' />
+            {t('Settings')}
+          </Button>
+        </span>
       </div>
-    </TitledCard>
+      {settingsOpen && (
+        <ModelRouteSettingsDialog
+          modelName={view.model_name}
+          route={draft}
+          groups={groups}
+          lines={byId}
+          defaultMinMargin={props.defaultMinMargin}
+          saving={props.saving}
+          onSave={(route) => props.onSave(route, () => setSettingsOpen(false))}
+          onClose={() => setSettingsOpen(false)}
+        />
+      )}
+      <CollapsibleContent>
+        <div className='space-y-4 border-t px-4 py-4'>
+          <div className='flex flex-wrap items-start justify-between gap-3'>
+            <div className='text-muted-foreground min-w-0 flex-1 space-y-1 text-sm'>
+              <p>{t(mode.hint)}</p>
+              {dirty ? (
+                <p>{t('Save to see the new order')}</p>
+              ) : (
+                [...orders].map(([text, orderGroups]) => (
+                  <p key={text}>
+                    {t('Order now for group {{group}}', {
+                      group: orderGroups.join(', '),
+                    })}
+                    : <span className='text-foreground'>{text}</span>
+                  </p>
+                ))
+              )}
+              <p>
+                {t('Minimum margin')}:{' '}
+                <span className='text-foreground'>
+                  {formatPercent(marginPercent(floor))}
+                </span>{' '}
+                {view.route.min_margin_percent === undefined
+                  ? t('(follows the routing settings)')
+                  : t('(set for this model)')}
+                {' · '}
+                {t('Refused for margin in 24 hours')}:{' '}
+                <span className='text-foreground'>
+                  {formatNumber(view.refusals_24h ?? 0)}
+                </span>
+              </p>
+            </div>
+            <Button
+              size='sm'
+              disabled={!dirty || props.saving}
+              onClick={() => props.onSave(draft)}
+            >
+              {t('Save')}
+            </Button>
+          </div>
+          <StaticDataTable
+            tableClassName='text-sm'
+            headerRowClassName='hover:bg-transparent'
+            data={data}
+            getRowKey={(row) => String(row.line.channel_id)}
+            columns={columns}
+          />
+          <p className='text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-xs'>
+            <LegendDot className='bg-uptime-up' label='≥ 95%' />
+            <LegendDot className='bg-uptime-degraded' label='80% – 95%' />
+            <LegendDot className='bg-uptime-down' label='< 80%' />
+            <LegendDot
+              className='bg-muted-foreground/20'
+              label={t('No requests this hour')}
+            />
+          </p>
+          <ModelRouteSpecTable
+            specs={view.specs ?? []}
+            lines={data.map((row) => row.view)}
+            group={props.group}
+            groupRatio={view.group_ratios?.[props.group] ?? 1}
+            floor={floor}
+            routed={routed}
+            example={view.cost_example}
+          />
+          {exclusive.length > 0 && (
+            <p className='text-muted-foreground text-sm'>
+              {t('Not routed, the only line of its group')}:{' '}
+              {exclusive
+                .map(
+                  (line) => `${line.channel_name} (${line.groups.join(', ')})`
+                )
+                .join('; ')}
+            </p>
+          )}
+        </div>
+      </CollapsibleContent>
+    </Collapsible>
+  )
+}
+
+function LegendDot(props: { className: string; label: string }) {
+  return (
+    <span className='flex items-center gap-1.5'>
+      <span
+        aria-hidden
+        className={cn('size-2.5 rounded-[2px]', props.className)}
+      />
+      {props.label}
+    </span>
   )
 }
