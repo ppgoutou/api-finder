@@ -48,6 +48,9 @@ For commercial licensing, please contact support@quantumnous.com
   /* Monospace face for prices on model cards: headline, tiers, struck price. */
   --font-price:
     'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* Monospace face for code in the API docs: samples, inline code. */
+  --font-code:
+    'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Type scale (see /design). Marketing pages read at 16px body text, the
    * console at 14px. Use these names instead of raw sizes such as
@@ -71,6 +74,9 @@ For commercial licensing, please contact support@quantumnous.com
   --text-lead--line-height: 1.75rem;
   --text-body-lg: 1rem;
   --text-body-lg--line-height: 1.625rem;
+  /* Long-form reading text in the API docs. */
+  --text-prose: 0.9375rem;
+  --text-prose--line-height: 1.625rem;
   --text-eyebrow: 0.75rem;
   --text-eyebrow--line-height: 1rem;
   --text-eyebrow--letter-spacing: 0.12em;

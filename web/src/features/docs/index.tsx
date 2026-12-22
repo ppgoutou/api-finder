@@ -16,25 +16,39 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { ChevronDown, TextAlignStart } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { PublicLayout } from '@/components/layout'
-import { Markdown } from '@/components/ui/markdown'
+import { Button } from '@/components/ui/button'
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from '@/components/ui/sheet'
 import { useStatus } from '@/hooks/use-status'
 import { normalizeInterfaceLanguage } from '@/i18n/languages'
 
 import { CodeSample } from './components/code-sample'
+import { DocNav } from './components/doc-nav'
+import { DocProse } from './components/doc-prose'
 import { EN_DOCS } from './content/en'
 import { ZH_DOCS } from './content/zh'
-import type { DocBlock } from './types'
+import { useActiveAnchor } from './hooks/use-active-anchor'
+import { outlineSection } from './lib/outline'
 
 /**
- * Developer documentation for the video API. Chinese interfaces read the
- * Chinese version; every other language reads the English one.
+ * Developer documentation for the API. Chinese interfaces read the Chinese
+ * version; every other language reads the English one.
  */
 export function Docs() {
   const { t, i18n } = useTranslation()
   const { status } = useStatus()
+  const [menuOpen, setMenuOpen] = useState(false)
+  const sidebar = useRef<HTMLDivElement>(null)
   const language = normalizeInterfaceLanguage(
     i18n.resolvedLanguage || i18n.language
   )
@@ -42,90 +56,151 @@ export function Docs() {
   const baseUrl = (
     (status?.server_address as string | undefined) || window.location.origin
   ).replace(/\/+$/, '')
-  const fill = (text: string) => text.replaceAll('{{BASE_URL}}', baseUrl)
 
-  const renderBlock = (block: DocBlock, key: number) => {
-    if (block.type === 'code') {
-      return (
-        <CodeSample key={key} label={block.label} code={fill(block.code)} />
-      )
+  const sections = useMemo(
+    () => content.sections.map((section) => outlineSection(section, baseUrl)),
+    [content, baseUrl]
+  )
+  const anchors = useMemo(
+    () =>
+      sections.flatMap((section) => [
+        section.id,
+        ...section.headings.map((heading) => heading.id),
+      ]),
+    [sections]
+  )
+  const activeId = useActiveAnchor(anchors)
+  const activeSection = sections.find(
+    (section) =>
+      section.id === activeId ||
+      section.headings.some((heading) => heading.id === activeId)
+  )
+
+  // The sidebar scrolls on its own when it is taller than the window; keep
+  // the section being read, with its subheadings, in view there.
+  useEffect(() => {
+    const box = sidebar.current
+    const item = box?.querySelector('[aria-current="location"]')?.parentElement
+    if (!box || !item) return
+    const top = item.offsetTop
+    const bottom = top + item.offsetHeight
+    if (top < box.scrollTop) {
+      box.scrollTop = top
+    } else if (bottom > box.scrollTop + box.clientHeight) {
+      box.scrollTop = bottom - box.clientHeight
     }
-    // Keep header cells and inline code on one line; narrow screens scroll
-    // the table sideways instead of breaking words. The page sits on the
-    // site backdrop, so tables get a solid surface and inline code is set
-    // apart by the brand color rather than a background chip.
-    return (
-      <Markdown
-        key={key}
-        className='[&_code]:text-brand dark:[&_code]:text-brand-on-dark [&_table]:bg-card [&_code]:bg-transparent [&_code]:px-0 [&_table]:w-fit [&_table]:max-w-full [&_td_code]:whitespace-nowrap [&_th]:whitespace-nowrap'
-      >
-        {fill(block.text)}
-      </Markdown>
-    )
+  }, [activeId])
+
+  // A section left out of every group still gets a place in the navigation.
+  const grouped = new Set(content.groups.flatMap((group) => group.sections))
+  const navGroups = content.groups.map((group) => ({
+    title: group.title,
+    sections: sections.filter((section) => group.sections.includes(section.id)),
+  }))
+  const ungrouped = sections.filter((section) => !grouped.has(section.id))
+  if (ungrouped.length > 0) {
+    navGroups.push({ title: t('On this page'), sections: ungrouped })
   }
 
   return (
-    <PublicLayout>
-      <div className='mx-auto flex max-w-6xl gap-10 px-4 py-12 md:px-6'>
-        <nav
-          aria-label={t('On this page')}
-          className='sticky top-20 hidden max-h-[calc(100vh-6rem)] w-52 shrink-0 self-start overflow-y-auto lg:block'
-        >
-          <p className='text-muted-foreground text-eyebrow mb-3 uppercase'>
-            {t('On this page')}
-          </p>
-          <ul className='flex flex-col gap-1 text-sm'>
-            {content.sections.map((section) => (
-              <li key={section.id}>
-                <a
-                  href={`#${section.id}`}
-                  className='text-muted-foreground hover:text-foreground hover:bg-muted block rounded-md px-2 py-1.5 transition-colors'
-                >
-                  {section.title}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-
-        <article className='min-w-0 flex-1'>
-          <header className='mb-8'>
-            <h1 className='font-display text-heading-1'>{content.title}</h1>
-            <p className='text-muted-foreground mt-3 max-w-3xl leading-relaxed'>
-              {content.intro}
-            </p>
-            <ul className='mt-5 flex flex-wrap gap-2 lg:hidden'>
-              {content.sections.map((section) => (
-                <li key={section.id}>
-                  <a
-                    href={`#${section.id}`}
-                    className='border-border/60 text-muted-foreground hover:text-foreground block rounded-full border px-3 py-1 text-xs'
-                  >
-                    {section.title}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </header>
-
-          {content.sections.map((section) => (
-            <section
-              key={section.id}
-              id={section.id}
-              aria-labelledby={`${section.id}-title`}
-              className='border-border/50 scroll-mt-20 border-t py-8 first-of-type:border-t-0 first-of-type:pt-0'
+    <PublicLayout showMainContainer={false}>
+      <main className='bg-background min-h-svh pt-16 lg:pt-20'>
+        <div className='bg-background/90 border-border sticky top-16 z-20 border-b px-4 py-2 backdrop-blur lg:hidden'>
+          <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+            <SheetTrigger
+              render={
+                <Button
+                  variant='outline'
+                  className='w-full justify-between font-normal'
+                />
+              }
             >
-              <h2
-                id={`${section.id}-title`}
-                className='mb-4 text-2xl font-semibold tracking-tight'
+              <span className='flex min-w-0 items-center gap-2'>
+                <TextAlignStart aria-hidden='true' />
+                <span className='text-muted-foreground shrink-0'>
+                  {t('On this page')}
+                </span>
+                <span className='truncate font-medium'>
+                  {activeSection?.title}
+                </span>
+              </span>
+              <ChevronDown aria-hidden='true' />
+            </SheetTrigger>
+            <SheetContent side='left' className='w-72 overflow-y-auto'>
+              <SheetHeader>
+                <SheetTitle>{content.title}</SheetTitle>
+              </SheetHeader>
+              <div className='px-3 pb-6'>
+                <DocNav
+                  label={t('On this page')}
+                  groups={navGroups}
+                  activeId={activeId}
+                  onNavigate={() => setMenuOpen(false)}
+                />
+              </div>
+            </SheetContent>
+          </Sheet>
+        </div>
+
+        <div className='mx-auto flex w-full max-w-[76rem] gap-12 px-4 pt-8 pb-24 md:px-8 lg:pt-10'>
+          <aside className='hidden w-56 shrink-0 lg:block'>
+            <div
+              ref={sidebar}
+              className='sticky top-24 -ml-3 max-h-[calc(100svh-7rem)] overflow-y-auto pb-6'
+            >
+              <DocNav
+                label={t('On this page')}
+                groups={navGroups}
+                activeId={activeId}
+              />
+            </div>
+          </aside>
+
+          <article className='max-w-[52rem] min-w-0 flex-1'>
+            <header className='border-border mb-10 border-b pb-8'>
+              <h1 className='text-heading-2 tracking-tight'>{content.title}</h1>
+              <p className='text-muted-foreground text-body-lg mt-4 max-w-[44rem]'>
+                {content.intro}
+              </p>
+            </header>
+
+            {sections.map((section) => (
+              <section
+                key={section.id}
+                id={section.id}
+                aria-labelledby={`${section.id}-title`}
+                className='border-border/70 mt-12 scroll-mt-24 border-t pt-12 first-of-type:mt-0 first-of-type:border-t-0 first-of-type:pt-0 lg:scroll-mt-14'
               >
-                {section.title}
-              </h2>
-              {section.blocks.map(renderBlock)}
-            </section>
-          ))}
-        </article>
-      </div>
+                <h2
+                  id={`${section.id}-title`}
+                  className='mb-5 text-2xl font-semibold tracking-tight'
+                >
+                  <a href={`#${section.id}`} className='group'>
+                    {section.title}
+                    <span
+                      aria-hidden='true'
+                      className='text-muted-foreground/60 ml-2 font-normal opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100'
+                    >
+                      #
+                    </span>
+                  </a>
+                </h2>
+                {section.blocks.map((block) =>
+                  block.type === 'code' ? (
+                    <CodeSample
+                      key={block.key}
+                      label={block.label}
+                      code={block.code}
+                    />
+                  ) : (
+                    <DocProse key={block.key} entries={block.entries} />
+                  )
+                )}
+              </section>
+            ))}
+          </article>
+        </div>
+      </main>
     </PublicLayout>
   )
 }

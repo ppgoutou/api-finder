@@ -29,8 +29,16 @@ export interface DocSection {
   blocks: DocBlock[]
 }
 
+/** A titled run of sections in the page navigation. */
+export interface DocGroup {
+  title: string
+  /** Section ids, in reading order. */
+  sections: string[]
+}
+
 export interface DocContent {
   title: string
   intro: string
+  groups: DocGroup[]
   sections: DocSection[]
 }
