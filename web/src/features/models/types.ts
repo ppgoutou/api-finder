@@ -694,8 +694,8 @@ export interface DeploymentLogsResponse {
   }
 }
 
-/** How a model picks among its supplier lines; '' follows channel priority. */
-export type ModelRouteMode = '' | 'failover' | 'weighted' | 'cost' | 'success'
+/** How a model picks among its supplier lines; 'success' unless set. */
+export type ModelRouteMode = 'success' | 'failover' | 'weighted' | 'cost'
 
 export type ModelRouteLine = {
   channel_id: number

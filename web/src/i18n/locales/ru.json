@@ -9549,12 +9549,10 @@
     "Fetch latest price": "Получить последнюю цену",
     "Review on prices page": "Проверить на странице цен",
     "Model routes": "Маршрутизация моделей",
-    "Follow channel priority": "По приоритету каналов",
     "Primary and backup": "Основной и резервный",
     "Split by weight": "Распределение по весу",
     "Lowest cost first": "Сначала дешевле",
     "Highest success rate first": "Сначала надёжнее",
-    "Channels are picked by their own priority and weight.": "Каналы выбираются по их собственному приоритету и весу.",
     "Lines are tried in the order below; a failed attempt moves to the next.": "Линии используются в порядке ниже; при сбое — следующая.",
     "Requests are shared among the lines by weight; equal when all weights are 0.": "Запросы распределяются по весу; поровну, если все веса равны 0.",
     "The line with the lowest supply cost goes first; a failed attempt moves to the next.": "Сначала самая дешёвая линия; при сбое — следующая.",
@@ -9562,7 +9560,6 @@
     "Channel disabled": "Канал отключён",
     "Reference cost": "Опорная стоимость",
     "Success in the last hour": "Успешность за час",
-    "Channel priority": "Приоритет канала",
     "Use": "Использовать",
     "Use {{name}}": "Использовать {{name}}",
     "Reference cost is for: {{example}}": "Опорная стоимость для: {{example}}",
@@ -9571,7 +9568,6 @@
     "Order now": "Текущий порядок",
     "No line available": "Нет доступных линий",
     "Route saved": "Маршрут сохранён",
-    "With a route": "С маршрутом",
     "Channel {{id}} does not serve this model": "Канал {{id}} не обслуживает эту модель",
     "Invalid route settings": "Неверные настройки маршрута",
     "Price and supplier lines": "Цена и линии поставщиков",
@@ -9836,7 +9832,6 @@
     "No requests this hour": "Нет запросов за этот час",
     "Option": "Вариант",
     "Under {{floor}}, this option skips the line": "Ниже {{floor}}: для этого варианта линия пропускается",
-    "Under {{floor}}": "Ниже {{floor}}",
     "Price and margin by option": "Цена и маржа по вариантам",
     "Group {{group}}": "Группа {{group}}",
     "One billing unit, without reference media": "Одна единица тарификации, без референсных материалов",
@@ -9871,7 +9866,6 @@
     "{{options}} options at the same price": "{{options}} вариантов по одной цене",
     "Tried first": "Используется первой",
     "Shared by weight": "Делится по весу",
-    "Priority of group {{group}}": "Приоритет группы {{group}}",
-    "Weight {{weight}}": "Вес {{weight}}"
+    "Priority of group {{group}}": "Приоритет группы {{group}}"
   }
 }

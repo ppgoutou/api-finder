@@ -97,7 +97,7 @@ func GetModelLines(c *gin.Context) {
 	costs := model.GetModelRouteCosts()
 	views := make(map[string]modelLinesView, len(names))
 	for _, name := range names {
-		route := routes[name]
+		route := routes[name].Normalized()
 		// Lines paused for every group; a group's own paused lines only
 		// leave its own order.
 		paused := model.PausedRouteLines(name, "")
@@ -151,11 +151,7 @@ func GetModelLines(c *gin.Context) {
 		// attempt is counted inside each group it serves; it shows its
 		// earliest one.
 		for group, candidates := range byGroup {
-			order := route.ForGroup(group)
-			if order.Mode == model.RouteModeDefault {
-				order = model.ModelRoute{Mode: model.RouteModeFailover, Lines: order.Lines}
-			}
-			for at, tier := range model.ModelRouteOrder(order, name, candidates, func(id int) int64 { return priorities[id] }) {
+			for at, tier := range model.ModelRouteOrder(route.ForGroup(group), name, candidates, func(id int) int64 { return priorities[id] }) {
 				for _, id := range tier {
 					index := slices.IndexFunc(view.Lines, func(line modelLineView) bool { return line.ChannelID == id })
 					if index >= 0 && (view.Lines[index].Position == 0 || at+1 < view.Lines[index].Position) {
@@ -209,10 +205,11 @@ func decodeModelLineRequest(c *gin.Context) (modelLineRequest, bool) {
 	return request, true
 }
 
-// saveModelRoute stores one model's route; a default route keeps only its
-// paused lines and goes when it pauses none.
+// saveModelRoute stores one model's route; a route in the default mode keeps
+// only its paused lines, and goes when it sets nothing else.
 func saveModelRoute(name string, route model.ModelRoute) error {
 	routes := model.GetModelRoutes()
+	route = route.Normalized()
 	if len(route.GroupRoutes) == 0 {
 		route.GroupRoutes = nil
 	}
@@ -220,7 +217,7 @@ func saveModelRoute(name string, route model.ModelRoute) error {
 	if route.Mode == model.RouteModeDefault && route.GroupRoutes == nil {
 		route.Lines = pausedOnly(route.Lines)
 	}
-	if route.Mode == model.RouteModeDefault && len(route.Lines) == 0 && route.GroupRoutes == nil {
+	if route.Mode == model.RouteModeDefault && len(route.Lines) == 0 && route.GroupRoutes == nil && route.MinMarginPercent == nil {
 		delete(routes, name)
 	} else {
 		routes[name] = route

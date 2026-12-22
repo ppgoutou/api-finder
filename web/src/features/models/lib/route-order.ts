@@ -35,7 +35,7 @@ export function routeModeOfGroup(
   route: ModelRoute,
   group: string | undefined
 ): ModelRouteMode {
-  return (group && route.group_routes?.[group]?.mode) ?? route.mode
+  return (group ? route.group_routes?.[group]?.mode : undefined) ?? route.mode
 }
 
 /**
@@ -86,19 +86,13 @@ export function sortRouteLines(
   group: string | undefined
 ): ModelRouteLine[] {
   const lines = route.lines ?? []
-  const mode = routeModeOfGroup(route, group)
-  if (mode === 'failover') return lines
+  if (routeModeOfGroup(route, group) === 'failover') return lines
   const ranks = routeLineRanks(view, route, group)
   const place = (line: ModelRouteLine) =>
     ranks.get(line.channel_id)?.rank ?? Number.MAX_SAFE_INTEGER
   // The saved weights, so a row does not move while its weight is typed.
   const weights = new Map(
-    mode === 'weighted'
-      ? (view.route.lines ?? []).map((line) => [
-          line.channel_id,
-          line.weight ?? 0,
-        ])
-      : view.lines.map((line) => [line.channel_id, line.weight])
+    (view.route.lines ?? []).map((line) => [line.channel_id, line.weight ?? 0])
   )
   const weight = (line: ModelRouteLine) => weights.get(line.channel_id) ?? 0
   return [...lines].sort((a, b) => place(a) - place(b) || weight(b) - weight(a))

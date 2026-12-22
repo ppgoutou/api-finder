@@ -171,10 +171,17 @@ describe('route line order', () => {
     expect(ranks.has(1)).toBe(false)
   })
 
-  it('gives channels of one priority the same place, the heavier first', () => {
+  it('gives lines split by weight the same place, the heavier first', () => {
     const plain: ModelRouteView = {
       ...view,
-      route: { mode: '', lines },
+      route: {
+        mode: 'weighted',
+        lines: [
+          { channel_id: 1, weight: 5 },
+          { channel_id: 2, weight: 90 },
+          { channel_id: 3 },
+        ],
+      },
       lines: three,
       orders: [{ group: 'default', order: [[1, 2], [3]] }],
     }

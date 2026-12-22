@@ -80,7 +80,7 @@ function day(
 const views: ModelRouteView[] = [
   {
     model_name: 'video',
-    route: { mode: '' },
+    route: { mode: 'success' },
     cost_example: '5s 720p',
     specs: [{ label: '', price: 1, costs: { '1': 0.5, '2': 0.2 } }],
     group_ratios: { default: 1, vip: 0.92 },
@@ -425,13 +425,13 @@ describe('ModelRoutesSection', () => {
     expect(row720.getByText('$0.9200')).toBeTruthy()
   })
 
-  it('lists only the models with a route when that filter is picked', async () => {
+  it('lists only the models with the picked route mode', async () => {
     renderSection()
     await screen.findByText('video')
 
     await userEvent.click(screen.getByRole('combobox', { name: 'Route mode' }))
     await userEvent.click(
-      await screen.findByRole('option', { name: 'With a route' })
+      await screen.findByRole('option', { name: 'Lowest cost first' })
     )
 
     expect(screen.queryByText('video')).toBeNull()

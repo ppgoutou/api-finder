@@ -154,9 +154,6 @@ export function ModelRouteCard(props: {
   const rows = draft.lines
   const mode =
     ROUTE_MODES.find((item) => item.value === draft.mode) ?? ROUTE_MODES[0]
-  const routed =
-    draft.mode !== '' ||
-    Object.values(draft.group_routes ?? {}).some((rule) => rule.mode !== '')
   const groups = view.orders.map((item) => item.group)
   // The group whose order the lines are listed in: the one picked for the
   // prices, or the first one with an order when that one has none.
@@ -215,6 +212,24 @@ export function ModelRouteCard(props: {
   })
   const timedLines = averages.length
   const fastest = timedLines > 0 ? Math.min(...averages) : undefined
+  const weightColumn: StaticDataTableColumn<Row> = {
+    id: 'weight',
+    header: t('Weight'),
+    cell: (row) => (
+      <Input
+        type='number'
+        min={0}
+        className='h-8 w-20'
+        aria-label={t('Weight')}
+        value={row.line.weight ?? 0}
+        onChange={(event) =>
+          update(row.line.channel_id, {
+            weight: Math.max(0, Math.floor(Number(event.target.value) || 0)),
+          })
+        }
+      />
+    ),
+  }
   const columns: StaticDataTableColumn<Row>[] = [
     {
       id: 'rank',
@@ -371,42 +386,13 @@ export function ModelRouteCard(props: {
         )
       },
     },
-    {
-      id: 'weight',
-      header: draft.mode === 'weighted' ? t('Weight') : t('Channel priority'),
-      cell: (row) =>
-        draft.mode === 'weighted' ? (
-          <Input
-            type='number'
-            min={0}
-            className='h-8 w-20'
-            aria-label={t('Weight')}
-            value={row.line.weight ?? 0}
-            onChange={(event) =>
-              update(row.line.channel_id, {
-                weight: Math.max(
-                  0,
-                  Math.floor(Number(event.target.value) || 0)
-                ),
-              })
-            }
-          />
-        ) : (
-          <div className='flex flex-col gap-0.5'>
-            <span className='font-mono'>{row.view.priority}</span>
-            <span className='text-muted-foreground text-xs'>
-              {t('Weight {{weight}}', { weight: row.view.weight })}
-            </span>
-          </div>
-        ),
-    },
+    ...(draft.mode === 'weighted' ? [weightColumn] : []),
     {
       id: 'use',
       header: t('Use'),
       cell: (row) => (
         <Switch
           aria-label={t('Use {{name}}', { name: row.view.channel_name })}
-          disabled={!routed}
           checked={!row.line.off}
           onCheckedChange={(checked) =>
             update(row.line.channel_id, { off: checked ? undefined : true })
@@ -492,7 +478,7 @@ export function ModelRouteCard(props: {
           <span className='shrink-0'>
             <StatusBadge
               size='sm'
-              variant={draft.mode === '' ? 'neutral' : 'info'}
+              variant='info'
               copyable={false}
               label={t(mode.label)}
             />
@@ -651,7 +637,6 @@ export function ModelRouteCard(props: {
             group={props.group}
             groupRatio={view.group_ratios?.[props.group] ?? 1}
             floor={floor}
-            routed={routed}
             example={view.cost_example}
           />
           {exclusive.length > 0 && (

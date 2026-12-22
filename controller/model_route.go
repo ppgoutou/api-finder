@@ -366,7 +366,7 @@ func GetModelRoutes(c *gin.Context) {
 
 	views := make([]modelRouteView, 0, len(names))
 	for _, name := range names {
-		view := modelRouteView{ModelName: name, Route: routes[name], CostExample: examples[name],
+		view := modelRouteView{ModelName: name, Route: routes[name].Normalized(), CostExample: examples[name],
 			Lines: []modelRouteLineView{}, Orders: []modelRouteGroupOrder{},
 			GroupRatios: map[string]float64{}, Refusals24h: refusals[name]}
 		var facts map[string]any
@@ -403,12 +403,6 @@ func GetModelRoutes(c *gin.Context) {
 		}
 		for _, group := range slices.Sorted(maps.Keys(shared)) {
 			route := view.Route.ForGroup(group)
-			byChannelPriority := route.Mode == model.RouteModeDefault
-			if byChannelPriority {
-				// Without a route the channels' own priority decides; show it
-				// as the failover order it amounts to, less the paused lines.
-				route = model.ModelRoute{Mode: model.RouteModeFailover, Lines: pausedOnly(route.Lines)}
-			}
 			candidates := make([]int, 0, len(shared[group]))
 			for _, channel := range shared[group] {
 				if channel.Status == common.ChannelStatusEnabled {
@@ -416,18 +410,6 @@ func GetModelRoutes(c *gin.Context) {
 				}
 			}
 			order := model.ModelRouteOrder(route, name, candidates, func(id int) int64 { return priorities[id] })
-			if byChannelPriority {
-				// Channels of one priority share an attempt by weight.
-				levels := make([][]int, 0, len(order))
-				for _, tier := range order {
-					if last := len(levels) - 1; last >= 0 && priorities[levels[last][0]] == priorities[tier[0]] {
-						levels[last] = append(levels[last], tier...)
-					} else {
-						levels = append(levels, tier)
-					}
-				}
-				order = levels
-			}
 			view.Orders = append(view.Orders, modelRouteGroupOrder{Group: group, Order: order})
 		}
 		views = append(views, view)
@@ -436,7 +418,7 @@ func GetModelRoutes(c *gin.Context) {
 }
 
 // pausedOnly keeps the paused lines of a route, the only line setting the
-// default mode uses.
+// default mode uses: it ranks every other line by its results.
 func pausedOnly(lines []model.ModelRouteLine) []model.ModelRouteLine {
 	paused := make([]model.ModelRouteLine, 0)
 	for _, line := range lines {
@@ -447,8 +429,7 @@ func pausedOnly(lines []model.ModelRouteLine) []model.ModelRouteLine {
 	return paused
 }
 
-// SetModelRoute saves one model's route; the default mode keeps only its
-// paused lines, and is removed when it pauses none.
+// SetModelRoute saves one model's route (saveModelRoute).
 func SetModelRoute(c *gin.Context) {
 	var request struct {
 		ModelName string `json:"model_name"`
@@ -459,7 +440,7 @@ func SetModelRoute(c *gin.Context) {
 		return
 	}
 	name := strings.TrimSpace(request.ModelName)
-	route := request.ModelRoute
+	route := request.ModelRoute.Normalized()
 	if route.Lines == nil {
 		route.Lines = []model.ModelRouteLine{}
 	}
