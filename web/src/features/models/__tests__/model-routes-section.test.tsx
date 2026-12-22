@@ -280,6 +280,25 @@ describe('ModelRoutesSection', () => {
     expect(list.className).toContain('[scrollbar-gutter:stable]')
   })
 
+  it('keeps the text of a row still while it is pressed and opened', async () => {
+    renderSection()
+    await screen.findByText('video')
+    const row = modelRow('video')
+
+    // The global pressed-button shrink would move every column of the row.
+    expect(
+      row.querySelector('[data-slot="collapsible-trigger"]')?.className
+    ).toContain('active:transform-none!')
+    // Scroll anchoring would jump the list when a lower row opens.
+    expect(row.parentElement?.className).toContain('[overflow-anchor:none]')
+
+    await openRow('video')
+    // The rows of the opened tables do not slide in.
+    expect(
+      row.querySelector('[data-slot="collapsible-content"]')?.className
+    ).toContain('[&_tbody_tr]:animate-none!')
+  })
+
   it('opens and closes a row from a click on its arrow', async () => {
     renderSection()
     await screen.findByText('video')

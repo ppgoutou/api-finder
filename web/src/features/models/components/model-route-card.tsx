@@ -448,7 +448,7 @@ export function ModelRouteCard(props: {
     >
       <div
         className={cn(
-          'hover:bg-muted/50 flex flex-wrap items-center gap-y-2 pr-4 transition-colors',
+          'hover:bg-muted/50 flex flex-wrap items-center gap-y-2 pr-4',
           ROUTE_ROW_GRID,
           ROUTE_ROW_GAP,
           open && 'bg-brand/5 hover:bg-brand/10'
@@ -457,15 +457,17 @@ export function ModelRouteCard(props: {
         <CollapsibleTrigger
           title={open ? t('Collapse') : t('Expand')}
           className={cn(
-            'group flex min-w-0 flex-1 cursor-pointer flex-wrap items-center gap-y-2 py-3 pl-4 text-left text-sm xl:col-span-7 xl:grid xl:grid-cols-subgrid',
+            // A pressed button shrinks; on a whole row that shifts every
+            // column of text sideways.
+            'group flex active:transform-none! min-w-0 flex-1 cursor-pointer flex-wrap items-center gap-y-2 py-3 pl-4 text-left text-sm xl:col-span-7 xl:grid xl:grid-cols-subgrid',
             ROUTE_ROW_GAP
           )}
         >
           <span className='flex min-w-40 flex-1 items-center gap-3 xl:min-w-0'>
-            <span className='bg-background group-hover:border-foreground/40 flex size-7 shrink-0 items-center justify-center rounded-md border transition-colors'>
+            <span className='bg-background group-hover:border-foreground/40 flex size-7 shrink-0 items-center justify-center rounded-md border'>
               <ChevronRight
                 aria-hidden
-                className='size-4 transition-transform group-data-[panel-open]:rotate-90'
+                className='size-4 group-data-[panel-open]:rotate-90'
               />
             </span>
             <span
@@ -575,7 +577,9 @@ export function ModelRouteCard(props: {
           onClose={() => setSettingsOpen(false)}
         />
       )}
-      <CollapsibleContent>
+      {/* Tables slide their rows in on mount, which makes the text shake each
+          time the row opens. */}
+      <CollapsibleContent className='[&_tbody_tr]:animate-none!'>
         <div className='space-y-4 border-t px-4 py-4'>
           <div className='flex flex-wrap items-start justify-between gap-3'>
             <div className='text-muted-foreground min-w-0 flex-1 space-y-1 text-sm'>
