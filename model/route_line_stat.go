@@ -153,3 +153,64 @@ func RouteLineHours(hours int) (lines map[string]map[int][]RouteLineHour, refusa
 	}
 	return lines, refusals, nil
 }
+
+// BackfillRouteLineStats fills the hours before line results were kept from
+// the finished tasks of the retention window, and returns the rows it wrote.
+// It only writes hours older than the oldest hour already kept, so a second
+// run, on this node or another, adds nothing. A task that failed before it
+// was stored and a request the margin floor refused left no task, so neither
+// is in what it writes.
+func BackfillRouteLineStats() (int, error) {
+	now := time.Now().Unix()
+	until := now / routeLineStatHour * routeLineStatHour
+	var oldest []int64
+	if err := DB.Model(&RouteLineStat{}).Order("bucket_ts").Limit(1).Pluck("bucket_ts", &oldest).Error; err != nil {
+		return 0, err
+	}
+	if len(oldest) > 0 && oldest[0] < until {
+		until = oldest[0]
+	}
+	// The first whole hour inside retention: an older one would be dropped
+	// by the next flush.
+	from := (now-RouteLineStatRetentionDays*24*routeLineStatHour)/routeLineStatHour*routeLineStatHour + routeLineStatHour
+	if from >= until {
+		return 0, nil
+	}
+
+	counts := map[routeLineStatKey]RouteLineStat{}
+	var tasks []Task
+	err := DB.Select("id", "channel_id", "status", "finish_time", "properties", "private_data").
+		Where("finish_time >= ? AND finish_time < ? AND status IN ?", from, until, []TaskStatus{TaskStatusSuccess, TaskStatusFailure}).
+		FindInBatches(&tasks, 500, func(*gorm.DB, int) error {
+			for _, task := range tasks {
+				name := task.Properties.OriginModelName
+				if context := task.PrivateData.BillingContext; context != nil && context.OriginModelName != "" {
+					name = context.OriginModelName
+				}
+				if task.ChannelId <= 0 || name == "" {
+					continue
+				}
+				key := routeLineStatKey{channelID: task.ChannelId, model: name, bucketTs: task.FinishTime / routeLineStatHour * routeLineStatHour}
+				stat := counts[key]
+				stat.Total++
+				if task.Status == TaskStatusSuccess {
+					stat.Successes++
+				}
+				counts[key] = stat
+			}
+			return nil
+		}).Error
+	if err != nil {
+		return 0, err
+	}
+	rows := make([]RouteLineStat, 0, len(counts))
+	for key, stat := range counts {
+		rows = append(rows, RouteLineStat{ChannelId: key.channelID, ModelName: key.model, BucketTs: key.bucketTs,
+			Total: stat.Total, Successes: stat.Successes})
+	}
+	if len(rows) == 0 {
+		return 0, nil
+	}
+	result := DB.Clauses(clause.OnConflict{DoNothing: true}).CreateInBatches(&rows, 200)
+	return int(result.RowsAffected), result.Error
+}

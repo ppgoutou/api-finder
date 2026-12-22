@@ -244,6 +244,13 @@ var routeLineStatFlushOnce sync.Once
 func StartRouteLineStatFlush() {
 	routeLineStatFlushOnce.Do(func() {
 		gopool.Go(func() {
+			if common.IsMasterNode {
+				if rows, err := model.BackfillRouteLineStats(); err != nil {
+					common.SysError(common.LogText("failed to fill route line stats from past tasks: %s", err.Error()))
+				} else if rows > 0 {
+					common.SysLog(common.LogText("filled %d hourly route line stats from past tasks", rows))
+				}
+			}
 			ticker := time.NewTicker(time.Minute)
 			defer ticker.Stop()
 			for range ticker.C {
