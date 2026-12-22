@@ -34,6 +34,7 @@ const (
 	CodeInvalidDuration           = "invalid_duration"
 	CodeInvalidResolution         = "invalid_resolution"
 	CodeInvalidFormat             = "invalid_format"
+	CodeJSONBodyRequired          = "json_body_required"
 	CodeRequestTooLarge           = "request_too_large"
 	CodeMaterialUnreachable       = "material_unreachable"
 	CodeMaterialUnreachableImage  = "material_unreachable_image"
@@ -109,6 +110,7 @@ var messages = map[string]string{
 	CodeInvalidDuration:           "This model does not support this duration. Please choose another one as shown on the page.",
 	CodeInvalidResolution:         "This model does not support this resolution or size. Please choose another one.",
 	CodeInvalidFormat:             "The request format is invalid. Please check it and submit again.",
+	CodeJSONBodyRequired:          "This model only accepts JSON requests. Send the request body as JSON (Content-Type: application/json) and pass reference images, videos and audio as https links instead of uploading files.",
 	CodeRequestTooLarge:           "The request is too large. Please reduce or compress your assets and try again.",
 	CodeMaterialUnreachable:       "An asset could not be accessed. Please check that the link works, or upload it again and retry.",
 	CodeMaterialUnreachableImage:  "Reference image {{n}} could not be downloaded from its link: the server holding it refused or cut off the download. The link may be temporary and expired, have hotlink protection, or block outside access. Any charge has been refunded. Please check that the link opens and downloads directly in a browser, then use a long-lasting direct link (such as a public object storage address) or upload the image on this site, and submit again.",
@@ -408,7 +410,10 @@ var textRules = []rule{
 	{CodeInvalidResolution, []string{"resolution must", "ratio must", "unsupported video size", "unsupported video resolution", "does not match resolution", "is not offered", "invalid video ratio",
 		// MaxForAI's Kling route: "resolution is not supported by this video model".
 		"resolution is not supported"}},
-	{CodeInvalidFormat, []string{"json body required", "json object required", "unsupported model"}},
+	// A task plugin model was sent a form upload: the customer has to switch to
+	// a JSON body and pass reference media as links.
+	{CodeJSONBodyRequired, []string{"json body required"}},
+	{CodeInvalidFormat, []string{"json object required", "unsupported model"}},
 	{CodeRequestTooLarge, []string{"request body too large"}},
 	{CodeModelNotPriced, []string{"price not configured", "pricing is not configured", "has not been priced", "价格尚未", "价格未配置"}},
 	// "model_intake_paused" is the supplier pausing a model after too many

@@ -97,6 +97,7 @@ var alertClasses = map[string]alertClass{
 	CodeInvalidDuration:           {SeverityUser, AlertCategoryParameter},
 	CodeInvalidResolution:         {SeverityUser, AlertCategoryParameter},
 	CodeInvalidFormat:             {SeverityUser, AlertCategoryParameter},
+	CodeJSONBodyRequired:          {SeverityUser, AlertCategoryParameter},
 	CodeRequestTooLarge:           {SeverityUser, AlertCategoryParameter},
 	CodeMaterialUnreachable:       {SeverityUser, AlertCategoryMaterial},
 	CodeMaterialUnreachableImage:  {SeverityUser, AlertCategoryMaterial},

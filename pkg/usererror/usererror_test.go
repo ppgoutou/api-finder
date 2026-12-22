@@ -369,7 +369,9 @@ func TestDeclaredCodeWinsOverTextRules(t *testing.T) {
 // error, so its owner reads it in their language instead of the English text.
 func TestClassifyKnownPluginValidationTexts(t *testing.T) {
 	for raw, want := range map[string]string{
-		"prompt is required":                                                                              CodePromptRequired,
+		"prompt is required": CodePromptRequired,
+		"JSON body required; pass reference media as https URLs":                                          CodeJSONBodyRequired,
+		"aimasker, fenglang: JSON body required; pass reference media as https URLs":                      CodeJSONBodyRequired,
 		"prompt must be at most 1900 characters":                                                          CodePromptTooLong,
 		"seedance-2.5-AM ratio must be one of 21:9, 16:9, 4:3, 1:1, 3:4, 9:16":                            CodeInvalidResolution,
 		"magi-2-MF resolution must be one of 1080p":                                                       CodeInvalidResolution,
