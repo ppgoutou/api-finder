@@ -1213,6 +1213,13 @@ func checkUpstreamPricesOf(ctx context.Context, only []string) (upstreamPriceChe
 		return upstreamPriceCheckResult{}, err
 	}
 	refreshModelRouteCosts(rows, snapshots)
+	serving, err := routeChannels()
+	if err == nil {
+		err = dropSingleLineRoutes(serving)
+	}
+	if err != nil {
+		common.SysError(common.LogText("failed to drop the routes of single-line models: %s", err.Error()))
+	}
 	lines := upstreamModelLines(rows, snapshots, nil)
 	rises := upstreamCostRises(lines)
 	notifyUpstreamCostRises(rises, snapshots)

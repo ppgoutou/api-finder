@@ -9813,8 +9813,6 @@
     "This client kept sending requests with too low a balance: {{count}} requests were refused, the last at {{time}}. Each refusal is counted here instead of a log of its own.": "該用戶端在餘額不足時仍持續發送請求：共拒絕 {{count}} 次，最後一次在 {{time}}。重複的拒絕都計入這一筆日誌，不再逐筆記錄。",
     "Upload speed limit (Mbps)": "上傳限速（Mbps）",
     "Keeps copies to this bucket from using the whole outbound line of the server, so site and API replies stay fast. Keep it below the server bandwidth. 0 means no limit.": "限制複製到此儲存桶的速度，避免占滿伺服器出網頻寬，讓網站和 API 回應保持流暢。請設得低於伺服器頻寬。0 表示不限速。",
-    "Only one supplier line ({{count}})": "只剩一條線路（{{count}}）",
-    "Each group has only this one line, so these are not routed; they move back up once a second line joins": "每個分組都只有這一條線路，不參與路由；有第二條線路加入後會回到上方",
     "Make a sample video first": "先做一條示範影片，看看效果",
     "Make this sample": "生成這條示範",
     "Make this sample · {{price}}": "生成這條示範 · {{price}}",
