@@ -17,32 +17,23 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { Link, useNavigate } from '@tanstack/react-router'
-import { ArrowRight, Wallet } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { useStartingVideoPrice } from '@/features/video-studio/hooks/use-starting-video-price'
-import { useStudioBalance } from '@/features/video-studio/hooks/use-studio-balance'
-import { useTypicalVideoCost } from '@/features/video-studio/hooks/use-typical-video-cost'
 import { handoffFromPrompt } from '@/features/video-studio/lib/prompt-handoff'
-import { formatQuotaWithCurrency, getCurrencyDisplay } from '@/lib/currency'
 import { useStudioHandoff } from '@/stores/studio-handoff-store'
 
-/**
- * The creator's start: a prompt that opens the creation page with it, and
- * the balance with about how many videos it pays for, or, when it pays for
- * none, what the cheapest video costs.
- */
+import { BalanceCard } from './balance-card'
+
+/** The creator's start: a prompt that opens the creation page with it, and the balance. */
 export function QuickStartPanel() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const setHandoff = useStudioHandoff((state) => state.set)
   const [prompt, setPrompt] = useState('')
-  const balance = useStudioBalance(null)
-  const video = useTypicalVideoCost()
-  const starting = useStartingVideoPrice()
 
   const start = (event: React.FormEvent) => {
     event.preventDefault()
@@ -50,16 +41,8 @@ export function QuickStartPanel() {
     void navigate({ to: '/video-studio' })
   }
 
-  let videos: number | null = null
-  if (balance.quota !== null && video) {
-    const balanceUSD = balance.quota / getCurrencyDisplay().config.quotaPerUnit
-    videos = Math.floor(balanceUSD / video.costUSD)
-  }
-  // Too little for one video: say what one costs, and make topping up the step.
-  const empty = videos === 0
-
   return (
-    <div className='grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]'>
+    <div className='grid gap-4 lg:grid-cols-[minmax(0,1fr)_17.5rem]'>
       <form
         onSubmit={start}
         className='bg-card rounded-card flex flex-col gap-3 border p-4 sm:p-5'
@@ -82,52 +65,24 @@ export function QuickStartPanel() {
             <ArrowRight data-icon='inline-end' aria-hidden />
           </Button>
         </div>
-        <ol className='text-muted-foreground grid gap-1 text-sm sm:grid-cols-3'>
-          <li>{t('1. Write a sentence or add an image')}</li>
-          <li>{t('2. Pick a model and check the fee')}</li>
-          <li>{t('3. Download it from My works in a few minutes')}</li>
-        </ol>
+        <p className='text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-sm'>
+          {t('Or')}
+          <Link
+            to='/video-studio'
+            className='text-primary underline underline-offset-4'
+          >
+            {t('Turn an image into a video')}
+          </Link>
+          <Link
+            to='/video-studio'
+            search={{ works: 'gallery' }}
+            className='text-primary underline underline-offset-4'
+          >
+            {t('See what others made')}
+          </Link>
+        </p>
       </form>
-      <div className='bg-card rounded-card flex flex-col justify-between gap-3 border p-4 sm:p-5'>
-        <div>
-          <p className='text-muted-foreground text-sm'>{t('Balance')}</p>
-          <p className='text-metric tabular-nums'>
-            {balance.quota === null
-              ? '-'
-              : formatQuotaWithCurrency(balance.quota, {
-                  digitsLarge: 2,
-                  digitsSmall: 2,
-                  abbreviate: false,
-                })}
-          </p>
-          {videos !== null && videos > 0 && video && (
-            <p className='text-muted-foreground text-sm'>
-              {t('About {{count}} videos at {{resolution}}, {{seconds}}s', {
-                count: videos,
-                resolution: video.resolution,
-                seconds: video.seconds,
-              })}
-            </p>
-          )}
-          {empty && starting && (
-            <p className='text-sm'>
-              {t('Videos from {{price}} each ({{resolution}}, {{seconds}}s)', {
-                price: starting.label,
-                resolution: starting.resolution,
-                seconds: starting.seconds,
-              })}
-            </p>
-          )}
-        </div>
-        <Button
-          variant={empty ? 'default' : 'outline'}
-          nativeButton={false}
-          render={<Link to='/wallet' />}
-        >
-          <Wallet data-icon='inline-start' aria-hidden />
-          {t('Top up')}
-        </Button>
-      </div>
+      <BalanceCard />
     </div>
   )
 }

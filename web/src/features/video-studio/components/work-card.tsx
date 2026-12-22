@@ -159,9 +159,7 @@ export function WorkCard(props: {
           title={text.title}
           onOpen={props.onOpen}
         />
-        {!props.compact && (
-          <WorkRetentionBadge retention={retention} now={props.now} />
-        )}
+        <WorkRetentionBadge retention={retention} now={props.now} />
       </>
     )
   }

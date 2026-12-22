@@ -26,6 +26,8 @@ const videoStudioSearchSchema = z.object({
   model: z.string().optional().catch(undefined),
   /** Whether the page opens on video generation, image generation or chat. */
   kind: z.enum(['video', 'image', 'chat']).optional().catch(undefined),
+  /** Opens the list of works on the gallery's examples. */
+  works: z.enum(['gallery']).optional().catch(undefined),
   /** Set by the payment page on the way back. */
   topup: z.enum(['success', 'cancelled']).optional().catch(undefined),
 })

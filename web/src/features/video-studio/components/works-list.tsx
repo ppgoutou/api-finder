@@ -87,7 +87,7 @@ function editDraftOf(text: WorkText): Partial<StudioDraft> {
 export function WorksList(props: {
   limit?: number
   loadMore?: boolean
-  /** Up to six small cards per row, as on the dashboard. */
+  /** Up to four small cards per row, as on the dashboard. */
   compact?: boolean
   /** With pickModel, the composer opens its model menu. */
   onEdit?: (draft: Partial<StudioDraft>, pickModel?: boolean) => void
@@ -102,9 +102,9 @@ export function WorksList(props: {
   const [pageSize, setPageSize] = useState(firstPageSize)
   const now = useUnixNow()
   const gridClassName = props.compact
-    ? 'grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6'
+    ? 'grid grid-cols-2 gap-3 lg:grid-cols-4'
     : 'grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4'
-  const skeletonCount = Math.min(firstPageSize, props.compact ? 6 : 3)
+  const skeletonCount = Math.min(firstPageSize, props.compact ? 4 : 3)
   const displayName = useModelDisplayName()
   const textOf = useWorkText()
   const pendingVideos = useStudioPending((state) => state.videos)
