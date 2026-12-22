@@ -380,10 +380,37 @@ export function officialSecondPrice(
  * One tier before and after taking the supplier's latest price, in USD per
  * second, image or request. A side is absent when that price lacks the tier.
  */
+/** Tier names that say nothing about what the tier covers. */
+const PLAIN_TIER_NAMES = new Set(['base', 'default'])
+
+/**
+ * Whether two differently named tiers, each the only one of its price, are
+ * the same flat price. One of the names has to be a plain one: "480p" and
+ * "720p" price different things.
+ */
+function sameOnlyTier(before: string[], after: string[]): boolean {
+  return (
+    before.length === 1 &&
+    after.length === 1 &&
+    (PLAIN_TIER_NAMES.has(before[0]) || PLAIN_TIER_NAMES.has(after[0]))
+  )
+}
+
+/** The distinct tier names of an expression, in order. */
+function tierNames(expression: unknown): string[] {
+  if (typeof expression !== 'string') return []
+  return [
+    ...new Set(
+      [...expression.matchAll(/\btier\(\s*"([^"]*)"/g)].map((match) => match[1])
+    ),
+  ]
+}
+
 /**
  * Tiers of the saved price adjustments that the supplier's latest price does
  * not have. Applying that price with those adjustments fails, such as when a
- * model's price was set from another supplier serving it.
+ * model's price was set from another supplier serving it. The only tier of a
+ * flat price is not missing when the latest price just names it differently.
  */
 export function markupTiersMissing(
   markup: OnboardingMarkup | undefined,
@@ -391,13 +418,9 @@ export function markupTiersMissing(
 ): string[] {
   const tiers = Object.keys(markup?.tiers ?? {})
   if (tiers.length === 0) return []
-  const expression = latest['billing_setting.billing_expr']
-  const present = new Set(
-    typeof expression === 'string'
-      ? [...expression.matchAll(/\btier\(\s*"([^"]*)"/g)].map((m) => m[1])
-      : []
-  )
-  return tiers.filter((tier) => !present.has(tier))
+  const present = tierNames(latest['billing_setting.billing_expr'])
+  if (sameOnlyTier(tierNames(markup?.base_expr), present)) return []
+  return tiers.filter((tier) => !present.includes(tier))
 }
 
 /**
@@ -443,7 +466,7 @@ export type PriceComparisonRow = {
  * The supply price and the default-group final price of every tier, now and
  * with the supplier's latest price. The saved adjustments stay as they are.
  * Prices without per-second, per-image or fixed rows, or without a tier in
- * common, return none.
+ * common, return none. Two flat prices compare whatever their tier is called.
  */
 export function comparePriceRows(
   entry: ModelPricingEntry,
@@ -466,8 +489,17 @@ export function comparePriceRows(
   }
   const latestRows = rowsOf(latest, undefined)
   if (latestRows.length === 0) return []
+  const current = rowsOf(entry.configured, markup)
+  const renamed =
+    sameOnlyTier(
+      current.map((row) => row.tier),
+      latestRows.map((row) => row.tier)
+    ) &&
+    current[0].source !== undefined &&
+    latestRows[0].source !== undefined &&
+    current[0].unit === latestRows[0].unit
   const currentRows = new Map(
-    rowsOf(entry.configured, markup).map((row) => [row.tier, row])
+    current.map((row) => [renamed ? latestRows[0].tier : row.tier, row])
   )
   // A rewritten local price can name every tier differently: nothing lines up.
   if (
@@ -479,15 +511,15 @@ export function comparePriceRows(
   const final = (row: MarkupRow): number =>
     row.supply * priceFactor +
     ((row.source
-      ? markup?.tiers?.[row.tier]?.per_second
+      ? markup?.tiers?.[renamed ? current[0].tier : row.tier]?.per_second
       : markup?.per_request) ?? 0)
   const rows: PriceComparisonRow[] = latestRows.map((row) => {
-    const current = currentRows.get(row.tier)
+    const known = currentRows.get(row.tier)
     currentRows.delete(row.tier)
     return {
       row,
-      currentSupply: current?.supply,
-      currentFinal: current ? final(current) : undefined,
+      currentSupply: known?.supply,
+      currentFinal: known ? final(known) : undefined,
       latestSupply: row.supply,
       latestFinal: final(row),
     }

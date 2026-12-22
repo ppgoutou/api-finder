@@ -11,6 +11,7 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/pkg/billingexpr"
 	"github.com/QuantumNous/new-api/setting/billing_setting"
 	"github.com/QuantumNous/new-api/setting/ratio_setting"
 
@@ -61,6 +62,27 @@ func markupFit(markup onboardingMarkup, pricing model.PricingValues) int {
 		return markupBuiltOn
 	}
 	return markupFits
+}
+
+// rebaseMarkup moves a tier markup onto another supplier expression. A flat
+// price has one tier, which suppliers and local prices name differently, such
+// as "default" and "base": its markup follows the new name. One of the two has
+// to be such a plain name, as "480p" and "720p" price different things.
+// markupFit stays strict on names: it guesses which line a price was built on.
+func rebaseMarkup(markup onboardingMarkup, expression string) onboardingMarkup {
+	before, beforeErr := billingexpr.TierTermPrices(markup.BaseExpr)
+	after, afterErr := billingexpr.TierTermPrices(expression)
+	markup.BaseExpr = expression
+	if beforeErr != nil || afterErr != nil || len(before) != 1 || len(after) != 1 {
+		return markup
+	}
+	from, to := slices.Collect(maps.Keys(before))[0], slices.Collect(maps.Keys(after))[0]
+	plain := []string{"base", "default"}
+	amount, marked := markup.Tiers[from]
+	if marked && (slices.Contains(plain, from) || slices.Contains(plain, to)) {
+		markup.Tiers = map[string]tierMarkup{to: amount}
+	}
+	return markup
 }
 
 // markupPriceFactor is the group ratio customers pay, so a markup lands on
@@ -117,7 +139,7 @@ func markedUpPricing(name string, pricing model.PricingValues, replace *onboardi
 	if strings.TrimSpace(expression) == "" {
 		return nil, nil, errors.New("this model has a markup, but the supplier price is not an expression; clear the markup first")
 	}
-	markup.BaseExpr = expression
+	markup = rebaseMarkup(markup, expression)
 	composed, err := model.ComposeMarkupExpr(markup, markupPriceFactor())
 	if err != nil {
 		return nil, nil, fmt.Errorf("cannot add the markup to the supplier price: %w", err)
