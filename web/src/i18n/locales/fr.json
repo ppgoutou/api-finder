@@ -10105,6 +10105,27 @@
     "This browser or device cannot add a passkey. Try a phone or computer with a fingerprint, face or device passcode.": "Ce navigateur ou cet appareil ne peut pas ajouter de clé d’accès. Essayez un téléphone ou un ordinateur avec empreinte, visage ou code.",
     "Asks for a code from your phone each time you sign in": "Demande un code de votre téléphone à chaque connexion",
     "Password set": "Mot de passe défini",
-    "Sign out all other devices?": "Déconnecter tous les autres appareils ?"
+    "Sign out all other devices?": "Déconnecter tous les autres appareils ?",
+    "Call records": "Historique des appels",
+    "All types": "Tous les types",
+    "All sources": "Toutes les sources",
+    "Search by task ID or request ID": "Rechercher par ID de tâche ou de requête",
+    "{{tokens}} tokens": "{{tokens}} jetons",
+    "Not charged": "Non facturé",
+    "Why it failed": "Pourquoi l’appel a échoué",
+    "The full cost is back in your balance.": "Le coût total a été recrédité sur votre solde.",
+    "This call was not charged.": "Cet appel n’a pas été facturé.",
+    "Exported {{count}} calls": "{{count}} appels exportés",
+    "Failed to export the records": "Échec de l’export",
+    "Failed to load the records": "Échec du chargement de l’historique",
+    "No calls yet": "Aucun appel pour l’instant",
+    "No matching calls": "Aucun appel correspondant",
+    "Try a longer time range or fewer filters.": "Essayez une période plus longue ou moins de filtres.",
+    "Videos, images and chats you make will show up here.": "Vos vidéos, images et discussions apparaîtront ici.",
+    "{{count}} calls": "{{count}} appels",
+    "{{count}} succeeded": "{{count}} réussis",
+    "{{amount}} spent": "{{amount}} dépensés",
+    "Download failed. Open the details to try again.": "Échec du téléchargement. Ouvrez les détails pour réessayer.",
+    "Today {{time}}": "Aujourd’hui {{time}}"
   }
 }

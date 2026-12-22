@@ -10105,6 +10105,27 @@
     "This browser or device cannot add a passkey. Try a phone or computer with a fingerprint, face or device passcode.": "このブラウザーまたはデバイスではパスキーを追加できません。指紋、顔、パスコードに対応した端末をお試しください。",
     "Asks for a code from your phone each time you sign in": "ログインのたびにスマートフォンのコードを確認します",
     "Password set": "パスワード設定済み",
-    "Sign out all other devices?": "他のデバイスをすべてログアウトしますか？"
+    "Sign out all other devices?": "他のデバイスをすべてログアウトしますか？",
+    "Call records": "呼び出し履歴",
+    "All types": "すべての種類",
+    "All sources": "すべての利用元",
+    "Search by task ID or request ID": "タスク ID またはリクエスト ID で検索",
+    "{{tokens}} tokens": "{{tokens}} トークン",
+    "Not charged": "課金なし",
+    "Why it failed": "失敗の理由",
+    "The full cost is back in your balance.": "費用は全額残高に返金されました。",
+    "This call was not charged.": "この呼び出しは課金されていません。",
+    "Exported {{count}} calls": "{{count}} 件をエクスポートしました",
+    "Failed to export the records": "エクスポートに失敗しました",
+    "Failed to load the records": "履歴を読み込めませんでした",
+    "No calls yet": "呼び出しはまだありません",
+    "No matching calls": "条件に合う呼び出しはありません",
+    "Try a longer time range or fewer filters.": "期間を広げるか、絞り込みを減らしてください。",
+    "Videos, images and chats you make will show up here.": "作成した動画、画像、チャットがここに表示されます。",
+    "{{count}} calls": "{{count}} 件",
+    "{{count}} succeeded": "成功 {{count}} 件",
+    "{{amount}} spent": "利用額 {{amount}}",
+    "Download failed. Open the details to try again.": "ダウンロードに失敗しました。詳細を開いて再度お試しください。",
+    "Today {{time}}": "今日 {{time}}"
   }
 }

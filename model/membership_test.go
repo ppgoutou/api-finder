@@ -21,7 +21,7 @@ func setupMembershipTest(t *testing.T) {
 	*operation_setting.GetMembershipSetting() = operation_setting.MembershipSetting{
 		Enabled: true, BaseGroup: "default", VipGroup: "vip",
 		ExtraGroupPairs: map[string]string{"overseas": "vip-overseas"},
-		TotalTopUpUSD: 1000, SingleTopUpUSD: 500, DowngradeOnReversal: true,
+		TotalTopUpUSD:   1000, SingleTopUpUSD: 500, DowngradeOnReversal: true,
 	}
 	t.Cleanup(func() {
 		*operation_setting.GetMembershipSetting() = original

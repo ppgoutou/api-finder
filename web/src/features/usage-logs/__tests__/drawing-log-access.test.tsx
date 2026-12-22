@@ -50,6 +50,7 @@ async function openLogs(role: number, section: string) {
     getParentRoute: () => auth,
     path: '/usage-logs/$section',
     component: UsageLogs,
+    validateSearch: LogsRoute.options.validateSearch,
     beforeLoad: (context) =>
       LogsRoute.options.beforeLoad?.(
         context as unknown as Parameters<
@@ -57,8 +58,13 @@ async function openLogs(role: number, section: string) {
         >[0]
       ),
   })
+  const calls = createRoute({
+    getParentRoute: () => auth,
+    path: '/usage-logs/calls',
+    component: () => <p>table: calls</p>,
+  })
   const router = createRouter({
-    routeTree: root.addChildren([auth.addChildren([logs])]),
+    routeTree: root.addChildren([auth.addChildren([calls, logs])]),
     history: createMemoryHistory({
       initialEntries: [`/usage-logs/${section}`],
     }),
@@ -81,16 +87,25 @@ afterEach(() => {
   useAuthStore.getState().auth.reset()
 })
 
-it('shows a customer the task log without a drawing log tab', async () => {
-  await openLogs(ROLE.USER, 'task')
-  expect(screen.getByText('table: task')).toBeVisible()
-  expect(screen.queryByRole('tab', { name: 'Drawing Logs' })).toBeNull()
-})
+it.each(['common', 'task', 'drawing'])(
+  'sends a customer who opens the old %s log link to the call records',
+  async (section) => {
+    const router = await openLogs(
+      ROLE.USER,
+      `${section}?model=video-a&requestId=req-1&startTime=1000`
+    )
+    expect(screen.getByText('table: calls')).toBeVisible()
+    expect(router.state.location.search).toEqual({
+      model: 'video-a',
+      id: 'req-1',
+      startTime: 1000,
+    })
+  }
+)
 
-it('sends a customer who opens an old drawing log link to the task log', async () => {
-  const router = await openLogs(ROLE.USER, 'drawing')
-  expect(router.state.location.pathname).toBe('/usage-logs/task')
-  expect(screen.getByText('table: task')).toBeVisible()
+it('keeps the billing records for customers', async () => {
+  await openLogs(ROLE.USER, 'billing')
+  expect(screen.getByText('table: billing')).toBeVisible()
 })
 
 it('keeps the drawing log for administrators', async () => {

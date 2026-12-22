@@ -29,6 +29,7 @@ import {
   Key,
   LayoutDashboard,
   ListTodo,
+  ListTree,
   MessageSquare,
   PlugZap,
   Radio,
@@ -163,21 +164,15 @@ export function useSidebarData(): SidebarData {
             icon: Key,
           },
           {
-            title: t('Usage Logs'),
-            url: '/usage-logs/common',
-            icon: FileText,
+            title: t('Call records'),
+            url: '/usage-logs/calls',
+            configUrls: ['/usage-logs/common', '/usage-logs/task'],
+            icon: ListTodo,
           },
           {
             title: t('Audit Logs'),
             url: '/usage-logs/audit',
             icon: ClipboardList,
-          },
-          {
-            title: t('Task Logs'),
-            url: '/usage-logs/task',
-            activeUrls: ['/usage-logs/drawing'],
-            configUrls: ['/usage-logs/drawing', '/usage-logs/task'],
-            icon: ListTodo,
           },
         ],
       },
@@ -185,6 +180,19 @@ export function useSidebarData(): SidebarData {
         id: 'admin',
         title: t('Admin'),
         items: [
+          // Every user's requests; administrators' own are in Call records.
+          {
+            title: t('Usage Logs'),
+            url: '/usage-logs/common',
+            icon: FileText,
+          },
+          {
+            title: t('Task Logs'),
+            url: '/usage-logs/task',
+            activeUrls: ['/usage-logs/drawing'],
+            configUrls: ['/usage-logs/drawing', '/usage-logs/task'],
+            icon: ListTree,
+          },
           {
             title: t('Channels'),
             url: '/channels',

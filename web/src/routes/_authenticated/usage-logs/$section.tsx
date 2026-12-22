@@ -62,15 +62,24 @@ export const Route = createFileRoute('/_authenticated/usage-logs/$section')({
         params: { section: USAGE_LOGS_DEFAULT_SECTION },
       })
     }
-    if (params.section === 'drawing') {
-      const { auth } = useAuthStore.getState()
-      if (!auth.user || auth.user.role < ROLE.ADMIN) {
-        throw redirect({
-          to: '/usage-logs/$section',
-          params: { section: 'task' },
-          replace: true,
-        })
-      }
+    // Customers' logs and tasks are one list; the separate ones are for
+    // administrators. Links in bookmarks and old mails keep their filters.
+    const { auth } = useAuthStore.getState()
+    if (
+      params.section !== 'billing' &&
+      (!auth.user || auth.user.role < ROLE.ADMIN)
+    ) {
+      throw redirect({
+        to: '/usage-logs/calls',
+        search: {
+          model: search.model || undefined,
+          token: search.token || undefined,
+          id: search.requestId || search.filter || undefined,
+          startTime: search.startTime,
+          endTime: search.endTime,
+        },
+        replace: true,
+      })
     }
     // type 仅 common、billing 使用，其他分区清掉 URL 里的 type
     const hasTypeSearch = Array.isArray(search?.type)

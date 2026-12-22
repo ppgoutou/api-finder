@@ -493,7 +493,7 @@ Billed per token, with separate input and output prices. \`DeepSeek-Flash\` char
 | 401 / 403 | Check that the key is complete and not deleted or expired; do not retry automatically |
 | \`task_not_exist\` | Check the task ID and that your account created it |
 | 429 / temporary query failure | Poll less often and query the same task ID again later |
-| Timeout, disconnect or 5xx when creating | The task may have been created. Resend with the same \`Idempotency-Key\` to get it back, or check the task logs in the console — **do not just submit again without the key** |
+| Timeout, disconnect or 5xx when creating | The task may have been created. Resend with the same \`Idempotency-Key\` to get it back, or check Call records in the console — **do not just submit again without the key** |
 
 When a task fails, \`error.message\` gives the reason, such as content rejected by moderation or a media file that could not be fetched. Fix the request and submit again; the failed task has already been refunded.
 

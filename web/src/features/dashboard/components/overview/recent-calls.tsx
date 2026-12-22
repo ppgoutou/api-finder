@@ -222,8 +222,7 @@ export function RecentCalls(props: { tasks: readonly TaskLog[] }) {
           {t('Recent calls')}
         </h2>
         <Link
-          to='/usage-logs/$section'
-          params={{ section: 'task' }}
+          to='/usage-logs/calls'
           className='text-primary text-sm font-medium hover:underline'
         >
           {t('View all')}

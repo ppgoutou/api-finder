@@ -19,9 +19,15 @@ For commercial licensing, please contact support@quantumnous.com
 import { createFileRoute, redirect } from '@tanstack/react-router'
 
 import { USAGE_LOGS_DEFAULT_SECTION } from '@/features/usage-logs/section-registry'
+import { ROLE } from '@/lib/roles'
+import { useAuthStore } from '@/stores/auth-store'
 
 export const Route = createFileRoute('/_authenticated/usage-logs/')({
   beforeLoad: () => {
+    const { user } = useAuthStore.getState().auth
+    if (!user || user.role < ROLE.ADMIN) {
+      throw redirect({ to: '/usage-logs/calls', replace: true })
+    }
     throw redirect({
       to: '/usage-logs/$section',
       params: { section: USAGE_LOGS_DEFAULT_SECTION },
