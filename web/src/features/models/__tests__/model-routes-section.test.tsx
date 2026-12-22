@@ -341,6 +341,28 @@ describe('ModelRoutesSection', () => {
     ).toContain('Refused for margin in 24 hours: 3')
   })
 
+  it('lists the lines by their real order with a priority column in front', async () => {
+    renderSection()
+    await screen.findByText('image')
+    const image = await openRow('image')
+
+    const table = image.getAllByRole('table')[0]
+    expect(within(table).getAllByRole('columnheader')[0].textContent).toBe(
+      'Priority'
+    )
+    const rows = within(table).getAllByRole('row').slice(1)
+    // Far is cheaper, so it goes before East, which the route lists first.
+    expect(rows.map((row) => row.textContent?.slice(0, 16))).toEqual([
+      '1Tried firstFarG',
+      '2EastGroups: def',
+    ])
+
+    // West's channel is disabled: it serves nothing, so it has no place.
+    const video = await openRow('video')
+    const west = video.getByText('West').closest('tr') as HTMLElement
+    expect(within(west).getAllByRole('cell')[0].textContent).toBe('—')
+  })
+
   it('shows each line’s average generation time, the fastest and how far the others are behind', async () => {
     renderSection()
     await screen.findByText('image')

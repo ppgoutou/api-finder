@@ -9868,6 +9868,10 @@
     "Fastest": "Nhanh nhất",
     "{{time}} slower": "chậm hơn {{time}}",
     "Slowest {{time}} · {{tasks}} finished tasks": "Chậm nhất {{time}} · {{tasks}} tác vụ thành công",
-    "{{options}} options at the same price": "{{options}} tùy chọn cùng giá"
+    "{{options}} options at the same price": "{{options}} tùy chọn cùng giá",
+    "Tried first": "Dùng trước tiên",
+    "Shared by weight": "Chia theo trọng số",
+    "Priority of group {{group}}": "Ưu tiên của nhóm {{group}}",
+    "Weight {{weight}}": "Trọng số {{weight}}"
   }
 }

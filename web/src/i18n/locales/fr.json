@@ -9868,6 +9868,10 @@
     "Fastest": "La plus rapide",
     "{{time}} slower": "{{time}} de plus",
     "Slowest {{time}} · {{tasks}} finished tasks": "La plus lente {{time}} · {{tasks}} tâches réussies",
-    "{{options}} options at the same price": "{{options}} options au même prix"
+    "{{options}} options at the same price": "{{options}} options au même prix",
+    "Tried first": "Essayée en premier",
+    "Shared by weight": "Partagée selon le poids",
+    "Priority of group {{group}}": "Priorité du groupe {{group}}",
+    "Weight {{weight}}": "Poids {{weight}}"
   }
 }

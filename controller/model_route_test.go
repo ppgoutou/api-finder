@@ -214,6 +214,11 @@ func TestModelRoutesPickChannelsByTheChosenMode(t *testing.T) {
 	view := views[0].(map[string]any)
 	assert.Equal(t, "video", view["model_name"])
 	assert.Equal(t, []any{map[string]any{"group": "default", "order": []any{[]any{1.0}, []any{2.0}}}}, view["orders"], "no route tries the lines by channel priority")
+	require.NoError(t, model.DB.Model(&model.Channel{}).Where("id = ?", 2).Update("priority", 10).Error)
+	ok, data = call(GetModelRoutes, http.MethodGet, "")
+	require.True(t, ok)
+	assert.Equal(t, []any{map[string]any{"group": "default", "order": []any{[]any{1.0, 2.0}}}}, data.([]any)[0].(map[string]any)["orders"],
+		"channels of one priority share an attempt")
 	routeLines := view["lines"].([]any)
 	require.Len(t, routeLines, 3, "the taken-down line is gone")
 	for _, line := range routeLines {

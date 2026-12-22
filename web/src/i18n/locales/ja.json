@@ -9868,6 +9868,10 @@
     "Fastest": "最速",
     "{{time}} slower": "{{time}} 遅い",
     "Slowest {{time}} · {{tasks}} finished tasks": "最長 {{time}} · 成功タスク {{tasks}} 件",
-    "{{options}} options at the same price": "{{options}} 個のオプションが同じ価格"
+    "{{options}} options at the same price": "{{options}} 個のオプションが同じ価格",
+    "Tried first": "最初に使用",
+    "Shared by weight": "ウェイトで分担",
+    "Priority of group {{group}}": "グループ {{group}} の優先度",
+    "Weight {{weight}}": "ウェイト {{weight}}"
   }
 }

@@ -18,6 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { describe, expect, it } from 'vitest'
 
+import { routeLineRanks, sortRouteLines } from '../lib/route-order'
 import {
   groupRouteSpecs,
   routeGenerationTime,
@@ -147,5 +148,81 @@ describe('route generation time', () => {
       routeGenerationTime([{ ts: 0, successes: 3, total: 4 }])
     ).toBeUndefined()
     expect(routeGenerationTime(undefined)).toBeUndefined()
+  })
+})
+
+describe('route line order', () => {
+  const three = [line(1, { weight: 5 }), line(2, { weight: 90 }), line(3)]
+  const lines = [{ channel_id: 1 }, { channel_id: 2 }, { channel_id: 3 }]
+  const ids = (route: ModelRouteView, group = 'default') =>
+    sortRouteLines(route, route.route, group).map((item) => item.channel_id)
+
+  it('lists the lines in the order the server ranks them, unranked last', () => {
+    const cost: ModelRouteView = {
+      ...view,
+      route: { mode: 'cost', lines },
+      lines: [line(1, { enabled: false }), line(2), line(3)],
+      orders: [{ group: 'default', order: [[3], [2]] }],
+    }
+    expect(ids(cost)).toEqual([3, 2, 1])
+    const ranks = routeLineRanks(cost, cost.route, 'default')
+    expect(ranks.get(3)).toEqual({ rank: 1, shared: false })
+    expect(ranks.get(2)).toEqual({ rank: 2, shared: false })
+    expect(ranks.has(1)).toBe(false)
+  })
+
+  it('gives channels of one priority the same place, the heavier first', () => {
+    const plain: ModelRouteView = {
+      ...view,
+      route: { mode: '', lines },
+      lines: three,
+      orders: [{ group: 'default', order: [[1, 2], [3]] }],
+    }
+    expect(ids(plain)).toEqual([2, 1, 3])
+    const ranks = routeLineRanks(plain, plain.route, 'default')
+    expect(ranks.get(1)).toEqual({ rank: 1, shared: true })
+    expect(ranks.get(3)).toEqual({ rank: 2, shared: false })
+  })
+
+  it('numbers an edited primary and backup route by its new order, skipping a line turned off', () => {
+    const saved: ModelRouteView = {
+      ...view,
+      route: { mode: 'failover', lines },
+      lines: three,
+      orders: [{ group: 'default', order: [[1], [2], [3]] }],
+    }
+    const edited = {
+      ...saved.route,
+      lines: [
+        { channel_id: 3 },
+        { channel_id: 1, off: true },
+        { channel_id: 2 },
+      ],
+    }
+    expect(
+      sortRouteLines(saved, edited, 'default').map((item) => item.channel_id)
+    ).toEqual([3, 1, 2])
+    const ranks = routeLineRanks(saved, edited, 'default')
+    expect(ranks.get(3)?.rank).toBe(1)
+    expect(ranks.has(1)).toBe(false)
+    expect(ranks.get(2)?.rank).toBe(2)
+  })
+
+  it('follows the mode and lines a user group has of its own', () => {
+    const grouped: ModelRouteView = {
+      ...view,
+      route: {
+        mode: 'failover',
+        lines,
+        group_routes: { vip: { mode: 'cost', off: [1] } },
+      },
+      lines: three.map((item) => ({ ...item, groups: ['default', 'vip'] })),
+      orders: [
+        { group: 'default', order: [[1], [2], [3]] },
+        { group: 'vip', order: [[3], [2]] },
+      ],
+    }
+    expect(ids(grouped)).toEqual([1, 2, 3])
+    expect(ids(grouped, 'vip')).toEqual([3, 2, 1])
   })
 })

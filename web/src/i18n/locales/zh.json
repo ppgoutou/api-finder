@@ -9868,6 +9868,10 @@
     "Fastest": "最快",
     "{{time}} slower": "慢 {{time}}",
     "Slowest {{time}} · {{tasks}} finished tasks": "最慢 {{time}} · 按 {{tasks}} 个成功任务",
-    "{{options}} options at the same price": "{{options}} 个规格价格相同"
+    "{{options}} options at the same price": "{{options}} 个规格价格相同",
+    "Tried first": "最先使用",
+    "Shared by weight": "按权重分摊",
+    "Priority of group {{group}}": "分组 {{group}} 的优先级",
+    "Weight {{weight}}": "权重 {{weight}}"
   }
 }

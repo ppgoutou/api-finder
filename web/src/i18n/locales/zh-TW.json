@@ -9868,6 +9868,10 @@
     "Fastest": "最快",
     "{{time}} slower": "慢 {{time}}",
     "Slowest {{time}} · {{tasks}} finished tasks": "最慢 {{time}} · 依 {{tasks}} 個成功任務",
-    "{{options}} options at the same price": "{{options}} 個規格價格相同"
+    "{{options}} options at the same price": "{{options}} 個規格價格相同",
+    "Tried first": "最先使用",
+    "Shared by weight": "按權重分攤",
+    "Priority of group {{group}}": "分組 {{group}} 的優先級",
+    "Weight {{weight}}": "權重 {{weight}}"
   }
 }

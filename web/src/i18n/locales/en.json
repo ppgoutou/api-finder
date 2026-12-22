@@ -9868,6 +9868,10 @@
     "Fastest": "Fastest",
     "{{time}} slower": "{{time}} slower",
     "Slowest {{time}} · {{tasks}} finished tasks": "Slowest {{time}} · {{tasks}} finished tasks",
-    "{{options}} options at the same price": "{{options}} options at the same price"
+    "{{options}} options at the same price": "{{options}} options at the same price",
+    "Tried first": "Tried first",
+    "Shared by weight": "Shared by weight",
+    "Priority of group {{group}}": "Priority of group {{group}}",
+    "Weight {{weight}}": "Weight {{weight}}"
   }
 }

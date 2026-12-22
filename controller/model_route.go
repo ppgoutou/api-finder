@@ -403,7 +403,8 @@ func GetModelRoutes(c *gin.Context) {
 		}
 		for _, group := range slices.Sorted(maps.Keys(shared)) {
 			route := view.Route.ForGroup(group)
-			if route.Mode == model.RouteModeDefault {
+			byChannelPriority := route.Mode == model.RouteModeDefault
+			if byChannelPriority {
 				// Without a route the channels' own priority decides; show it
 				// as the failover order it amounts to, less the paused lines.
 				route = model.ModelRoute{Mode: model.RouteModeFailover, Lines: pausedOnly(route.Lines)}
@@ -414,10 +415,20 @@ func GetModelRoutes(c *gin.Context) {
 					candidates = append(candidates, channel.Id)
 				}
 			}
-			view.Orders = append(view.Orders, modelRouteGroupOrder{
-				Group: group,
-				Order: model.ModelRouteOrder(route, name, candidates, func(id int) int64 { return priorities[id] }),
-			})
+			order := model.ModelRouteOrder(route, name, candidates, func(id int) int64 { return priorities[id] })
+			if byChannelPriority {
+				// Channels of one priority share an attempt by weight.
+				levels := make([][]int, 0, len(order))
+				for _, tier := range order {
+					if last := len(levels) - 1; last >= 0 && priorities[levels[last][0]] == priorities[tier[0]] {
+						levels[last] = append(levels[last], tier...)
+					} else {
+						levels = append(levels, tier)
+					}
+				}
+				order = levels
+			}
+			view.Orders = append(view.Orders, modelRouteGroupOrder{Group: group, Order: order})
 		}
 		views = append(views, view)
 	}

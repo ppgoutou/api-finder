@@ -9868,6 +9868,10 @@
     "Fastest": "Самая быстрая",
     "{{time}} slower": "медленнее на {{time}}",
     "Slowest {{time}} · {{tasks}} finished tasks": "Самая долгая {{time}} · {{tasks}} успешных задач",
-    "{{options}} options at the same price": "{{options}} вариантов по одной цене"
+    "{{options}} options at the same price": "{{options}} вариантов по одной цене",
+    "Tried first": "Используется первой",
+    "Shared by weight": "Делится по весу",
+    "Priority of group {{group}}": "Приоритет группы {{group}}",
+    "Weight {{weight}}": "Вес {{weight}}"
   }
 }
