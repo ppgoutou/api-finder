@@ -10105,6 +10105,27 @@
     "This browser or device cannot add a passkey. Try a phone or computer with a fingerprint, face or device passcode.": "Trình duyệt hoặc thiết bị này không thể thêm khóa truy cập. Hãy thử điện thoại hoặc máy tính có vân tay, khuôn mặt hoặc mật mã.",
     "Asks for a code from your phone each time you sign in": "Yêu cầu mã từ điện thoại mỗi lần đăng nhập",
     "Password set": "Đã đặt mật khẩu",
-    "Sign out all other devices?": "Đăng xuất mọi thiết bị khác?"
+    "Sign out all other devices?": "Đăng xuất mọi thiết bị khác?",
+    "Call records": "Lịch sử gọi",
+    "All types": "Tất cả loại",
+    "All sources": "Tất cả nguồn",
+    "Search by task ID or request ID": "Tìm theo ID tác vụ hoặc ID yêu cầu",
+    "{{tokens}} tokens": "{{tokens}} token",
+    "Not charged": "Không tính phí",
+    "Why it failed": "Lý do thất bại",
+    "The full cost is back in your balance.": "Toàn bộ chi phí đã được hoàn vào số dư.",
+    "This call was not charged.": "Lần gọi này không bị tính phí.",
+    "Exported {{count}} calls": "Đã xuất {{count}} lần gọi",
+    "Failed to export the records": "Không thể xuất bản ghi",
+    "Failed to load the records": "Không thể tải bản ghi",
+    "No calls yet": "Chưa có lần gọi nào",
+    "No matching calls": "Không có lần gọi phù hợp",
+    "Try a longer time range or fewer filters.": "Hãy thử khoảng thời gian dài hơn hoặc bớt bộ lọc.",
+    "Videos, images and chats you make will show up here.": "Video, hình ảnh và cuộc trò chuyện của bạn sẽ xuất hiện ở đây.",
+    "{{count}} calls": "{{count}} lần gọi",
+    "{{count}} succeeded": "{{count}} thành công",
+    "{{amount}} spent": "Đã chi {{amount}}",
+    "Download failed. Open the details to try again.": "Tải xuống thất bại. Mở chi tiết để thử lại.",
+    "Today {{time}}": "Hôm nay {{time}}"
   }
 }

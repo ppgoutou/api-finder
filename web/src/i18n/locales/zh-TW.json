@@ -10105,6 +10105,27 @@
     "This browser or device cannot add a passkey. Try a phone or computer with a fingerprint, face or device passcode.": "這個瀏覽器或裝置不能新增通行金鑰，請換一台支援指紋、臉部或裝置密碼的手機或電腦。",
     "Asks for a code from your phone each time you sign in": "每次登入時再輸入一次手機上的驗證碼",
     "Password set": "已設定密碼",
-    "Sign out all other devices?": "登出其他所有裝置？"
+    "Sign out all other devices?": "登出其他所有裝置？",
+    "Call records": "呼叫紀錄",
+    "All types": "全部類型",
+    "All sources": "全部來源",
+    "Search by task ID or request ID": "搜尋任務 ID 或請求 ID",
+    "{{tokens}} tokens": "{{tokens}} tokens",
+    "Not charged": "未扣費",
+    "Why it failed": "失敗原因",
+    "The full cost is back in your balance.": "本次費用已全額退回餘額。",
+    "This call was not charged.": "這次呼叫沒有扣費。",
+    "Exported {{count}} calls": "已匯出 {{count}} 筆",
+    "Failed to export the records": "匯出失敗，請重試",
+    "Failed to load the records": "紀錄載入失敗",
+    "No calls yet": "還沒有呼叫紀錄",
+    "No matching calls": "沒有符合條件的紀錄",
+    "Try a longer time range or fewer filters.": "換個更長的時間範圍，或減少篩選條件。",
+    "Videos, images and chats you make will show up here.": "你產生的影片、圖片和對話都會出現在這裡。",
+    "{{count}} calls": "{{count}} 次",
+    "{{count}} succeeded": "成功 {{count}} 次",
+    "{{amount}} spent": "共消費 {{amount}}",
+    "Download failed. Open the details to try again.": "下載失敗，請開啟詳情重試。",
+    "Today {{time}}": "今天 {{time}}"
   }
 }

@@ -142,14 +142,14 @@ describe('audit log sidebar entry', () => {
     expect(titles).toContain('Usage Logs')
   })
 
-  it('legacy configurations show a separate Audit Logs link immediately after Usage Logs', () => {
+  it('legacy configurations show a separate Audit Logs link immediately after Call records', () => {
     const { result } = sidebarFor(
       { console: { enabled: true, log: true } },
       { console: { enabled: true, log: true } }
     )
     const items =
       result.current.find((group) => group.id === 'general')?.items ?? []
-    const usageIndex = items.findIndex((item) => item.title === 'Usage Logs')
+    const usageIndex = items.findIndex((item) => item.title === 'Call records')
     expect(items[usageIndex + 1]).toMatchObject({
       title: 'Audit Logs',
       url: '/usage-logs/audit',
@@ -176,6 +176,22 @@ describe('audit log sidebar entry', () => {
       ).toBe(false)
     }
   )
+
+  it('customers get one entry for all calls, kept while logs or tasks are on', () => {
+    const titles = (admin?: Parameters<typeof sidebarFor>[0]) =>
+      sidebarFor(admin)
+        .result.current.find((group) => group.id === 'general')
+        ?.items.map((item) => item.title) ?? []
+    expect(titles()).toContain('Call records')
+    expect(titles()).not.toContain('Usage Logs')
+    expect(titles()).not.toContain('Task Logs')
+    expect(titles({ console: { enabled: true, log: false } })).toContain(
+      'Call records'
+    )
+    expect(
+      titles({ console: { enabled: true, log: false, task: false } })
+    ).not.toContain('Call records')
+  })
 
   it('hiding Usage Logs does not hide the independently configured Audit Logs entry', () => {
     const { result } = sidebarFor({ console: { enabled: true, log: false } })

@@ -115,7 +115,9 @@ function LegacyAudioPreview(props: { taskId: string }) {
 
   return (
     <>
-      <Button variant='plain' size='inline'
+      <Button
+        variant='plain'
+        size='inline'
         type='button'
         className='group flex items-center gap-1 text-left text-xs'
         onClick={() => setOpen(true)}
@@ -269,7 +271,7 @@ function TaskArtifactCard(props: { artifact: TaskArtifact }) {
             {props.artifact.key}
           </span>
           {props.artifact.mime_type ? (
-            <span className='block truncate font-mono text-caption'>
+            <span className='text-caption block truncate font-mono'>
               {props.artifact.mime_type}
             </span>
           ) : null}
@@ -315,7 +317,7 @@ interface TaskArtifactsProps {
   emptyContent?: (legacyContentUrl?: string) => React.ReactNode
 }
 
-function TaskArtifacts(props: TaskArtifactsProps) {
+export function TaskArtifacts(props: TaskArtifactsProps) {
   const { t } = useTranslation()
   const artifactsQuery = useQuery({
     queryKey: ['usage-logs', 'task-artifacts', props.taskId],
@@ -445,7 +447,9 @@ export function TaskArtifactsCell(props: { log: TaskLog }) {
   return (
     <>
       {previewMode === 'legacy-video' ? (
-        <Button variant='plain' size='inline'
+        <Button
+          variant='plain'
+          size='inline'
           type='button'
           className='text-foreground text-xs hover:underline'
           onClick={() => setOpen(true)}

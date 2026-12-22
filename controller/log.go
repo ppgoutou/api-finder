@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"context"
 	"net/http"
 	"strconv"
 	"strings"
@@ -136,8 +137,19 @@ func exportLogs(c *gin.Context, all bool) {
 	}
 	filter.StartTimestamp = startTimestamp
 
-	userId := c.GetInt("id")
-	release, ok, err := service.AcquireLogExportLock(userId)
+	streamLogExport(c, func(ctx context.Context, write func(any) error) error {
+		writeLog := func(log *model.Log) error { return write(log) }
+		if all {
+			return model.StreamAllLogs(ctx, filter, c.GetInt("role"), writeLog)
+		}
+		return model.StreamUserLogs(ctx, c.GetInt("id"), filter, writeLog)
+	})
+}
+
+// streamLogExport answers with what stream writes, one JSON line each, and the
+// closing result object, holding the caller's export lock meanwhile.
+func streamLogExport(c *gin.Context, stream func(ctx context.Context, write func(any) error) error) {
+	release, ok, err := service.AcquireLogExportLock(c.GetInt("id"))
 	if err != nil {
 		common.SysError(common.LogText("failed to lock log export: %s", err.Error()))
 		common.ApiErrorT(c, "Failed to export logs")
@@ -155,8 +167,8 @@ func exportLogs(c *gin.Context, all bool) {
 	c.Status(http.StatusOK)
 
 	count := 0
-	writeLog := func(log *model.Log) error {
-		line, err := common.Marshal(log)
+	write := func(row any) error {
+		line, err := common.Marshal(row)
 		if err != nil {
 			return err
 		}
@@ -167,11 +179,7 @@ func exportLogs(c *gin.Context, all bool) {
 		return nil
 	}
 	ctx := c.Request.Context()
-	if all {
-		err = model.StreamAllLogs(ctx, filter, c.GetInt("role"), writeLog)
-	} else {
-		err = model.StreamUserLogs(ctx, userId, filter, writeLog)
-	}
+	err = stream(ctx, write)
 	if ctx.Err() != nil {
 		return
 	}

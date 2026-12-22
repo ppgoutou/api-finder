@@ -10105,6 +10105,27 @@
     "This browser or device cannot add a passkey. Try a phone or computer with a fingerprint, face or device passcode.": "This browser or device cannot add a passkey. Try a phone or computer with a fingerprint, face or device passcode.",
     "Asks for a code from your phone each time you sign in": "Asks for a code from your phone each time you sign in",
     "Password set": "Password set",
-    "Sign out all other devices?": "Sign out all other devices?"
+    "Sign out all other devices?": "Sign out all other devices?",
+    "Call records": "Call records",
+    "All types": "All types",
+    "All sources": "All sources",
+    "Search by task ID or request ID": "Search by task ID or request ID",
+    "{{tokens}} tokens": "{{tokens}} tokens",
+    "Not charged": "Not charged",
+    "Why it failed": "Why it failed",
+    "The full cost is back in your balance.": "The full cost is back in your balance.",
+    "This call was not charged.": "This call was not charged.",
+    "Exported {{count}} calls": "Exported {{count}} calls",
+    "Failed to export the records": "Failed to export the records",
+    "Failed to load the records": "Failed to load the records",
+    "No calls yet": "No calls yet",
+    "No matching calls": "No matching calls",
+    "Try a longer time range or fewer filters.": "Try a longer time range or fewer filters.",
+    "Videos, images and chats you make will show up here.": "Videos, images and chats you make will show up here.",
+    "{{count}} calls": "{{count}} calls",
+    "{{count}} succeeded": "{{count}} succeeded",
+    "{{amount}} spent": "{{amount}} spent",
+    "Download failed. Open the details to try again.": "Download failed. Open the details to try again.",
+    "Today {{time}}": "Today {{time}}"
   }
 }

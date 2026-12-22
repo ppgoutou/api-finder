@@ -10105,6 +10105,27 @@
     "This browser or device cannot add a passkey. Try a phone or computer with a fingerprint, face or device passcode.": "这个浏览器或设备不能添加通行密钥，请换一台支持指纹、面容或设备密码的手机或电脑。",
     "Asks for a code from your phone each time you sign in": "每次登录时再输入一次手机上的验证码",
     "Password set": "已设置密码",
-    "Sign out all other devices?": "退出其他所有设备？"
+    "Sign out all other devices?": "退出其他所有设备？",
+    "Call records": "调用记录",
+    "All types": "全部类型",
+    "All sources": "全部来源",
+    "Search by task ID or request ID": "搜索任务 ID 或请求 ID",
+    "{{tokens}} tokens": "{{tokens}} tokens",
+    "Not charged": "未扣费",
+    "Why it failed": "失败原因",
+    "The full cost is back in your balance.": "本次费用已全额退回余额。",
+    "This call was not charged.": "这次调用没有扣费。",
+    "Exported {{count}} calls": "已导出 {{count}} 条",
+    "Failed to export the records": "导出失败，请重试",
+    "Failed to load the records": "记录加载失败",
+    "No calls yet": "还没有调用记录",
+    "No matching calls": "没有符合条件的记录",
+    "Try a longer time range or fewer filters.": "换个更长的时间范围，或减少筛选条件。",
+    "Videos, images and chats you make will show up here.": "你生成的视频、图片和对话都会出现在这里。",
+    "{{count}} calls": "{{count}} 次",
+    "{{count}} succeeded": "成功 {{count}} 次",
+    "{{amount}} spent": "共消费 {{amount}}",
+    "Download failed. Open the details to try again.": "下载失败，请打开详情重试。",
+    "Today {{time}}": "今天 {{time}}"
   }
 }

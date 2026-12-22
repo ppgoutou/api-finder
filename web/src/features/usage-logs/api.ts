@@ -98,26 +98,35 @@ export async function getUserSpend(params: {
 }
 
 /**
- * Stream the logs matching params, newest first. The server sends one JSON
- * log per line and ends with an API response object; a stream that ends
- * without a successful one is a failed export. Resolves with the log count.
+ * Stream the logs matching params, newest first. Resolves with the log count.
  */
-export async function exportLogs(
+export function exportLogs(
   params: GetLogsParams,
   isAdmin: boolean,
   options: { signal: AbortSignal; onLog: (log: UsageLog) => void }
 ): Promise<number> {
-  const queryParams = buildQueryParams(
-    params as unknown as Record<string, unknown>
+  return streamExport<UsageLog>(
+    `${buildApiPath('/api/log', isAdmin)}/export`,
+    params as unknown as Record<string, unknown>,
+    { signal: options.signal, onRow: options.onLog }
   )
-  const response = await fetch(
-    `${buildApiPath('/api/log', isAdmin)}/export?${queryParams}`,
-    {
-      credentials: 'include',
-      headers: await getFreshAuthHeaders(),
-      signal: options.signal,
-    }
-  )
+}
+
+/**
+ * Read an export. The server sends one JSON row per line and ends with an API
+ * response object; a stream that ends without a successful one is a failed
+ * export. Resolves with the row count.
+ */
+export async function streamExport<T>(
+  path: string,
+  params: Record<string, unknown>,
+  options: { signal: AbortSignal; onRow: (row: T) => void }
+): Promise<number> {
+  const response = await fetch(`${path}?${buildQueryParams(params)}`, {
+    credentials: 'include',
+    headers: await getFreshAuthHeaders(),
+    signal: options.signal,
+  })
   if (!response.ok || !response.body) {
     const body: unknown = await response.json().catch(() => null)
     throw createServerError(body ?? { status: response.status })
@@ -141,7 +150,7 @@ export async function exportLogs(
         throw createServerError(null)
       }
       if (typeof parsed.success === 'boolean') result = parsed
-      else options.onLog(parsed as UsageLog)
+      else options.onRow(parsed as T)
     }
     if (done) break
   }

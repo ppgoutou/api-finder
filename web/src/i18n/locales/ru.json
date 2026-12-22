@@ -10105,6 +10105,27 @@
     "This browser or device cannot add a passkey. Try a phone or computer with a fingerprint, face or device passcode.": "Этот браузер или устройство не может добавить ключ доступа. Попробуйте телефон или компьютер с отпечатком, лицом или кодом.",
     "Asks for a code from your phone each time you sign in": "При каждом входе запрашивает код с телефона",
     "Password set": "Пароль задан",
-    "Sign out all other devices?": "Выйти на всех других устройствах?"
+    "Sign out all other devices?": "Выйти на всех других устройствах?",
+    "Call records": "История вызовов",
+    "All types": "Все типы",
+    "All sources": "Все источники",
+    "Search by task ID or request ID": "Поиск по ID задачи или запроса",
+    "{{tokens}} tokens": "{{tokens}} токенов",
+    "Not charged": "Не списано",
+    "Why it failed": "Почему произошла ошибка",
+    "The full cost is back in your balance.": "Полная стоимость возвращена на баланс.",
+    "This call was not charged.": "За этот вызов ничего не списано.",
+    "Exported {{count}} calls": "Экспортировано вызовов: {{count}}",
+    "Failed to export the records": "Не удалось экспортировать записи",
+    "Failed to load the records": "Не удалось загрузить записи",
+    "No calls yet": "Вызовов пока нет",
+    "No matching calls": "Подходящих вызовов нет",
+    "Try a longer time range or fewer filters.": "Расширьте период или уберите часть фильтров.",
+    "Videos, images and chats you make will show up here.": "Здесь появятся ваши видео, изображения и чаты.",
+    "{{count}} calls": "Вызовов: {{count}}",
+    "{{count}} succeeded": "Успешно: {{count}}",
+    "{{amount}} spent": "Потрачено {{amount}}",
+    "Download failed. Open the details to try again.": "Не удалось скачать. Откройте подробности и попробуйте снова.",
+    "Today {{time}}": "Сегодня {{time}}"
   }
 }
