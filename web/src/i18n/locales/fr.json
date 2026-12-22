@@ -9809,8 +9809,6 @@
     "This client kept sending requests with too low a balance: {{count}} requests were refused, the last at {{time}}. Each refusal is counted here instead of a log of its own.": "Ce client a continué d’envoyer des requêtes avec un solde insuffisant : {{count}} requêtes refusées, la dernière à {{time}}. Chaque refus est compté ici au lieu d’un journal distinct.",
     "Upload speed limit (Mbps)": "Limite de débit d’envoi (Mbit/s)",
     "Keeps copies to this bucket from using the whole outbound line of the server, so site and API replies stay fast. Keep it below the server bandwidth. 0 means no limit.": "Empêche les copies vers ce bucket d’occuper toute la bande passante sortante du serveur, pour que le site et l’API restent rapides. Restez sous la bande passante du serveur. 0 signifie sans limite.",
-    "Only one supplier line ({{count}})": "Une seule ligne fournisseur ({{count}})",
-    "Each group has only this one line, so these are not routed; they move back up once a second line joins": "Chaque groupe n’a que cette ligne, donc pas de routage ; elles remontent dès qu’une deuxième ligne arrive",
     "Make a sample video first": "Commencez par une vidéo d'exemple",
     "Make this sample": "Créer cet exemple",
     "Make this sample · {{price}}": "Créer cet exemple · {{price}}",

@@ -303,9 +303,62 @@ func saveRouteOption(key string, value any) {
 	}
 }
 
-// GetModelRoutes lists every model two or more channels serve, and every
-// model with a route, with each line's cost, recent results and the order
-// the route gives them now.
+// competingRouteLines lists, per model and user group, the channels that
+// serve the model in the group. Lines compete only inside a group, so only
+// groups with two or more of a model's lines are listed, and only models
+// with such a group.
+func competingRouteLines(channels []*model.Channel) map[string]map[string][]*model.Channel {
+	competing := make(map[string]map[string][]*model.Channel)
+	for _, channel := range channels {
+		for _, name := range servedModels(channel) {
+			if competing[name] == nil {
+				competing[name] = make(map[string][]*model.Channel)
+			}
+			for _, group := range channel.GetGroups() {
+				if group != "" {
+					competing[name][group] = append(competing[name][group], channel)
+				}
+			}
+		}
+	}
+	maps.DeleteFunc(competing, func(_ string, byGroup map[string][]*model.Channel) bool {
+		maps.DeleteFunc(byGroup, func(_ string, lines []*model.Channel) bool { return len(lines) < 2 })
+		return len(byGroup) == 0
+	})
+	return competing
+}
+
+// dropSingleLineRoutes removes the route of every model whose lines no longer
+// compete in any group, so a line added later starts without old settings.
+// A line paused for everyone stays paused while its channel still serves the
+// model: dropping the route must not send it requests again. A disabled
+// channel still counts as a line.
+func dropSingleLineRoutes(channels []*model.Channel) error {
+	competing := competingRouteLines(channels)
+	for name, route := range model.GetModelRoutes() {
+		if len(competing[name]) > 0 {
+			continue
+		}
+		paused := slices.DeleteFunc(pausedOnly(route.Lines), func(line model.ModelRouteLine) bool {
+			return !slices.ContainsFunc(channels, func(channel *model.Channel) bool {
+				return channel.Id == line.ChannelID && slices.Contains(servedModels(channel), name)
+			})
+		})
+		kept := model.ModelRoute{Mode: model.RouteModeDefault, Lines: paused}
+		if route.Mode == kept.Mode && route.MinMarginPercent == nil && len(route.GroupRoutes) == 0 &&
+			len(paused) > 0 && slices.Equal(route.Lines, paused) {
+			continue
+		}
+		if err := saveModelRoute(name, kept); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// GetModelRoutes lists every model two or more channels serve in one user
+// group, with each line's cost, recent results and the order the route gives
+// them now.
 func GetModelRoutes(c *gin.Context) {
 	channels, err := routeChannels()
 	if err != nil {
@@ -336,33 +389,12 @@ func GetModelRoutes(c *gin.Context) {
 			}
 		}
 	}
-	// Lines compete only inside a group, so a model has something to route
-	// when one group has two or more of its lines.
-	groupLines := func(name string) map[string][]*model.Channel {
-		byGroup := make(map[string][]*model.Channel)
-		for _, channel := range serving[name] {
-			for _, group := range channel.GetGroups() {
-				if group != "" {
-					byGroup[group] = append(byGroup[group], channel)
-				}
-			}
-		}
-		maps.DeleteFunc(byGroup, func(_ string, lines []*model.Channel) bool { return len(lines) < 2 })
-		return byGroup
+	if err := dropSingleLineRoutes(channels); err != nil {
+		common.SysError(common.LogText("failed to drop the routes of single-line models: %s", err.Error()))
 	}
+	competing := competingRouteLines(channels)
 	routes := model.GetModelRoutes()
-	names := make([]string, 0)
-	for name := range serving {
-		if _, routed := routes[name]; routed || len(groupLines(name)) > 0 {
-			names = append(names, name)
-		}
-	}
-	for name := range routes {
-		if _, ok := serving[name]; !ok {
-			names = append(names, name)
-		}
-	}
-	slices.Sort(names)
+	names := slices.Sorted(maps.Keys(competing))
 
 	views := make([]modelRouteView, 0, len(names))
 	for _, name := range names {
@@ -376,7 +408,7 @@ func GetModelRoutes(c *gin.Context) {
 			}
 		}
 		view.Specs = modelRouteSpecs(name, facts, costs[name], exprs[name])
-		shared := groupLines(name)
+		shared := competing[name]
 		priorities := make(map[int]int64)
 		for _, channel := range serving[name] {
 			line := modelRouteLineView{

@@ -17,7 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronRight, Search, Settings2 } from 'lucide-react'
+import { Search, Settings2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -26,11 +26,6 @@ import { EmptyState } from '@/components/empty-state'
 import { ErrorState } from '@/components/error-state'
 import { LoadingState } from '@/components/loading-state'
 import { Button } from '@/components/ui/button'
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from '@/components/ui/collapsible'
 import { Input } from '@/components/ui/input'
 import {
   Select,
@@ -66,8 +61,9 @@ type RouteSort = 'requests' | 'name'
 const DEFAULT_GROUP = 'default'
 
 /**
- * Per-model routing: every model two or more channels serve, each with the
- * mode the admin picks for choosing among its supplier lines.
+ * Per-model routing: every model two or more channels serve in one user
+ * group, each with the mode the admin picks for choosing among its supplier
+ * lines.
  */
 export function ModelRoutesSection(props: {
   /** Shows only this model, without the filter bar. */
@@ -148,14 +144,6 @@ export function ModelRoutesSection(props: {
         byName
       )
     })
-  // A model whose lines never share a group has nothing to route; it stays
-  // listed only for its saved route, folded under the main list.
-  const competing = props.modelName
-    ? shown
-    : shown.filter((view) => view.lines.some((line) => line.routable))
-  const single = props.modelName
-    ? []
-    : shown.filter((view) => !view.lines.some((line) => line.routable))
   const card = (view: ModelRouteView) => (
     <ModelRouteCard
       key={view.model_name}
@@ -243,7 +231,7 @@ export function ModelRoutesSection(props: {
           />
         </div>
         <span className='text-muted-foreground text-sm'>
-          {t('{{count}} models', { count: competing.length })}
+          {t('{{count}} models', { count: shown.length })}
         </span>
         <div className='ml-auto flex flex-wrap items-center gap-2'>
           {groups.length > 1 && (
@@ -292,7 +280,7 @@ export function ModelRoutesSection(props: {
         />
       ) : (
         <div className='min-h-0 flex-1 [scrollbar-gutter:stable] space-y-2 overflow-y-auto pb-4'>
-          {!props.modelName && competing.length > 0 && (
+          {!props.modelName && (
             <div
               className={cn(
                 'text-muted-foreground hidden items-center px-4 text-xs font-medium',
@@ -310,33 +298,7 @@ export function ModelRoutesSection(props: {
               <span />
             </div>
           )}
-          {competing.map(card)}
-          {competing.length === 0 && (
-            <EmptyState title={t('No models found')} bordered />
-          )}
-          {single.length > 0 && (
-            <Collapsible className='rounded-lg border'>
-              <CollapsibleTrigger className='group flex w-full cursor-pointer items-center gap-2 p-3 text-left text-sm'>
-                <ChevronRight
-                  aria-hidden
-                  className='text-muted-foreground size-4 transition-transform group-data-[panel-open]:rotate-90'
-                />
-                <span className='font-medium'>
-                  {t('Only one supplier line ({{count}})', {
-                    count: single.length,
-                  })}
-                </span>
-                <span className='text-muted-foreground'>
-                  {t(
-                    'Each group has only this one line, so these are not routed; they move back up once a second line joins'
-                  )}
-                </span>
-              </CollapsibleTrigger>
-              <CollapsibleContent>
-                <div className='space-y-2 p-3 pt-0'>{single.map(card)}</div>
-              </CollapsibleContent>
-            </Collapsible>
-          )}
+          {shown.map(card)}
         </div>
       )}
     </div>

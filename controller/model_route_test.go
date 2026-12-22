@@ -237,6 +237,25 @@ func TestModelRoutesPickChannelsByTheChosenMode(t *testing.T) {
 	assert.False(t, ok, "a channel that does not serve the model is refused")
 	ok, _ = call(SetModelRoute, http.MethodPut, `{"model_name":"video","mode":"fastest"}`)
 	assert.False(t, ok, "an unknown mode is refused")
+
+	// With one line left in the group nothing is routed: the model leaves the
+	// page and its route settings go, but a paused line stays paused.
+	ok, data = call(SetModelRoute, http.MethodPut, `{"model_name":"video","mode":"cost","min_margin_percent":20,"lines":[{"channel_id":1,"off":true},{"channel_id":2}]}`)
+	require.True(t, ok, data)
+	ok, data = call(RemoveModelLine, http.MethodPost, `{"model_name":"video","channel_id":2}`)
+	require.True(t, ok, data)
+	ok, data = call(GetModelRoutes, http.MethodGet, "")
+	require.True(t, ok)
+	assert.Empty(t, data)
+	assert.Equal(t, model.ModelRoute{Lines: []model.ModelRouteLine{{ChannelID: 1, Off: true}}}, model.GetModelRoutes()["video"])
+
+	ok, data = call(PauseModelLine, http.MethodPost, `{"model_name":"video","channel_id":1,"paused":false}`)
+	require.True(t, ok, data)
+	ok, data = call(SetModelRoute, http.MethodPut, `{"model_name":"video","mode":"cost","lines":[{"channel_id":1}]}`)
+	require.True(t, ok, data)
+	ok, _ = call(GetModelRoutes, http.MethodGet, "")
+	require.True(t, ok)
+	assert.NotContains(t, model.GetModelRoutes(), "video")
 }
 
 // TestRouteMarginFloorKeepsLossMakingLinesOff routes one model over a line
