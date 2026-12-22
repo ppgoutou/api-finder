@@ -20,7 +20,8 @@ import type { ModelRouteMode } from '../types'
 
 /**
  * The route modes with their labels and hints, as i18n keys: render them
- * through t().
+ * through t(). The first is the default, which a model without a route of its
+ * own follows.
  */
 export const ROUTE_MODES: {
   value: ModelRouteMode
@@ -28,9 +29,9 @@ export const ROUTE_MODES: {
   hint: string
 }[] = [
   {
-    value: '',
-    label: 'Follow channel priority',
-    hint: 'Channels are picked by their own priority and weight.',
+    value: 'success',
+    label: 'Highest success rate first',
+    hint: 'The line with the best recent success rate goes first; a failed attempt moves to the next.',
   },
   {
     value: 'failover',
@@ -46,11 +47,6 @@ export const ROUTE_MODES: {
     value: 'cost',
     label: 'Lowest cost first',
     hint: 'The line with the lowest supply cost goes first; a failed attempt moves to the next.',
-  },
-  {
-    value: 'success',
-    label: 'Highest success rate first',
-    hint: 'The line with the best recent success rate goes first; a failed attempt moves to the next.',
   },
 ]
 

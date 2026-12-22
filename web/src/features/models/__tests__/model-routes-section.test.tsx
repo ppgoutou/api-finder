@@ -80,7 +80,7 @@ function day(
 const views: ModelRouteView[] = [
   {
     model_name: 'video',
-    route: { mode: '' },
+    route: { mode: 'success' },
     cost_example: '5s 720p',
     specs: [{ label: '', price: 1, costs: { '1': 0.5, '2': 0.2 } }],
     group_ratios: { default: 1, vip: 0.92 },
@@ -280,6 +280,25 @@ describe('ModelRoutesSection', () => {
     expect(list.className).toContain('[scrollbar-gutter:stable]')
   })
 
+  it('keeps the text of a row still while it is pressed and opened', async () => {
+    renderSection()
+    await screen.findByText('video')
+    const row = modelRow('video')
+
+    // The global pressed-button shrink would move every column of the row.
+    expect(
+      row.querySelector('[data-slot="collapsible-trigger"]')?.className
+    ).toContain('active:transform-none!')
+    // Scroll anchoring would jump the list when a lower row opens.
+    expect(row.parentElement?.className).toContain('[overflow-anchor:none]')
+
+    await openRow('video')
+    // The rows of the opened tables do not slide in.
+    expect(
+      row.querySelector('[data-slot="collapsible-content"]')?.className
+    ).toContain('[&_tbody_tr]:animate-none!')
+  })
+
   it('opens and closes a row from a click on its arrow', async () => {
     renderSection()
     await screen.findByText('video')
@@ -339,6 +358,28 @@ describe('ModelRoutesSection', () => {
     expect(
       image.getByText(/Refused for margin in 24 hours/).textContent
     ).toContain('Refused for margin in 24 hours: 3')
+  })
+
+  it('lists the lines by their real order with a priority column in front', async () => {
+    renderSection()
+    await screen.findByText('image')
+    const image = await openRow('image')
+
+    const table = image.getAllByRole('table')[0]
+    expect(within(table).getAllByRole('columnheader')[0].textContent).toBe(
+      'Priority'
+    )
+    const rows = within(table).getAllByRole('row').slice(1)
+    // Far is cheaper, so it goes before East, which the route lists first.
+    expect(rows.map((row) => row.textContent?.slice(0, 16))).toEqual([
+      '1Tried firstFarG',
+      '2EastGroups: def',
+    ])
+
+    // West's channel is disabled: it serves nothing, so it has no place.
+    const video = await openRow('video')
+    const west = video.getByText('West').closest('tr') as HTMLElement
+    expect(within(west).getAllByRole('cell')[0].textContent).toBe('—')
   })
 
   it('shows each line’s average generation time, the fastest and how far the others are behind', async () => {
@@ -403,13 +444,13 @@ describe('ModelRoutesSection', () => {
     expect(row720.getByText('$0.9200')).toBeTruthy()
   })
 
-  it('lists only the models with a route when that filter is picked', async () => {
+  it('lists only the models with the picked route mode', async () => {
     renderSection()
     await screen.findByText('video')
 
     await userEvent.click(screen.getByRole('combobox', { name: 'Route mode' }))
     await userEvent.click(
-      await screen.findByRole('option', { name: 'With a route' })
+      await screen.findByRole('option', { name: 'Lowest cost first' })
     )
 
     expect(screen.queryByText('video')).toBeNull()

@@ -40,19 +40,20 @@ import { cn } from '@/lib/utils'
 
 import { getModelRouteSettings, getModelRoutes, setModelRoute } from '../api'
 import { modelsQueryKeys } from '../lib'
+import { ROUTE_MODES } from '../lib/route-modes'
 import { ROUTE_ROW_GAP, ROUTE_ROW_GRID } from '../lib/route-row'
 import {
   modelRouteHours,
   routeNeedsAttention,
   sumRouteHours,
 } from '../lib/route-stats'
-import type { ModelRoute, ModelRouteView } from '../types'
+import type { ModelRoute, ModelRouteMode, ModelRouteView } from '../types'
 import { RouteSettingsDialog } from './dialogs/route-settings-dialog'
 import { ModelRouteCard } from './model-route-card'
 
 const ROUTES_QUERY_KEY = ['model-routes']
 
-type RouteFilter = 'all' | 'routed' | 'default' | 'attention'
+type RouteFilter = 'all' | ModelRouteMode | 'attention'
 
 type RouteSort = 'requests' | 'name'
 
@@ -130,12 +131,10 @@ export function ModelRoutesSection(props: {
       if (keyword && !view.model_name.toLowerCase().includes(keyword)) {
         return false
       }
-      if (filter === 'routed') return view.route.mode !== ''
-      if (filter === 'default') return view.route.mode === ''
       if (filter === 'attention') {
         return routeNeedsAttention(view, groups, defaultMinMargin)
       }
-      return true
+      return filter === 'all' || view.route.mode === filter
     })
     .sort((a, b) => {
       const byName = a.model_name.localeCompare(b.model_name)
@@ -163,8 +162,10 @@ export function ModelRoutesSection(props: {
   )
   const filters: { value: RouteFilter; label: string }[] = [
     { value: 'all', label: t('All models') },
-    { value: 'routed', label: t('With a route') },
-    { value: 'default', label: t('Follow channel priority') },
+    ...ROUTE_MODES.map((mode) => ({
+      value: mode.value,
+      label: t(mode.label),
+    })),
     { value: 'attention', label: t('Needs attention') },
   ]
   const sorts: { value: RouteSort; label: string }[] = [
@@ -278,7 +279,7 @@ export function ModelRoutesSection(props: {
           bordered
         />
       ) : (
-        <div className='min-h-0 flex-1 [scrollbar-gutter:stable] space-y-2 overflow-y-auto pb-4'>
+        <div className='min-h-0 flex-1 [scrollbar-gutter:stable] space-y-2 overflow-y-auto pb-4 [overflow-anchor:none]'>
           {!props.modelName && (
             <div
               className={cn(

@@ -40,9 +40,6 @@ import type {
   ModelRouteMode,
 } from '../../types'
 
-/** The select value of the default mode, which the route stores as ''. */
-const DEFAULT_MODE = 'default'
-
 /** The select value of a group that follows the model's route. */
 const FOLLOW_ROUTE = 'follow'
 
@@ -78,7 +75,7 @@ export function ModelRouteSettingsDialog(props: {
   const mode =
     ROUTE_MODES.find((item) => item.value === draft.mode) ?? ROUTE_MODES[0]
   const modeItems = ROUTE_MODES.map((item) => ({
-    value: item.value === '' ? DEFAULT_MODE : item.value,
+    value: item.value,
     label: t(item.label),
   }))
   const setGroupRoute = (group: string, rule?: ModelRouteGroup) =>
@@ -123,13 +120,13 @@ export function ModelRouteSettingsDialog(props: {
         <div className='space-y-2'>
           <Label htmlFor='route-mode'>{t('Route mode')}</Label>
           <Select
-            value={draft.mode === '' ? DEFAULT_MODE : draft.mode}
+            value={draft.mode}
             items={modeItems}
             onValueChange={(value) => {
               if (!value) return
               setDraft((current) => ({
                 ...current,
-                mode: (value === DEFAULT_MODE ? '' : value) as ModelRouteMode,
+                mode: value as ModelRouteMode,
               }))
             }}
           >
@@ -185,8 +182,6 @@ export function ModelRouteSettingsDialog(props: {
             <p className='text-sm font-medium'>{t('Route by group')}</p>
             {props.groups.map((group) => {
               const rule = draft.group_routes?.[group]
-              let selected = FOLLOW_ROUTE
-              if (rule) selected = rule.mode === '' ? DEFAULT_MODE : rule.mode
               const groupLines = props.route.lines.filter((line) =>
                 props.lines.get(line.channel_id)?.groups.includes(group)
               )
@@ -202,7 +197,7 @@ export function ModelRouteSettingsDialog(props: {
                   <div className='flex items-center gap-3'>
                     <span className='w-16 shrink-0 font-mono'>{group}</span>
                     <Select
-                      value={selected}
+                      value={rule?.mode ?? FOLLOW_ROUTE}
                       items={groupItems}
                       onValueChange={(value) => {
                         if (!value) return
@@ -211,9 +206,7 @@ export function ModelRouteSettingsDialog(props: {
                           return
                         }
                         setGroupRoute(group, {
-                          mode: (value === DEFAULT_MODE
-                            ? ''
-                            : value) as ModelRouteMode,
+                          mode: value as ModelRouteMode,
                           off: rule?.off,
                         })
                       }}
