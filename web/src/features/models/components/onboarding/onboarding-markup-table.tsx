@@ -83,8 +83,10 @@ const MAX_ADJUSTMENT = 1000
  * expression. A final price under the supply price is flagged but allowed.
  * The prices of another group follow its ratio: the stored price is the
  * default-group final price divided by the price factor, so the adjustment
- * scales with the group's ratio too. Each row also shows the profit over the
- * supply price and the final price as a share of the official price.
+ * scales with the group's ratio too. Each row also shows the profit and the
+ * final price as a share of the official price. Margin and profit use what the
+ * supplier lines cost now; a supply price the supplier has since moved, and
+ * that was not applied to the price, is flagged with the new one.
  * With several supplier lines on a tier, the margin shows its range across
  * them and names the line that earns least; a target margin is reached on
  * that line by default.
@@ -104,6 +106,8 @@ export function OnboardingMarkupTable(props: {
   group?: string
   /** The model's supplier lines, whose costs bound each tier's margin. */
   lines?: UpstreamModelLine[]
+  /** The line the model's price is built on. */
+  basisChannelId?: number
   /** Shown at the end of the title bar. */
   action?: ReactNode
 }) {
@@ -245,6 +249,12 @@ export function OnboardingMarkupTable(props: {
         (line) => line.cost
       )
     )
+  // What the price basis line costs now, else the supply price.
+  const basisCost = (row: MarkupRow) =>
+    lineCosts
+      .get(row.tier)
+      ?.find((line) => line.channelId === props.basisChannelId)?.cost ??
+    row.supply
   const spread = (row: MarkupRow) => {
     const costs = lineCosts.get(row.tier) ?? []
     if (costs.length < 2) return undefined
@@ -263,7 +273,7 @@ export function OnboardingMarkupTable(props: {
     const next = { ...draft }
     for (const row of inScope(onlySelected)) {
       const ratioPrice = row.supply * props.priceFactor * rate
-      const cost = basis === 'floor' ? floorCost(row) : row.supply
+      const cost = basis === 'floor' ? floorCost(row) : basisCost(row)
       const amount =
         operation === 'margin'
           ? marginAdjustment(value, cost * rate, ratioPrice, groupScale)
@@ -345,7 +355,22 @@ export function OnboardingMarkupTable(props: {
       header: t('Supply price'),
       className: 'text-right',
       cellClassName: 'text-muted-foreground text-right tabular-nums',
-      cell: (row) => price(row.supply),
+      cell: (row) => {
+        const latest = basisCost(row)
+        if (latest.toFixed(6) === row.supply.toFixed(6)) {
+          return price(row.supply)
+        }
+        return (
+          <div className='space-y-0.5'>
+            <div>{price(row.supply)}</div>
+            <div className='text-warning text-xs whitespace-normal'>
+              {t('Supplier now charges {{price}}, not applied yet', {
+                price: price(latest),
+              })}
+            </div>
+          </div>
+        )
+      },
     },
     {
       id: 'ratio',
@@ -395,7 +420,7 @@ export function OnboardingMarkupTable(props: {
       cellClassName: 'text-right font-semibold tabular-nums',
       cell: (row) => {
         const final = groupFinal(row)
-        if (final >= row.supply) return price(final)
+        if (final >= floorCost(row)) return price(final)
         return (
           <div className='text-destructive space-y-0.5'>
             <div>{price(final)}</div>
@@ -413,10 +438,11 @@ export function OnboardingMarkupTable(props: {
       cellClassName: 'text-right tabular-nums',
       cell: (row) => {
         const final = groupFinal(row)
-        const profit = final - row.supply
+        const cost = floorCost(row)
+        const profit = final - cost
         const range = spread(row)
-        const lowest = (final - (range?.dearest.cost ?? row.supply)) / final
-        const highest = (final - (range?.cheapest ?? row.supply)) / final
+        const lowest = profit / final
+        const highest = (final - (range?.cheapest ?? cost)) / final
         let margin = '—'
         if (final > 0) {
           margin = formatPercent(lowest * 100)

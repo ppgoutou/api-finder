@@ -10097,6 +10097,7 @@
     "Its lines are routed, so requests under the floor are refused": "这个模型按路由选线路，低于底线的请求会被拒",
     "Its lines are routed: requests that earn less than this are refused.": "这个模型按路由选线路：毛利低于这个值的请求会被拒。",
     "It has one line and no route, so the floor only reminds": "这个模型只有一条线路，底线只用来提醒",
-    "It has one line and no route: the floor only decides when you are warned.": "这个模型只有一条线路：底线只决定什么时候提醒你。"
+    "It has one line and no route: the floor only decides when you are warned.": "这个模型只有一条线路：底线只决定什么时候提醒你。",
+    "Supplier now charges {{price}}, not applied yet": "上游现价 {{price}}，尚未应用"
   }
 }

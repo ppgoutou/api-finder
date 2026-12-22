@@ -741,7 +741,9 @@ describe('tierLineCosts', () => {
       1
     )
 
-    expect(costs.get('480p')).toEqual([{ channelName: 'line-1', cost: 0.12 }])
+    expect(costs.get('480p')).toEqual([
+      { channelId: 1, channelName: 'line-1', cost: 0.12 },
+    ])
   })
 })
 

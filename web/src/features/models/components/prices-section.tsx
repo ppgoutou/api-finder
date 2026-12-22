@@ -657,6 +657,9 @@ export function PricesSection(props: {
                       // An unknown group shows the base group's prices.
                       group={group === ALL ? '' : group}
                       lines={modelLines}
+                      basisChannelId={
+                        report.data?.models?.[entry.model_name]?.channel_id
+                      }
                       action={fetchButton}
                     />
                   ) : (

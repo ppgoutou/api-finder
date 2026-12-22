@@ -10097,6 +10097,7 @@
     "Its lines are routed, so requests under the floor are refused": "回線はルートで選ばれるため、下限を下回るリクエストは拒否されます",
     "Its lines are routed: requests that earn less than this are refused.": "回線はルートで選ばれます。これを下回るリクエストは拒否されます。",
     "It has one line and no route, so the floor only reminds": "回線が1本でルートがないため、下限は通知にだけ使われます",
-    "It has one line and no route: the floor only decides when you are warned.": "回線が1本でルートがありません。下限は通知の条件としてだけ使われます。"
+    "It has one line and no route: the floor only decides when you are warned.": "回線が1本でルートがありません。下限は通知の条件としてだけ使われます。",
+    "Supplier now charges {{price}}, not applied yet": "上流の現在価格は {{price}}（未適用）"
   }
 }
