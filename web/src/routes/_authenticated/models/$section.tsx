@@ -48,6 +48,8 @@ const modelsSearchSchema = z.object({
   dStatus: z.array(z.string()).optional().catch([]),
   /** The models section's list: on-sale models, or new ones to put on sale. */
   view: z.enum(['onboarding']).optional().catch(undefined),
+  /** The model whose issues the diagnosis opens first. */
+  issue_model: z.string().optional().catch(undefined),
 })
 
 export const Route = createFileRoute('/_authenticated/models/$section')({

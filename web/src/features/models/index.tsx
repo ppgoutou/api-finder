@@ -22,13 +22,17 @@ import { Plus } from 'lucide-react'
 import { type ReactNode, useCallback, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { EmptyState } from '@/components/empty-state'
 import { SectionPageLayout } from '@/components/layout'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useCanEditModelPricing } from '@/features/model-pricing/api'
 import { requireServerSuccess } from '@/lib/server-error-message'
 
 import { getModelOnboarding } from './api'
+import { DiagnosisActions } from './components/diagnosis/diagnosis-actions'
+import { DiagnosisSection } from './components/diagnosis/diagnosis-section'
 import { ModelRoutesSection } from './components/model-routes-section'
 import { ModelsDialogs } from './components/models-dialogs'
 import { ModelsPrimaryButtons } from './components/models-primary-buttons'
@@ -39,8 +43,10 @@ import { PartnerPricingSection } from './components/partner-pricing-section'
 import { PricesSection } from './components/prices-section'
 import { PricingCategoriesSection } from './components/pricing-categories-section'
 import { VendorsTable } from './components/vendors-table'
+import { useModelDiagnosis } from './hooks/use-model-diagnosis'
 import { useUpstreamCostRises } from './hooks/use-upstream-cost-rises'
 import { modelsQueryKeys } from './lib'
+import { urgentIssueCount } from './lib/diagnosis'
 import {
   type ModelsSectionId,
   MODELS_DEFAULT_SECTION,
@@ -57,6 +63,7 @@ const SECTION_META: Record<
     titleKey: 'Model management',
     tabKey: 'Models',
   },
+  diagnosis: { titleKey: 'Model diagnosis', tabKey: 'Diagnosis' },
   prices: { titleKey: 'Model prices', tabKey: 'Price' },
   partners: { titleKey: 'Partner prices', tabKey: 'Partner prices' },
   routes: { titleKey: 'Model routes', tabKey: 'Routes' },
@@ -69,6 +76,7 @@ function ModelsContent() {
   const navigate = useNavigate({ from: '/models/$section' })
   const { tabCategory, setTabCategory, setOpen, setCurrentVendor } = useModels()
   const params = route.useParams()
+  const issueModel = route.useSearch({ select: (search) => search.issue_model })
   const view = route.useSearch({ select: (search) => search.view })
   const activeSection = (params.section ??
     MODELS_DEFAULT_SECTION) as ModelsSectionId
@@ -86,7 +94,11 @@ function ModelsContent() {
         to: '/models/$section',
         params: { section: section as ModelsSectionId },
         // The onboarding view belongs to the models section only.
-        search: (previous) => ({ ...previous, view: undefined }),
+        search: (previous) => ({
+          ...previous,
+          view: undefined,
+          issue_model: undefined,
+        }),
       })
     },
     [navigate]
@@ -113,6 +125,13 @@ function ModelsContent() {
   ).length
 
   const costRises = useUpstreamCostRises()
+  // Issues show supply prices, which only super administrators see.
+  const canDiagnose = useCanEditModelPricing()
+  const diagnosis = useModelDiagnosis()
+  const urgentIssues = urgentIssueCount(diagnosis.data?.issues)
+  const sections = MODELS_SECTION_IDS.filter(
+    (section) => section !== 'diagnosis' || canDiagnose
+  )
 
   const meta = SECTION_META[activeSection] ?? SECTION_META.metadata
 
@@ -121,6 +140,16 @@ function ModelsContent() {
   if (activeSection === 'metadata' && view === 'onboarding') {
     actions = null
     content = <OnboardingSection />
+  } else if (activeSection === 'diagnosis') {
+    actions = canDiagnose ? <DiagnosisActions /> : null
+    content = canDiagnose ? (
+      <DiagnosisSection modelName={issueModel} />
+    ) : (
+      <EmptyState
+        title={t('Only super administrators can see this')}
+        bordered
+      />
+    )
   } else if (activeSection === 'vendors') {
     actions = (
       <Button
@@ -153,7 +182,9 @@ function ModelsContent() {
     <>
       <SectionPageLayout
         fixedContent
-        stackActionsOnMobile={activeSection === 'metadata'}
+        stackActionsOnMobile={
+          activeSection === 'metadata' || activeSection === 'diagnosis'
+        }
       >
         <SectionPageLayout.Title>{t(meta.titleKey)}</SectionPageLayout.Title>
         <SectionPageLayout.Actions>{actions}</SectionPageLayout.Actions>
@@ -161,9 +192,20 @@ function ModelsContent() {
           <div className='flex h-full min-h-0 flex-col gap-4'>
             <Tabs value={activeSection} onValueChange={handleSectionChange}>
               <TabsList className='max-w-full flex-wrap justify-start group-data-horizontal/tabs:h-auto'>
-                {MODELS_SECTION_IDS.map((section) => (
-                  <TabsTrigger key={section} value={section}>
+                {sections.map((section) => (
+                  <TabsTrigger key={section} value={section} className='h-6'>
                     {t(SECTION_META[section].tabKey)}
+                    {section === 'diagnosis' && urgentIssues > 0 && (
+                      <Badge
+                        variant='destructive'
+                        className='px-1.5 py-0 text-xs'
+                        aria-label={t('{{count}} issues to handle', {
+                          count: urgentIssues,
+                        })}
+                      >
+                        {urgentIssues}
+                      </Badge>
+                    )}
                     {section === 'prices' && costRises.length > 0 && (
                       <Badge
                         variant='destructive'

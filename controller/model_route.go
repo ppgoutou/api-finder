@@ -55,6 +55,8 @@ type modelRouteSpec struct {
 	Price *float64 `json:"price,omitempty"`
 	// Costs is each costed line's supply cost, by channel id.
 	Costs map[int]float64 `json:"costs"`
+	// usage is the request the row prices.
+	usage map[string]any
 }
 
 // maxModelRouteSpecs bounds the rows of a model with many priced options.
@@ -103,7 +105,7 @@ func modelRouteSpecs(name string, facts map[string]any, costs map[int]float64, e
 				labels = append(labels, value)
 			}
 		}
-		spec := modelRouteSpec{Label: strings.Join(labels, " · "), Costs: map[int]float64{}}
+		spec := modelRouteSpec{Label: strings.Join(labels, " · "), Costs: map[int]float64{}, usage: variant}
 		if tiered {
 			if price, ok := model.ExpressionRequestCost(expression, variant); ok {
 				spec.Price = &price

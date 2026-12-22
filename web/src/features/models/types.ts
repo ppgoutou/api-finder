@@ -607,6 +607,7 @@ export type SyncSource = 'official'
  */
 export type ModelTabCategory =
   | 'metadata'
+  | 'diagnosis'
   | 'prices'
   | 'partners'
   | 'routes'
