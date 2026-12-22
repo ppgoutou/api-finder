@@ -261,6 +261,16 @@ describe('ModelRoutesSection', () => {
     ).toBeTruthy()
   })
 
+  it('keeps room for the list scrollbar so opening a row does not shift its columns', async () => {
+    renderSection()
+    await screen.findByText('video')
+
+    const list = modelRow('video').parentElement as HTMLElement
+
+    expect(list.className).toContain('overflow-y-auto')
+    expect(list.className).toContain('[scrollbar-gutter:stable]')
+  })
+
   it('opens and closes a row from a click on its arrow', async () => {
     renderSection()
     await screen.findByText('video')
