@@ -17,11 +17,10 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ArrowRight, Loader2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { toast } from 'sonner'
 import type { z } from 'zod'
 
 import { Turnstile } from '@/components/turnstile'
@@ -45,12 +44,14 @@ import { useCountdown } from '@/hooks/use-countdown'
 import { handleServerError } from '@/lib/handle-server-error'
 import { AuthOperationError } from '@/lib/secure-verification'
 import { createServerError } from '@/lib/server-error-message'
-import { cn } from '@/lib/utils'
 
-export function ForgotPasswordForm({
-  className,
-  ...props
-}: React.HTMLAttributes<HTMLFormElement>) {
+interface ForgotPasswordFormProps {
+  /** A mail was requested: the address is hidden and can be sent to again. */
+  sent: boolean
+  onSentChange: (sent: boolean) => void
+}
+
+export function ForgotPasswordForm(props: ForgotPasswordFormProps) {
   const { t } = useTranslation()
   const [isLoading, setIsLoading] = useState(false)
 
@@ -87,9 +88,8 @@ export function ForgotPasswordForm({
         submittedTurnstileToken
       )
       if (res?.success) {
-        form.reset()
         startCountdown()
-        toast.success(t('Reset email sent, please check your inbox'))
+        props.onSentChange(true)
       } else {
         handleServerError(
           createServerError(res, t('Failed to send reset email'))
@@ -108,33 +108,69 @@ export function ForgotPasswordForm({
     <Form {...form}>
       <form
         onSubmit={form.handleSubmit(onSubmit)}
-        className={cn('grid gap-2', className)}
-        {...props}
+        className='grid gap-4'
+        noValidate
       >
-        <FormField
-          control={form.control}
-          name='email'
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Email</FormLabel>
-              <FormControl>
-                <Input placeholder='name@example.com' {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <Button
-          type='submit'
-          className='mt-2'
-          disabled={isLoading || isActive || !turnstileReady}
-        >
-          {isActive
-            ? t('Resend ({{seconds}}s)', { seconds: secondsLeft })
-            : t('Send reset email')}
-          {isLoading ? <Loader2 className='animate-spin' /> : <ArrowRight />}
-        </Button>
+        {props.sent ? (
+          <>
+            <div className='bg-muted space-y-1 rounded-lg px-4 py-3 text-sm'>
+              <p className='font-medium'>{t('Did not get it?')}</p>
+              <p className='text-muted-foreground'>
+                {t('Check your spam folder, or make sure the email is right.')}
+              </p>
+            </div>
+            <div className='flex flex-wrap gap-2'>
+              <Button
+                type='submit'
+                variant='outline'
+                disabled={isLoading || isActive || !turnstileReady}
+              >
+                {isLoading && <Loader2 className='animate-spin' />}
+                {isActive
+                  ? t('Resend ({{seconds}}s)', { seconds: secondsLeft })
+                  : t('Resend')}
+              </Button>
+              <Button
+                type='button'
+                variant='outline'
+                onClick={() => props.onSentChange(false)}
+              >
+                {t('Use another email')}
+              </Button>
+            </div>
+          </>
+        ) : (
+          <>
+            <FormField
+              control={form.control}
+              name='email'
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t('Email')}</FormLabel>
+                  <FormControl>
+                    <Input
+                      type='email'
+                      autoComplete='email'
+                      placeholder='name@example.com'
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <Button
+              type='submit'
+              className='mt-1 w-full'
+              disabled={isLoading || isActive || !turnstileReady}
+            >
+              {isLoading && <Loader2 className='animate-spin' />}
+              {isActive
+                ? t('Resend ({{seconds}}s)', { seconds: secondsLeft })
+                : t('Send reset email')}
+            </Button>
+          </>
+        )}
 
         {isTurnstileEnabled && (
           <div className='mt-2'>

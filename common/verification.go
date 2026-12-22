@@ -1,6 +1,7 @@
 package common
 
 import (
+	"crypto/subtle"
 	"strings"
 	"sync"
 	"time"
@@ -42,6 +43,29 @@ func RegisterVerificationCodeWithKey(key string, code string, purpose string) {
 	if len(verificationMap) > verificationMapMaxSize {
 		removeExpiredPairs()
 	}
+}
+
+// VerificationCodeSentWithin reports whether a code for key was registered less
+// than age ago and is still unused.
+func VerificationCodeSentWithin(key string, purpose string, age time.Duration) bool {
+	verificationMutex.Lock()
+	defer verificationMutex.Unlock()
+	value, ok := verificationMap[purpose+key]
+	return ok && time.Since(value.time) < age
+}
+
+// ConsumeCodeWithKey checks a code and removes it in one step, so two requests
+// carrying the same code cannot both pass. A wrong code leaves it in place.
+func ConsumeCodeWithKey(key string, code string, purpose string) bool {
+	verificationMutex.Lock()
+	defer verificationMutex.Unlock()
+	value, ok := verificationMap[purpose+key]
+	if !ok || time.Since(value.time) >= time.Duration(VerificationValidMinutes)*time.Minute ||
+		subtle.ConstantTimeCompare([]byte(code), []byte(value.code)) != 1 {
+		return false
+	}
+	delete(verificationMap, purpose+key)
+	return true
 }
 
 func VerifyCodeWithKey(key string, code string, purpose string) bool {

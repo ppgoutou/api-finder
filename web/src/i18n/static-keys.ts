@@ -851,6 +851,7 @@ export const STATIC_I18N_KEYS = [
   'This external account is already bound.',
   'This email address is already in use.',
   'Account password change',
+  'Password reset by email link',
   'Account binding request',
   'Account binding',
   'Account unlinking',

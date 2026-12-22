@@ -16,196 +16,197 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useNavigate } from '@tanstack/react-router'
-import { CheckIcon, CopyIcon } from 'lucide-react'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { Link } from '@tanstack/react-router'
+import { Loader2 } from 'lucide-react'
 import { useState } from 'react'
+import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { toast } from 'sonner'
+import type { z } from 'zod'
 
-import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { useCountdown } from '@/hooks/use-countdown'
-import { api } from '@/lib/api'
-import { copyToClipboard } from '@/lib/copy-to-clipboard'
+import { PasswordInput } from '@/components/password-input'
+import { Button, buttonVariants } from '@/components/ui/button'
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form'
+import { resetPassword } from '@/features/auth/api'
+import { resetPasswordFormSchema } from '@/features/auth/constants'
 import { handleServerError } from '@/lib/handle-server-error'
 import { AuthOperationError } from '@/lib/secure-verification'
 import { createServerError } from '@/lib/server-error-message'
 
 import { AuthLayout } from '../auth-layout'
+import { AuthPageHeader } from '../components/auth-page-header'
 
 export type ResetPasswordSearchParams = {
   email?: string
   token?: string
 }
 
-type ResetPasswordConfirmProps = ResetPasswordSearchParams
+const LINK_INVALID = 'Password reset link is invalid or has expired'
 
-export function ResetPasswordConfirm({
-  email,
-  token,
-}: ResetPasswordConfirmProps) {
+/** Where a reset mail leads: the user types their own new password. */
+export function ResetPasswordConfirm(props: ResetPasswordSearchParams) {
   const { t } = useTranslation()
-  const navigate = useNavigate()
-  const [newPassword, setNewPassword] = useState('')
-  const [loading, setLoading] = useState(false)
-  const [copied, setCopied] = useState(false)
-  const {
-    secondsLeft,
-    isActive,
-    start: startCountdown,
-  } = useCountdown({ initialSeconds: 30 })
+  const [done, setDone] = useState(false)
+  const [linkInvalid, setLinkInvalid] = useState(!props.email || !props.token)
+  const form = useForm<z.infer<typeof resetPasswordFormSchema>>({
+    resolver: zodResolver(resetPasswordFormSchema),
+    defaultValues: { password: '', confirmPassword: '' },
+  })
+  const saving = form.formState.isSubmitting
 
-  const isValidResetLink = Boolean(email && token)
-
-  async function handleSubmit() {
-    if (!isValidResetLink || !email || !token) {
-      toast.error(t('Invalid reset link, please request a new password reset'))
-      return
-    }
-
-    startCountdown()
-    setLoading(true)
+  async function onSubmit(values: z.infer<typeof resetPasswordFormSchema>) {
+    if (!props.email || !props.token) return
     try {
-      const res = await api.post('/api/user/reset', { email, token }, {
-        skipBusinessError: true,
-      } as Record<string, unknown>)
-
-      if (res?.data?.success) {
-        const password = res.data.data
-        setNewPassword(password)
-        const copySuccess = await copyToClipboard(password)
-        if (copySuccess) {
-          toast.success(
-            t('Password reset and copied to clipboard: {{password}}', {
-              password,
-            })
-          )
-        } else {
-          toast.success(t('Password reset: {{password}}', { password }))
-        }
+      const res = await resetPassword({
+        email: props.email,
+        token: props.token,
+        password: values.password,
+      })
+      if (res.success) {
+        form.reset()
+        setDone(true)
+      } else if (res.message === LINK_INVALID) {
+        setLinkInvalid(true)
       } else {
-        handleServerError(createServerError(res.data, t('Request failed')))
+        handleServerError(createServerError(res, t('Request failed')))
       }
     } catch (error) {
       handleServerError(AuthOperationError.from(error))
-    } finally {
-      setLoading(false)
     }
   }
 
-  async function handleCopy() {
-    if (!newPassword) return
+  if (done) {
+    return (
+      <AuthLayout>
+        <div className='w-full space-y-6'>
+          <AuthPageHeader
+            title={t('New password saved')}
+            description={t(
+              'Every device was signed out. Sign in with your new password.'
+            )}
+          />
+          <Link
+            to='/sign-in'
+            replace
+            className={buttonVariants({ className: 'w-full' })}
+          >
+            {t('Go to sign in')}
+          </Link>
+        </div>
+      </AuthLayout>
+    )
+  }
 
-    const copySuccess = await copyToClipboard(newPassword)
-    if (copySuccess) {
-      setCopied(true)
-      toast.success(
-        t('Password copied to clipboard: {{password}}', {
-          password: newPassword,
-        })
-      )
-      setTimeout(() => setCopied(false), 2000)
-    }
+  if (linkInvalid) {
+    return (
+      <AuthLayout>
+        <div className='w-full space-y-6'>
+          <AuthPageHeader
+            title={t('This link no longer works')}
+            description={t(
+              'It may have expired or been used. Open the link in your email again, or request a new one.'
+            )}
+          />
+          <Link
+            to='/forgot-password'
+            className={buttonVariants({ className: 'w-full' })}
+          >
+            {t('Send a new link')}
+          </Link>
+          <BackToSignIn />
+        </div>
+      </AuthLayout>
+    )
   }
 
   return (
     <AuthLayout>
-      <div className='w-full space-y-8'>
-        <div className='space-y-2'>
-          <h2 className='text-center text-2xl font-semibold tracking-tight sm:text-left'>
-            {t('Reset password')}
-          </h2>
-          <p className='text-muted-foreground text-left text-sm sm:text-base'>
-            {newPassword
-              ? t('auth.resetPasswordConfirm.success')
-              : t('auth.resetPasswordConfirm.description')}
-          </p>
-        </div>
-
-        <div className='space-y-4'>
-          {!isValidResetLink && (
-            <Alert variant='destructive'>
-              <AlertDescription>
-                {t('Invalid reset link, please request a new password reset.')}
-              </AlertDescription>
-            </Alert>
-          )}
-
-          <div className='space-y-2'>
-            <Label htmlFor='email'>{t('Email')}</Label>
-            <Input
-              id='email'
-              type='email'
-              value={email || ''}
-              disabled
-              placeholder={t('Waiting for email...')}
-            />
-          </div>
-
-          {newPassword && (
-            <div className='space-y-2'>
-              <Label htmlFor='password'>{t('New password')}</Label>
-              <div className='flex gap-2'>
-                <Input
-                  id='password'
-                  value={newPassword}
-                  disabled
-                  className='font-mono'
-                />
-                <Button
-                  type='button'
-                  size='icon'
-                  variant='outline'
-                  onClick={handleCopy}
-                >
-                  {copied ? (
-                    <CheckIcon className='h-4 w-4' />
-                  ) : (
-                    <CopyIcon className='h-4 w-4' />
-                  )}
-                </Button>
-              </div>
-              <p className='text-muted-foreground text-xs'>
-                {t('Password has been copied to clipboard')}
-              </p>
-            </div>
-          )}
-
-          <Button
-            className='w-full'
-            onClick={
-              newPassword
-                ? () => navigate({ to: '/sign-in', replace: true })
-                : handleSubmit
-            }
-            disabled={
-              newPassword ? false : loading || isActive || !isValidResetLink
-            }
+      <div className='w-full space-y-6'>
+        <AuthPageHeader
+          title={t('Set a new password')}
+          description={t('Resetting the password for {{email}}.', {
+            email: props.email,
+          })}
+        />
+        <Form {...form}>
+          <form
+            onSubmit={form.handleSubmit(onSubmit)}
+            className='grid gap-4'
+            noValidate
           >
-            {newPassword && t('auth.resetPasswordConfirm.backToLogin')}
-            {!newPassword &&
-              isActive &&
-              t('auth.resetPasswordConfirm.retry', {
-                seconds: secondsLeft,
-              })}
-            {!newPassword &&
-              !isActive &&
-              t('auth.resetPasswordConfirm.confirm')}
-          </Button>
-
-          {!newPassword && (
-            <Button
-              variant='link'
-              className='w-full'
-              onClick={() => navigate({ to: '/sign-in', replace: true })}
-            >
-              {t('Back to login')}
+            {/* Tells a password manager which account to update. */}
+            <input
+              type='text'
+              name='username'
+              autoComplete='username'
+              value={props.email}
+              readOnly
+              hidden
+            />
+            <FormField
+              control={form.control}
+              name='password'
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t('New password')}</FormLabel>
+                  <FormControl>
+                    <PasswordInput
+                      {...field}
+                      autoComplete='new-password'
+                      placeholder={t('8 to 128 characters')}
+                      disabled={saving}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name='confirmPassword'
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t('Enter it again')}</FormLabel>
+                  <FormControl>
+                    <PasswordInput
+                      {...field}
+                      autoComplete='new-password'
+                      placeholder={t('Both must match')}
+                      disabled={saving}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <Button type='submit' className='mt-1 w-full' disabled={saving}>
+              {saving && <Loader2 className='animate-spin' />}
+              {t('Save new password')}
             </Button>
-          )}
-        </div>
+          </form>
+        </Form>
+        <BackToSignIn />
       </div>
     </AuthLayout>
+  )
+}
+
+function BackToSignIn() {
+  const { t } = useTranslation()
+  return (
+    <Link
+      to='/sign-in'
+      replace
+      className={buttonVariants({ variant: 'link', className: 'w-full' })}
+    >
+      {t('Back to login')}
+    </Link>
   )
 }

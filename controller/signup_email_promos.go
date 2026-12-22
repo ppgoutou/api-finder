@@ -74,16 +74,16 @@ func signupEmailPromos(lang string, now int64) string {
 		return ""
 	}
 	var b strings.Builder
-	b.WriteString(`<div style="margin-top:20px;padding:14px 18px;border:1px solid #dbeafe;border-radius:12px;background:#eff6ff;">`)
-	fmt.Fprintf(&b, `<p style="margin:0 0 8px;font-weight:600;color:#1d4ed8;">%s</p>`,
+	b.WriteString(`<div style="margin:0 0 20px;padding:18px 0 0;border-top:1px solid #e4e4e7;font-size:14px;line-height:24px;color:#0a0a0a;">`)
+	fmt.Fprintf(&b, `<p style="margin:0 0 4px;font-weight:600;">%s</p>`,
 		html.EscapeString(i18n.Translate(lang, i18n.MsgEmailPromoTitle)))
-	b.WriteString(`<ul style="margin:0;padding-left:20px;line-height:1.7;">`)
+	b.WriteString(`<ul style="margin:0;padding-left:20px;line-height:24px;">`)
 	for _, item := range items {
 		fmt.Fprintf(&b, "<li>%s</li>", html.EscapeString(item))
 	}
 	b.WriteString("</ul>")
 	if address := strings.TrimRight(system_setting.ServerAddress, "/"); address != "" {
-		fmt.Fprintf(&b, `<p style="margin:10px 0 0;"><a href="%s" style="color:#1d4ed8;">%s</a></p>`,
+		fmt.Fprintf(&b, `<p style="margin:4px 0 0;"><a href="%s" style="color:#1d4ed8;">%s</a></p>`,
 			html.EscapeString(address+"/pricing"), html.EscapeString(i18n.Translate(lang, i18n.MsgEmailPromoLink)))
 	}
 	b.WriteString("</div>")

@@ -851,3 +851,95 @@ func TestSecurityAccountUnbindPreservesUsableLoginMethod(t *testing.T) {
 		})
 	}
 }
+
+func postPasswordReset(t *testing.T, email, token, password string) securityEnrollmentResponse {
+	t.Helper()
+	request, err := common.Marshal(PasswordResetRequest{Email: email, Token: token, Password: password})
+	require.NoError(t, err)
+	response := securityEnrollmentRequest(http.MethodPost, "/api/user/reset", string(request), "", service.AuthIdentity{}, ResetPassword)
+	assert.NotContains(t, response.Body.String(), password, "the password is never sent back")
+	var body securityEnrollmentResponse
+	require.NoError(t, common.Unmarshal(response.Body.Bytes(), &body))
+	return body
+}
+
+func TestSecurityAccountPasswordResetByEmail(t *testing.T) {
+	user, identity := setupSecurityEnrollmentTest(t)
+	const email = "reset@example.com"
+	require.NoError(t, model.DB.Model(user).Update("email", email).Error)
+	previousAddress := system_setting.ServerAddress
+	system_setting.ServerAddress = "https://site.test"
+	mailbox := newSecurityMailbox(t)
+	t.Cleanup(func() {
+		system_setting.ServerAddress = previousAddress
+		common.DeleteKey(email, common.PasswordResetPurpose)
+	})
+	received := func(receiver string) []string {
+		mailbox.mutex.Lock()
+		defer mailbox.mutex.Unlock()
+		return append([]string(nil), mailbox.mail[receiver]...)
+	}
+	request := func(address string) string {
+		return securityEnrollmentRequest(http.MethodGet, "/api/reset_password?email="+address, "", "", service.AuthIdentity{}, SendPasswordResetEmail).Body.String()
+	}
+
+	// An unknown address gets the same answer and no mail.
+	assert.Equal(t, request("nobody@example.com"), request(email))
+	require.Eventually(t, func() bool { return len(received(email)) == 1 }, 5*time.Second, 10*time.Millisecond)
+	assert.Empty(t, received("nobody@example.com"))
+	link := regexp.MustCompile(`https://site\.test/user/reset\?email=reset%40example\.com&amp;token=([0-9a-f]{32})`).FindStringSubmatch(received(email)[0])
+	require.Len(t, link, 2, received(email)[0])
+	token := link[1]
+
+	// Asking again at once keeps the first link instead of sending another mail.
+	request(email)
+	assert.False(t, postPasswordReset(t, email, token, "short").Success, "the password rules are enforced on the server")
+	assert.False(t, postPasswordReset(t, email, strings.Repeat("0", 32), "brand-new-password").Success)
+	assert.False(t, postPasswordReset(t, "other@example.com", token, "brand-new-password").Success)
+	_, _, err := service.ValidateLoginSession(identity)
+	require.NoError(t, err, "a refused reset leaves the account alone")
+
+	// Of two requests with one link, only one gets through.
+	results := make(chan bool, 2)
+	var wait sync.WaitGroup
+	for range 2 {
+		wait.Go(func() { results <- postPasswordReset(t, email, token, "brand-new-password").Success })
+	}
+	wait.Wait()
+	assert.NotEqual(t, <-results, <-results)
+	assert.False(t, postPasswordReset(t, email, token, "another-password").Success, "a used link stays used")
+
+	changed := model.User{Username: user.Username, Password: "brand-new-password"}
+	require.NoError(t, changed.ValidateAndFill())
+	assert.False(t, common.ValidatePasswordAndHash("enrollment-password", changed.Password))
+	_, _, err = service.ValidateLoginSession(identity)
+	assert.Error(t, err, "every device is signed out")
+	require.Eventually(t, func() bool { return len(received(email)) == 2 }, 5*time.Second, 10*time.Millisecond)
+	assert.Contains(t, received(email)[1], "https://site.test/forgot-password", "the owner is told and can act")
+	assert.NotContains(t, received(email)[1], "brand-new-password")
+
+	var audits []model.AuditLog
+	require.NoError(t, model.LOG_DB.Find(&audits).Error)
+	encoded, err := common.Marshal(audits)
+	require.NoError(t, err)
+	assert.Contains(t, string(encoded), "user.password_reset")
+	assert.NotContains(t, string(encoded), token)
+	assert.NotContains(t, string(encoded), "brand-new-password")
+}
+
+func TestSecurityAccountPasswordResetLinkExpires(t *testing.T) {
+	user, _ := setupSecurityEnrollmentTest(t)
+	const email = "expired@example.com"
+	require.NoError(t, model.DB.Model(user).Update("email", email).Error)
+	previous := common.VerificationValidMinutes
+	common.VerificationValidMinutes = 0
+	t.Cleanup(func() {
+		common.VerificationValidMinutes = previous
+		common.DeleteKey(email, common.PasswordResetPurpose)
+	})
+	common.RegisterVerificationCodeWithKey(email, "expired-token", common.PasswordResetPurpose)
+
+	assert.False(t, postPasswordReset(t, email, "expired-token", "brand-new-password").Success)
+	unchanged := model.User{Username: user.Username, Password: "enrollment-password"}
+	assert.NoError(t, unchanged.ValidateAndFill())
+}
