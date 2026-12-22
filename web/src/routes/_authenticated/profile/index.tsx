@@ -16,10 +16,11 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 
-import { Profile } from '@/features/profile'
-
+/** Now part of the account page; links in old mails and bookmarks still work. */
 export const Route = createFileRoute('/_authenticated/profile/')({
-  component: Profile,
+  beforeLoad: () => {
+    throw redirect({ to: '/account', replace: true })
+  },
 })

@@ -210,7 +210,7 @@ export function AccessTokensCard() {
           <CardTitle>{t('Access tokens')}</CardTitle>
           <CardDescription>
             {t(
-              'Use access tokens to call the dashboard API from scripts. Each token only has the permissions you select.'
+              'For scripts that manage your account. To call models, use an API key.'
             )}
           </CardDescription>
           <CardAction className='flex flex-wrap justify-end gap-2'>

@@ -57,7 +57,7 @@ export function LoginSessionDialogs({
         desc={t(
           'This session will lose access immediately and must sign in again.'
         )}
-        confirmText={revokeTarget?.current ? t('Sign out') : t('Revoke')}
+        confirmText={t('Sign out')}
         destructive
         isLoading={revoking}
         handleConfirm={onRevoke}
@@ -66,7 +66,7 @@ export function LoginSessionDialogs({
       <ConfirmDialog
         open={confirmOthers}
         onOpenChange={onConfirmOthersChange}
-        title={t('Sign out other sessions?')}
+        title={t('Sign out all other devices?')}
         desc={t(
           'Every other device will lose access immediately. This device will remain signed in.'
         )}

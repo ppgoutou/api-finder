@@ -16,13 +16,14 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { api } from '@/lib/api'
 
 import { updateUserSettings } from '../api'
-import { NotificationTab } from '../components/tabs/notification-tab'
+import { NotificationRows } from '../components/notification-rows'
 import type { UserProfile } from '../types'
 
 const profile: UserProfile = {
@@ -56,6 +57,16 @@ const settings = {
 }
 
 afterEach(() => vi.restoreAllMocks())
+
+function renderRows(user: UserProfile) {
+  const onUpdate = vi.fn()
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <NotificationRows profile={user} onUpdate={onUpdate} />
+    </QueryClientProvider>
+  )
+  return onUpdate
+}
 
 describe('user settings saves across profile and security', () => {
   it('disabling IP recording sends the latest complete notification settings', async () => {
@@ -156,8 +167,7 @@ describe('user settings saves across profile and security', () => {
     })
   })
 
-  it('saving a stale notification form keeps the current IP setting and the notification edits', async () => {
-    const onUpdate = vi.fn()
+  it('saving the reminder amount converts it and keeps the current IP setting', async () => {
     vi.spyOn(api, 'get').mockResolvedValue({
       data: {
         success: true,
@@ -170,62 +180,56 @@ describe('user settings saves across profile and security', () => {
     const put = vi
       .spyOn(api, 'put')
       .mockResolvedValue({ data: { success: true } })
-    render(
-      <NotificationTab
-        profile={{ ...profile, setting: JSON.stringify(settings) }}
-        onUpdate={onUpdate}
-      />
-    )
-    expect(
-      screen.queryByRole('switch', { name: 'Record IP Address' })
-    ).not.toBeInTheDocument()
-    fireEvent.change(
-      screen.getByRole('spinbutton', { name: 'Quota Warning Threshold' }),
-      { target: { value: '2700' } }
-    )
-    fireEvent.click(screen.getByRole('button', { name: 'Save Settings' }))
+    const onUpdate = renderRows(profile)
+    const amount = screen.getByRole('spinbutton', { name: 'Balance reminder' })
+    expect(amount).toHaveValue(1)
+    fireEvent.change(amount, { target: { value: '2.5' } })
+    fireEvent.blur(amount)
     await waitFor(() => expect(onUpdate).toHaveBeenCalled())
     expect(put).toHaveBeenCalledWith('/api/user/setting', {
       ...settings,
       notify_type: 'email',
-      quota_warning_threshold: 2700,
+      quota_warning_threshold: 1250000,
       record_ip_log: false,
     })
   })
 
-  it('a regular user sees only email notification fields and no preference switches', () => {
-    render(
-      <NotificationTab
-        profile={{ ...profile, setting: JSON.stringify(settings) }}
-        onUpdate={vi.fn()}
-      />
-    )
-    expect(
-      screen.getByRole('textbox', { name: 'Notification Email' })
-    ).toBeInTheDocument()
-    expect(
-      screen.queryByRole('group', { name: 'Notification Method' })
-    ).not.toBeInTheDocument()
-    expect(
-      screen.queryByRole('textbox', { name: 'Webhook URL' })
-    ).not.toBeInTheDocument()
-    expect(screen.queryByRole('switch')).not.toBeInTheDocument()
+  it.each([
+    ['spinbutton', 'Balance reminder', '0', 'Enter an amount above 0'],
+    ['spinbutton', 'Balance reminder', '', 'Enter an amount above 0'],
+    [
+      'textbox',
+      'Reminder email',
+      'not an email',
+      'Please enter a valid email address',
+    ],
+  ])('refuses %s %s "%s" and says why', async (role, name, value, text) => {
+    const put = vi.spyOn(api, 'put')
+    renderRows(profile)
+    const input = screen.getByRole(role, { name })
+    fireEvent.change(input, { target: { value } })
+    fireEvent.blur(input)
+    expect(await screen.findByRole('alert')).toHaveTextContent(text)
+    expect(input).toHaveAttribute('aria-invalid', 'true')
+    expect(put).not.toHaveBeenCalled()
   })
 
-  it('an admin sees the upstream model update switch but not the unpriced models switch', () => {
-    render(
-      <NotificationTab
-        profile={{ ...profile, role: 10, setting: JSON.stringify(settings) }}
-        onUpdate={vi.fn()}
-      />
-    )
+  it('leaving a field unchanged saves nothing', () => {
+    const get = vi.spyOn(api, 'get')
+    renderRows(profile)
+    fireEvent.blur(screen.getByRole('spinbutton', { name: 'Balance reminder' }))
+    fireEvent.blur(screen.getByRole('textbox', { name: 'Reminder email' }))
+    expect(get).not.toHaveBeenCalled()
+  })
+
+  it('only administrators see the upstream model switch', () => {
+    renderRows(profile)
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument()
+    renderRows({ ...profile, role: 10 })
     expect(
       screen.getByRole('switch', {
         name: 'Receive Upstream Model Update Notifications',
       })
     ).toBeInTheDocument()
-    expect(
-      screen.queryByRole('switch', { name: 'Accept Unpriced Models' })
-    ).not.toBeInTheDocument()
   })
 })

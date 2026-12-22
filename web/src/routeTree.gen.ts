@@ -46,6 +46,7 @@ import { Route as VideoApiIndexRouteImport } from './routes/video-api/index'
 import { Route as VideoApiSlugRouteImport } from './routes/video-api/$slug'
 import { Route as VipIndexRouteImport } from './routes/vip/index'
 import { Route as authUserResetRouteImport } from './routes/(auth)/user/reset'
+import { Route as AuthenticatedAccountIndexRouteImport } from './routes/_authenticated/account/index'
 import { Route as AuthenticatedChannelsIndexRouteImport } from './routes/_authenticated/channels/index'
 import { Route as AuthenticatedChatChatIdRouteImport } from './routes/_authenticated/chat/$chatId'
 import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard/index'
@@ -277,6 +278,12 @@ const authUserResetRoute = authUserResetRouteImport.update({
   path: '/user/reset',
   getParentRoute: () => authRouteRoute,
 } as any)
+const AuthenticatedAccountIndexRoute =
+  AuthenticatedAccountIndexRouteImport.update({
+    id: '/account/',
+    path: '/account/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedChannelsIndexRoute =
   AuthenticatedChannelsIndexRouteImport.update({
     id: '/channels/',
@@ -590,6 +597,7 @@ export interface FileRoutesByFullPath {
   '/usage-logs/audit': typeof AuthenticatedUsageLogsAuditRoute
   '/ja/image-api/$slug': typeof JaImageApiSlugRoute
   '/ja/video-api/$slug': typeof JaVideoApiSlugRoute
+  '/account/': typeof AuthenticatedAccountIndexRoute
   '/channels/': typeof AuthenticatedChannelsIndexRoute
   '/dashboard/': typeof AuthenticatedDashboardIndexRoute
   '/design/': typeof AuthenticatedDesignIndexRoute
@@ -672,6 +680,7 @@ export interface FileRoutesByTo {
   '/usage-logs/audit': typeof AuthenticatedUsageLogsAuditRoute
   '/ja/image-api/$slug': typeof JaImageApiSlugRoute
   '/ja/video-api/$slug': typeof JaVideoApiSlugRoute
+  '/account': typeof AuthenticatedAccountIndexRoute
   '/channels': typeof AuthenticatedChannelsIndexRoute
   '/dashboard': typeof AuthenticatedDashboardIndexRoute
   '/design': typeof AuthenticatedDesignIndexRoute
@@ -758,6 +767,7 @@ export interface FileRoutesById {
   '/_authenticated/usage-logs/audit': typeof AuthenticatedUsageLogsAuditRoute
   '/ja/image-api/$slug': typeof JaImageApiSlugRoute
   '/ja/video-api/$slug': typeof JaVideoApiSlugRoute
+  '/_authenticated/account/': typeof AuthenticatedAccountIndexRoute
   '/_authenticated/channels/': typeof AuthenticatedChannelsIndexRoute
   '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
   '/_authenticated/design/': typeof AuthenticatedDesignIndexRoute
@@ -843,6 +853,7 @@ export interface FileRouteTypes {
     | '/usage-logs/audit'
     | '/ja/image-api/$slug'
     | '/ja/video-api/$slug'
+    | '/account/'
     | '/channels/'
     | '/dashboard/'
     | '/design/'
@@ -925,6 +936,7 @@ export interface FileRouteTypes {
     | '/usage-logs/audit'
     | '/ja/image-api/$slug'
     | '/ja/video-api/$slug'
+    | '/account'
     | '/channels'
     | '/dashboard'
     | '/design'
@@ -1010,6 +1022,7 @@ export interface FileRouteTypes {
     | '/_authenticated/usage-logs/audit'
     | '/ja/image-api/$slug'
     | '/ja/video-api/$slug'
+    | '/_authenticated/account/'
     | '/_authenticated/channels/'
     | '/_authenticated/dashboard/'
     | '/_authenticated/design/'
@@ -1345,6 +1358,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/user/reset'
       preLoaderRoute: typeof authUserResetRouteImport
       parentRoute: typeof authRouteRoute
+    }
+    '/_authenticated/account/': {
+      id: '/_authenticated/account/'
+      path: '/account'
+      fullPath: '/account/'
+      preLoaderRoute: typeof AuthenticatedAccountIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/channels/': {
       id: '/_authenticated/channels/'
@@ -1769,6 +1789,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedModelsSectionRoute: typeof AuthenticatedModelsSectionRoute
   AuthenticatedUsageLogsSectionRoute: typeof AuthenticatedUsageLogsSectionRoute
   AuthenticatedUsageLogsAuditRoute: typeof AuthenticatedUsageLogsAuditRoute
+  AuthenticatedAccountIndexRoute: typeof AuthenticatedAccountIndexRoute
   AuthenticatedChannelsIndexRoute: typeof AuthenticatedChannelsIndexRoute
   AuthenticatedDashboardIndexRoute: typeof AuthenticatedDashboardIndexRoute
   AuthenticatedDesignIndexRoute: typeof AuthenticatedDesignIndexRoute
@@ -1799,6 +1820,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedModelsSectionRoute: AuthenticatedModelsSectionRoute,
   AuthenticatedUsageLogsSectionRoute: AuthenticatedUsageLogsSectionRoute,
   AuthenticatedUsageLogsAuditRoute: AuthenticatedUsageLogsAuditRoute,
+  AuthenticatedAccountIndexRoute: AuthenticatedAccountIndexRoute,
   AuthenticatedChannelsIndexRoute: AuthenticatedChannelsIndexRoute,
   AuthenticatedDashboardIndexRoute: AuthenticatedDashboardIndexRoute,
   AuthenticatedDesignIndexRoute: AuthenticatedDesignIndexRoute,

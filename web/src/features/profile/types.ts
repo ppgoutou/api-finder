@@ -170,7 +170,6 @@ export interface UpdateUserSettingsRequest {
 export interface BindingItem {
   id: string
   label: string
-  icon: React.ElementType
   value?: string
   isBound: boolean
   isEnabled: boolean

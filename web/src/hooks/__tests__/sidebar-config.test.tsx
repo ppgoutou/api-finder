@@ -73,8 +73,13 @@ function sidebarFor(admin?: object, user?: object, canConfigure = true) {
   return result
 }
 
-describe('security sidebar visibility', () => {
-  it('old configurations show Security & Access immediately after Profile and keep API Keys', () => {
+describe('account settings sidebar entry', () => {
+  const shows = (...args: Parameters<typeof sidebarFor>) =>
+    sidebarFor(...args)
+      .result.current.flatMap((group) => group.items)
+      .some((item) => item.title === 'Account settings')
+
+  it('old configurations show one account entry and keep API Keys', () => {
     const { result } = sidebarFor(
       { personal: { enabled: true, personal: true, topup: true } },
       { personal: { enabled: true, personal: true } }
@@ -83,45 +88,40 @@ describe('security sidebar visibility', () => {
       result.current
         .find((group) => group.id === 'personal')
         ?.items.map((item) => item.title)
-    ).toEqual([
-      'Overview',
-      'Wallet',
-      'Billing Records',
-      'Profile',
-      'Security & Access',
-    ])
+    ).toEqual(['Overview', 'Wallet', 'Billing Records', 'Account settings'])
     expect(
       result.current
         .flatMap((group) => group.items)
         .some((item) => item.title === 'API Keys')
     ).toBe(true)
   })
+
   it.each([
     [{ personal: { enabled: true, security: false } }, undefined],
-    [{ personal: { enabled: false } }, { personal: { security: true } }],
+    [{ personal: { enabled: true, personal: false } }, undefined],
     [undefined, { personal: { enabled: true, security: false } }],
-    [undefined, { personal: { enabled: false } }],
-  ])(
-    'admin or user disablement hides Security & Access (%j, %j)',
-    (admin, user) => {
-      const { result } = sidebarFor(admin, user)
-      expect(
-        result.current
-          .flatMap((group) => group.items)
-          .some((item) => item.title === 'Security & Access')
-      ).toBe(false)
-    }
-  )
-  it('users without sidebar configuration permission retain the admin view', () => {
-    const { result } = sidebarFor(
+  ])('stays while either half is switched on (%j, %j)', (admin, user) => {
+    expect(shows(admin, user)).toBe(true)
+  })
+
+  it.each([
+    [{ personal: { enabled: false } }, { personal: { security: true } }],
+    [
+      { personal: { enabled: true, personal: false, security: false } },
       undefined,
-      { personal: { security: false } },
-      false
-    )
+    ],
+    [undefined, { personal: { enabled: false } }],
+  ])('goes when both halves are switched off (%j, %j)', (admin, user) => {
+    expect(shows(admin, user)).toBe(false)
+  })
+
+  it('users without sidebar configuration permission retain the admin view', () => {
     expect(
-      result.current
-        .flatMap((group) => group.items)
-        .some((item) => item.title === 'Security & Access')
+      shows(
+        undefined,
+        { personal: { personal: false, security: false } },
+        false
+      )
     ).toBe(true)
   })
 })

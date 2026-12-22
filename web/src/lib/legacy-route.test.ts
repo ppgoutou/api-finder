@@ -34,7 +34,7 @@ describe('legacy frontend route migration', () => {
       '/console/playground': '/playground',
       '/console/redemption': '/redemption-codes',
       '/console/user': '/users',
-      '/console/personal': '/profile',
+      '/console/personal': '/account',
       '/console/log': '/usage-logs',
       '/console/midjourney': '/usage-logs/drawing',
       '/console/task': '/usage-logs/task',
