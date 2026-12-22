@@ -866,6 +866,37 @@ it.each([
   }
 )
 
+it('asks for merged old names folded and lists them under the merged model when it is expanded', async () => {
+  const { get } = await renderList([
+    {
+      ...metadata,
+      id: 12,
+      model_name: 'clip',
+      square_state: 'visible',
+      bound_channels: [{ name: 'North', type: 61 }],
+      merged_from: ['clip-N', 'clip-S'],
+    },
+  ])
+  expect(get).toHaveBeenCalledWith(
+    '/api/models/',
+    expect.objectContaining({
+      params: expect.objectContaining({ fold_merged: true }),
+    })
+  )
+  expect(screen.getByText('2 old names')).toBeVisible()
+  expect(screen.queryByRole('link', { name: 'clip-N' })).not.toBeInTheDocument()
+
+  await userEvent
+    .setup()
+    .click(screen.getByRole('button', { name: 'Supplier lines of clip' }))
+  expect(screen.getByText('Old names, still callable')).toBeVisible()
+  expect(screen.getByRole('link', { name: 'clip-N' })).toHaveAttribute(
+    'href',
+    '/models/detail/clip-N'
+  )
+  expect(screen.getByRole('link', { name: 'clip-S' })).toBeVisible()
+})
+
 it('expands a model into its supplier lines and pauses or takes one down', async () => {
   const served: Model = {
     ...metadata,

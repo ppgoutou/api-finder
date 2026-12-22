@@ -34,7 +34,8 @@ import {
 import { getModelMerges, splitModel } from '../api'
 import { modelsQueryKeys } from '../lib'
 
-function ModelLinks(props: { names: string[] }) {
+/** Model names as links to their detail pages. */
+export function ModelLinks(props: { names: string[] }) {
   return (
     <span className='flex flex-wrap gap-x-3 gap-y-1'>
       {props.names.map((name) => (

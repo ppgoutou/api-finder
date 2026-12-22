@@ -9629,6 +9629,8 @@
     "Take down": "取り下げ",
     "{{count}} lines": "{{count}} ライン",
     "{{count}} paused": "{{count}} 件停止中",
+    "{{count}} old names": "旧名 {{count}} 件",
+    "Old names, still callable": "旧名（引き続き呼び出し可能）",
     "Multiple lines": "複数ライン",
     "Supplier lines of {{model}}": "{{model}} の仕入先ライン",
     "Make the model available before hiding it": "非表示にする前に利用可能に戻してください",

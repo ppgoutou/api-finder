@@ -64,6 +64,8 @@ export interface Model {
   quota_types?: number[]
   matched_models?: string[]
   matched_count?: number
+  /** The hidden old names a merge folded under this model on the list. */
+  merged_from?: string[]
 }
 
 /**
@@ -102,6 +104,8 @@ export interface PrefillGroup {
 export interface GetModelsParams {
   square_state?: ModelSquareState
   include_channel_models?: boolean
+  /** Lists a merge's hidden old names under the merged model. */
+  fold_merged?: boolean
   p?: number
   page_size?: number
   vendor?: string // vendor ID to filter by
@@ -117,6 +121,7 @@ export interface SearchModelsParams {
   /** 'multi' keeps the models two or more channels serve. */
   lines?: 'multi'
   include_channel_models?: boolean
+  fold_merged?: boolean
   keyword?: string
   vendor?: string // vendor ID to filter by
   status?: string // filter by status

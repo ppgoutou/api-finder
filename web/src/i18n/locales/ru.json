@@ -9629,6 +9629,8 @@
     "Take down": "Снять",
     "{{count}} lines": "Линий: {{count}}",
     "{{count}} paused": "Приостановлено: {{count}}",
+    "{{count}} old names": "Старых имён: {{count}}",
+    "Old names, still callable": "Старые имена (по-прежнему работают)",
     "Multiple lines": "Несколько линий",
     "Supplier lines of {{model}}": "Линии поставщиков {{model}}",
     "Make the model available before hiding it": "Сначала сделайте модель доступной",

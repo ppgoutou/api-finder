@@ -9629,6 +9629,8 @@
     "Take down": "Gỡ xuống",
     "{{count}} lines": "{{count}} tuyến",
     "{{count}} paused": "{{count}} tạm dừng",
+    "{{count}} old names": "{{count}} tên cũ",
+    "Old names, still callable": "Tên cũ, vẫn gọi được",
     "Multiple lines": "Nhiều tuyến",
     "Supplier lines of {{model}}": "Tuyến nhà cung cấp của {{model}}",
     "Make the model available before hiding it": "Hãy đặt mô hình về khả dụng trước khi ẩn",
