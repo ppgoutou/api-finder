@@ -31,17 +31,16 @@ const (
 	ModelRouteCostExprsOption = "ModelRouteCostExprs"
 )
 
-// Route modes. A model without a route, or with the default mode, follows
-// its channels' priority and weight as before.
+// Route modes. A model without a route follows the default mode.
 const (
-	RouteModeDefault  = ""
 	RouteModeFailover = "failover"
 	RouteModeWeighted = "weighted"
 	RouteModeCost     = "cost"
 	RouteModeSuccess  = "success"
+	RouteModeDefault  = RouteModeSuccess
 )
 
-var routeModes = []string{RouteModeDefault, RouteModeFailover, RouteModeWeighted, RouteModeCost, RouteModeSuccess}
+var routeModes = []string{RouteModeFailover, RouteModeWeighted, RouteModeCost, RouteModeSuccess}
 
 // ModelRouteLine is one supplier line of a model's route. Lines are kept in
 // the admin's order, which is the failover order and the tie-break of the
@@ -73,6 +72,22 @@ type ModelRouteGroup struct {
 	Off  []int  `json:"off,omitempty"`
 }
 
+// Normalized is the route with the default mode wherever it names none, as a
+// model without a route and routes saved before the default mode had a name do.
+func (r ModelRoute) Normalized() ModelRoute {
+	r.Mode = cmp.Or(r.Mode, RouteModeDefault)
+	if len(r.GroupRoutes) == 0 {
+		return r
+	}
+	groups := make(map[string]ModelRouteGroup, len(r.GroupRoutes))
+	for group, override := range r.GroupRoutes {
+		override.Mode = cmp.Or(override.Mode, RouteModeDefault)
+		groups[group] = override
+	}
+	r.GroupRoutes = groups
+	return r
+}
+
 // ForGroup is the route requests of a user group follow: the group's own
 // mode and paused lines when it has them, the model's route otherwise.
 func (r ModelRoute) ForGroup(group string) ModelRoute {
@@ -89,17 +104,10 @@ func (r ModelRoute) ForGroup(group string) ModelRoute {
 	return r
 }
 
-// routed reports whether some group's requests follow a route mode.
-func (r ModelRoute) routed() bool {
-	if r.Mode != RouteModeDefault {
-		return true
-	}
-	for _, override := range r.GroupRoutes {
-		if override.Mode != RouteModeDefault {
-			return true
-		}
-	}
-	return false
+// customized reports whether the admin set more than paused lines on the
+// route: another mode, a margin floor or a user group's own route.
+func (r ModelRoute) customized() bool {
+	return r.Mode != RouteModeDefault || r.MinMarginPercent != nil || len(r.GroupRoutes) > 0
 }
 
 // pricesPerRequest reports whether some group's requests follow a
@@ -129,6 +137,9 @@ func LoadModelRoutes(raw string) error {
 		if err := common.UnmarshalJsonStr(raw, &routes); err != nil {
 			return err
 		}
+	}
+	for name, route := range routes {
+		routes[name] = route.Normalized()
 	}
 	if err := ValidateModelRoutes(routes); err != nil {
 		return err
@@ -172,8 +183,7 @@ func GetModelRouteCostExprs() map[string]map[int]string {
 // RoutesPricePerRequest reports whether the model has a cost-first route
 // with a line priced by usage, the only routes that read a request's usage.
 func RoutesPricePerRequest(modelName string) bool {
-	route, ok := lookupModelRoute(modelName)
-	if !ok || !route.pricesPerRequest() {
+	if !modelRouteOf(modelName).pricesPerRequest() {
 		return false
 	}
 	exprs := modelRouteCostExprs.Load()
@@ -312,21 +322,17 @@ func routeLineCosts(modelName string, usage map[string]any) map[int]float64 {
 }
 
 // RouteRequestLineCosts is what one request costs on each line of a model
-// with a route, priced on the request's own usage where a line is priced by
-// usage. Paused lines are left out. ok is false when the model has no route.
-func RouteRequestLineCosts(modelName string, usage map[string]any) (costs map[int]float64, ok bool) {
-	route, ok := lookupModelRoute(modelName)
-	if !ok {
-		return nil, false
-	}
+// priced on the request's own usage where a line is priced by usage. Paused
+// lines are left out.
+func RouteRequestLineCosts(modelName string, usage map[string]any) map[int]float64 {
 	// The stored map is shared, so prune a copy.
-	costs = maps.Clone(routeLineCosts(modelName, usage))
-	for _, line := range route.Lines {
+	costs := maps.Clone(routeLineCosts(modelName, usage))
+	for _, line := range modelRouteOf(modelName).Lines {
 		if line.Off {
 			delete(costs, line.ChannelID)
 		}
 	}
-	return costs, true
+	return costs
 }
 
 func ValidateModelRoutes(routes map[string]ModelRoute) error {
@@ -367,10 +373,10 @@ func ValidateModelRoutes(routes map[string]ModelRoute) error {
 // ModelRouteMinMargin is the least gross margin, as a fraction, a request
 // of the model must earn on the line that serves it: the model's own floor
 // when its route sets one, the routing settings' otherwise. ok is false when
-// the model has no route.
+// the model is not routed: a single line and no route of its own.
 func ModelRouteMinMargin(modelName string) (floor float64, ok bool) {
-	route, ok := lookupModelRoute(modelName)
-	if !ok {
+	route := modelRouteOf(modelName)
+	if !route.customized() && !hasCompetingLines(modelName) {
 		return 0, false
 	}
 	if route.MinMarginPercent != nil {
@@ -393,24 +399,20 @@ func GetModelRouteCosts() map[string]map[int]float64 {
 	return map[string]map[int]float64{}
 }
 
-// lookupModelRoute is the model's stored route when some group's requests
-// follow a route mode.
-func lookupModelRoute(modelName string) (ModelRoute, bool) {
-	routes := modelRoutes.Load()
-	if routes == nil {
-		return ModelRoute{}, false
+// modelRouteOf is the route a model's requests follow: the stored one, or the
+// default mode over all its lines.
+func modelRouteOf(modelName string) ModelRoute {
+	if routes := modelRoutes.Load(); routes != nil {
+		if route, ok := (*routes)[modelName]; ok {
+			return route
+		}
 	}
-	route, ok := (*routes)[modelName]
-	if !ok || !route.routed() {
-		return ModelRoute{}, false
-	}
-	return route, true
+	return ModelRoute{Mode: RouteModeDefault}
 }
 
 // PausedRouteLines lists the channels the admin paused for a model's
 // requests in a user group. A paused line never serves them, whatever the
-// route mode, including the default one that otherwise follows channel
-// priority.
+// route mode.
 func PausedRouteLines(modelName string, group string) map[int]bool {
 	routes := modelRoutes.Load()
 	if routes == nil {
@@ -430,8 +432,8 @@ func PausedRouteLines(modelName string, group string) map[int]bool {
 	return paused
 }
 
-// hasStoredRoute reports whether the model has any stored route, a default
-// one holding only paused lines included.
+// hasStoredRoute reports whether the model has any stored route, one holding
+// only paused lines included.
 func hasStoredRoute(modelName string) bool {
 	routes := modelRoutes.Load()
 	if routes == nil {
@@ -447,18 +449,10 @@ type routeChoice struct {
 }
 
 // modelRouteTiers orders the candidate channels of a model by the route its
-// requests in a user group follow; ok is false when they follow none.
-func modelRouteTiers(modelName string, group string, candidates []int, priority func(int) int64, filters []dto.ChannelFilter) (tiers [][]routeChoice, ok bool) {
-	stored, ok := lookupModelRoute(modelName)
-	if !ok {
-		return nil, false
-	}
-	route := stored.ForGroup(group)
-	if route.Mode == RouteModeDefault {
-		return nil, false
-	}
+// requests in a user group follow.
+func modelRouteTiers(modelName string, group string, candidates []int, priority func(int) int64, filters []dto.ChannelFilter) [][]routeChoice {
 	usage, draw := routeRequestFacts(filters)
-	return routeTiers(route, modelName, candidates, priority, usage, draw), true
+	return routeTiers(modelRouteOf(modelName).ForGroup(group), modelName, candidates, priority, usage, draw)
 }
 
 // routeRequestFacts is what the request's filters tell a route: its usage,
@@ -493,11 +487,13 @@ func ModelRouteOrder(route ModelRoute, modelName string, candidates []int, prior
 
 // routeTiers orders the candidate channels of a model by a route. A retry
 // uses the first tier with a line the request has not tried (pickRouteChoice).
-// Lines the route lists come first in the mode's order; a candidate it
-// does not list yet, such as a channel added later, follows by its channel
-// priority; an off line is dropped. A request whose draw falls in the backup
-// share of a cost-first or success-first route starts on one of the other
-// listed lines, and goes on to the first one on its retry.
+// Lines the route lists come first in the mode's order; a candidate it does
+// not list yet, such as a channel added later, follows by its channel
+// priority. A success-first route ranks unlisted lines with the rest, since
+// as the default mode it usually lists none; lines with equal results then go
+// by channel priority. An off line is dropped. A request whose draw falls in
+// the backup share of a cost-first or success-first route starts on one of
+// the other listed lines, and goes on to the first one on its retry.
 func routeTiers(route ModelRoute, modelName string, candidates []int, priority func(int) int64, usage map[string]any, draw float64) (tiers [][]routeChoice) {
 	listed := make([]ModelRouteLine, 0, len(route.Lines))
 	known := make(map[int]bool, len(route.Lines))
@@ -516,6 +512,13 @@ func routeTiers(route ModelRoute, modelName string, candidates []int, priority f
 	slices.SortStableFunc(unlisted, func(a, b int) int {
 		return cmp.Or(cmp.Compare(priority(b), priority(a)), cmp.Compare(a, b))
 	})
+
+	if route.Mode == RouteModeSuccess {
+		for _, id := range unlisted {
+			listed = append(listed, ModelRouteLine{ChannelID: id})
+		}
+		unlisted = nil
+	}
 
 	switch route.Mode {
 	case RouteModeCost:

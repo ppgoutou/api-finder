@@ -1068,7 +1068,7 @@ it('does not route lines that each sit in their own group', async () => {
     {
       lines: {
         'seedance-YH': {
-          mode: '',
+          mode: 'success',
           lines: [
             {
               channel_id: 11,

@@ -71,7 +71,7 @@ func AddRouteMarginFilter(c *gin.Context, modelName string) {
 	margins := map[int]float64{}
 	lowestCharge := 0.0
 	for _, variant := range model.RouteUsageVariants(modelName, usage) {
-		costs, _ := model.RouteRequestLineCosts(modelName, variant)
+		costs := model.RouteRequestLineCosts(modelName, variant)
 		if len(costs) == 0 {
 			return
 		}

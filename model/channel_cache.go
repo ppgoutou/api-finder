@@ -1,9 +1,7 @@
 package model
 
 import (
-	"errors"
 	"fmt"
-	"math/rand"
 	"slices"
 	"sort"
 	"strings"
@@ -19,6 +17,7 @@ import (
 )
 
 var group2model2channels map[string]map[string][]int // enabled channel
+var competingModels map[string]bool                  // models two or more channels, disabled ones included, serve in one group
 var channelsIDM map[int]*Channel                     // all channels include disabled
 // channel2advancedCustomConfig caches parsed Advanced Custom (type 58) configs so
 // path-aware selection avoids re-parsing JSON per request. Refreshed on full sync.
@@ -53,6 +52,20 @@ func InitChannelCache() {
 	for group := range groups {
 		newGroup2model2channels[group] = make(map[string][]int)
 	}
+	newCompetingModels := make(map[string]bool)
+	served := make(map[[2]string]int)
+	for _, channel := range channels {
+		for group := range strings.SplitSeq(channel.Group, ",") {
+			for _, model := range channel.GetModels() {
+				key := [2]string{group, model}
+				if first, seen := served[key]; !seen {
+					served[key] = channel.Id
+				} else if first != channel.Id {
+					newCompetingModels[model] = true
+				}
+			}
+		}
+	}
 	for _, channel := range channels {
 		if channel.Status != common.ChannelStatusEnabled {
 			continue // skip disabled channels
@@ -81,6 +94,7 @@ func InitChannelCache() {
 
 	channelSyncLock.Lock()
 	group2model2channels = newGroup2model2channels
+	competingModels = newCompetingModels
 	//channelsIDM = newChannelId2channel
 	for i, channel := range newChannelId2channel {
 		if channel.ChannelInfo.IsMultiKey {
@@ -115,6 +129,23 @@ func SyncChannelCache(frequency int) {
 	}
 }
 
+// hasCompetingLines reports whether two or more channels serve the model in
+// one user group. A disabled channel still counts, so a model does not stop
+// being routed while one of its lines is down.
+func hasCompetingLines(modelName string) bool {
+	if common.MemoryCacheEnabled {
+		channelSyncLock.RLock()
+		defer channelSyncLock.RUnlock()
+		return competingModels[modelName]
+	}
+	var groups []string
+	err := DB.Model(&Ability{}).Where("model = ?", modelName).Group(commonGroupCol).
+		Having("COUNT(*) > 1").Limit(1).Pluck(commonGroupCol, &groups).Error
+	return err == nil && len(groups) > 0
+}
+
+// GetRandomSatisfiedChannel picks the channel of one attempt by the model's
+// route.
 func GetRandomSatisfiedChannel(
 	group string,
 	model string,
@@ -143,8 +174,8 @@ func GetRandomSatisfiedChannel(
 	}
 
 	routeModel := model
-	if !hasStoredRoute(routeModel) {
-		routeModel = ratio_setting.RoutingMatchModelName(model)
+	if matched := ratio_setting.RoutingMatchModelName(model); !hasStoredRoute(model) && hasStoredRoute(matched) {
+		routeModel = matched
 	}
 	if paused := PausedRouteLines(routeModel, group); len(paused) > 0 {
 		channels = slices.DeleteFunc(slices.Clone(channels), func(id int) bool { return paused[id] })
@@ -152,95 +183,20 @@ func GetRandomSatisfiedChannel(
 			return nil, nil
 		}
 	}
-	if tiers, routed := modelRouteTiers(routeModel, group, channels, func(id int) int64 {
+	tiers := modelRouteTiers(routeModel, group, channels, func(id int) int64 {
 		if channel, ok := channelsIDM[id]; ok {
 			return channel.GetPriority()
 		}
 		return 0
-	}, filters); routed {
-		if len(tiers) == 0 {
-			return nil, nil
-		}
-		id := pickRouteChoice(tiers, retry, filters)
-		if channel, ok := channelsIDM[id]; ok {
-			return channel, nil
-		}
-		return nil, fmt.Errorf("database consistency error: channel #%d does not exist, please contact the administrator", id)
+	}, filters)
+	if len(tiers) == 0 {
+		return nil, nil
 	}
-
-	if len(channels) == 1 {
-		if channel, ok := channelsIDM[channels[0]]; ok {
-			return channel, nil
-		}
-		return nil, fmt.Errorf("database consistency error: channel #%d does not exist, please contact the administrator", channels[0])
+	id := pickRouteChoice(tiers, retry, filters)
+	if channel, ok := channelsIDM[id]; ok {
+		return channel, nil
 	}
-
-	uniquePriorities := make(map[int]bool)
-	for _, channelId := range channels {
-		if channel, ok := channelsIDM[channelId]; ok {
-			uniquePriorities[int(channel.GetPriority())] = true
-		} else {
-			return nil, fmt.Errorf("database consistency error: channel #%d does not exist, please contact the administrator", channelId)
-		}
-	}
-	var sortedUniquePriorities []int
-	for priority := range uniquePriorities {
-		sortedUniquePriorities = append(sortedUniquePriorities, priority)
-	}
-	sort.Sort(sort.Reverse(sort.IntSlice(sortedUniquePriorities)))
-
-	if retry >= len(uniquePriorities) {
-		retry = len(uniquePriorities) - 1
-	}
-	targetPriority := int64(sortedUniquePriorities[retry])
-
-	// get the priority for the given retry number
-	var sumWeight = 0
-	var targetChannels []*Channel
-	for _, channelId := range channels {
-		if channel, ok := channelsIDM[channelId]; ok {
-			if channel.GetPriority() == targetPriority {
-				sumWeight += channel.GetWeight()
-				targetChannels = append(targetChannels, channel)
-			}
-		} else {
-			return nil, fmt.Errorf("database consistency error: channel #%d does not exist, please contact the administrator", channelId)
-		}
-	}
-
-	if len(targetChannels) == 0 {
-		return nil, errors.New(fmt.Sprintf("no channel found, group: %s, model: %s, priority: %d", group, model, targetPriority))
-	}
-
-	// smoothing factor and adjustment
-	smoothingFactor := 1
-	smoothingAdjustment := 0
-
-	if sumWeight == 0 {
-		// when all channels have weight 0, set sumWeight to the number of channels and set smoothing adjustment to 100
-		// each channel's effective weight = 100
-		sumWeight = len(targetChannels) * 100
-		smoothingAdjustment = 100
-	} else if sumWeight/len(targetChannels) < 10 {
-		// when the average weight is less than 10, set smoothing factor to 100
-		smoothingFactor = 100
-	}
-
-	// Calculate the total weight of all channels up to endIdx
-	totalWeight := sumWeight * smoothingFactor
-
-	// Generate a random value in the range [0, totalWeight)
-	randomWeight := rand.Intn(totalWeight)
-
-	// Find a channel based on its weight
-	for _, channel := range targetChannels {
-		randomWeight -= channel.GetWeight()*smoothingFactor + smoothingAdjustment
-		if randomWeight < 0 {
-			return channel, nil
-		}
-	}
-	// return null if no channel is not found
-	return nil, errors.New("channel not found")
+	return nil, fmt.Errorf("database consistency error: channel #%d does not exist, please contact the administrator", id)
 }
 
 func CacheGetChannel(id int) (*Channel, error) {
