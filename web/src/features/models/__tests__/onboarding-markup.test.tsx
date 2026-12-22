@@ -519,6 +519,8 @@ describe('UpstreamPriceDialog', () => {
       gone?: boolean
       onTakeDown?: () => void
       baseline?: Record<string, unknown>
+      entry?: ReturnType<typeof pricingEntry>
+      markup?: OnboardingMarkup
     } = {}
   ) {
     render(
@@ -700,6 +702,53 @@ describe('UpstreamPriceDialog', () => {
       'does not declare these usage fields yet: videos'
     )
     expect(screen.getByRole('button', { name: 'Sync' })).toBeTruthy()
+  })
+
+  // A flat price whose only tier the supplier calls "default", not "base".
+  const flatExpr = 'tier("base", u("image_count") * 0.05)'
+  const flatDialog = (onApply: (markup?: unknown) => void) =>
+    renderDialog(
+      onApply,
+      'tier("default", u("image_count") * 0.1)',
+      undefined,
+      {
+        entry: pricingEntry(flatExpr, {
+          usage_schema: { image_count: { type: 'number', unit: 'count' } },
+        }),
+        markup: {
+          base_expr: flatExpr,
+          tiers: { base: { field: 'image_count', per_second: 0.09 } },
+        },
+      }
+    )
+
+  it('applies a flat supplier price whose only tier has another plain name', async () => {
+    const user = userEvent.setup()
+    const onApply = vi.fn()
+    flatDialog(onApply)
+
+    expect(screen.queryByRole('alert')).toBeNull()
+    await user.click(
+      screen.getByRole('button', { name: 'Apply upstream price' })
+    )
+
+    expect(onApply).toHaveBeenCalledWith(undefined)
+  })
+
+  it('keeps the sale price of a flat price under the new tier name', async () => {
+    const user = userEvent.setup()
+    const onApply = vi.fn()
+    flatDialog(onApply)
+
+    await user.click(screen.getByRole('radio', { name: /Keep the sale price/ }))
+    await user.click(
+      screen.getByRole('button', { name: 'Apply upstream price' })
+    )
+
+    // 0.05 × 1.2 + 0.09 = 0.15 today; 0.1 × 1.2 = 0.12 at the new price.
+    expect(onApply).toHaveBeenCalledWith({
+      tiers: { default: { field: 'image_count', per_second: 0.03 } },
+    })
   })
 
   it('refuses a supplier price without the tiers of the saved adjustments', () => {

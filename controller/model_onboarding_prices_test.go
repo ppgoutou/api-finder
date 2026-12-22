@@ -2,6 +2,7 @@ package controller
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -1719,6 +1720,28 @@ func TestOnboardingPriceMarkupChargesAFixedAmountAfterTheGroupRatio(t *testing.T
 
 	_, _, err = markedUpPricing("video", model.PricingValues{"billing_setting.billing_mode": "tiered_expr", "billing_setting.billing_expr": `tier("720p", u("tokens") * 30 / 1000000)`}, nil)
 	assert.Error(t, err, "a supplier price without the marked-up tier is not applied silently")
+
+	// A flat price names its only tier either way; two resolutions differ.
+	flat := func(tier string, price float64) string {
+		return fmt.Sprintf(`tier(%q, u("tokens") * %g / 1000000)`, tier, price)
+	}
+	for _, tc := range []struct {
+		from, to string
+		moves    bool
+	}{{"base", "default", true}, {"default", "720p", true}, {"480p", "720p", false}} {
+		saved := onboardingMarkup{BaseExpr: flat(tc.from, 10), Tiers: map[string]tierMarkup{tc.from: {Field: "tokens", PerSecond: 0.1, TokensPerSecond: 10000}}}
+		require.NoError(t, saveOnboardingMarkup("flat", &saved))
+		latest := model.PricingValues{"billing_setting.billing_mode": "tiered_expr", "billing_setting.billing_expr": flat(tc.to, 20)}
+		pricing, markup, err = markedUpPricing("flat", latest, nil)
+		if !tc.moves {
+			assert.Error(t, err)
+			continue
+		}
+		require.NoError(t, err)
+		assert.Equal(t, map[string]tierMarkup{tc.to: saved.Tiers[tc.from]}, markup.Tiers)
+		assert.InDelta(t, 2.0*1.5+1, customerCost(pricing["billing_setting.billing_expr"].(string), "none"), 1e-6, "the adjustment follows the renamed tier")
+	}
+	require.NoError(t, saveOnboardingMarkup("flat", nil))
 
 	setMarkup(`{"model_name":"video","tiers":{}}`)
 
