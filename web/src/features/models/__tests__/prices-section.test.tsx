@@ -144,6 +144,9 @@ function mockApi(report: Record<string, unknown> = emptyReport) {
         },
       }
     }
+    if (url === '/api/vendors/') {
+      return { data: { success: true, data: { items: [] } } }
+    }
     if (url === '/api/option/') {
       return {
         data: {
@@ -183,7 +186,14 @@ function renderSection(props: { needsAction?: boolean } = {}) {
 
 function modelCard(name: string | HTMLElement): HTMLElement {
   const element = typeof name === 'string' ? screen.getByText(name) : name
-  return element.closest('[data-slot="card"]') as HTMLElement
+  return element.closest('[data-slot="price-row"]') as HTMLElement
+}
+
+/** Opens a model's row, whose price table shows only then. */
+async function openRow(name: string | HTMLElement): Promise<HTMLElement> {
+  const row = modelCard(name)
+  await userEvent.click(within(row).getByRole('button', { expanded: false }))
+  return row
 }
 
 afterEach(() => {
@@ -253,7 +263,7 @@ describe('PricesSection', () => {
     )
     expect(screen.getByText('1 models')).toBeTruthy()
     expect(
-      within(modelCard(screen.getByText('chat'))).getByRole('button', {
+      within(await openRow('chat')).getByRole('button', {
         name: 'Edit price',
       })
     ).toBeTruthy()
@@ -262,14 +272,14 @@ describe('PricesSection', () => {
     await userEvent.click(
       await screen.findByRole('option', { name: 'Not priced' })
     )
-    const card = modelCard(screen.getByText('video-new'))
+    const card = await openRow('video-new')
     expect(screen.queryByText('chat')).toBeNull()
     expect(
       within(card).getByRole('button', { name: 'Use supplier price' })
     ).toBeTruthy()
   })
 
-  it('titles a card with the visitor name and keeps the API name under it', async () => {
+  it('titles a row with the visitor name and keeps the API name under it', async () => {
     mockApi()
     renderSection()
 
@@ -334,11 +344,11 @@ describe('PricesSection', () => {
     await userEvent.click(await screen.findByRole('option', { name: /vip/ }))
 
     expect(screen.queryByText('video-b')).toBeNull()
-    const card = modelCard('video-a')
-    expect(within(card).queryByRole('combobox')).toBeNull()
+    const card = await openRow('video-a')
+    expect(within(card).queryByRole('combobox', { name: 'Group' })).toBeNull()
     expect(within(card).getByText('Group ratio price (×2.4)')).toBeTruthy()
     // 480p: 0.1 supply × 2.4, as the ratio price and, unadjusted, the final.
-    expect(within(card).getAllByText('$0.2400/s')).toHaveLength(2)
+    expect(within(card).getAllByText('$0.2400')).toHaveLength(2)
   })
 
   it('saves one model adjustment without touching the others', async () => {
@@ -346,7 +356,7 @@ describe('PricesSection', () => {
     renderSection()
     await screen.findByText('video-b')
 
-    const card = modelCard('video-b')
+    const card = await openRow('video-b')
     await userEvent.type(
       within(card).getByRole('textbox', { name: /480p/ }),
       '0.05'
@@ -360,11 +370,53 @@ describe('PricesSection', () => {
       model_name: 'video-b',
       tiers: { '480p': { field: 'seconds', per_second: 0.05 } },
     })
+    const other = await openRow('video-a')
+    expect(within(other).queryByText(/unsaved/)).toBeNull()
+  })
+
+  it('sums up the saved prices of a closed row and shows no price table', async () => {
+    mockApi()
+    renderSection()
+
+    const row = modelCard(await screen.findByText('Zeta Video'))
+    // Supply 0.1 and 0.2 per second, sold at × 1.2.
+    expect(within(row).getByText('$0.1000 – $0.2000')).toBeTruthy()
+    expect(within(row).getByText('$0.1200 – $0.2400')).toBeTruthy()
+    expect(within(row).getByText('16.67%')).toBeTruthy()
+    expect(within(row).queryByRole('textbox')).toBeNull()
+  })
+
+  it('keeps the text of a row still when it is pressed and opened', async () => {
+    mockApi()
+    renderSection()
+    await screen.findByText('video-b')
+
+    const row = await openRow('video-b')
     expect(
-      within(modelCard('video-a')).getByRole<HTMLButtonElement>('button', {
-        name: 'Save price adjustments',
-      }).disabled
-    ).toBe(true)
+      row.querySelector('[data-slot="collapsible-trigger"]')?.className
+    ).toContain('active:transform-none!')
+    expect(
+      row.querySelector('[data-slot="collapsible-content"]')?.className
+    ).toContain('[&_tbody_tr]:animate-none!')
+  })
+
+  it('keeps an unsaved adjustment when the row is closed and opened again', async () => {
+    mockApi()
+    renderSection()
+    await screen.findByText('video-b')
+
+    const row = await openRow('video-b')
+    await userEvent.type(
+      within(row).getByRole('textbox', { name: /480p/ }),
+      '0.05'
+    )
+    await userEvent.click(within(row).getByRole('button', { expanded: true }))
+    expect(within(row).queryByRole('textbox', { name: /480p/ })).toBeNull()
+    await openRow('video-b')
+
+    expect(
+      within(row).getByRole<HTMLInputElement>('textbox', { name: /480p/ }).value
+    ).toBe('0.05')
   })
 
   describe('supplier lines', () => {
@@ -418,15 +470,19 @@ describe('PricesSection', () => {
       mockApi(report)
       renderSection()
 
-      const card = modelCard(await screen.findByText('Zeta Video'))
-      const north = within(card).getByRole('row', { name: /North/ })
+      await screen.findByText('Zeta Video')
+      const card = await openRow('Zeta Video')
+      const north = within(card).getByRole('columnheader', { name: /North/ })
       expect(within(north).getByText('Price basis')).toBeTruthy()
       expect(within(north).getByText('Unchanged')).toBeTruthy()
-      const backup = within(card).getByRole('row', { name: /^Backup/ })
+      const backup = within(card).getByRole('columnheader', { name: /Backup/ })
       expect(within(backup).getByText('Price changed')).toBeTruthy()
       expect(within(backup).queryByText('Price basis')).toBeNull()
-      // Sale 0.12/s at 480p for the default group; the backup now costs 0.07.
-      expect(within(backup).getAllByText('41.67%')).toHaveLength(2)
+      // Sale 0.12/s at 480p for the default group; the backup went from 0.06
+      // to 0.07.
+      expect(within(card).getAllByText('41.67%')).toHaveLength(2)
+      expect(within(card).getByText(/\$0\.0600\/s/)).toBeTruthy()
+      expect(within(card).getByText('$0.0700/s')).toBeTruthy()
       // The price row bounds the margin by both lines.
       expect(
         within(card).getAllByText('41.67% – 58.33%').length
@@ -434,6 +490,29 @@ describe('PricesSection', () => {
       expect(
         within(card).getAllByText('Lowest on Backup').length
       ).toBeGreaterThan(0)
+    })
+
+    it('folds a single unchanged line into one row without repeating prices', async () => {
+      mockApi({
+        ...report,
+        lines: {
+          'video-a': [
+            {
+              ...line(1, 'North', 0.1),
+              baseline: secondEntry('video-a', 0.1).configured,
+            },
+          ],
+        },
+      })
+      renderSection()
+      await screen.findByText('Zeta Video')
+
+      const card = await openRow('Zeta Video')
+
+      expect(within(card).getByRole('listitem').textContent).toContain('North')
+      expect(
+        within(card).queryByRole('columnheader', { name: /North/ })
+      ).toBeNull()
     })
 
     it('lists only models with a line to review when asked', async () => {
@@ -548,7 +627,8 @@ describe('PricesSection', () => {
         .mockResolvedValue({ data: { success: true, data: report } })
       renderSection()
 
-      const card = modelCard(await screen.findByText('Zeta Video'))
+      await screen.findByText('Zeta Video')
+      const card = await openRow('Zeta Video')
       await userEvent.click(
         within(card).getByRole('button', { name: 'Fetch latest price' })
       )
@@ -577,10 +657,10 @@ describe('PricesSection', () => {
         .mockResolvedValue({ data: { success: true, data: report } })
       renderSection()
 
-      const card = modelCard(await screen.findByText('Zeta Video'))
-      const backup = within(card).getByRole('row', { name: /^Backup/ })
+      await screen.findByText('Zeta Video')
+      const card = await openRow('Zeta Video')
       await userEvent.click(
-        within(backup).getByRole('button', { name: 'Review change' })
+        within(card).getByRole('button', { name: 'Review change Backup' })
       )
       let dialog = await screen.findByRole('dialog')
       await userEvent.click(
@@ -594,7 +674,7 @@ describe('PricesSection', () => {
       )
 
       await userEvent.click(
-        within(backup).getByRole('button', { name: 'Review change' })
+        within(card).getByRole('button', { name: 'Review change Backup' })
       )
       dialog = await screen.findByRole('dialog')
       await userEvent.click(

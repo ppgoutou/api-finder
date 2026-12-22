@@ -16,13 +16,17 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import type { ModelPricingEntry } from '@/features/model-pricing/api'
 import { modelPricingDisplay } from '@/features/model-pricing/pricing'
+import { DynamicPricingBreakdown } from '@/features/pricing/components/dynamic-pricing-breakdown'
+import { ModelPriceCell } from '@/features/pricing/components/model-price-cell'
+import { isDynamicPricingModel } from '@/features/pricing/lib/dynamic-price'
 
-import { PriceSummary } from './onboarding/onboarding-upstream-price-dialog'
+import { PriceSectionCard } from './price-section-card'
 
 /**
  * The price card body of a model the tier table cannot show: a price made
@@ -39,30 +43,53 @@ export function PriceOtherBody(props: {
   /** Opens the full pricing editor; absent when the model has no row to edit. */
   onEdit?: () => void
   onUseSupplierPrice: () => void
+  /** Shown beside the edit button. */
+  action?: ReactNode
 }) {
   const { t } = useTranslation()
   if (props.priced && props.entry) {
+    const model = modelPricingDisplay(props.entry)
     return (
-      <div className='flex flex-wrap items-start justify-between gap-3'>
-        <PriceSummary
-          model={modelPricingDisplay(props.entry)}
-          usageSchema={props.entry.usage_schema}
-        />
-        {props.onEdit && (
-          <Button
-            variant='outline'
-            size='sm'
-            disabled={props.busy}
-            onClick={props.onEdit}
-          >
-            {t('Edit price')}
-          </Button>
-        )}
-      </div>
+      <PriceSectionCard
+        tone='price'
+        title={t('Selling price')}
+        action={
+          <div className='flex flex-wrap gap-2'>
+            {props.onEdit && (
+              <Button
+                variant='outline'
+                size='sm'
+                disabled={props.busy}
+                onClick={props.onEdit}
+              >
+                {t('Edit price')}
+              </Button>
+            )}
+            {props.action}
+          </div>
+        }
+      >
+        <div className='p-4'>
+          {isDynamicPricingModel(model) ? (
+            <DynamicPricingBreakdown
+              compact
+              sortTiersBySchema
+              billingExpr={model.billing_expr}
+              usageSchema={props.entry.usage_schema}
+            />
+          ) : (
+            <ModelPriceCell
+              model={model}
+              options={{ tokenUnit: 'M' }}
+              showExpression={false}
+            />
+          )}
+        </div>
+      </PriceSectionCard>
     )
   }
   return (
-    <div className='flex flex-wrap items-center justify-between gap-3'>
+    <div className='bg-card flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4'>
       <p className='text-muted-foreground text-sm'>
         {props.hasSupplierPrice
           ? t('Not priced yet. Price it from the supplier’s price, or by hand.')
@@ -70,7 +97,8 @@ export function PriceOtherBody(props: {
               'Not priced yet, and no supplier price was read. Fetch the latest price, or price it by hand.'
             )}
       </p>
-      <div className='flex gap-2'>
+      <div className='flex flex-wrap gap-2'>
+        {props.action}
         {props.hasSupplierPrice && (
           <Button
             size='sm'

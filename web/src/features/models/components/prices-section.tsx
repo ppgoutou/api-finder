@@ -34,7 +34,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { TitledCard } from '@/components/ui/titled-card'
 import {
   type ModelPricingEntry,
   useCanEditModelPricing,
@@ -51,11 +50,13 @@ import {
   checkUpstreamPrices,
   getModels,
   getUpstreamPrices,
+  getVendors,
 } from '../api'
 import { SERVED_MODELS_PARAMS } from '../constants'
-import { modelsQueryKeys } from '../lib'
+import { modelsQueryKeys, vendorsQueryKeys } from '../lib'
 import { hasEffectivePricing } from '../lib/onboarding'
 import { entryMarkupRows, parseGroupRatios } from '../lib/onboarding-markup'
+import { priceRowSummary } from '../lib/price-row'
 import {
   parsePricingCategories,
   PRICING_CATEGORIES_OPTION_KEY,
@@ -69,6 +70,7 @@ import type {
 import { ModelMutateDrawer } from './drawers/model-mutate-drawer'
 import { OnboardingMarkupTable } from './onboarding/onboarding-markup-table'
 import { UpstreamPriceDialog } from './onboarding/onboarding-upstream-price-dialog'
+import { PriceModelRow, PriceRowsHeader } from './price-model-row'
 import { PriceOtherBody } from './price-other-body'
 import { PriceUpstreamLines } from './price-upstream-lines'
 import { WithdrawnDescriptionDialog } from './withdrawn-description-dialog'
@@ -156,9 +158,9 @@ const NAME_RULE_EXACT = 0
  * pickers narrow the list to the models a channel serves and to video or
  * image models. The sale status picker starts on the models the public model
  * square lists, so prices kept for models taken off sale stay out of the
- * way until asked for. Each card is titled with the name visitors see, the API
- * name under it; search and sorting use the visitor name. Under each price
- * table, every supplier line shows its cost then and now and its margin; the
+ * way until asked for. Each model is a row with its logo and saved prices that
+ * opens to edit them, titled with the name visitors see, the API name under
+ * it; search and sorting use the visitor name. Under each price table, every supplier line shows its cost then and now and its margin; the
  * latest supplier prices are fetched for one model or for all, and a changed
  * line is applied or marked handled from here.
  * Admin only: it shows supply prices.
@@ -206,6 +208,13 @@ export function PricesSection(props: {
     queryKey: modelsQueryKeys.list(SERVED_MODELS_PARAMS),
     queryFn: async () =>
       requireServerSuccess(await getModels(SERVED_MODELS_PARAMS)).data,
+    enabled: canEdit,
+  })
+  // Only the logo of a model without its own comes from here.
+  const vendors = useQuery({
+    queryKey: vendorsQueryKeys.list(),
+    queryFn: async () =>
+      requireServerSuccess(await getVendors({ page_size: 1000 })),
     enabled: canEdit,
   })
   const options = useSystemOptions()
@@ -406,6 +415,10 @@ export function PricesSection(props: {
   const groups = Object.keys(groupRatios).sort()
   const keyword = search.trim().toLowerCase()
   const lines = report.data.lines ?? {}
+  const priceFactor = report.data.price_factor ?? 1
+  const vendorIcons = new Map(
+    (vendors.data?.data?.items ?? []).map((vendor) => [vendor.id, vendor.icon])
+  )
   const costRose = new Set(
     (report.data.cost_rises ?? []).map((rise) => rise.model_name)
   )
@@ -583,16 +596,12 @@ export function PricesSection(props: {
           bordered
         />
       ) : (
-        <div className='min-h-0 flex-1 space-y-4 overflow-y-auto pb-4'>
-          {shown.map(({ entry, shownName, pricingKind, model }) => (
-            <TitledCard
-              key={entry.model_name}
-              title={shownName}
-              description={
-                shownName === entry.model_name ? undefined : entry.model_name
-              }
-              descriptionClassName='font-mono'
-              action={
+        <div className='min-h-0 flex-1 [scrollbar-gutter:stable] overflow-y-auto pb-4 [overflow-anchor:none]'>
+          <div className='bg-card overflow-clip rounded-xl border'>
+            <PriceRowsHeader />
+            {shown.map(({ entry, shownName, pricingKind, model }) => {
+              const modelLines = lines[entry.model_name] ?? []
+              const fetchButton = (
                 <Button
                   variant='outline'
                   size='sm'
@@ -610,51 +619,81 @@ export function PricesSection(props: {
                   />
                   {t('Fetch latest price')}
                 </Button>
-              }
-            >
-              {pricingKind === 'tiers' ? (
-                <OnboardingMarkupTable
+              )
+              return (
+                <PriceModelRow
+                  key={entry.model_name}
                   entry={entry}
-                  markup={markups?.[entry.model_name]}
-                  priceFactor={report.data?.price_factor ?? 1}
-                  groupRatios={groupRatios}
-                  categories={categories}
-                  // An unknown group shows the base group's prices.
-                  group={group === ALL ? '' : group}
-                  lines={lines[entry.model_name]}
-                />
-              ) : (
-                <PriceOtherBody
-                  entry={entry}
-                  priced={pricingKind === 'other'}
-                  hasSupplierPrice={
-                    report.data?.models?.[entry.model_name] !== undefined
+                  shownName={shownName}
+                  icon={
+                    model?.icon ||
+                    vendorIcons.get(model?.vendor_id ?? 0) ||
+                    entry.model_name[0]
                   }
-                  busy={busy}
-                  onEdit={model ? () => setEditing(model) : undefined}
-                  onUseSupplierPrice={() => setFirstPrice(entry.model_name)}
-                />
-              )}
-              {(lines[entry.model_name]?.length ?? 0) > 0 && (
-                <PriceUpstreamLines
-                  entry={entry}
-                  markup={markups?.[entry.model_name]}
-                  lines={lines[entry.model_name]}
-                  comparedChannelId={
-                    report.data?.models?.[entry.model_name]?.channel_id
-                  }
-                  priceFactor={report.data?.price_factor ?? 1}
-                  busy={busy}
-                  onReview={(line) =>
-                    setReview({
-                      modelName: entry.model_name,
-                      channelId: line.channel_id,
-                    })
-                  }
-                />
-              )}
-            </TitledCard>
-          ))}
+                  priced={pricingKind !== 'unpriced'}
+                  summary={priceRowSummary(
+                    entry,
+                    markups?.[entry.model_name],
+                    modelLines,
+                    priceFactor,
+                    // No picked group shows the base group's prices.
+                    group === ALL
+                      ? priceFactor
+                      : (groupRatios[group] ?? priceFactor),
+                    categories
+                  )}
+                  lines={modelLines}
+                  costRose={costRose.has(entry.model_name)}
+                  gone={gone.has(entry.model_name)}
+                  defaultOpen={Boolean(props.modelName)}
+                >
+                  {pricingKind === 'tiers' ? (
+                    <OnboardingMarkupTable
+                      entry={entry}
+                      markup={markups?.[entry.model_name]}
+                      priceFactor={priceFactor}
+                      groupRatios={groupRatios}
+                      categories={categories}
+                      // An unknown group shows the base group's prices.
+                      group={group === ALL ? '' : group}
+                      lines={modelLines}
+                      action={fetchButton}
+                    />
+                  ) : (
+                    <PriceOtherBody
+                      entry={entry}
+                      priced={pricingKind === 'other'}
+                      hasSupplierPrice={
+                        report.data?.models?.[entry.model_name] !== undefined
+                      }
+                      busy={busy}
+                      onEdit={model ? () => setEditing(model) : undefined}
+                      onUseSupplierPrice={() => setFirstPrice(entry.model_name)}
+                      action={fetchButton}
+                    />
+                  )}
+                  {modelLines.length > 0 && (
+                    <PriceUpstreamLines
+                      entry={entry}
+                      markup={markups?.[entry.model_name]}
+                      lines={modelLines}
+                      comparedChannelId={
+                        report.data?.models?.[entry.model_name]?.channel_id
+                      }
+                      priceFactor={priceFactor}
+                      busy={busy}
+                      onReview={(line) =>
+                        setReview({
+                          modelName: entry.model_name,
+                          channelId: line.channel_id,
+                        })
+                      }
+                    />
+                  )}
+                </PriceModelRow>
+              )
+            })}
+          </div>
         </div>
       )}
       <ModelMutateDrawer
