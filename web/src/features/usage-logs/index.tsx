@@ -98,8 +98,11 @@ function UsageLogsContent() {
         })
         .filter((section): section is UsageLogsSectionId =>
           Boolean(section && isUsageLogsSectionId(section))
-        ),
-    [filteredTabGroups]
+        )
+        // Only the retired image queue writes drawing logs; customers' image
+        // and video tasks are all in the task log.
+        .filter((section) => canManageScope || section !== 'drawing'),
+    [canManageScope, filteredTabGroups]
   )
 
   const handleSectionChange = useCallback(
