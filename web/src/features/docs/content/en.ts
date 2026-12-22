@@ -23,6 +23,26 @@ export const EN_DOCS: DocContent = {
   title: 'API documentation',
   intro:
     'Call Seedance, HappyWan and Gemini Omni video models, GPT Image, Nano Banana, Seedream and other image models, and chat models through OpenAI-compatible APIs: a video takes three endpoints (create a task, check its progress, download it), while an image or a chat reply comes back from a single request.',
+  groups: [
+    {
+      title: 'Get started',
+      sections: ['overview', 'quickstart', 'authentication'],
+    },
+    {
+      title: 'Video generation',
+      sections: [
+        'models',
+        'create',
+        'media',
+        'official',
+        'query',
+        'download',
+        'examples',
+      ],
+    },
+    { title: 'Images and chat', sections: ['images', 'chat'] },
+    { title: 'Reference', sections: ['billing', 'errors', 'faq', 'support'] },
+  ],
   sections: [
     {
       id: 'overview',
@@ -120,7 +140,7 @@ Models differ in resolution, duration and billing, see Choosing a model, Image g
 | \`muse-video-2-MF\` | 720p | 4–20 s | Per video |
 | \`doubao-seedance-2-5-261111\` | 480p–1080p | 4–30 s | Per token |
 
-**Reference limits and first/last frames**
+### Reference limits and first/last frames
 
 | Model | Images | Videos | Audios | First/last frames |
 | --- | --- | --- | --- | --- |
@@ -142,9 +162,13 @@ Models differ in resolution, duration and billing, see Choosing a model, Image g
 | \`muse-video-2-MF\` | 20 | 5 | 5 | No |
 | \`doubao-seedance-2-5-261111\` | 30 | 10 | 10 | Yes |
 
-On \`seedance-2.5-tehui-SJ\` a reference audio needs at least one reference image; \`gemini-omni-1.2-flash-AM\` requires 1–3 reference images and has no text-only generation. The two Kling 4.5 models take a prompt alone, a first frame, or a first and last frame, and no reference media; \`kling-4.5-mo-MF\` generates 480p only, and \`kling-4.5-MF\` generates 480p without \`resolution\`. \`magi-2-MF\` (MAGI-2) generates 1080p video with sound from a prompt alone or with reference images and audios (15 references in all), and takes no first or last frame. \`muse-video-2-MF\` (Muse Video 2) generates 720p video with sound from a prompt alone or with reference images, videos and audios (30 references in all; each reference video 4–20 s, reference videos 20 s in all and reference audios 20 s in all), and takes no first or last frame.
+- On \`seedance-2.5-tehui-SJ\` a reference audio needs at least one reference image.
+- \`gemini-omni-1.2-flash-AM\` requires 1–3 reference images and has no text-only generation.
+- The two Kling 4.5 models take a prompt alone, a first frame, or a first and last frame, and no reference media; \`kling-4.5-mo-MF\` generates 480p only, and \`kling-4.5-MF\` generates 480p without \`resolution\`.
+- \`magi-2-MF\` (MAGI-2) generates 1080p video with sound from a prompt alone or with reference images and audios (15 references in all), and takes no first or last frame.
+- \`muse-video-2-MF\` (Muse Video 2) generates 720p video with sound from a prompt alone or with reference images, videos and audios (30 references in all; each reference video 4–20 s, reference videos 20 s in all and reference audios 20 s in all), and takes no first or last frame.
 
-**Which one to pick**
+### Which one to pick
 
 - **Long videos**: \`happywan-YH\` and the two Kling 4.5 models go up to 45 seconds per clip, the Seedance 2.5 models up to 30 seconds;
 - **Per-video price**: \`seedance-2.0-fast-deal-YH\`, \`seedance-2.5-deal2-YH\`, \`seedance-2.5-tehui-SJ\`, \`kling-4.5-mo-MF\`, \`magi-2-MF\`, \`muse-video-2-MF\` and the two Gemini Omni models charge one price per video whatever the duration;
@@ -154,7 +178,7 @@ On \`seedance-2.5-tehui-SJ\` a reference audio needs at least one reference imag
 - **Many references**: \`seedance-2.5-YH\`, \`seedance-2.5-stable-YH\` and \`doubao-seedance-2-5-261111\` take up to 30 reference images, 10 reference videos and 10 reference audios;
 - **Official model**: \`doubao-seedance-2-5-261111\` runs on ByteDance Volcano Engine and can generate sound.
 
-**Aspect ratios**
+### Aspect ratios
 
 | Models | Ratios |
 | --- | --- |
@@ -236,7 +260,7 @@ A duration or resolution outside the model's range, or a prompt that is too long
         },
         {
           type: 'markdown',
-          text: `**Slow submissions, busy answers and resending**
+          text: `### Slow submissions, busy answers and resending
 
 - **Slow submission**: most submissions answer within seconds. When the upstream is slow, after about 30 seconds you get the task ID with status \`queued\`; the task keeps being submitted, so check it with that ID. Give your client a timeout of at least 60 seconds.
 - **Busy**: when too many tasks of a model are waiting on the upstream, the request is answered at once with HTTP 503, \`error.code\` \`service_busy\` and a \`Retry-After\` header (seconds). Nothing was created or charged; submit again after that time.
@@ -458,7 +482,7 @@ Billed per token, with separate input and output prices. \`DeepSeek-Flash\` char
         },
         {
           type: 'markdown',
-          text: `**Common error codes**
+          text: `### Common error codes
 
 | \`error.code\` | Meaning | What to do |
 | --- | --- | --- |
@@ -486,7 +510,7 @@ Billed per token, with separate input and output prices. \`DeepSeek-Flash\` char
 | \`service_busy\` | The service is busy | Retry later |
 | \`submit_timeout\` | Submission timed out before generation, refunded | Submit again |
 
-**Other cases**
+### Other cases
 
 | Case | What to do |
 | --- | --- |
@@ -507,16 +531,20 @@ When a task fails, \`error.message\` gives the reason, such as content rejected 
       blocks: [
         {
           type: 'markdown',
-          text: `**How long does a video take?**
+          text: `### How long does a video take?
+
 It depends on the model, duration, resolution and queue length. Rely on the polled status and avoid short client timeouts.
 
-**Can I use the OpenAI SDK?**
+### Can I use the OpenAI SDK?
+
 For images, yes. The video paths and responses follow the OpenAI video API, and plain HTTP requests work best there. Use the parameters in this document.
 
-**How do I use a local image?**
+### How do I use a local image?
+
 The API only takes public URLs. Upload the image to object storage or an image host first, then pass its link.
 
-**How long are videos and images kept?**
+### How long are videos and images kept?
+
 Download links are temporary. Download and save the files soon after they are ready.`,
         },
       ],

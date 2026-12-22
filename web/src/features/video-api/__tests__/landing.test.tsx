@@ -117,9 +117,10 @@ describe('VideoApiLanding', () => {
       })
     ).toBeInTheDocument()
     expect(screen.getByText('Is Seedance 2.0 open source?')).toBeInTheDocument()
-    expect(
-      screen.getByText('curl https://api.example.com/v1/videos')
-    ).toBeInTheDocument()
+    // The sample is coloured token by token, so read the block as a whole.
+    expect(screen.getByRole('figure').textContent).toContain(
+      'curl https://api.example.com/v1/videos'
+    )
     expect(
       screen.getByRole('link', { name: 'Seedance 2.0 Fast (F)' })
     ).toHaveAttribute('href', '/pricing/seedance-2.0-fast-YH')

@@ -23,6 +23,26 @@ export const ZH_DOCS: DocContent = {
   title: 'API 开发文档',
   intro:
     '通过兼容 OpenAI 的接口调用 Seedance、HappyWan、Gemini Omni 视频生成模型，GPT Image、Nano Banana、Seedream 等图片生成模型，以及文本对话模型：视频用提交任务、查询进度、下载视频三个接口完成，图片和对话一次请求直接返回。',
+  groups: [
+    {
+      title: '开始使用',
+      sections: ['overview', 'quickstart', 'authentication'],
+    },
+    {
+      title: '视频生成',
+      sections: [
+        'models',
+        'create',
+        'media',
+        'official',
+        'query',
+        'download',
+        'examples',
+      ],
+    },
+    { title: '图片与对话', sections: ['images', 'chat'] },
+    { title: '参考', sections: ['billing', 'errors', 'faq', 'support'] },
+  ],
   sections: [
     {
       id: 'overview',
@@ -108,7 +128,7 @@ export const ZH_DOCS: DocContent = {
 | \`muse-video-2-MF\` | 720p | 4–20 秒 | 按条 |
 | \`doubao-seedance-2-5-261111\` | 480p–1080p | 4–30 秒 | 按 token |
 
-**参考素材上限与首尾帧**
+### 参考素材上限与首尾帧
 
 | 模型 | 参考图 | 参考视频 | 参考音频 | 首尾帧 |
 | --- | --- | --- | --- | --- |
@@ -130,9 +150,13 @@ export const ZH_DOCS: DocContent = {
 | \`muse-video-2-MF\` | 20 | 5 | 5 | 不支持 |
 | \`doubao-seedance-2-5-261111\` | 30 | 10 | 10 | 支持 |
 
-\`seedance-2.5-tehui-SJ\` 的参考音频需搭配至少 1 张参考图；\`gemini-omni-1.2-flash-AM\` 必须带 1–3 张参考图，不支持纯文字生成。两个 Kling 4.5 模型只接受纯文字、首帧或首尾帧，不接受参考素材；\`kling-4.5-mo-MF\` 只生成 480p，\`kling-4.5-MF\` 不传 \`resolution\` 时生成 480p。\`magi-2-MF\`（MAGI-2）生成 1080p 有声视频，可只写提示词，也可带参考图和参考音频（合计最多 15 个），不支持首尾帧。\`muse-video-2-MF\`（Muse Video 2）生成 720p 有声视频，可只写提示词，也可带参考图、参考视频和参考音频（合计最多 30 个；每段参考视频 4–20 秒，参考视频合计不超过 20 秒，参考音频合计不超过 20 秒），不支持首尾帧。
+- \`seedance-2.5-tehui-SJ\` 的参考音频需搭配至少 1 张参考图；
+- \`gemini-omni-1.2-flash-AM\` 必须带 1–3 张参考图，不支持纯文字生成；
+- 两个 Kling 4.5 模型只接受纯文字、首帧或首尾帧，不接受参考素材；\`kling-4.5-mo-MF\` 只生成 480p，\`kling-4.5-MF\` 不传 \`resolution\` 时生成 480p；
+- \`magi-2-MF\`（MAGI-2）生成 1080p 有声视频，可只写提示词，也可带参考图和参考音频（合计最多 15 个），不支持首尾帧；
+- \`muse-video-2-MF\`（Muse Video 2）生成 720p 有声视频，可只写提示词，也可带参考图、参考视频和参考音频（合计最多 30 个；每段参考视频 4–20 秒，参考视频合计不超过 20 秒，参考音频合计不超过 20 秒），不支持首尾帧。
 
-**怎么选**
+### 怎么选
 
 - **要长视频**：\`happywan-YH\` 和两个 Kling 4.5 模型单段最长 45 秒，Seedance 2.5 系列最长 30 秒；
 - **按条计费**：\`seedance-2.0-fast-deal-YH\`、\`seedance-2.5-deal2-YH\`、\`seedance-2.5-tehui-SJ\`、\`kling-4.5-mo-MF\`、\`magi-2-MF\`、\`muse-video-2-MF\` 和两个 Gemini Omni 模型每条一个价，时长不影响价格；
@@ -142,7 +166,7 @@ export const ZH_DOCS: DocContent = {
 - **大量参考素材**：\`seedance-2.5-YH\`、\`seedance-2.5-stable-YH\`、\`doubao-seedance-2-5-261111\` 最多 30 张参考图、10 段参考视频、10 段参考音频；
 - **官方模型**：\`doubao-seedance-2-5-261111\` 是字节跳动火山引擎线路，可生成有声视频。
 
-**画面比例**
+### 画面比例
 
 | 模型 | 可选比例 |
 | --- | --- |
@@ -220,7 +244,7 @@ export const ZH_DOCS: DocContent = {
         },
         {
           type: 'markdown',
-          text: `**提交较慢、繁忙与重发**
+          text: `### 提交较慢、繁忙与重发
 
 - **提交较慢**：大多数提交几秒内就会返回。上游较慢时，约 30 秒后会先返回任务 ID，状态为 \`queued\`，任务会继续提交，用这个 ID 查询即可。客户端超时请至少设为 60 秒。
 - **繁忙**：某个模型同时等待上游的任务过多时，请求会立即返回 HTTP 503，\`error.code\` 为 \`service_busy\`，并带 \`Retry-After\` 响应头（秒）。此时没有创建任务、没有扣费，按该时间后重新提交即可。
@@ -441,7 +465,7 @@ export const ZH_DOCS: DocContent = {
         },
         {
           type: 'markdown',
-          text: `**常见错误代码**
+          text: `### 常见错误代码
 
 | \`error.code\` | 含义 | 处理 |
 | --- | --- | --- |
@@ -469,7 +493,7 @@ export const ZH_DOCS: DocContent = {
 | \`service_busy\` | 服务繁忙 | 稍后重试 |
 | \`submit_timeout\` | 提交超时，未开始生成，已退款 | 重新提交 |
 
-**其他情况**
+### 其他情况
 
 | 情况 | 处理建议 |
 | --- | --- |
@@ -490,16 +514,20 @@ export const ZH_DOCS: DocContent = {
       blocks: [
         {
           type: 'markdown',
-          text: `**生成一个视频要多久？**
+          text: `### 生成一个视频要多久？
+
 取决于模型、时长、分辨率和排队情况，请以轮询到的状态为准，不要设置过短的超时。
 
-**可以用 OpenAI SDK 调用吗？**
+### 可以用 OpenAI SDK 调用吗？
+
 图片接口可以直接用 OpenAI SDK 调用。视频接口的路径和返回格式兼容 OpenAI 视频接口，建议直接用 HTTP 请求调用；参数请以本文档为准。
 
-**上传本地图片怎么办？**
+### 上传本地图片怎么办？
+
 接口只接受公网 URL。请先把图片上传到对象存储或图床，再把链接填入参数。
 
-**生成的视频和图片能保存多久？**
+### 生成的视频和图片能保存多久？
+
 下载地址是临时的，请在完成后尽快下载保存。`,
         },
       ],
