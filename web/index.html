@@ -4,6 +4,14 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="google" content="notranslate" />
+    <!-- Keep this first: a password reset link carries a one-time token that the
+         analytics scripts below must never see. Read by lib/reset-link.ts. -->
+    <script>
+      if (/^\/(user\/)?reset\/?$/.test(location.pathname) && location.search) {
+        window.__passwordResetQuery = location.search
+        history.replaceState(null, '', location.pathname)
+      }
+    </script>
 
     <!-- Primary Meta Tags: the server replaces this block per public page -->
     <!--seo:start-->

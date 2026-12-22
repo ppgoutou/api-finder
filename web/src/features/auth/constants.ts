@@ -48,6 +48,16 @@ export const forgotPasswordFormSchema = z.object({
   }),
 })
 
+export const resetPasswordFormSchema = z
+  .object({
+    password: accountPasswordSchema,
+    confirmPassword: z.string(),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Passwords don't match.",
+    path: ['confirmPassword'],
+  })
+
 export const otpFormSchema = z.object({
   otp: z.string().min(1, 'Please enter a code.'),
 })

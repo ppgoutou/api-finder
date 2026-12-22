@@ -1,11 +1,10 @@
 package controller
 
 import (
-	"encoding/json"
 	"errors"
-	"fmt"
 	"net/http"
 	"net/url"
+	"time"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
@@ -20,6 +19,7 @@ import (
 	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"github.com/QuantumNous/new-api/setting/system_setting"
 
+	"github.com/bytedance/gopkg/util/gopool"
 	"github.com/gin-gonic/gin"
 )
 
@@ -261,20 +261,18 @@ func SendEmailVerification(c *gin.Context) {
 	common.RegisterVerificationCodeWithKey(email, code, common.EmailVerificationPurpose)
 	// The address may not belong to an account yet, so the mail follows the
 	// request language.
-	systemName := map[string]any{"SystemName": common.SystemName}
-	subject := i18n.T(c, i18n.MsgEmailVerificationSubject, systemName)
-	content := fmt.Sprintf("<p>%s</p>"+
-		"<p>%s</p>"+
-		"<p>%s</p>",
-		i18n.T(c, i18n.MsgEmailVerificationGreeting, systemName),
-		i18n.T(c, i18n.MsgEmailVerificationCode, map[string]any{"Code": code}),
-		i18n.T(c, i18n.MsgEmailVerificationValidity, map[string]any{"Minutes": common.VerificationValidMinutes}))
+	lang := i18n.StatedLang(c)
+	content := service.NewBrandedEmail(lang, i18n.Translate(lang, i18n.MsgEmailVerificationTitle),
+		i18n.Translate(lang, i18n.MsgEmailVerificationIntro, map[string]any{"Minutes": common.VerificationValidMinutes})).
+		AddCode(code)
 	// Only the sign-up form asks for the offers; binding an email to an
 	// existing account sends the code alone.
 	if c.Query("purpose") == "register" {
-		content += signupEmailPromos(i18n.StatedLang(c), common.GetTimestamp())
+		content.AddHTML(signupEmailPromos(lang, common.GetTimestamp()))
 	}
-	err = common.SendEmail(subject, email, content)
+	content.AddNote(i18n.Translate(lang, i18n.MsgEmailVerificationNotYou), "", "")
+	subject := i18n.Translate(lang, i18n.MsgEmailVerificationSubject, map[string]any{"SystemName": common.SystemName})
+	err = common.SendEmail(subject, email, content.String())
 	if err != nil {
 		common.ApiError(c, err)
 		return
@@ -286,13 +284,24 @@ func SendEmailVerification(c *gin.Context) {
 	return
 }
 
+// passwordResetResendInterval keeps one address from being flooded with reset
+// mails. It is a little shorter than the countdown on the page.
+const passwordResetResendInterval = 25 * time.Second
+
+// SendPasswordResetEmail answers the same way, and as fast, whether or not the
+// address has an account: the mail goes out after the response.
 func SendPasswordResetEmail(c *gin.Context) {
 	email := model.NormalizeEmail(c.Query("email"))
 	if err := common.Validate.Var(email, "required,email"); err != nil {
 		common.ApiErrorT(c, "Invalid parameters")
 		return
 	}
-	if user, err := model.GetUniqueUserByEmail(email); err == nil {
+	user, err := model.GetUniqueUserByEmail(email)
+	switch {
+	case err == nil:
+		if common.VerificationCodeSentWithin(email, common.PasswordResetPurpose, passwordResetResendInterval) {
+			break
+		}
 		code := common.GenerateVerificationCode(0)
 		common.RegisterVerificationCodeWithKey(email, code, common.PasswordResetPurpose)
 		link := passwordResetLink(system_setting.ServerAddress, email, code)
@@ -300,22 +309,20 @@ func SendPasswordResetEmail(c *gin.Context) {
 		if lang == "" {
 			lang = i18n.StatedLang(c)
 		}
-		systemName := map[string]any{"SystemName": common.SystemName}
-		linkParams := map[string]any{"Link": link}
-		subject := i18n.Translate(lang, i18n.MsgEmailPasswordResetSubject, systemName)
-		content := fmt.Sprintf("<p>%s</p>"+
-			"<p>%s</p>"+
-			"<p>%s </p>"+
-			"<p>%s</p>",
-			i18n.Translate(lang, i18n.MsgEmailPasswordResetGreeting, systemName),
-			i18n.Translate(lang, i18n.MsgEmailPasswordResetLink, linkParams),
-			i18n.Translate(lang, i18n.MsgEmailPasswordResetLinkFallback, linkParams),
-			i18n.Translate(lang, i18n.MsgEmailPasswordResetValidity, map[string]any{"Minutes": common.VerificationValidMinutes}))
-		err := common.SendEmail(subject, email, content)
-		if err != nil {
-			logger.LogError(c.Request.Context(), common.LogText("failed to send password reset email to %s: %s", email, err.Error()))
-		}
-	} else if err != nil && !errors.Is(err, model.ErrEmailNotFound) {
+		subject := i18n.Translate(lang, i18n.MsgEmailPasswordResetSubject, map[string]any{"SystemName": common.SystemName})
+		content := service.NewBrandedEmail(lang, i18n.Translate(lang, i18n.MsgEmailPasswordResetTitle),
+			i18n.Translate(lang, i18n.MsgEmailPasswordResetIntro, map[string]any{"Minutes": common.VerificationValidMinutes})).
+			AddButton(i18n.Translate(lang, i18n.MsgEmailPasswordResetButton), link).
+			AddNote(i18n.Translate(lang, i18n.MsgEmailPasswordResetLinkFallback), link, link).
+			AddNote(i18n.Translate(lang, i18n.MsgEmailPasswordResetNotYou), "", "").
+			String()
+		ctx := c.Request.Context()
+		gopool.Go(func() {
+			if err := common.SendEmail(subject, email, content); err != nil {
+				logger.LogError(ctx, common.LogText("failed to send password reset email to %s: %s", email, err.Error()))
+			}
+		})
+	case !errors.Is(err, model.ErrEmailNotFound):
 		logger.LogWarn(c.Request.Context(), common.LogText("skip password reset email for %s: %s", email, err.Error()))
 	}
 	c.JSON(http.StatusOK, gin.H{
@@ -325,8 +332,9 @@ func SendPasswordResetEmail(c *gin.Context) {
 }
 
 type PasswordResetRequest struct {
-	Email string `json:"email"`
-	Token string `json:"token"`
+	Email    string `json:"email"`
+	Token    string `json:"token"`
+	Password string `json:"password"`
 }
 
 // passwordResetLink builds the link mailed for a password reset. The query is
@@ -336,24 +344,34 @@ func passwordResetLink(serverAddress string, email string, code string) string {
 	return serverAddress + "/user/reset?" + query.Encode()
 }
 
+// ResetPassword sets the password the user typed on the page their reset link
+// opened. The link works once. No session is created: the user signs in with
+// the new password, so two-factor authentication still applies.
 func ResetPassword(c *gin.Context) {
 	var req PasswordResetRequest
-	err := json.NewDecoder(c.Request.Body).Decode(&req)
-	if err != nil {
-		common.ApiError(c, err)
-		return
-	}
-	req.Email = model.NormalizeEmail(req.Email)
-	if req.Email == "" || req.Token == "" {
+	if err := common.DecodeJson(c.Request.Body, &req); err != nil {
 		common.ApiErrorT(c, "Invalid parameters")
 		return
 	}
-	if !common.VerifyCodeWithKey(req.Email, req.Token, common.PasswordResetPurpose) {
+	req.Email = model.NormalizeEmail(req.Email)
+	if req.Email == "" || req.Token == "" || req.Password == "" {
+		common.ApiErrorT(c, "Invalid parameters")
+		return
+	}
+	// Checked first, so a password that breaks the rules does not use up the link.
+	if err := common.ValidateNewAccountPassword(req.Password); err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	if !common.ConsumeCodeWithKey(req.Email, req.Token, common.PasswordResetPurpose) {
 		common.ApiErrorT(c, "Password reset link is invalid or has expired")
 		return
 	}
-	password := common.GenerateVerificationCode(12)
-	err = model.ResetUserPasswordByEmail(req.Email, password)
+	user, err := model.GetUniqueUserByEmail(req.Email)
+	if err == nil {
+		err = model.ResetUserPasswordByEmail(req.Email, req.Password)
+		recordUserSecurityAudit(c, user.Id, "user.password_reset", map[string]any{"success": err == nil})
+	}
 	if err != nil {
 		if errors.Is(err, model.ErrEmailNotFound) || errors.Is(err, model.ErrEmailAmbiguous) {
 			common.ApiErrorT(c, "Password reset link is invalid or has expired")
@@ -362,11 +380,18 @@ func ResetPassword(c *gin.Context) {
 		common.ApiError(c, err)
 		return
 	}
-	common.DeleteKey(req.Email, common.PasswordResetPurpose)
+	lang := user.GetSetting().Language
+	if lang == "" {
+		lang = i18n.StatedLang(c)
+	}
+	ctx := c.Request.Context()
+	gopool.Go(func() {
+		if err := service.SendPasswordResetNotice(req.Email, lang); err != nil {
+			logger.LogError(ctx, common.LogText("failed to send password reset notice to %s: %s", req.Email, err.Error()))
+		}
+	})
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
 		"message": "",
-		"data":    password,
 	})
-	return
 }

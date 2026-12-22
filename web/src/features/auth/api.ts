@@ -159,6 +159,19 @@ export async function sendPasswordResetEmail(
   return res.data
 }
 
+/** Sets the password typed on the page a reset link opened. Works once per link. */
+export async function resetPassword(payload: {
+  email: string
+  token: string
+  password: string
+}): Promise<ApiResponse> {
+  const res = await api.post('/api/user/reset', payload, {
+    skipAuthRefresh: true,
+    skipBusinessError: true,
+  })
+  return res.data
+}
+
 // ----------------------------------------------------------------------------
 // OAuth
 // ----------------------------------------------------------------------------

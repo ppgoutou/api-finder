@@ -500,9 +500,9 @@ func checkAndSendQuotaNotify(relayInfo *relaycommon.RelayInfo, quota int, preCon
 			quotaTooLow = true
 		}
 		if quotaTooLow {
-			lang := userSetting.Language
-			prompt := i18n.Translate(lang, i18n.MsgNotifyQuotaLowTitle)
-			content, values := quotaNotifyContent(lang, userSetting.NotifyType, prompt, logger.FormatQuota(relayInfo.UserQuota))
+			// UserQuota was read before this request was charged.
+			remaining := max(relayInfo.UserQuota-consumeQuota, 0)
+			prompt, content, values := quotaNotifyContent(userSetting, i18n.MsgNotifyQuotaLowTitle, remaining)
 			err := NotifyUser(relayInfo.UserId, relayInfo.UserEmail, relayInfo.UserSetting, dto.NewNotify(dto.NotifyTypeQuotaExceed, prompt, content, values))
 			if err != nil {
 				common.SysError(common.LogText("failed to send quota notify to user %d: %s", relayInfo.UserId, err.Error()))
@@ -532,27 +532,40 @@ func checkAndSendSubscriptionQuotaNotify(relayInfo *relaycommon.RelayInfo) {
 			return
 		}
 
-		lang := userSetting.Language
-		prompt := i18n.Translate(lang, i18n.MsgNotifySubscriptionQuotaLowTitle)
-		content, values := quotaNotifyContent(lang, userSetting.NotifyType, prompt, logger.FormatQuota(int(remaining)))
+		prompt, content, values := quotaNotifyContent(userSetting, i18n.MsgNotifySubscriptionQuotaLowTitle, int(max(remaining, 0)))
 		if err := NotifyUser(relayInfo.UserId, relayInfo.UserEmail, relayInfo.UserSetting, dto.NewNotify(dto.NotifyTypeQuotaExceed, prompt, content, values)); err != nil {
 			common.SysError(common.LogText("failed to send subscription quota notify to user %d: %s", relayInfo.UserId, err.Error()))
 		}
 	})
 }
 
-// quotaNotifyContent renders a low-quota notice in the user's saved language.
-// Bark and Gotify get plain text; email and webhook get HTML with the top-up
-// link. values stay in the notify payload for webhook receivers.
-func quotaNotifyContent(lang string, notifyType string, prompt string, remaining string) (string, []any) {
-	switch notifyType {
+// quotaNotifyContent renders a low-quota notice in the user's saved language and
+// returns its title, content and values. Bark and Gotify get plain text, webhook
+// gets HTML with the top-up link, and email gets the branded layout. values stay
+// in the notify payload for webhook receivers.
+func quotaNotifyContent(userSetting dto.UserSetting, titleKey string, remaining int) (string, string, []any) {
+	lang := userSetting.Language
+	prompt := i18n.Translate(lang, titleKey)
+	quota := logger.FormatQuota(remaining)
+	switch userSetting.NotifyType {
 	case dto.NotifyTypeBark:
 		// Bark推送使用简短文本，不支持HTML
-		return i18n.Translate(lang, i18n.MsgNotifyQuotaLowBark, map[string]any{"Prompt": prompt, "Quota": remaining}), []any{prompt, remaining}
+		return prompt, i18n.Translate(lang, i18n.MsgNotifyQuotaLowBark, map[string]any{"Prompt": prompt, "Quota": quota}), []any{prompt, quota}
 	case dto.NotifyTypeGotify:
-		return i18n.Translate(lang, i18n.MsgNotifyQuotaLowGotify, map[string]any{"Prompt": prompt, "Quota": remaining}), []any{prompt, remaining}
-	default:
+		return prompt, i18n.Translate(lang, i18n.MsgNotifyQuotaLowGotify, map[string]any{"Prompt": prompt, "Quota": quota}), []any{prompt, quota}
+	case dto.NotifyTypeWebhook:
 		topUpLink := PaymentReturnURL("/wallet")
-		return i18n.Translate(lang, i18n.MsgNotifyQuotaLowEmail, map[string]any{"Prompt": prompt, "Quota": remaining, "Link": topUpLink}), []any{prompt, remaining, topUpLink, topUpLink}
+		return prompt, i18n.Translate(lang, i18n.MsgNotifyQuotaLowEmail, map[string]any{"Prompt": prompt, "Quota": quota, "Link": topUpLink}), []any{prompt, quota, topUpLink, topUpLink}
+	default:
+		subject, intro, label := i18n.MsgEmailQuotaLowSubject, i18n.MsgEmailQuotaLowIntro, i18n.MsgEmailQuotaLowLabel
+		if titleKey == i18n.MsgNotifySubscriptionQuotaLowTitle {
+			subject, intro, label = i18n.MsgEmailSubscriptionQuotaLowSubject, i18n.MsgEmailSubscriptionQuotaLowIntro, i18n.MsgEmailSubscriptionQuotaLowLabel
+		}
+		quota = logger.FormatQuotaCents(remaining)
+		content := NewBrandedEmail(lang, prompt, i18n.Translate(lang, intro)).
+			AddFigure(i18n.Translate(lang, label), quota).
+			AddButton(i18n.Translate(lang, i18n.MsgEmailQuotaLowButton), PaymentReturnURL("/wallet")).
+			AddNote(i18n.Translate(lang, i18n.MsgEmailQuotaLowThreshold), i18n.Translate(lang, i18n.MsgEmailQuotaLowThresholdLink), PaymentReturnURL("/profile"))
+		return i18n.Translate(lang, subject, map[string]any{"Quota": quota}), content.String(), nil
 	}
 }
