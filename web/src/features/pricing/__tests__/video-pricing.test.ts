@@ -19,6 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 import { describe, expect, test } from 'vitest'
 
 import {
+  getImagePricing,
   getOfficialVideoPricing,
   getPerVideoPricing,
   getReferenceOrderExample,
@@ -609,5 +610,55 @@ describe('published prices', () => {
         (source?.referencePricePerMillion ?? 0) * FACTOR
       )
     })
+  })
+})
+
+describe('image pricing with tiers the model does not declare', () => {
+  const imageModel = (
+    billingExpr: string,
+    schema: BillingUsageSchema
+  ): PricingModel =>
+    videoModel(billingExpr, {
+      model_name: 'nanobanana-3',
+      billing_usage_schema: schema,
+      model_limits: undefined,
+    })
+  const RESOLUTION_SCHEMA: BillingUsageSchema = {
+    image_count: { type: 'number', unit: 'count' },
+    resolution: { enum: ['1K', '2K', '4K'] },
+  }
+
+  test('ignores a fallback tier left over once every declared resolution is priced', () => {
+    const pricing = getImagePricing(
+      imageModel(
+        'u("resolution") == "1K" ? tier("1K", u("image_count") * 0.02) : ' +
+          'u("resolution") == "2K" ? tier("2K", u("image_count") * 0.03) : ' +
+          'u("resolution") == "4K" ? tier("4K", u("image_count") * 0.04) : ' +
+          'tier("8K", u("image_count") * 0.06)',
+        RESOLUTION_SCHEMA
+      )
+    )
+
+    expect(pricing).toEqual({
+      optionField: 'resolution',
+      rows: [
+        { option: '1K', price: 0.02 },
+        { option: '2K', price: 0.03 },
+        { option: '4K', price: 0.04 },
+      ],
+    })
+  })
+
+  test('keeps the generic display when a declared resolution has no price of its own', () => {
+    const pricing = getImagePricing(
+      imageModel(
+        'u("resolution") == "1K" ? tier("1K", u("image_count") * 0.02) : ' +
+          'u("resolution") == "8K" ? tier("8K", u("image_count") * 0.06) : ' +
+          'tier("rest", u("image_count") * 0.04)',
+        RESOLUTION_SCHEMA
+      )
+    )
+
+    expect(pricing).toBeNull()
   })
 })
