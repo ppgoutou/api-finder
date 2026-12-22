@@ -9629,6 +9629,8 @@
     "Take down": "Take down",
     "{{count}} lines": "{{count}} lines",
     "{{count}} paused": "{{count}} paused",
+    "{{count}} old names": "{{count}} old names",
+    "Old names, still callable": "Old names, still callable",
     "Multiple lines": "Multiple lines",
     "Supplier lines of {{model}}": "Supplier lines of {{model}}",
     "Make the model available before hiding it": "Make the model available before hiding it",

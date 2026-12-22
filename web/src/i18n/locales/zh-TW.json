@@ -9629,6 +9629,8 @@
     "Take down": "下架",
     "{{count}} lines": "{{count}} 條線路",
     "{{count}} paused": "{{count}} 條已暫停",
+    "{{count}} old names": "{{count}} 個舊名",
+    "Old names, still callable": "舊名（仍可呼叫）",
     "Multiple lines": "多線路",
     "Supplier lines of {{model}}": "{{model}} 的供應商線路",
     "Make the model available before hiding it": "請先恢復可用，再隱藏",

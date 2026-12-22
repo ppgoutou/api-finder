@@ -2,6 +2,7 @@ package controller
 
 import (
 	"net/http"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -35,7 +36,17 @@ func listModelsMeta(c *gin.Context, keyword, vendor string) {
 
 	// lines=multi keeps the models two or more channels serve.
 	multiLine := c.Query("lines") == "multi"
-	filtered := squareState != "" || multiLine
+	// fold_merged=true lists the names a merge hid under the merged model
+	// instead of as rows of their own.
+	foldedInto := make(map[string]string)
+	if c.Query("fold_merged") == "true" {
+		for target, merge := range readModelMerges() {
+			for _, name := range merge.Hidden {
+				foldedInto[name] = target
+			}
+		}
+	}
+	filtered := squareState != "" || multiLine || len(foldedInto) > 0
 
 	pageInfo := common.GetPageQuery(c)
 	if filtered && (pageInfo.GetPage() < 1 || pageInfo.GetPageSize() < 1) {
@@ -68,6 +79,21 @@ func listModelsMeta(c *gin.Context, keyword, vendor string) {
 				kept = append(kept, metadata)
 			}
 		}
+		// An old name folds only while it is still hidden and its merged
+		// model is in the result, so a search or filter that leaves the
+		// merged model out still finds the old name.
+		rows := make(map[string]*model.Model, len(kept))
+		for _, metadata := range kept {
+			rows[metadata.ModelName] = metadata
+		}
+		kept = slices.DeleteFunc(kept, func(metadata *model.Model) bool {
+			target := rows[foldedInto[metadata.ModelName]]
+			if target == nil || metadata.Status != model.ModelStatusDisabled {
+				return false
+			}
+			target.MergedFrom = append(target.MergedFrom, metadata.ModelName)
+			return true
+		})
 		total = int64(len(kept))
 		start := len(kept)
 		if pageInfo.GetPage()-1 <= len(kept)/pageInfo.GetPageSize() {

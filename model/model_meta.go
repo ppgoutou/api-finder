@@ -71,6 +71,9 @@ type Model struct {
 
 	MatchedModels []string `json:"matched_models,omitempty" gorm:"-"`
 	MatchedCount  int      `json:"matched_count,omitempty" gorm:"-"`
+	// MergedFrom are the hidden old names the model list shows under this
+	// merged model.
+	MergedFrom []string `json:"merged_from,omitempty" gorm:"-"`
 
 	HasMetadata            bool             `json:"has_metadata" gorm:"-"`
 	ConfiguredChannelCount int              `json:"configured_channel_count" gorm:"-"`

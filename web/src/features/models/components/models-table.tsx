@@ -43,6 +43,7 @@ import { modelsQueryKeys, vendorsQueryKeys } from '../lib'
 import type { Model, ModelSquareState } from '../types'
 import { DataTableBulkActions } from './data-table-bulk-actions'
 import { ModelLinesPanel } from './model-lines-panel'
+import { ModelLinks } from './model-merge-card'
 import { useModelsColumns, type ModelLinesState } from './models-columns'
 import { useModels } from './models-provider'
 
@@ -160,6 +161,7 @@ export function ModelsTable() {
         return requireServerSuccess(
           await searchModels({
             include_channel_models: true,
+            fold_merged: true,
             keyword: globalFilter,
             vendor: activeVendorFilter,
             status: statusFilterValue,
@@ -174,6 +176,7 @@ export function ModelsTable() {
       return requireServerSuccess(
         await getModels({
           include_channel_models: true,
+          fold_merged: true,
           p: pagination.pageIndex + 1,
           page_size: pagination.pageSize,
         })
@@ -364,6 +367,12 @@ export function ModelsTable() {
                 colSpan={row.getVisibleCells().length}
                 className='p-0 pb-2 pl-10'
               >
+                {(row.original.merged_from?.length ?? 0) > 0 && (
+                  <div className='text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-xs'>
+                    <span>{t('Old names, still callable')}</span>
+                    <ModelLinks names={row.original.merged_from ?? []} />
+                  </div>
+                )}
                 <ModelLinesPanel
                   modelName={row.original.model_name}
                   view={linesQuery.data?.[row.original.model_name]}

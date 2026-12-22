@@ -209,3 +209,51 @@ func TestMergeModelsPutsOneNameOnEverySupplierLine(t *testing.T) {
 	assert.Equal(t, http.StatusBadRequest, code)
 	assert.False(t, ok)
 }
+
+// TestModelListFoldsMergedOldNames lists a merge's hidden old names under
+// the merged model when asked to, and on their own whenever the merged model
+// is not in the result or an old name was listed again.
+func TestModelListFoldsMergedOldNames(t *testing.T) {
+	modelManagementDB(t, "sqlite", "")
+	for _, metadata := range []*model.Model{
+		{ModelName: "clip", Status: model.ModelStatusEnabled},
+		{ModelName: "clip-N", Status: model.ModelStatusEnabled},
+		{ModelName: "clip-S", Status: model.ModelStatusEnabled},
+		{ModelName: "other", Status: model.ModelStatusEnabled},
+	} {
+		require.NoError(t, metadata.Insert())
+	}
+	// The default tag turns a zero status into 1 on insert.
+	require.NoError(t, model.DB.Model(&model.Model{}).Where("model_name = ?", "clip-N").Update("status", model.ModelStatusDisabled).Error)
+	require.NoError(t, writeOnboardingOption(modelMergesOption, map[string]modelMerge{
+		"clip": {Sources: []string{"clip-N", "clip-S"}, Hidden: []string{"clip-N", "clip-S"}},
+	}))
+
+	list := func(handler gin.HandlerFunc, path string) (map[string][]string, int64) {
+		t.Helper()
+		var response struct {
+			Data struct {
+				Items []model.Model `json:"items"`
+				Total int64         `json:"total"`
+			} `json:"data"`
+		}
+		modelManagementRequest(t, handler, http.MethodGet, path, nil, &response)
+		rows := make(map[string][]string, len(response.Data.Items))
+		for _, item := range response.Data.Items {
+			rows[item.ModelName] = item.MergedFrom
+		}
+		return rows, response.Data.Total
+	}
+
+	rows, total := list(GetAllModelsMeta, "/api/models/?fold_merged=true&p=1&page_size=10")
+	assert.Equal(t, map[string][]string{"clip": {"clip-N"}, "clip-S": nil, "other": nil}, rows,
+		"the hidden old name folds; the one listed again keeps its row")
+	assert.EqualValues(t, 3, total)
+
+	rows, total = list(GetAllModelsMeta, "/api/models/?p=1&page_size=10")
+	assert.Len(t, rows, 4, "without the option every name has its own row")
+	assert.EqualValues(t, 4, total)
+
+	rows, _ = list(SearchModelsMeta, "/api/models/search?fold_merged=true&keyword=clip-N&p=1&page_size=10")
+	assert.Equal(t, map[string][]string{"clip-N": nil}, rows, "a search that leaves the merged model out still finds the old name")
+}

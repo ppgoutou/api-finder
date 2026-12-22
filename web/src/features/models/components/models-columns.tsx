@@ -273,6 +273,7 @@ export function useModelsColumns(
           const paused = view?.lines.filter((line) => line.paused).length ?? 0
           const routable =
             view?.lines.filter((line) => line.routable).length ?? 0
+          const merged = row.original.merged_from?.length ?? 0
           return (
             <div className='min-w-0 text-sm'>
               <span className='font-medium'>
@@ -290,6 +291,11 @@ export function useModelsColumns(
               {paused > 0 && (
                 <div className='text-warning text-xs'>
                   {t('{{count}} paused', { count: paused })}
+                </div>
+              )}
+              {merged > 0 && (
+                <div className='text-muted-foreground text-xs'>
+                  {t('{{count}} old names', { count: merged })}
                 </div>
               )}
             </div>

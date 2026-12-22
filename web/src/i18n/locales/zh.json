@@ -9629,6 +9629,8 @@
     "Take down": "下架",
     "{{count}} lines": "{{count}} 条线路",
     "{{count}} paused": "{{count}} 条已暂停",
+    "{{count}} old names": "{{count}} 个旧名",
+    "Old names, still callable": "旧名（仍可调用）",
     "Multiple lines": "多线路",
     "Supplier lines of {{model}}": "{{model}} 的供应商线路",
     "Make the model available before hiding it": "请先恢复可用，再隐藏",

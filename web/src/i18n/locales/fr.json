@@ -9629,6 +9629,8 @@
     "Take down": "Retirer",
     "{{count}} lines": "{{count}} lignes",
     "{{count}} paused": "{{count}} en pause",
+    "{{count}} old names": "{{count}} anciens noms",
+    "Old names, still callable": "Anciens noms, toujours utilisables",
     "Multiple lines": "Plusieurs lignes",
     "Supplier lines of {{model}}": "Lignes fournisseur de {{model}}",
     "Make the model available before hiding it": "Rendez le modèle disponible avant de le masquer",
