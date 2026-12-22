@@ -10055,6 +10055,7 @@
     "{{model}} is ignored for now": "{{model}} is ignored for now",
     "This issue is already closed": "This issue is already closed",
     "Invalid diagnosis rules": "Invalid diagnosis rules",
-    "This price cannot be raised here. Change it on the Prices tab.": "This price cannot be raised here. Change it on the Prices tab."
+    "This price cannot be raised here. Change it on the Prices tab.": "This price cannot be raised here. Change it on the Prices tab.",
+    "{{count}} hours": "{{count}} hours"
   }
 }

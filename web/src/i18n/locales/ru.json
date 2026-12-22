@@ -10055,6 +10055,7 @@
     "{{model}} is ignored for now": "{{model}} пока игнорируется",
     "This issue is already closed": "Эта проблема уже закрыта",
     "Invalid diagnosis rules": "Недопустимые правила диагностики",
-    "This price cannot be raised here. Change it on the Prices tab.": "Эту цену нельзя повысить здесь. Измените её на вкладке «Цены»."
+    "This price cannot be raised here. Change it on the Prices tab.": "Эту цену нельзя повысить здесь. Измените её на вкладке «Цены».",
+    "{{count}} hours": "{{count}} ч"
   }
 }

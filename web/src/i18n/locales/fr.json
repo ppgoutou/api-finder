@@ -10055,6 +10055,7 @@
     "{{model}} is ignored for now": "{{model}} est ignoré pour l’instant",
     "This issue is already closed": "Ce problème est déjà clos",
     "Invalid diagnosis rules": "Règles de diagnostic non valides",
-    "This price cannot be raised here. Change it on the Prices tab.": "Ce prix ne peut pas être relevé ici. Modifiez-le dans l’onglet Prix."
+    "This price cannot be raised here. Change it on the Prices tab.": "Ce prix ne peut pas être relevé ici. Modifiez-le dans l’onglet Prix.",
+    "{{count}} hours": "{{count}} h"
   }
 }

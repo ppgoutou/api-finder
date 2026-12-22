@@ -10055,6 +10055,7 @@
     "{{model}} is ignored for now": "Đã tạm bỏ qua {{model}}",
     "This issue is already closed": "Vấn đề này đã đóng",
     "Invalid diagnosis rules": "Quy tắc chẩn đoán không hợp lệ",
-    "This price cannot be raised here. Change it on the Prices tab.": "Không thể tăng giá này tại đây. Hãy đổi trong tab Giá."
+    "This price cannot be raised here. Change it on the Prices tab.": "Không thể tăng giá này tại đây. Hãy đổi trong tab Giá.",
+    "{{count}} hours": "{{count}} giờ"
   }
 }

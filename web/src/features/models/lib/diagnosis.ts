@@ -239,6 +239,9 @@ export function marginText(margin: number): string {
 
 export function minutesText(seconds: number, t: TFunction): string {
   if (seconds < 60) return t('{{seconds}}s', { seconds })
+  if (seconds >= 2 * 60 * 60) {
+    return t('{{count}} hours', { count: Math.round(seconds / 3600) })
+  }
   return t('{{minutes}} min', {
     minutes: formatNumber(Math.round(seconds / 60)),
   })

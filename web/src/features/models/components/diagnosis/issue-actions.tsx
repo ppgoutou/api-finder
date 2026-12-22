@@ -81,7 +81,7 @@ export function IssueActions(props: { issue: ModelIssue }) {
     },
   })
 
-  const openTab = (tab: 'pricing' | 'routes', label: string) => (
+  const openTab = (tab: 'overview' | 'pricing' | 'routes', label: string) => (
     <Button
       variant='outline'
       nativeButton={false}
@@ -96,7 +96,11 @@ export function IssueActions(props: { issue: ModelIssue }) {
       {label}
     </Button>
   )
-  const openRoutes = openTab('routes', t('Open routes'))
+  // A model with one line has no routes page.
+  const routable = !issue.evidence.lines || issue.evidence.lines.length > 1
+  const openRoutes = routable
+    ? openTab('routes', t('Open routes'))
+    : openTab('overview', t('Model details'))
   const openPrices = openTab('pricing', t('Open prices'))
   const openLogs = (label: string) => (
     <Button

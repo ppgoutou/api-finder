@@ -177,7 +177,11 @@ function PriceTable(props: { prices: IssuePrice[] }) {
       header: t('Tier'),
       cell: (row) => row.tier || t('Per request'),
     },
-    { id: 'field', header: t('Unit'), cell: (row) => row.field || '—' },
+    {
+      id: 'field',
+      header: t('Unit'),
+      cell: (row) => (row.field ? t(row.field) : '—'),
+    },
     {
       id: 'before',
       header: t('Last handled'),

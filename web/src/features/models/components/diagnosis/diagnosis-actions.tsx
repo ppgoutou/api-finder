@@ -44,7 +44,7 @@ export function DiagnosisActions() {
   })
   const data = diagnosis.data
   return (
-    <div className='flex flex-wrap items-center gap-2'>
+    <>
       {data && data.check.at > 0 && (
         <span className='text-muted-foreground text-sm'>
           {t('Checked {{time}}, every {{minutes}} minutes', {
@@ -79,6 +79,6 @@ export function DiagnosisActions() {
           onClose={() => setRulesOpen(false)}
         />
       )}
-    </div>
+    </>
   )
 }

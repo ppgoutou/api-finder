@@ -47,6 +47,11 @@ import { RecentStrip } from './recent-strip'
 /** The hours an issue can be ignored for; 0 waits until its data changes. */
 const IGNORE_HOURS = [24, 7 * 24, 0] as const
 
+/** Stands for a figure the issue does not have, so its column still reads. */
+const NO_DATA = (
+  <span className='text-muted-foreground hidden lg:inline'>—</span>
+)
+
 /** One issue: closed its conclusion, open the data, the basis and the fix. */
 export function IssueRow(props: {
   issue: ModelIssue
@@ -118,6 +123,7 @@ export function IssueRow(props: {
             />
           </span>
           <span className='flex flex-col tabular-nums'>
+            {total === 0 && NO_DATA}
             {total > 0 && (
               <>
                 <span
@@ -135,7 +141,11 @@ export function IssueRow(props: {
             )}
           </span>
           <span>
-            {evidence.recent && <RecentStrip recent={evidence.recent} />}
+            {evidence.recent ? (
+              <RecentStrip recent={evidence.recent} />
+            ) : (
+              NO_DATA
+            )}
           </span>
         </span>
       </CollapsibleTrigger>

@@ -10055,6 +10055,7 @@
     "{{model}} is ignored for now": "已暫不處理 {{model}}",
     "This issue is already closed": "這個問題已經關閉",
     "Invalid diagnosis rules": "判斷規則無效",
-    "This price cannot be raised here. Change it on the Prices tab.": "這個價格不能在這裡上調，請到「價格」裡修改。"
+    "This price cannot be raised here. Change it on the Prices tab.": "這個價格不能在這裡上調，請到「價格」裡修改。",
+    "{{count}} hours": "{{count}} 小時"
   }
 }

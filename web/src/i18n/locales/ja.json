@@ -10055,6 +10055,7 @@
     "{{model}} is ignored for now": "{{model}} は今は対応しないことにしました",
     "This issue is already closed": "この問題はすでに閉じられています",
     "Invalid diagnosis rules": "判定ルールが無効です",
-    "This price cannot be raised here. Change it on the Prices tab.": "この価格はここでは引き上げられません。「価格」タブで変更してください。"
+    "This price cannot be raised here. Change it on the Prices tab.": "この価格はここでは引き上げられません。「価格」タブで変更してください。",
+    "{{count}} hours": "{{count}} 時間"
   }
 }

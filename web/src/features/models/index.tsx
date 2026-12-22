@@ -182,7 +182,9 @@ function ModelsContent() {
     <>
       <SectionPageLayout
         fixedContent
-        stackActionsOnMobile={activeSection === 'metadata'}
+        stackActionsOnMobile={
+          activeSection === 'metadata' || activeSection === 'diagnosis'
+        }
       >
         <SectionPageLayout.Title>{t(meta.titleKey)}</SectionPageLayout.Title>
         <SectionPageLayout.Actions>{actions}</SectionPageLayout.Actions>
@@ -191,7 +193,7 @@ function ModelsContent() {
             <Tabs value={activeSection} onValueChange={handleSectionChange}>
               <TabsList className='max-w-full flex-wrap justify-start group-data-horizontal/tabs:h-auto'>
                 {sections.map((section) => (
-                  <TabsTrigger key={section} value={section}>
+                  <TabsTrigger key={section} value={section} className='h-6'>
                     {t(SECTION_META[section].tabKey)}
                     {section === 'diagnosis' && urgentIssues > 0 && (
                       <Badge
