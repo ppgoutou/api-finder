@@ -352,6 +352,8 @@ func AddToken(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
 		"message": "",
+		// The id only: reading the key itself goes through its own audited route.
+		"data": gin.H{"id": cleanToken.Id},
 	})
 }
 
