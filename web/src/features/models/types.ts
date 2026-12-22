@@ -736,7 +736,17 @@ export type ModelRouteLineView = {
 }
 
 /** One clock hour of a line's results; ts is the hour's start in seconds. */
-export type RouteLineHour = { ts: number; successes: number; total: number }
+export type RouteLineHour = {
+  ts: number
+  successes: number
+  total: number
+  /** Successes of the hour that came with a generation time: tasks. */
+  timed?: number
+  /** Their generation times added up, in seconds. */
+  seconds?: number
+  /** The longest of them, in seconds. */
+  slowest?: number
+}
 
 /** The model's price and line costs at one priced option, such as 720p. */
 export type ModelRouteSpec = {

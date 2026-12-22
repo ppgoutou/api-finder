@@ -19,6 +19,8 @@ For commercial licensing, please contact support@quantumnous.com
 import { describe, expect, it } from 'vitest'
 
 import {
+  groupRouteSpecs,
+  routeGenerationTime,
   routeMarginSummary,
   routeNeedsAttention,
   routeSpecMargin,
@@ -99,5 +101,51 @@ describe('routeNeedsAttention', () => {
     const many = { ...healthy, lines: [line(1, { hourly: hours(5, 20) })] }
     expect(routeNeedsAttention(few, ['default'], 15)).toBe(false)
     expect(routeNeedsAttention(many, ['default'], 15)).toBe(true)
+  })
+})
+
+describe('route price rows', () => {
+  const specs = [
+    { label: '360p', price: 1.5, costs: { '1': 0.9, '2': 0.8 } },
+    { label: '720p', price: 1.5, costs: { '1': 0.9, '2': 0.8 } },
+    { label: '1080p', price: 1.5, costs: { '1': 0.9, '2': 1.2 } },
+    { label: '4k', price: 3, costs: { '1': 0.9, '2': 0.8 } },
+  ]
+
+  it('puts options with one price and the same line costs in one row', () => {
+    expect(
+      groupRouteSpecs(specs, [1, 2]).map((row) => row.labels.join(' '))
+    ).toEqual(['360p 720p', '1080p', '4k'])
+  })
+
+  it('ignores the cost of a line that is not shown', () => {
+    expect(
+      groupRouteSpecs(specs, [1]).map((row) => row.labels.join(' '))
+    ).toEqual(['360p 720p 1080p', '4k'])
+  })
+})
+
+describe('route generation time', () => {
+  it('averages over the timed successes and keeps the longest', () => {
+    expect(
+      routeGenerationTime([
+        { ts: 0, successes: 3, total: 4, timed: 2, seconds: 100, slowest: 70 },
+        {
+          ts: 3600,
+          successes: 1,
+          total: 1,
+          timed: 1,
+          seconds: 200,
+          slowest: 200,
+        },
+      ])
+    ).toEqual({ tasks: 3, average: 100, slowest: 200 })
+  })
+
+  it('has none when no success came with a time', () => {
+    expect(
+      routeGenerationTime([{ ts: 0, successes: 3, total: 4 }])
+    ).toBeUndefined()
+    expect(routeGenerationTime(undefined)).toBeUndefined()
   })
 })

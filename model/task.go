@@ -877,3 +877,21 @@ func (t *Task) ToOpenAIVideo() *dto.OpenAIVideo {
 	}
 	return openAIVideo
 }
+
+// GenerationSeconds is how long the task took from submit to finish, and
+// false when its times do not give one.
+func (t *Task) GenerationSeconds() (int64, bool) {
+	// Times reported by a plugin may be in milliseconds.
+	submit, finish := t.SubmitTime, t.FinishTime
+	if submit > 1e11 {
+		submit /= 1000
+	}
+	if finish > 1e11 {
+		finish /= 1000
+	}
+	seconds := finish - submit
+	if submit <= 0 || seconds < 0 || seconds > 7*24*3600 {
+		return 0, false
+	}
+	return seconds, true
+}

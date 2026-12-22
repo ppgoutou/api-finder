@@ -9835,8 +9835,6 @@
     "{{successes}} / {{total}} succeeded": "成功 {{successes}} / 共 {{total}}",
     "No requests this hour": "該小時沒有請求",
     "Option": "規格",
-    "{{name}} cost": "{{name}} 成本",
-    "{{name}} margin": "{{name}} 毛利率",
     "Under {{floor}}, this option skips the line": "低於 {{floor}}，這檔跳過此線路",
     "Under {{floor}}": "低於 {{floor}}",
     "Price and margin by option": "各規格價格與毛利率",
@@ -9865,6 +9863,11 @@
     "Margin range": "毛利率範圍",
     "Alerts": "提醒",
     "Selling price": "售價",
-    "Other options": "其他規格"
+    "Other options": "其他規格",
+    "Line cost": "成本",
+    "Fastest": "最快",
+    "{{time}} slower": "慢 {{time}}",
+    "Slowest {{time}} · {{tasks}} finished tasks": "最慢 {{time}} · 依 {{tasks}} 個成功任務",
+    "{{options}} options at the same price": "{{options}} 個規格價格相同"
   }
 }

@@ -50,6 +50,55 @@ export function modelRouteHours(view: ModelRouteView): RouteLineHour[] {
   return [...byTs.values()].sort((a, b) => a.ts - b.ts)
 }
 
+/** Generation times of a line's tasks over a run of hours, in seconds. */
+export type RouteGenerationTime = {
+  /** Successful tasks the times come from. */
+  tasks: number
+  average: number
+  slowest: number
+}
+
+/** Undefined when no success of the hours came with a generation time. */
+export function routeGenerationTime(
+  hours: RouteLineHour[] | undefined
+): RouteGenerationTime | undefined {
+  let tasks = 0
+  let seconds = 0
+  let slowest = 0
+  for (const hour of hours ?? []) {
+    tasks += hour.timed ?? 0
+    seconds += hour.seconds ?? 0
+    slowest = Math.max(slowest, hour.slowest ?? 0)
+  }
+  if (tasks <= 0) return undefined
+  return { tasks, average: seconds / tasks, slowest }
+}
+
+/**
+ * The options of a model in rows for its price table: options with the same
+ * price and the same cost on every line shown share a row, in the order
+ * they first appear.
+ */
+export function groupRouteSpecs(
+  specs: ModelRouteSpec[],
+  channelIds: number[]
+): { labels: string[]; spec: ModelRouteSpec }[] {
+  const rows = new Map<string, { labels: string[]; spec: ModelRouteSpec }>()
+  for (const spec of specs) {
+    const key = JSON.stringify([
+      spec.price ?? null,
+      ...channelIds.map((id) => spec.costs[String(id)] ?? null),
+    ])
+    const row = rows.get(key)
+    if (row) {
+      row.labels.push(spec.label)
+    } else {
+      rows.set(key, { labels: [spec.label], spec })
+    }
+  }
+  return [...rows.values()]
+}
+
 /**
  * Gross margin, as a fraction, of one option on one line for a user group:
  * what the group pays against what the line costs. Undefined when the price

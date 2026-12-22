@@ -393,16 +393,8 @@ func RecordTaskGenerationTime(task *Task) error {
 	if common.UsingLogDatabase(common.DatabaseTypeClickHouse) {
 		return nil
 	}
-	// Times reported by a plugin may be in milliseconds.
-	submit, finish := task.SubmitTime, task.FinishTime
-	if submit > 1e11 {
-		submit /= 1000
-	}
-	if finish > 1e11 {
-		finish /= 1000
-	}
-	seconds := finish - submit
-	if submit <= 0 || seconds < 0 || seconds > 7*24*3600 {
+	seconds, ok := task.GenerationSeconds()
+	if !ok {
 		return nil
 	}
 	return LOG_DB.Model(&Log{}).

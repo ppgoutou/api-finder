@@ -61,11 +61,19 @@ const settings: ModelRouteSettings = {
 }
 
 /** A day of hours with every attempt in the latest one. */
-function day(successes: number, total: number): RouteLineHour[] {
+function day(
+  successes: number,
+  total: number,
+  time?: { seconds: number; slowest: number }
+): RouteLineHour[] {
   return Array.from({ length: 24 }, (_, index) => ({
     ts: 1_800_000_000 + index * 3600,
     successes: index === 23 ? successes : 0,
     total: index === 23 ? total : 0,
+    // Every success of the hour was a task when times are given.
+    timed: index === 23 && time ? successes : 0,
+    seconds: index === 23 && time ? time.seconds : 0,
+    slowest: index === 23 && time ? time.slowest : 0,
   }))
 }
 
@@ -130,6 +138,7 @@ const views: ModelRouteView[] = [
     specs: [
       { label: '720p', price: 1, costs: { '4': 0.6, '5': 0.9 } },
       { label: '1080p', price: 2, costs: { '4': 1.2, '5': 1 } },
+      { label: '4k', price: 2, costs: { '4': 1.2, '5': 1 } },
     ],
     group_ratios: { default: 1, vip: 0.92 },
     refusals_24h: 3,
@@ -141,7 +150,7 @@ const views: ModelRouteView[] = [
         priority: 0,
         weight: 0,
         success: { successes: 0, total: 0 },
-        hourly: day(18, 20),
+        hourly: day(18, 20, { seconds: 1800, slowest: 245 }),
         groups: ['default', 'vip'],
         routable: true,
       },
@@ -152,7 +161,7 @@ const views: ModelRouteView[] = [
         priority: 0,
         weight: 0,
         success: { successes: 0, total: 0 },
-        hourly: day(2, 5),
+        hourly: day(2, 5, { seconds: 290, slowest: 150 }),
         groups: ['default', 'vip'],
         routable: true,
       },
@@ -332,13 +341,40 @@ describe('ModelRoutesSection', () => {
     ).toContain('Refused for margin in 24 hours: 3')
   })
 
+  it('shows each line’s average generation time, the fastest and how far the others are behind', async () => {
+    renderSection()
+    await screen.findByText('image')
+    const image = await openRow('image')
+
+    const east = within(
+      image.getByText('18 / 20 succeeded').closest('tr') as HTMLElement
+    )
+    expect(east.getByText('1m 40s')).toBeTruthy()
+    expect(east.getByText('Fastest')).toBeTruthy()
+    expect(east.getByText('Slowest 4m 5s · 18 finished tasks')).toBeTruthy()
+    const far = within(
+      image.getByText('2 / 5 succeeded').closest('tr') as HTMLElement
+    )
+    expect(far.getByText('2m 25s')).toBeTruthy()
+    expect(far.getByText('45s slower')).toBeTruthy()
+    expect(far.queryByText('Fastest')).toBeNull()
+
+    // North answered at once: its successes carry no generation time.
+    const video = await openRow('video')
+    const north = within(
+      video.getByText('9 / 10 succeeded').closest('tr') as HTMLElement
+    )
+    expect(north.queryByText('Fastest')).toBeNull()
+    expect(north.queryByText(/finished tasks/)).toBeNull()
+  })
+
   it('lists price, cost and margin at each option and marks a margin under the floor', async () => {
     renderSection()
     await screen.findByText('image')
     const image = await openRow('image')
 
-    expect(image.getByRole('columnheader', { name: 'East cost' })).toBeTruthy()
-    expect(image.getByRole('columnheader', { name: 'Far margin' })).toBeTruthy()
+    expect(image.getByRole('columnheader', { name: 'East' })).toBeTruthy()
+    expect(image.getByRole('columnheader', { name: 'Far' })).toBeTruthy()
     const row720 = within(
       image.getByRole('cell', { name: '720p' }).closest('tr') as HTMLElement
     )
@@ -349,9 +385,13 @@ describe('ModelRoutesSection', () => {
     expect(
       row720.getByText('Under 15%, this option skips the line')
     ).toBeTruthy()
+    // 1080p and 4k cost the same on both lines, so they share a row.
+    expect(image.queryByRole('cell', { name: '1080p' })).toBeNull()
     const row1080 = within(
-      image.getByRole('cell', { name: '1080p' }).closest('tr') as HTMLElement
+      image.getByText('1080p · 4k').closest('tr') as HTMLElement
     )
+    expect(row1080.getByText('2 options at the same price')).toBeTruthy()
+    expect(image.getAllByText('Line cost')).toHaveLength(4)
     expect(row1080.getByText('50%')).toBeTruthy()
     expect(
       row1080.queryByText('Under 15%, this option skips the line')
