@@ -9813,8 +9813,6 @@
     "This client kept sending requests with too low a balance: {{count}} requests were refused, the last at {{time}}. Each refusal is counted here instead of a log of its own.": "Ứng dụng này tiếp tục gửi yêu cầu khi số dư không đủ: đã từ chối {{count}} yêu cầu, lần cuối lúc {{time}}. Mỗi lần từ chối được đếm vào bản ghi này thay vì ghi riêng.",
     "Upload speed limit (Mbps)": "Giới hạn tốc độ tải lên (Mbps)",
     "Keeps copies to this bucket from using the whole outbound line of the server, so site and API replies stay fast. Keep it below the server bandwidth. 0 means no limit.": "Giới hạn tốc độ sao chép vào bucket này để không chiếm hết băng thông ra của máy chủ, giúp trang web và API phản hồi nhanh. Hãy đặt thấp hơn băng thông máy chủ. 0 là không giới hạn.",
-    "Only one supplier line ({{count}})": "Chỉ còn một tuyến nhà cung cấp ({{count}})",
-    "Each group has only this one line, so these are not routed; they move back up once a second line joins": "Mỗi nhóm chỉ có tuyến này nên không định tuyến; sẽ quay lại phía trên khi có tuyến thứ hai",
     "Make a sample video first": "Thử làm một video mẫu trước",
     "Make this sample": "Tạo video mẫu này",
     "Make this sample · {{price}}": "Tạo video mẫu này · {{price}}",
