@@ -302,7 +302,7 @@ var (
 	// asset, so the customer is told to turn audio off or drop music cues.
 	musicCopyrightPatterns = []string{"音乐版权", "生成的音频：审核判定可能涉及版权", "生成的音频可能涉及版权", "generated audio copyright"}
 	// The supplier's own download of a reference URL timed out.
-	materialDownloadTimeoutPatterns = []string{"外部素材下载超时", "文件下载超时", "timeout while downloading url", "file download timed out"}
+	materialDownloadTimeoutPatterns = []string{"外部素材下载超时", "文件下载超时", "下载参考素材超时", "timeout while downloading url", "file download timed out"}
 	// A reference the supplier could not fetch or open, in its own words.
 	// "参考图无法访问：第 1 张参考图" is Fenglang naming the link it could not open;
 	// "参考图无法读取" is MaxForAI's image route, sent with HTTP 500;
@@ -506,10 +506,10 @@ var failReasonRules = []rule{
 	{CodeTaskServiceUnavailable, queueFullPatterns},
 	// A supplier's gateway HTML error page stored as the fail reason, and
 	// AiMasker's "生成失败，冻结积分已退回", MaxForAI's "本次生成未成功" and
-	// "任务生成失败，请稍后重试" and Fenglang's "生成失败，请重试", which name no
-	// cause.
+	// "任务生成失败，请稍后重试", its Muse line's "上游请求暂时异常" and Fenglang's
+	// "生成失败，请重试", which name no cause.
 	{CodeTaskServiceUnavailable, []string{"502 bad gateway", "504 gateway time-out", "冻结积分已退回", "本次生成未成功",
-		"生成失败，请重试", "生成失败，请稍后重试"}},
+		"生成失败，请重试", "生成失败，请稍后重试", "上游请求暂时异常"}},
 }
 
 // A supplier that stops tasks after 30 minutes reported the stop with the text
