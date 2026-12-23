@@ -17,7 +17,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { Link } from '@tanstack/react-router'
-import { Clapperboard, FlaskConical, Layers, Sparkles } from 'lucide-react'
+import { FlaskConical, Layers, Sparkles } from 'lucide-react'
+import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { SectionPageLayout } from '@/components/layout'
@@ -32,108 +33,20 @@ import {
 } from '@/components/ui/empty'
 import { Skeleton } from '@/components/ui/skeleton'
 import { TitledCard } from '@/components/ui/titled-card'
-import type { StudioModel } from '@/features/video-studio/constants'
+import { usePricingData } from '@/features/pricing/hooks/use-pricing-data'
+import { modelCoversByName } from '@/features/pricing/lib/card-covers'
 import { useStudioBalance } from '@/features/video-studio/hooks/use-studio-balance'
 import { useStudioModels } from '@/features/video-studio/hooks/use-studio-models'
 import { formatWorkCost } from '@/features/video-studio/lib/work-cost'
-import { getLobeIcon } from '@/lib/lobe-icon'
 
-import type { VideoCardBatch, VideoCardPoolItem } from './api'
+import type { VideoCardBatch } from './api'
+import { PoolModelCard } from './components/pool-model-card'
 import { VideoCard, type VideoCardModel } from './components/video-card'
 import { VideoCardHistory } from './components/video-card-history'
 import { VideoCardPacks } from './components/video-card-packs'
 import { useVideoCards } from './hooks/use-video-cards'
-import {
-  cardsForVideo,
-  formatCardDate,
-  lowestCardsForModel,
-  nextExpiringBatch,
-} from './lib/cards'
-
-interface PoolEntry {
-  item: VideoCardPoolItem
-  /** The model as the studio offers it; missing while it is not on sale. */
-  studio?: StudioModel
-}
-
-function PoolModelTile(props: { entry: PoolEntry }) {
-  const { t } = useTranslation()
-  const { item, studio } = props.entry
-  const resolutions = (studio?.resolutions ?? []).filter(
-    (resolution) => cardsForVideo([item], item.model, resolution) !== null
-  )
-  const lowest = lowestCardsForModel(item, studio?.resolutions ?? [])
-  const costs = new Set(
-    resolutions.map((resolution) =>
-      cardsForVideo([item], item.model, resolution)
-    )
-  )
-  const sameCost = costs.size <= 1
-  let costLine = t('Not on offer right now')
-  if (lowest !== null) {
-    costLine = sameCost
-      ? t('{{count}} cards per video', { count: lowest })
-      : t('From {{count}} cards per video', { count: lowest })
-  }
-  const specs = [
-    studio
-      ? t('{{min}}–{{max}} s', {
-          min: studio.duration[0],
-          max: studio.duration[1],
-        })
-      : '',
-    studio && sameCost ? resolutions.join(' / ') : '',
-    studio?.referenceLimits?.image
-      ? t('Up to {{count}} reference images', {
-          count: studio.referenceLimits.image,
-        })
-      : '',
-  ].filter(Boolean)
-
-  return (
-    <div className='bg-card rounded-card flex flex-col gap-3 border p-4'>
-      <div className='flex items-center gap-3'>
-        <span className='bg-muted rounded-control flex size-10 shrink-0 items-center justify-center'>
-          {getLobeIcon(studio?.icon, 22)}
-        </span>
-        <div className='min-w-0'>
-          <p className='truncate font-medium'>{studio?.label ?? item.model}</p>
-          <p className='text-muted-foreground text-body-sm'>{costLine}</p>
-        </div>
-      </div>
-      {!sameCost && (
-        <ul className='flex flex-wrap gap-1.5'>
-          {resolutions.map((resolution) => (
-            <li key={resolution}>
-              <Badge variant='secondary'>
-                {t('{{resolution}} · {{count}} cards', {
-                  resolution,
-                  count: cardsForVideo([item], item.model, resolution) ?? 0,
-                })}
-              </Badge>
-            </li>
-          ))}
-        </ul>
-      )}
-      {specs.length > 0 && (
-        <p className='text-muted-foreground text-body-sm'>
-          {specs.join(' · ')}
-        </p>
-      )}
-      <Button
-        variant='outline'
-        size='sm'
-        className='mt-auto self-start'
-        disabled={!studio || studio.unavailable || lowest === null}
-        nativeButton={false}
-        render={<Link to='/video-studio' search={{ model: item.model }} />}
-      >
-        <Clapperboard aria-hidden />
-        {t('Make a video with it')}
-      </Button>
-    </div>
-  )
-}
+import { formatCardDate, nextExpiringBatch } from './lib/cards'
+import { officialModelName } from './lib/model-card-art'
 
 function BatchRow(props: { batch: VideoCardBatch }) {
   const { t } = useTranslation()
@@ -174,6 +87,8 @@ export function VideoCards() {
   const cards = useVideoCards()
   const studioModels = useStudioModels()
   const balance = useStudioBalance(null)
+  const { categories } = usePricingData(true, true)
+  const covers = useMemo(() => modelCoversByName(categories), [categories])
 
   if (cards.loading) {
     return (
@@ -210,13 +125,13 @@ export function VideoCards() {
     )
   }
 
-  const entries: PoolEntry[] = cards.pool.map((item) => ({
+  const entries = cards.pool.map((item) => ({
     item,
     studio: studioModels.find((model) => model.name === item.model),
   }))
   const cardModels: VideoCardModel[] = entries.map((entry) => ({
     name: entry.item.model,
-    label: entry.studio?.label ?? entry.item.model,
+    label: officialModelName(entry.studio?.label ?? entry.item.model),
     icon: entry.studio?.icon,
   }))
   const expiring = nextExpiringBatch(cards.batches)
@@ -303,7 +218,7 @@ export function VideoCards() {
           <TitledCard
             title={t('Models in the pool')}
             description={t(
-              'Each model shows how many cards one video takes. Length does not change the number.'
+              'Cards are charged by resolution. Length does not change the number.'
             )}
             icon={<Layers aria-hidden />}
             disableHoverEffect
@@ -314,9 +229,14 @@ export function VideoCards() {
                 {t('No model is in the pool yet.')}
               </p>
             ) : (
-              <div className='grid gap-3 sm:grid-cols-2 xl:grid-cols-4'>
+              <div className='grid gap-x-5 gap-y-7 md:grid-cols-2'>
                 {entries.map((entry) => (
-                  <PoolModelTile key={entry.item.model} entry={entry} />
+                  <PoolModelCard
+                    key={entry.item.model}
+                    item={entry.item}
+                    studio={entry.studio}
+                    coverUrl={covers.get(entry.item.model)}
+                  />
                 ))}
               </div>
             )}
