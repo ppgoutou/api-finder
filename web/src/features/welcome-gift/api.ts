@@ -28,6 +28,8 @@ export type WelcomeGiftDraw = {
   quota: number
   vip_end_time: number
   created_at: number
+  /** When a credit prize expires; sent with the draw itself only. */
+  credit_expires_at?: number
 }
 
 export type WelcomeGiftStatusResponse = {

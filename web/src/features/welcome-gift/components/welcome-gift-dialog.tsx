@@ -82,7 +82,11 @@ export function WelcomeGiftDialog(props: WelcomeGiftDialogProps) {
     prizeText = t('VIP prices on every model are on for your account now.')
   } else if (prize?.kind === 'credit') {
     prizeTitle = t('{{amount}} test credit', { amount: prize.amount })
-    prizeText = t('The credit is in your wallet. Try any model with it.')
+    prizeText = prize.validDays
+      ? t('The credit is in your wallet. Use it within {{days}} days.', {
+          days: prize.validDays,
+        })
+      : t('The credit is in your wallet. Try any model with it.')
   } else if (empty) {
     prizeTitle = t('No prize this time')
     prizeText = t('Thanks for taking part. Merry Christmas and happy creating!')

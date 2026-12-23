@@ -147,6 +147,7 @@ func SetApiRouter(router *gin.Engine) {
 				selfRoute.POST("/passkey/verify/finish", middleware.UserCriticalRateLimit("security-verification"), middleware.DisableCache(), controller.PasskeyVerifyFinish)
 				selfRoute.DELETE("/passkey", middleware.DisableCache(), controller.PasskeyDelete)
 				selfRoute.GET("/welcome-gift", controller.GetWelcomeGift)
+				selfRoute.GET("/test-credit", controller.GetTestCredit)
 				selfRoute.POST("/welcome-gift/draw", middleware.UserCriticalRateLimit("welcome-gift"), controller.DrawWelcomeGift)
 				selfRoute.GET("/aff", controller.GetAffCode)
 				selfRoute.GET("/aff/invitees", controller.GetAffInvitees)

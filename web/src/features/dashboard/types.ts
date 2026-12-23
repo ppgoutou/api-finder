@@ -292,6 +292,8 @@ export interface OpsWallet {
     granted_quota: number
     used_quota: number
     users: number
+    /** Taken back from wallets when grants expired unspent. */
+    expired_quota?: number
     used_up_users: number
     paid_after_users: number
   }

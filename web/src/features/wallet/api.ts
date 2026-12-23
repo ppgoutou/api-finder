@@ -41,6 +41,7 @@ import type {
   AffiliateWithdrawalsResponse,
   AffiliateTransferResponse,
   BillingHistoryResponse,
+  TestCreditResponse,
   CompleteOrderRequest,
   CreemPaymentRequest,
   CreemPaymentResponse,
@@ -66,6 +67,12 @@ export function isApiSuccess(response: ApiResponse): boolean {
  */
 export async function getTopupInfo(): Promise<TopupInfoResponse> {
   const res = await api.get('/api/user/topup/info')
+  return res.data
+}
+
+/** The unexpired test credit in the caller's balance. */
+export async function getTestCredit(): Promise<TestCreditResponse> {
+  const res = await api.get('/api/user/test-credit')
   return res.data
 }
 
