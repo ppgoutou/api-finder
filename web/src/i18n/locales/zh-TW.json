@@ -10126,6 +10126,7 @@
     "{{count}} succeeded": "成功 {{count}} 次",
     "{{amount}} spent": "共消費 {{amount}}",
     "Download failed. Open the details to try again.": "下載失敗，請開啟詳情重試。",
-    "Today {{time}}": "今天 {{time}}"
+    "Today {{time}}": "今天 {{time}}",
+    "Settled on actual usage: held {{held}}, charged {{charged}}, difference returned": "按實際用量結算：預扣 {{held}}，實扣 {{charged}}，差額已退回"
   }
 }

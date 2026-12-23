@@ -10126,6 +10126,7 @@
     "{{count}} succeeded": "成功 {{count}} 件",
     "{{amount}} spent": "利用額 {{amount}}",
     "Download failed. Open the details to try again.": "ダウンロードに失敗しました。詳細を開いて再度お試しください。",
-    "Today {{time}}": "今日 {{time}}"
+    "Today {{time}}": "今日 {{time}}",
+    "Settled on actual usage: held {{held}}, charged {{charged}}, difference returned": "実際の使用量で精算：仮押さえ {{held}}、請求 {{charged}}、差額は返金済み"
   }
 }

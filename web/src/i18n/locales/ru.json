@@ -10126,6 +10126,7 @@
     "{{count}} succeeded": "Успешно: {{count}}",
     "{{amount}} spent": "Потрачено {{amount}}",
     "Download failed. Open the details to try again.": "Не удалось скачать. Откройте подробности и попробуйте снова.",
-    "Today {{time}}": "Сегодня {{time}}"
+    "Today {{time}}": "Сегодня {{time}}",
+    "Settled on actual usage: held {{held}}, charged {{charged}}, difference returned": "Расчёт по фактическому использованию: удержано {{held}}, списано {{charged}}, разница возвращена"
   }
 }

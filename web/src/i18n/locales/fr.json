@@ -10126,6 +10126,7 @@
     "{{count}} succeeded": "{{count}} réussis",
     "{{amount}} spent": "{{amount}} dépensés",
     "Download failed. Open the details to try again.": "Échec du téléchargement. Ouvrez les détails pour réessayer.",
-    "Today {{time}}": "Aujourd’hui {{time}}"
+    "Today {{time}}": "Aujourd’hui {{time}}",
+    "Settled on actual usage: held {{held}}, charged {{charged}}, difference returned": "Réglé selon l'utilisation réelle : retenu {{held}}, facturé {{charged}}, différence remboursée"
   }
 }

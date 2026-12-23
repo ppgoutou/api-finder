@@ -10126,6 +10126,7 @@
     "{{count}} succeeded": "{{count}} succeeded",
     "{{amount}} spent": "{{amount}} spent",
     "Download failed. Open the details to try again.": "Download failed. Open the details to try again.",
-    "Today {{time}}": "Today {{time}}"
+    "Today {{time}}": "Today {{time}}",
+    "Settled on actual usage: held {{held}}, charged {{charged}}, difference returned": "Settled on actual usage: held {{held}}, charged {{charged}}, difference returned"
   }
 }

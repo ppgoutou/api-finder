@@ -77,6 +77,7 @@ import {
   balanceRefusalCount,
   isBalanceRefusalLog,
 } from '../../lib/balance-refusal'
+import { getSettlementRefundText } from '../../lib/billing-record'
 import {
   formatModelName,
   decodeBillingExprB64,
@@ -215,7 +216,9 @@ function buildTypeDetailSegments(
   }
 
   if (log.type === 6) {
-    return [{ text: t('Async task refund') }]
+    return [
+      { text: getSettlementRefundText(other, t) ?? t('Async task refund') },
+    ]
   }
 
   if (isBalanceRefusalLog(log.type, other)) {

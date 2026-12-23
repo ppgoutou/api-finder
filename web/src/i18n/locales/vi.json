@@ -10126,6 +10126,7 @@
     "{{count}} succeeded": "{{count}} thành công",
     "{{amount}} spent": "Đã chi {{amount}}",
     "Download failed. Open the details to try again.": "Tải xuống thất bại. Mở chi tiết để thử lại.",
-    "Today {{time}}": "Hôm nay {{time}}"
+    "Today {{time}}": "Hôm nay {{time}}",
+    "Settled on actual usage: held {{held}}, charged {{charged}}, difference returned": "Quyết toán theo mức dùng thực tế: tạm giữ {{held}}, tính phí {{charged}}, đã hoàn phần chênh lệch"
   }
 }
