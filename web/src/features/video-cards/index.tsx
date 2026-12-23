@@ -247,7 +247,7 @@ export function VideoCards() {
                 {t('No model is in the pool yet.')}
               </p>
             ) : (
-              <div className='grid gap-x-5 gap-y-7 md:grid-cols-2'>
+              <div className='grid grid-cols-4 gap-x-2 gap-y-5 sm:gap-x-4 sm:gap-y-7'>
                 {entries.map((entry) => (
                   <PoolModelCard
                     key={entry.item.model}

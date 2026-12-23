@@ -73,7 +73,9 @@ export function PoolModelCard(props: PoolModelCardProps) {
   if (studio?.referenceLimits?.image) {
     specs.push({
       label: t('Reference images'),
-      value: t('Up to {{count}} images', { count: studio.referenceLimits.image }),
+      value: t('Up to {{count}} images', {
+        count: studio.referenceLimits.image,
+      }),
     })
   }
 
@@ -118,39 +120,41 @@ export function PoolModelCard(props: PoolModelCardProps) {
           </div>
         </div>
       </div>
-      <div className='relative flex flex-wrap items-center justify-between gap-2'>
-        <ul className='flex flex-wrap gap-1.5 sm:gap-2'>
-          {prices.map((price) => (
-            <li
-              key={price.resolution}
-              className='bg-card rounded-control flex min-w-12 flex-col items-center justify-center border px-1.5 py-1 sm:min-w-19 sm:px-3'
-            >
-              {price.resolution && (
-                <span className='text-muted-foreground text-caption'>
-                  {price.resolution.toUpperCase()}
-                </span>
-              )}
-              <span className='text-sm font-semibold tabular-nums'>
-                {t('{{count}} cards', { count: price.cards })}
-              </span>
-            </li>
-          ))}
-        </ul>
-        {closed ? (
-          <Button size='xl' variant='secondary' className='ml-auto max-sm:px-3.5' disabled>
-            {closed}
-          </Button>
-        ) : (
-          <Button
-            size='xl'
-            className='ml-auto max-sm:px-3.5'
-            nativeButton={false}
-            render={<Link to='/video-studio' search={{ model: item.model }} />}
-          >
-            {t('Generate with it')}
-          </Button>
-        )}
+      {/* Stands in for the print on the card where the card is too small. */}
+      <div className='pool-card-caption' aria-hidden>
+        <p className='font-semibold'>{name}</p>
+        {specs[0] && <p className='text-muted-foreground'>{specs[0].value}</p>}
       </div>
+      <ul className='pool-card-prices'>
+        {prices.map((price) => (
+          <li
+            key={price.resolution}
+            className='pool-card-price bg-card rounded-control border'
+          >
+            {price.resolution && (
+              <span className='text-muted-foreground'>
+                {price.resolution.toUpperCase()}
+              </span>
+            )}
+            <span className='font-semibold tabular-nums'>
+              {t('{{count}} cards', { count: price.cards })}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {closed ? (
+        <Button variant='secondary' className='pool-card-action' disabled>
+          {closed}
+        </Button>
+      ) : (
+        <Button
+          className='pool-card-action'
+          nativeButton={false}
+          render={<Link to='/video-studio' search={{ model: item.model }} />}
+        >
+          {t('Generate with it')}
+        </Button>
+      )}
     </article>
   )
 }

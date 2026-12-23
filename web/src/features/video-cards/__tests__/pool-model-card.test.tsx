@@ -52,7 +52,8 @@ test('a model on offer shows its official name, limits and cards per resolution'
   render(<PoolModelCard item={item} studio={studio} />)
 
   const card = screen.getByRole('article', { name: 'Seedance 2.5' })
-  expect(within(card).getByText('4–30 s')).toBeInTheDocument()
+  // On the card, and under it for where the card is too small to print on.
+  expect(within(card).getAllByText('4–30 s')).toHaveLength(2)
   expect(within(card).getByText('Up to 30 images')).toBeInTheDocument()
   expect(
     within(card)
@@ -65,7 +66,9 @@ test('a model on offer shows its official name, limits and cards per resolution'
 })
 
 test('a model under maintenance cannot be opened', () => {
-  render(<PoolModelCard item={item} studio={{ ...studio, unavailable: true }} />)
+  render(
+    <PoolModelCard item={item} studio={{ ...studio, unavailable: true }} />
+  )
 
   expect(screen.queryByRole('link')).not.toBeInTheDocument()
   expect(
