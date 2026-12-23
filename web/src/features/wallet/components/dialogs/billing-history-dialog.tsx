@@ -254,17 +254,21 @@ export function BillingHistoryDialog({
                           </Label>
                           <div className='text-sm font-semibold'>
                             {/* Stripe and USDT credit money (USD); their amount may be yuan */}
-                            {formatCurrencyFromUSD(
-                              record.payment_method === 'stripe' ||
-                                record.payment_method === 'usdt'
-                                ? record.money
-                                : record.amount,
-                              {
-                                digitsLarge: 2,
-                                digitsSmall: 2,
-                                abbreviate: false,
-                              }
-                            )}
+                            {record.video_cards
+                              ? t('{{count}} video cards', {
+                                  count: record.video_cards,
+                                })
+                              : formatCurrencyFromUSD(
+                                  record.payment_method === 'stripe' ||
+                                    record.payment_method === 'usdt'
+                                    ? record.money
+                                    : record.amount,
+                                  {
+                                    digitsLarge: 2,
+                                    digitsSmall: 2,
+                                    abbreviate: false,
+                                  }
+                                )}
                           </div>
                         </div>
                         <div className='space-y-1'>
@@ -343,9 +347,14 @@ export function BillingHistoryDialog({
           <AlertDialogHeader>
             <AlertDialogTitle>{t('Complete Order')}</AlertDialogTitle>
             <AlertDialogDescription>
-              {t(
-                'Are you sure you want to manually complete this order? The user will be credited with the corresponding quota.'
-              )}
+              {records.find((record) => record.trade_no === confirmTradeNo)
+                ?.video_cards
+                ? t(
+                    'Are you sure you want to manually complete this order? The user will receive its video cards.'
+                  )
+                : t(
+                    'Are you sure you want to manually complete this order? The user will be credited with the corresponding quota.'
+                  )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

@@ -11,14 +11,15 @@ import (
 )
 
 var (
-	ErrVideoCardInvalid             = errors.New("invalid video card request")
-	ErrVideoCardsInsufficient       = errors.New("not enough video cards")
-	ErrVideoCardPackUnavailable     = errors.New("this video card pack is not on offer")
-	ErrVideoCardBalanceInsufficient = errors.New("wallet balance is not enough for this video card pack")
+	ErrVideoCardInvalid         = errors.New("invalid video card request")
+	ErrVideoCardsInsufficient   = errors.New("not enough video cards")
+	ErrVideoCardPackUnavailable = errors.New("this video card pack is not on offer")
 )
 
 const (
-	VideoCardSourceExchange = "exchange"
+	// VideoCardSourcePurchase is a pack bought with a payment. Batches from
+	// the time packs were paid from the wallet have the source "exchange".
+	VideoCardSourcePurchase = "purchase"
 	VideoCardSourceGift     = "gift"
 	VideoCardSourceAdmin    = "admin"
 
@@ -34,13 +35,15 @@ const (
 
 // VideoCardBatch is cards a user got at one time; they expire together.
 // WebOnly cards pay for videos made on the site, never for API requests.
-// PaidQuota is the wallet quota an exchange took for the batch.
+// Bonus is how many of Total came on top of a bought pack, and PaidQuota is the
+// pack's price in wallet quota, which all of the batch's cards share.
 type VideoCardBatch struct {
 	Id         int    `json:"id"`
 	UserId     int    `json:"user_id" gorm:"not null;default:0;index:idx_video_card_batch_user,priority:1"`
 	Source     string `json:"source" gorm:"type:varchar(16);not null;default:''"`
 	WebOnly    bool   `json:"web_only"`
 	Total      int    `json:"total" gorm:"not null;default:0"`
+	Bonus      int    `json:"bonus" gorm:"not null;default:0"`
 	Remaining  int    `json:"remaining" gorm:"not null;default:0"`
 	PaidQuota  int    `json:"-" gorm:"not null;default:0"`
 	ExpiresAt  int64  `json:"expires_at" gorm:"bigint;not null;default:0;index:idx_video_card_batch_user,priority:2"`
@@ -118,44 +121,13 @@ func GrantVideoCards(userId int, cards int, webOnly bool, operatorId int, note s
 	return batch, nil
 }
 
-// VideoCardPackQuota returns the wallet quota a pack costs.
+// VideoCardPackQuota returns a pack's price as wallet quota.
 func VideoCardPackQuota(pack operation_setting.VideoCardPack) (int, error) {
 	quota, err := testCreditQuota(decimal.NewFromFloat(pack.PriceCNY).Round(2))
 	if err != nil || quota <= 0 {
 		return 0, ErrVideoCardPackUnavailable
 	}
 	return quota, nil
-}
-
-// ExchangeVideoCards takes a pack's price from the wallet and adds its cards,
-// in one transaction.
-func ExchangeVideoCards(userId int, cards int) (*VideoCardBatch, error) {
-	setting := operation_setting.GetVideoCardSetting()
-	pack, ok := setting.Pack(cards)
-	if !ok {
-		return nil, ErrVideoCardPackUnavailable
-	}
-	price := decimal.NewFromFloat(pack.PriceCNY).Round(2)
-	quota, err := VideoCardPackQuota(pack)
-	if err != nil {
-		return nil, err
-	}
-	now := common.GetTimestamp()
-	batch := &VideoCardBatch{
-		UserId: userId, Source: VideoCardSourceExchange, Total: pack.Cards, PaidQuota: quota, CreatedAt: now,
-		ExpiresAt: now + int64(setting.ValidDays(false))*24*3600,
-	}
-	_, err = adjustUserQuota(userId, common.RoleRootUser, "subtract", quota, func(tx *gorm.DB, user *User) error {
-		if user.Quota < quota {
-			return ErrVideoCardBalanceInsufficient
-		}
-		return createVideoCardBatch(tx, batch)
-	})
-	if err != nil {
-		return nil, err
-	}
-	RecordLog(userId, LogTypeSystem, common.NewMessage("Exchanged {{amount}} yuan of balance for {{cards}} video cards", map[string]any{"amount": price.StringFixed(2), "cards": pack.Cards, "quota": quota}))
-	return batch, nil
 }
 
 // paidFor is the part of the batch's price that some of its cards stand for.

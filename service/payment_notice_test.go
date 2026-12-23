@@ -61,7 +61,7 @@ func TestPaymentNoticeDatabaseMatrix(t *testing.T) {
 			general.QuotaDisplayType = operation_setting.QuotaDisplayTypeCNY
 			operation_setting.USDExchangeRate = 6.8
 			common.SystemName = "Site"
-			tables := []any{&model.User{}, &model.TopUp{}, &model.Redemption{}, &model.Log{}}
+			tables := []any{&model.User{}, &model.TopUp{}, &model.VideoCardOrder{}, &model.Redemption{}, &model.Log{}}
 			t.Cleanup(func() {
 				model.DB, model.LOG_DB, model.PaymentReceivedHook = previousDB, previousLogDB, previousHook
 				common.SetDatabaseTypes(previousMain, previousLog)

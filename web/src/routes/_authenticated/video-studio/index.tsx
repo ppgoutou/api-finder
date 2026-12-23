@@ -30,6 +30,8 @@ const videoStudioSearchSchema = z.object({
   works: z.enum(['gallery']).optional().catch(undefined),
   /** Set by the payment page on the way back. */
   topup: z.enum(['success', 'cancelled']).optional().catch(undefined),
+  /** The same for a payment that bought video cards. */
+  cards: z.enum(['success', 'cancelled']).optional().catch(undefined),
 })
 
 export const Route = createFileRoute('/_authenticated/video-studio/')({

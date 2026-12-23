@@ -113,7 +113,6 @@ export function NextOrderOffer() {
         <VideoCardShortfallDialog
           needed={cards}
           onClose={() => setTopupOpen(false)}
-          onExchanged={() => setTopupOpen(false)}
         />
       )}
       {topupOpen && !cards && (

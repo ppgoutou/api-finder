@@ -42,12 +42,14 @@ type NewUserTopupBonusOffer struct {
 	EndsAt      int64   `json:"ends_at"`
 }
 
-// hasPaidTopUp reports whether the user has a paid top-up other than tradeNo.
+// hasPaidTopUp reports whether the user has a paid order other than tradeNo: a
+// top-up, or a video card pack, which counts even after a refund.
 // Subscriptions bought from the wallet balance are not top-ups.
 func hasPaidTopUp(tx *gorm.DB, userId int, tradeNo string) (bool, error) {
 	var count int64
 	err := tx.Model(&TopUp{}).
-		Where("user_id = ? AND status = ? AND trade_no <> ? AND payment_provider <> ?", userId, common.TopUpStatusSuccess, tradeNo, PaymentProviderBalance).
+		Where("user_id = ? AND trade_no <> ? AND payment_provider <> ?", userId, tradeNo, PaymentProviderBalance).
+		Where("status = ? OR (video_cards > 0 AND status IN ?)", common.TopUpStatusSuccess, []string{common.TopUpStatusRefunded, common.TopUpStatusDisputed}).
 		Count(&count).Error
 	return count > 0, err
 }

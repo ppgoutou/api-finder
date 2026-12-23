@@ -122,7 +122,7 @@ func usdtTestIntent(tradeNo string, payerRef string, status string, total string
 
 func setupUSDTTest(t *testing.T, userId int, quota int) *usdtFakeGateway {
 	t.Helper()
-	for _, table := range []any{&model.USDTOrder{}, &model.USDTReceipt{}, &model.TopUp{}, &model.User{}, &model.Option{}} {
+	for _, table := range []any{&model.USDTOrder{}, &model.USDTReceipt{}, &model.VideoCardOrder{}, &model.TopUp{}, &model.User{}, &model.Option{}} {
 		require.NoError(t, model.DB.Unscoped().Where("1 = 1").Delete(table).Error)
 	}
 	require.NoError(t, model.DB.Create(&model.User{Id: userId, Username: fmt.Sprintf("usdt_%d", userId), AffCode: fmt.Sprintf("usdt%d", userId), Quota: quota, Status: common.UserStatusEnabled}).Error)
@@ -177,7 +177,7 @@ func createUSDTTestOrder(t *testing.T, tradeNo string, userId int, discount stri
 		DiscountRate:   discount,
 		ExpiresAt:      time.Now().Add(30 * time.Minute).Unix(),
 		SyncStatus:     model.USDTOrderSyncOpen,
-	}))
+	}, nil))
 }
 
 func usdtTestQuota(t *testing.T, userId int) int {
@@ -396,6 +396,34 @@ func TestStartUSDTTopUpReusesTheUnfinishedOrder(t *testing.T) {
 	assert.True(t, second.Reused)
 	assert.Equal(t, first.PayLink, second.PayLink)
 	assert.Equal(t, 1, gateway.createCalls)
+}
+
+// Money sent to an order buys what that order is for, so an unfinished one is
+// only reused for the same thing.
+func TestStartUSDTVideoCardsReusesOnlyTheSamePack(t *testing.T) {
+	const userId = 9017
+	gateway := setupUSDTTest(t, userId, 0)
+	ctx := context.Background()
+	pack := operation_setting.VideoCardPack{Cards: 30, PriceCNY: 68}
+
+	first, err := StartUSDTVideoCards(ctx, userId, pack, "https://site.test/video-cards")
+	require.NoError(t, err)
+	assert.False(t, first.Reused)
+	again, err := StartUSDTVideoCards(ctx, userId, pack, "https://site.test/video-cards")
+	require.NoError(t, err)
+	assert.True(t, again.Reused)
+
+	pack.Cards = 60
+	_, err = StartUSDTVideoCards(ctx, userId, pack, "")
+	require.ErrorContains(t, err, "unfinished USDT order")
+	_, err = StartUSDTTopUp(ctx, userId, 100, "default", "")
+	require.ErrorContains(t, err, "unfinished USDT order")
+	assert.Equal(t, 1, gateway.createCalls)
+
+	active, err := model.GetActiveUSDTOrder(userId, time.Now().Unix())
+	require.NoError(t, err)
+	require.NotNil(t, active)
+	assert.Equal(t, "10.000000", active.ExpectedAmount)
 }
 
 func TestStartUSDTTopUpRecoversFromAnUnknownOutcome(t *testing.T) {

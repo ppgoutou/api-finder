@@ -12,7 +12,7 @@ import (
 
 func setupVideoCardTest(t *testing.T, setting operation_setting.VideoCardSetting) {
 	t.Helper()
-	require.NoError(t, DB.AutoMigrate(&VideoCardBatch{}, &VideoCardLog{}))
+	require.NoError(t, DB.AutoMigrate(&VideoCardBatch{}, &VideoCardLog{}, &VideoCardOrder{}))
 	original := *operation_setting.GetVideoCardSetting()
 	originalRate := operation_setting.USDExchangeRate
 	operation_setting.USDExchangeRate = 5
@@ -195,41 +195,173 @@ func TestVideoCardGrantAndDeduct(t *testing.T) {
 	assert.Equal(t, VideoCardLogDeduct, logs[0].Kind)
 }
 
-func TestVideoCardExchangePaysFromWallet(t *testing.T) {
-	setupVideoCardTest(t, operation_setting.VideoCardSetting{
-		PurchaseValidDays: 90,
-		Packs:             []operation_setting.VideoCardPack{{Cards: 30, PriceCNY: 100}, {Cards: 5, PriceCNY: 0}},
-	})
-	// 100 yuan at 5 yuan a dollar.
-	price := int(20 * common.QuotaPerUnit)
-	insertVideoCardUser(t, 904, price+7)
-	insertVideoCardUser(t, 905, price-1)
-
-	batch, err := ExchangeVideoCards(904, 30)
+// openVideoCardOrder makes the order of a 30-card pack at 100 yuan, $20 at the
+// test rate, with 3 extra cards for a first payment and 2 for USDT.
+func openVideoCardOrder(t *testing.T, userId int, method string, tradeNo string) {
+	t.Helper()
+	pack := operation_setting.VideoCardPack{Cards: 30, PriceCNY: 100, NewUserBonus: 3, USDTBonus: 2}
+	topUp, order, err := NewVideoCardOrder(userId, pack, method, tradeNo)
 	require.NoError(t, err)
-	assert.Equal(t, 30, batch.Remaining)
-	assert.False(t, batch.WebOnly, "exchanged cards pay for API requests too")
-	assert.Equal(t, price, batch.PaidQuota)
-	assert.InDelta(t, common.GetTimestamp()+90*24*3600, batch.ExpiresAt, 5)
-	var user User
-	require.NoError(t, DB.First(&user, 904).Error)
-	assert.Equal(t, 7, user.Quota)
-	var log Log
-	require.NoError(t, LOG_DB.Where("user_id = ? AND type = ?", 904, LogTypeSystem).Last(&log).Error)
-	assert.Contains(t, log.Other, fmt.Sprintf(`"quota":%d`, price), "the billing record shows what the pack cost")
+	assert.InDelta(t, 20, topUp.Money, 1e-9)
+	if method != PaymentMethodUSDT {
+		require.NoError(t, CreateVideoCardOrder(topUp, order))
+		return
+	}
+	require.NoError(t, CreateUSDTOrder(topUp, &USDTOrder{TradeNo: tradeNo, UserId: userId, ExpectedAmount: "20.000000",
+		ReceivedTotal: "0", DiscountRate: "1", ExpiresAt: common.GetTimestamp() + 1800, SyncStatus: USDTOrderSyncOpen}, order))
+}
 
-	_, err = ExchangeVideoCards(905, 30)
-	require.ErrorIs(t, err, ErrVideoCardBalanceInsufficient)
-	var poorer User
-	require.NoError(t, DB.First(&poorer, 905).Error)
-	assert.Equal(t, price-1, poorer.Quota, "a refused exchange leaves the wallet alone")
-	cards, err := CountVideoCards(905, true)
+func setupVideoCardOrderTest(t *testing.T) {
+	t.Helper()
+	setupVideoCardTest(t, operation_setting.VideoCardSetting{PurchaseValidDays: 90})
+	require.NoError(t, DB.AutoMigrate(&USDTOrder{}, &USDTReceipt{}, &Redemption{}))
+	bonus := operation_setting.GetNewUserTopupBonusSetting()
+	original := *bonus
+	*bonus = operation_setting.NewUserTopupBonusSetting{Enabled: true, WindowHours: 24, Percent: 10}
+	t.Cleanup(func() {
+		*bonus = original
+		for _, table := range []string{"video_card_orders", "top_ups", "usdt_orders", "usdt_receipts", "new_user_topup_bonuses"} {
+			DB.Exec("DELETE FROM " + table)
+		}
+	})
+}
+
+func videoCardUserQuota(t *testing.T, userId int) int {
+	t.Helper()
+	var user User
+	require.NoError(t, DB.First(&user, userId).Error)
+	return user.Quota
+}
+
+func TestVideoCardPurchaseWithStripe(t *testing.T) {
+	setupVideoCardOrderTest(t)
+	insertVideoCardUser(t, 910, 50)
+
+	// Two orders opened before either is paid: only the first payment is a
+	// first payment.
+	openVideoCardOrder(t, 910, PaymentMethodStripe, "card-first")
+	openVideoCardOrder(t, 910, PaymentMethodStripe, "card-second")
+	require.NoError(t, Recharge("card-first", "cus_1", "127.0.0.1"))
+	require.Error(t, Recharge("card-first", "cus_1", "127.0.0.1"), "a repeated callback hands nothing over")
+	require.NoError(t, Recharge("card-second", "cus_1", "127.0.0.1"))
+
+	batches, err := GetVideoCardBatches(910)
+	require.NoError(t, err)
+	require.Len(t, batches, 2)
+	assert.Equal(t, 33, batches[0].Remaining)
+	assert.Equal(t, 3, batches[0].Bonus)
+	assert.Equal(t, 30, batches[1].Remaining)
+	assert.Equal(t, usdQuota(20), batches[0].PaidQuota)
+	assert.Equal(t, VideoCardSourcePurchase, batches[0].Source)
+	assert.False(t, batches[0].WebOnly, "bought cards pay for API requests too")
+	assert.InDelta(t, common.GetTimestamp()+90*24*3600, batches[0].ExpiresAt, 5)
+
+	assert.Equal(t, 50, videoCardUserQuota(t, 910), "a pack neither takes nor adds balance")
+	total, _, err := PaidTopUpQuota(910)
+	require.NoError(t, err)
+	assert.Zero(t, total, "a pack is no VIP progress")
+	BackfillTopUpMembership()
+	total, _, err = PaidTopUpQuota(910)
+	require.NoError(t, err)
+	assert.Zero(t, total, "nor does a restart turn it into some")
+	offer, err := NewUserTopupBonusOfferFor(910)
+	require.NoError(t, err)
+	assert.Nil(t, offer, "the new-user offer is used up")
+	packs, paid, err := PaidVideoCardHistory(910)
+	require.NoError(t, err)
+	assert.EqualValues(t, 2, packs)
+	assert.EqualValues(t, usdQuota(40), paid)
+}
+
+func TestVideoCardNewUserCardsNeedAFirstPaymentInTime(t *testing.T) {
+	setupVideoCardOrderTest(t)
+	now := common.GetTimestamp()
+	insertVideoCardUser(t, 911, 0)
+	insertVideoCardUser(t, 912, 0)
+	require.NoError(t, DB.Model(&User{}).Where("id = ?", 911).Update("created_at", now-25*3600).Error)
+	require.NoError(t, DB.Create(&TopUp{UserId: 912, Amount: 10, Money: 10, TradeNo: "earlier-topup", PaymentProvider: PaymentProviderStripe, Status: common.TopUpStatusSuccess}).Error)
+	for _, userId := range []int{911, 912} {
+		tradeNo := fmt.Sprintf("card-late-%d", userId)
+		openVideoCardOrder(t, userId, PaymentMethodStripe, tradeNo)
+		require.NoError(t, Recharge(tradeNo, "", "127.0.0.1"))
+		cards, err := CountVideoCards(userId, true)
+		require.NoError(t, err)
+		assert.Equal(t, 30, cards, "user %d", userId)
+	}
+}
+
+func TestVideoCardPurchaseReversal(t *testing.T) {
+	setupVideoCardOrderTest(t)
+	insertVideoCardUser(t, 913, 0)
+	openVideoCardOrder(t, 913, PaymentMethodStripe, "card-disputed")
+	require.NoError(t, Recharge("card-disputed", "", "127.0.0.1"))
+	require.NoError(t, ConsumeVideoCards(VideoCardUse{UserId: 913, Cards: 11, Ref: "task_kept"}))
+	require.NoError(t, ConsumeVideoCards(VideoCardUse{UserId: 913, Cards: 2, Ref: "task_failed"}))
+	_, err := RefundVideoCards("task_failed")
+	require.NoError(t, err)
+	// Cards an administrator already took back are not charged for again.
+	require.NoError(t, DeductVideoCards(913, 5))
+
+	_, err = ReverseStripeTopUp("card-disputed", common.TopUpStatusDisputed, "127.0.0.1")
+	require.NoError(t, err)
+	cards, err := CountVideoCards(913, true)
 	require.NoError(t, err)
 	assert.Zero(t, cards)
+	// 11 of the 33 cards were used: a third of the price.
+	third := int(VideoCardBatch{PaidQuota: usdQuota(20), Total: 33}.paidFor(11))
+	assert.Equal(t, -third, videoCardUserQuota(t, 913))
+	done, err := ReverseStripeTopUp("card-disputed", common.TopUpStatusRefunded, "127.0.0.1")
+	require.NoError(t, err)
+	assert.True(t, done, "a refund after the dispute takes nothing more")
 
-	for _, cardsInPack := range []int{5, 12} {
-		_, err = ExchangeVideoCards(904, cardsInPack)
-		require.ErrorIs(t, err, ErrVideoCardPackUnavailable, "pack of %d", cardsInPack)
+	_, err = RestoreDisputedStripeTopUp("card-disputed", "127.0.0.1")
+	require.NoError(t, err)
+	assert.Zero(t, videoCardUserQuota(t, 913))
+	cards, err = CountVideoCards(913, true)
+	require.NoError(t, err)
+	assert.Equal(t, 17, cards)
+}
+
+func TestVideoCardPurchaseWithUSDT(t *testing.T) {
+	cases := []struct {
+		name string
+		// steps are the transfers the gateway reports, one settlement each.
+		steps     [][]string
+		ended     bool
+		wantCards int
+		wantQuota int
+		order     string
+	}{
+		{name: "the exact price brings the pack and both extras", steps: [][]string{{"20"}, {"20"}}, wantCards: 35, order: VideoCardOrderGranted},
+		{name: "a short payment waits", steps: [][]string{{"19"}}, order: VideoCardOrderPending},
+		{name: "a second transfer completes it", steps: [][]string{{"19"}, {"19", "1"}}, wantCards: 35, order: VideoCardOrderGranted},
+		{name: "what is paid above the price is balance", steps: [][]string{{"25"}}, wantCards: 35, wantQuota: usdQuota(5), order: VideoCardOrderGranted},
+		{name: "a later transfer is balance", steps: [][]string{{"20"}, {"20", "3"}}, wantCards: 35, wantQuota: usdQuota(3), order: VideoCardOrderGranted},
+		// It became a top-up, so it earns the 10% of a first top-up.
+		{name: "an order that ends short is a top-up", steps: [][]string{{"19"}, {"19"}}, ended: true, wantQuota: usdQuota(20.9), order: VideoCardOrderWallet},
+		{name: "an unpaid order just expires", steps: [][]string{{}}, ended: true, order: VideoCardOrderPending},
+	}
+	for i, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			setupVideoCardOrderTest(t)
+			userId, tradeNo := 920+i, fmt.Sprintf("card-usdt-%d", i)
+			insertVideoCardUser(t, userId, 0)
+			openVideoCardOrder(t, userId, PaymentMethodUSDT, tradeNo)
+			for step, amounts := range tc.steps {
+				snapshot := usdtSnapshot(tradeNo, userId, amounts...)
+				if tc.ended && step == len(tc.steps)-1 {
+					snapshot.Status = USDTIntentStatusExpired
+				}
+				require.NoError(t, SettleUSDTIntent(snapshot, "127.0.0.1"))
+			}
+			cards, err := CountVideoCards(userId, true)
+			require.NoError(t, err)
+			assert.Equal(t, tc.wantCards, cards)
+			assert.Equal(t, tc.wantQuota, videoCardUserQuota(t, userId))
+			order, err := GetVideoCardOrder(tradeNo)
+			require.NoError(t, err)
+			assert.Equal(t, tc.order, order.Status)
+		})
 	}
 }
 

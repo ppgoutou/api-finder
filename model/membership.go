@@ -104,6 +104,20 @@ func PaidTopUpHistory(userId int) (count int64, quota int64, err error) {
 	return orders.Count + codes.Count, orders.Quota + codes.Quota, nil
 }
 
+// PaidVideoCardHistory returns how many video card packs a user has paid for
+// and what they paid, as wallet quota. PaidTopUpHistory leaves them out.
+func PaidVideoCardHistory(userId int) (count int64, quota int64, err error) {
+	var packs struct {
+		Count int64
+		Quota int64
+	}
+	err = DB.Model(&VideoCardOrder{}).
+		Select("COUNT(*) AS count, COALESCE(SUM(paid_quota), 0) AS quota").
+		Where("user_id = ? AND status = ?", userId, VideoCardOrderGranted).
+		Scan(&packs).Error
+	return packs.Count, packs.Quota, err
+}
+
 // MembershipThresholdQuota converts a USD threshold to quota; 0 means the
 // rule is off.
 func MembershipThresholdQuota(usd float64) int64 {
@@ -256,7 +270,7 @@ func legacyTopUpCreditedQuota(tx *gorm.DB, topUp *TopUp) (int, error) {
 // administrator has changed since.
 func BackfillTopUpMembership() {
 	var topUps []*TopUp
-	if err := DB.Where("status = ? AND credited_quota = 0", common.TopUpStatusSuccess).Find(&topUps).Error; err != nil {
+	if err := DB.Where("status = ? AND credited_quota = 0 AND video_cards = 0", common.TopUpStatusSuccess).Find(&topUps).Error; err != nil {
 		common.SysError(common.LogText("failed to load top-ups for membership backfill: %s", err.Error()))
 		return
 	}

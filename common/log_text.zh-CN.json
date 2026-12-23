@@ -587,6 +587,7 @@
   "failed to send request: %s": "发送请求失败: %s",
   "failed to send subscription quota notify to user %d: %s": "向用户 %d 发送订阅额度通知失败: %s",
   "failed to serialize VideoUrls: %v": "序列化 VideoUrls 失败: %v",
+  "failed to start video card payment user_id=%d cards=%d method=%s error=%q": "视频卡拉起支付失败 user_id=%d cards=%d method=%s error=%q",
   "failed to start HTTP server: %s": "HTTP 服务启动失败: %s",
   "failed to start pprof: %s": "启动pprof失败 %s",
   "failed to sync %s credit to user quota cache: %s": "把到账额度同步到用户额度缓存失败（操作: %s）: %s",

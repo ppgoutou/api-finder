@@ -632,7 +632,6 @@ export function Composer(props: ComposerProps) {
         <VideoCardShortfallDialog
           needed={cardCost}
           onClose={() => setCardsOpen(false)}
-          onExchanged={() => setCardsOpen(false)}
         />
       )}
       {topupOpen && (

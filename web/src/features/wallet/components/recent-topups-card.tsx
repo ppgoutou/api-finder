@@ -115,7 +115,9 @@ export function RecentTopupsCard(props: RecentTopupsCardProps) {
               </span>
               <span className='min-w-0 flex-1'>
                 <span className='block truncate text-sm font-semibold tabular-nums'>
-                  {getRecordCredit(record)}
+                  {record.video_cards
+                    ? t('{{count}} video cards', { count: record.video_cards })
+                    : getRecordCredit(record)}
                 </span>
                 <span className='text-muted-foreground block truncate text-xs'>
                   {getPaymentMethodName(record.payment_method, t)} ·{' '}

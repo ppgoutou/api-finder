@@ -33,8 +33,6 @@ export function VideoCardShortfallDialog(props: {
   /** Cards the request takes. */
   needed: number
   onClose: () => void
-  /** Called once more cards are in the account. */
-  onExchanged?: () => void
 }) {
   const { t } = useTranslation()
   const cards = useVideoCards()
@@ -60,7 +58,6 @@ export function VideoCardShortfallDialog(props: {
           <VideoCardPacks
             className={cards.packs.length > 1 ? 'sm:grid-cols-2' : undefined}
             returnPage='studio'
-            onExchanged={props.onExchanged}
           />
         ) : (
           <p className='text-muted-foreground text-sm'>

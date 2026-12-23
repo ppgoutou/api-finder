@@ -9,7 +9,7 @@ import (
 const (
 	// MaxVideoCardsPerVideo bounds what one video of a pool model may cost.
 	MaxVideoCardsPerVideo = 20
-	// MaxVideoCardPackCards bounds the cards in one pack.
+	// MaxVideoCardPackCards bounds the cards in one pack, extra ones included.
 	MaxVideoCardPackCards = 10000
 
 	DefaultVideoCardPurchaseValidDays = 90
@@ -24,11 +24,22 @@ type VideoCardPoolModel struct {
 	ResolutionCards map[string]int `json:"resolution_cards,omitempty"`
 }
 
-// VideoCardPack is one pack a user may exchange wallet balance for.
+// VideoCardPack is one pack a user may buy. NewUserBonus is the extra cards it
+// brings as a user's first payment, USDTBonus the extra ones for paying in
+// USDT; a first payment in USDT brings both.
 type VideoCardPack struct {
-	Cards       int     `json:"cards"`
-	PriceCNY    float64 `json:"price_cny"`
-	Recommended bool    `json:"recommended,omitempty"`
+	Cards        int     `json:"cards"`
+	PriceCNY     float64 `json:"price_cny"`
+	NewUserBonus int     `json:"new_user_bonus,omitempty"`
+	USDTBonus    int     `json:"usdt_bonus,omitempty"`
+	Recommended  bool    `json:"recommended,omitempty"`
+}
+
+// Valid reports whether the pack can be sold.
+func (p VideoCardPack) Valid() bool {
+	return p.Cards > 0 && p.PriceCNY > 0 && p.NewUserBonus >= 0 && p.USDTBonus >= 0 &&
+		p.NewUserBonus <= MaxVideoCardPackCards && p.USDTBonus <= MaxVideoCardPackCards &&
+		p.Cards <= MaxVideoCardPackCards && p.Cards+p.NewUserBonus+p.USDTBonus <= MaxVideoCardPackCards
 }
 
 // VideoCardSetting runs the video card pool. The pool is in internal testing:
@@ -39,7 +50,7 @@ type VideoCardSetting struct {
 	TesterUserIds []int                         `json:"tester_user_ids"`
 	Pool          map[string]VideoCardPoolModel `json:"pool"`
 	Packs         []VideoCardPack               `json:"packs"`
-	// PurchaseValidDays is how long exchanged cards last; GiftValidDays is
+	// PurchaseValidDays is how long bought cards last; GiftValidDays is
 	// how long cards handed out for free last.
 	PurchaseValidDays int `json:"purchase_valid_days"`
 	GiftValidDays     int `json:"gift_valid_days"`
@@ -104,8 +115,5 @@ func (s *VideoCardSetting) Pack(cards int) (VideoCardPack, bool) {
 		return VideoCardPack{}, false
 	}
 	pack := s.Packs[index]
-	if pack.Cards <= 0 || pack.Cards > MaxVideoCardPackCards || pack.PriceCNY <= 0 {
-		return VideoCardPack{}, false
-	}
-	return pack, true
+	return pack, pack.Valid()
 }

@@ -37,7 +37,15 @@ export interface VideoCardSettingsDraft {
   /** User IDs separated by commas, spaces or new lines. */
   testers: string
   pool: PoolRowDraft[]
-  packs: Array<{ cards: string; price: string; recommended: boolean }>
+  packs: Array<{
+    cards: string
+    price: string
+    /** Extra cards for a first payment; empty is none. */
+    newUserBonus: string
+    /** Extra cards for paying in USDT; empty is none. */
+    usdtBonus: string
+    recommended: boolean
+  }>
   purchaseDays: string
   giftDays: string
 }
@@ -102,6 +110,8 @@ export function draftFromVideoCardSettings(
     packs: settings.packs.map((pack) => ({
       cards: String(pack.cards),
       price: String(pack.price_cny),
+      newUserBonus: String(pack.new_user_bonus ?? 0),
+      usdtBonus: String(pack.usdt_bonus ?? 0),
       recommended: pack.recommended === true,
     })),
     purchaseDays: String(settings.purchase_valid_days),
@@ -168,10 +178,21 @@ export function videoCardSettingsFromDraft(
     if (!Number.isFinite(price) || price < 0.01 || price > 100000) {
       return { error: 'Each pack needs a price in yuan' }
     }
+    const newUserBonus = wholeNumber(row.newUserBonus.trim() || '0', 0, 10000)
+    const usdtBonus = wholeNumber(row.usdtBonus.trim() || '0', 0, 10000)
+    if (
+      newUserBonus === null ||
+      usdtBonus === null ||
+      cards + newUserBonus + usdtBonus > 10000
+    ) {
+      return { error: 'Extra cards must be a whole number, 0 for none' }
+    }
     sizes.add(cards)
     packs.push({
       cards,
       price_cny: Math.round(price * 100) / 100,
+      ...(newUserBonus > 0 ? { new_user_bonus: newUserBonus } : {}),
+      ...(usdtBonus > 0 ? { usdt_bonus: usdtBonus } : {}),
       ...(row.recommended ? { recommended: true } : {}),
     })
   }
