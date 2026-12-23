@@ -119,6 +119,15 @@ func GetErrorLogsSince(sinceUnix int64, limit int) ([]*Log, error) {
 	return logs, err
 }
 
+// GetChannelErrorLogs lists the error logs of channels created in [from, to].
+func GetChannelErrorLogs(channelIDs []int, from, to int64) ([]*Log, error) {
+	var logs []*Log
+	err := LOG_DB.Select("created_at", "model_name", "use_time", "channel_id", "other").
+		Where("type = ? AND created_at >= ? AND created_at <= ? AND channel_id IN ?", LogTypeError, from, to, channelIDs).
+		Find(&logs).Error
+	return logs, err
+}
+
 func clickHouseLogOrder(prefix string) string {
 	return prefix + "created_at desc, " + prefix + "request_id desc"
 }

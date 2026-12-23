@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -547,8 +548,12 @@ func executeTaskSubmissionWith(
 		// A rejection the gateway raised itself never passed through
 		// processChannelError, so log it here or its reason is lost. A client
 		// that left before anything happened has nothing to show.
+		// One that ran out of time may have reached the upstream, so it is
+		// logged unless its queued task row shows the failure.
 		// A token paused for its balance was logged before its pause began.
-		if submissionErr.LocalError && submissionErr.Code != "request_cancelled" && submissionErr.Code != service.BalanceRefusalThrottledCode {
+		cancelled := submissionErr.Code == "request_cancelled" &&
+			(!errors.Is(submissionErr.Error, context.DeadlineExceeded) || taskSubmitAckFrom(c).finish() != nil)
+		if submissionErr.LocalError && !cancelled && submissionErr.Code != service.BalanceRefusalThrottledCode {
 			service.RecordLocalRelayError(c, taskSubmissionAPIError(submissionErr), relayInfo)
 		}
 	}()
