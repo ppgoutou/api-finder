@@ -29,10 +29,10 @@ import {
   getPerVideoPricing,
   getTokenVideoPricing,
   getVideoPricing,
-  VIDEO_PRICE_FRACTION_DIGITS,
 } from '@/features/pricing/lib/video-pricing'
 import {
   getCardVipRatios,
+  VIP_VIDEO_PRICE_FRACTION_DIGITS,
   type VipPriceContext,
 } from '@/features/pricing/lib/vip-price'
 import type { PricingModel } from '@/features/pricing/types'
@@ -65,7 +65,8 @@ type PriceContext = {
  * include the group ratio, so the base price never reaches a card; with VIP
  * pricing given, a model sold to VIP shows its VIP price to every visitor.
  * The original price is the published official price and is empty without
- * one.
+ * one. Prices keep as many decimals as the VIP prices on the model cards, so
+ * the popup and the cards never quote different amounts.
  */
 export function getPromoModelPrices(
   model: PricingModel,
@@ -81,7 +82,7 @@ export function getPromoModelPrices(
       showRechargePrice: false,
       priceRate: context.priceRate,
       usdExchangeRate: context.usdExchangeRate,
-      fractionDigits: VIDEO_PRICE_FRACTION_DIGITS,
+      fractionDigits: VIP_VIDEO_PRICE_FRACTION_DIGITS,
     })
 
   const perSecond = getVideoPricing(model) ?? getTokenVideoPricing(model)
@@ -172,7 +173,7 @@ function restateOriginalPrice(text: string, context: PriceContext): string {
     showRechargePrice: false,
     priceRate: context.priceRate,
     usdExchangeRate: context.usdExchangeRate,
-    fractionDigits: VIDEO_PRICE_FRACTION_DIGITS,
+    fractionDigits: VIP_VIDEO_PRICE_FRACTION_DIGITS,
   })
 }
 
