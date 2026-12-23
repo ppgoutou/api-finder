@@ -20,7 +20,7 @@ For commercial licensing, please contact support@quantumnous.com
 // User Actions
 // ============================================================================
 export { getUserActionMessage } from './user-actions'
-export { formatRegisterCountry } from './country'
+export { formatRegisterCountry, registerCountryFlag } from './country'
 
 // ============================================================================
 // Form Utilities

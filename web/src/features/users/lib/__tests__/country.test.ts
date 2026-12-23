@@ -20,7 +20,7 @@ import { describe, expect, it } from 'vitest'
 
 import { toIntlLocale } from '@/i18n/languages'
 
-import { formatRegisterCountry } from '../country'
+import { formatRegisterCountry, registerCountryFlag } from '../country'
 
 describe('formatRegisterCountry', () => {
   it('names the country in each interface language after toIntlLocale', () => {
@@ -41,5 +41,18 @@ describe('formatRegisterCountry', () => {
 
   it('falls back to the code for an invalid locale', () => {
     expect(formatRegisterCountry('JP', 'not a locale')).toBe('JP')
+  })
+})
+
+describe('registerCountryFlag', () => {
+  it('returns the flag of a recorded country in either letter case', () => {
+    expect(registerCountryFlag('JP')).toBe('🇯🇵')
+    expect(registerCountryFlag('us')).toBe('🇺🇸')
+  })
+
+  it('returns no flag for a missing, unknown or Tor country', () => {
+    for (const code of [undefined, '', 'XX', 'T1']) {
+      expect(registerCountryFlag(code)).toBe('')
+    }
   })
 })

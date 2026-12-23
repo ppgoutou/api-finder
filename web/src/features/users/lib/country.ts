@@ -39,3 +39,15 @@ export function formatRegisterCountry(
     return country
   }
 }
+
+/**
+ * Flag emoji for a sign-up country, or '' when there is no country to show:
+ * nothing recorded, or Cloudflare's XX (unknown) and T1 (Tor).
+ */
+export function registerCountryFlag(code: string | undefined): string {
+  const country = (code ?? '').trim().toUpperCase()
+  if (!/^[A-Z]{2}$/.test(country) || country === 'XX') return ''
+  return String.fromCodePoint(
+    ...Array.from(country, (letter) => 0x1f1e6 + letter.charCodeAt(0) - 65)
+  )
+}
