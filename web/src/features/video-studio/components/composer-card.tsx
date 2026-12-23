@@ -26,6 +26,7 @@ import {
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
+import { useVideoCards } from '@/features/video-cards/hooks/use-video-cards'
 import { toIntlLocale } from '@/i18n/languages'
 import { formatNumber, formatTimestamp } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -84,6 +85,7 @@ export function ComposerCard(props: ComposerCardProps) {
   const length = promptLength(props.prompt)
   const max = formatNumber(props.guide.maxLength, locale)
   const [dragging, setDragging] = useState(false)
+  const videoCards = useVideoCards()
 
   const isFileDrag = (event: DragEvent) =>
     [...event.dataTransfer.types].includes('Files')
@@ -189,10 +191,15 @@ export function ComposerCard(props: ComposerCardProps) {
           )}
           <span className='inline-flex items-center gap-1.5 max-md:hidden'>
             <Clock className='size-3.5 shrink-0' aria-hidden />
-            {t(
-              'Reference files are kept for {{days}} days and then deleted automatically. Uploading requires a positive balance.',
-              { days: ASSET_RETENTION_DAYS }
-            )}
+            {videoCards.open
+              ? t(
+                  'Reference files are kept for {{days}} days and then deleted automatically. Uploading requires a positive balance or video cards.',
+                  { days: ASSET_RETENTION_DAYS }
+                )
+              : t(
+                  'Reference files are kept for {{days}} days and then deleted automatically. Uploading requires a positive balance.',
+                  { days: ASSET_RETENTION_DAYS }
+                )}
           </span>
           <span
             id={`${props.hintId}-count`}

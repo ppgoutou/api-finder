@@ -17,6 +17,7 @@ import (
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/service"
+	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"github.com/QuantumNous/new-api/setting/system_setting"
 	"github.com/gin-gonic/gin"
 )
@@ -97,17 +98,30 @@ func videoAssetLimit(contentType string) int64 {
 }
 
 // UploadVideoAsset stores one reference file for the signed-in user and
-// returns its public URL. Only users with a positive balance can upload, so
-// the public file host cannot be used by accounts that never pay.
+// returns its public URL. Only users with a positive balance or with video
+// cards to spend can upload, so the public file host cannot be used by
+// accounts that have nothing to pay a video with.
 func UploadVideoAsset(c *gin.Context) {
-	quota, err := model.GetUserQuota(c.GetInt("id"), false)
+	userId := c.GetInt("id")
+	quota, err := model.GetUserQuota(userId, false)
 	if err != nil {
 		common.ApiErrorT(c, "Upload failed")
 		return
 	}
 	if quota <= 0 {
-		common.ApiErrorT(c, "Top up your balance before uploading reference files.")
-		return
+		if !operation_setting.GetVideoCardSetting().OpenTo(userId) {
+			common.ApiErrorT(c, "Top up your balance before uploading reference files.")
+			return
+		}
+		cards, err := model.CountVideoCards(userId, true)
+		if err != nil {
+			common.ApiErrorT(c, "Upload failed")
+			return
+		}
+		if cards <= 0 {
+			common.ApiErrorT(c, "Top up your balance or get video cards before uploading reference files.")
+			return
+		}
 	}
 
 	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, videoAssetMaxRequestBytes)

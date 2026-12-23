@@ -29,6 +29,8 @@ import { VIP_FILL } from '../lib/vip-style'
 interface VipHeaderChipProps {
   /** Show the crown and "VIP" only, for narrow headers. */
   compact?: boolean
+  /** Leaves the crown alone, where even "VIP" does not fit. */
+  iconOnly?: boolean
   className?: string
 }
 
@@ -62,7 +64,7 @@ export function VipHeaderChip(props: VipHeaderChipProps) {
       )}
     >
       <HugeiconsIcon icon={CrownIcon} className='size-3.5' aria-hidden />
-      {label}
+      {!props.iconOnly && label}
     </button>
   )
 }

@@ -21,6 +21,7 @@ import { describe, expect, test } from 'vitest'
 import type { VideoCardBatch, VideoCardPoolItem } from '../../api'
 import {
   cardsForVideo,
+  cardValueQuota,
   formatCardDate,
   lowestCardsForModel,
   nextExpiringBatch,
@@ -57,6 +58,17 @@ describe('cardsForVideo', () => {
   ] as const)('%s at %s costs %p', (model, resolution, expected) => {
     expect(cardsForVideo(pool, model, resolution)).toBe(expected)
   })
+})
+
+test('cardValueQuota goes by the pack with the lowest price per card', () => {
+  const pack = { price_cny: 1 }
+  expect(
+    cardValueQuota([
+      { ...pack, cards: 10, quota: 1000 },
+      { ...pack, cards: 30, quota: 2400 },
+    ])
+  ).toBe(80)
+  expect(cardValueQuota([])).toBeNull()
 })
 
 describe('lowestCardsForModel', () => {

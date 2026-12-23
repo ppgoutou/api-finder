@@ -291,6 +291,27 @@ describe('API usage view', () => {
     expect(screen.getByText(/^Longest wait 1m/)).toBeVisible()
   })
 
+  it('shows the cards a call took, and that a failed one gave them back', async () => {
+    keys = [USED_KEY]
+    tasks = [
+      videoTask('SUCCESS', { quota: 0, video_cards: 2 }),
+      videoTask('FAILURE', {
+        quota: 0,
+        video_cards: 1,
+        video_cards_refunded: 1,
+      }),
+    ]
+    await renderOverview()
+
+    const table = await screen.findByRole('table')
+    expect(
+      within(table).getByRole('cell', { name: '2 video cards' })
+    ).toBeInTheDocument()
+    expect(
+      within(table).getByRole('cell', { name: 'Cards returned' })
+    ).toBeInTheDocument()
+  })
+
   it('shows why a call failed and that it was refunded', async () => {
     keys = [USED_KEY]
     tasks = [

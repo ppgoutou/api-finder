@@ -33,12 +33,14 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { VideoCardShortfallDialog } from '@/features/video-cards/components/video-card-shortfall-dialog'
 import { useVideoCards } from '@/features/video-cards/hooks/use-video-cards'
-import { cardsForVideo } from '@/features/video-cards/lib/cards'
+import { cardsForVideo, cardValueQuota } from '@/features/video-cards/lib/cards'
 import { QuickTopupDialog } from '@/features/wallet/components/quick-topup-dialog'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { toIntlLocale } from '@/i18n/languages'
 import { trackEvent } from '@/lib/analytics'
+import { getCurrencyDisplay } from '@/lib/currency'
 import { formatNumber } from '@/lib/format'
 import { getLobeIcon } from '@/lib/lobe-icon'
 import { useAuthStore } from '@/stores/auth-store'
@@ -122,9 +124,11 @@ export function Composer(props: ComposerProps) {
   const price = priceOf(draft)
   // A pool model costs an account in the video card pool cards, not balance.
   const videoCards = useVideoCards()
-  const cardsPerVideo = videoCards.open
-    ? cardsForVideo(videoCards.pool, draft.model, draft.resolution)
-    : null
+  const cardsAt = (resolution: string) =>
+    videoCards.open
+      ? cardsForVideo(videoCards.pool, draft.model, resolution)
+      : null
+  const cardsPerVideo = cardsAt(draft.resolution)
   const cardCost = cardsPerVideo === null ? null : cardsPerVideo * draft.count
   const cardsShort = cardCost !== null && cardCost > videoCards.cards
   const balance = useStudioBalance(
@@ -137,6 +141,7 @@ export function Composer(props: ComposerProps) {
   const recentTasks = useRecentTasks().tasks ?? []
   const [cheapestFirst, setCheapestFirst] = useState(false)
   const [topupOpen, setTopupOpen] = useState(false)
+  const [cardsOpen, setCardsOpen] = useState(false)
   const unavailable = model?.unavailable === true
   let problem = model
     ? validateDraft(draft, model)
@@ -193,12 +198,7 @@ export function Composer(props: ComposerProps) {
       return
     }
     if (cardsShort) {
-      toast.error(
-        t('This takes {{count}} video cards and you have {{held}}.', {
-          count: cardCost,
-          held: videoCards.cards,
-        })
-      )
+      setCardsOpen(true)
       return
     }
     if (insufficient) {
@@ -212,7 +212,6 @@ export function Composer(props: ComposerProps) {
   }
 
   const finishSubmit = (created: number) => {
-    if (cardCost !== null) videoCards.refresh()
     if (created === 0) return
     markDraftSubmitted('video', userId, draft.prompt)
     // The work is listed now, so the composer starts empty for the next one.
@@ -276,15 +275,18 @@ export function Composer(props: ComposerProps) {
         : null,
     }
   })
+  // Cards compare with prices by what a card sells for.
+  const cardQuota = cardValueQuota(videoCards.packs)
+  const sortCost = (entry: (typeof modelOptions)[number]) =>
+    entry.cards !== null && cardQuota !== null
+      ? (entry.cards * cardQuota) / getCurrencyDisplay().config.quotaPerUnit
+      : (entry.price?.costUSD ?? Number.POSITIVE_INFINITY)
   if (cheapestFirst) {
     modelOptions.sort((a, b) => {
       if (a.option.unavailable !== b.option.unavailable) {
         return a.option.unavailable ? 1 : -1
       }
-      return (
-        (a.price?.costUSD ?? Number.POSITIVE_INFINITY) -
-        (b.price?.costUSD ?? Number.POSITIVE_INFINITY)
-      )
+      return sortCost(a) - sortCost(b)
     })
   }
   // A model that takes all the files added, when the picked one does not.
@@ -437,6 +439,7 @@ export function Composer(props: ComposerProps) {
               <ParamsPopover
                 draft={draft}
                 model={model}
+                cardsAt={cardsAt}
                 onChange={studio.update}
               />
             )}
@@ -455,11 +458,18 @@ export function Composer(props: ComposerProps) {
                 <ChoiceMenu
                   label={t('Resolution')}
                   value={draft.resolution}
-                  options={model.resolutions.map((resolution) => ({
-                    value: resolution,
-                    label: resolution.toUpperCase(),
-                    icon: <Maximize className='size-3.5' aria-hidden />,
-                  }))}
+                  options={model.resolutions.map((resolution) => {
+                    const cards = cardsAt(resolution)
+                    return {
+                      value: resolution,
+                      label: resolution.toUpperCase(),
+                      icon: <Maximize className='size-3.5' aria-hidden />,
+                      detail:
+                        cards === null
+                          ? undefined
+                          : t('{{count}} cards', { count: cards }),
+                    }
+                  })}
                   onChange={(resolution) => studio.update({ resolution })}
                 />
                 <DurationPicker
@@ -618,6 +628,13 @@ export function Composer(props: ComposerProps) {
           void videoSubmit.confirmHeldBack().then(finishSubmit)
         }}
       />
+      {cardsOpen && cardCost !== null && (
+        <VideoCardShortfallDialog
+          needed={cardCost}
+          onClose={() => setCardsOpen(false)}
+          onExchanged={() => setCardsOpen(false)}
+        />
+      )}
       {topupOpen && (
         <QuickTopupDialog
           open

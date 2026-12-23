@@ -85,6 +85,7 @@ import {
   getSettlementRefundText,
 } from '../../lib/billing-record'
 import {
+  formatLogCost,
   parseLogOther,
   getParamOverrideActionLabel,
   parseAuditLine,
@@ -383,7 +384,7 @@ function BillingBreakdown(props: {
       )}
       <DetailRow
         label={t('Total Cost')}
-        value={formatLogQuota(log.quota)}
+        value={formatLogCost(log.quota, other, t)}
         mono
       />
     </DetailSection>

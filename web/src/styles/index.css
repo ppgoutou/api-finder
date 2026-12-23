@@ -2342,7 +2342,11 @@ For commercial licensing, please contact support@quantumnous.com
       5cqw,
     linear-gradient(90deg, rgba(148, 163, 184, 0.07) 1px, transparent 1px) 0 0 /
       5cqw 5cqw,
-    linear-gradient(180deg, rgba(11, 15, 31, 0.55) 0%, rgba(11, 15, 31, 0.82) 100%);
+    linear-gradient(
+      180deg,
+      rgba(11, 15, 31, 0.55) 0%,
+      rgba(11, 15, 31, 0.82) 100%
+    );
 }
 .video-card-sheen {
   position: absolute;
@@ -2508,9 +2512,10 @@ For commercial licensing, please contact support@quantumnous.com
   color: #ffffff;
 }
 .video-card-list span {
+  display: -webkit-box;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 .video-card-hit {
   position: absolute;

@@ -27,6 +27,7 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { cn } from '@/lib/utils'
 
 import { STUDIO_MAX_COUNT, type StudioModel } from '../constants'
 import type { StudioDraft, StudioRatio } from '../types'
@@ -36,7 +37,8 @@ import { RatioIcon, RatioTiles } from './ratio-picker'
 interface OptionRowProps {
   label: string
   value: string
-  options: { value: string; label: string }[]
+  /** The detail is a second line, such as what the option costs. */
+  options: { value: string; label: string; detail?: string }[]
   onChange: (value: string) => void
 }
 
@@ -68,9 +70,17 @@ function OptionRow(props: OptionRowProps) {
           <ToggleGroupItem
             key={option.value}
             value={option.value}
-            className='data-[pressed]:bg-primary data-[pressed]:text-primary-foreground min-w-12 flex-1'
+            className={cn(
+              'data-[pressed]:bg-primary data-[pressed]:text-primary-foreground min-w-12 flex-1',
+              option.detail && 'h-auto flex-col gap-0 py-1'
+            )}
           >
             {option.label}
+            {option.detail && (
+              <span className='text-micro font-normal tabular-nums opacity-80'>
+                {option.detail}
+              </span>
+            )}
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
@@ -82,6 +92,8 @@ interface ParamsPopoverProps {
   /** Draft already fitted to the model. */
   draft: StudioDraft
   model: StudioModel
+  /** What a video costs in cards at a resolution, for an account paying with them. */
+  cardsAt?: (resolution: string) => number | null
   onChange: (patch: Partial<StudioDraft>) => void
 }
 
@@ -135,10 +147,16 @@ export function ParamsPopover(props: ParamsPopoverProps) {
         <OptionRow
           label={t('Resolution')}
           value={draft.resolution}
-          options={model.resolutions.map((resolution) => ({
-            value: resolution,
-            label: resolution.toUpperCase(),
-          }))}
+          options={model.resolutions.map((resolution) => {
+            const cards = props.cardsAt?.(resolution)
+            return {
+              value: resolution,
+              label: resolution.toUpperCase(),
+              detail: cards
+                ? t('{{count}} cards', { count: cards })
+                : undefined,
+            }
+          })}
           onChange={(resolution) => props.onChange({ resolution })}
         />
         <DurationSlider

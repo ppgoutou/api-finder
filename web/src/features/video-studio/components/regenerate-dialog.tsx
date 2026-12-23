@@ -19,23 +19,47 @@ For commercial licensing, please contact support@quantumnous.com
 import { useTranslation } from 'react-i18next'
 
 import { ConfirmDialog } from '@/components/confirm-dialog'
+import { VideoCardShortfallDialog } from '@/features/video-cards/components/video-card-shortfall-dialog'
+import { useVideoCards } from '@/features/video-cards/hooks/use-video-cards'
+import { cardsForVideo } from '@/features/video-cards/lib/cards'
 
 import { DEFAULT_DRAFT } from '../constants'
 import { useStudioPricer } from '../hooks/use-studio-price'
 import { draftFromVideoRequest } from '../lib/draft'
 import type { VideoTaskRequest } from '../types'
 
-/** Asks before a past request is submitted, and charged, once more. */
+/**
+ * Asks before a past request is submitted, and charged, once more. An account
+ * without the video cards it takes gets to them first.
+ */
 export function RegenerateDialog(props: {
   request: VideoTaskRequest
   onClose: () => void
   onConfirm: () => void
 }) {
   const { t } = useTranslation()
-  const price = useStudioPricer()({
-    ...DEFAULT_DRAFT,
-    ...draftFromVideoRequest(props.request),
-  })
+  const draft = { ...DEFAULT_DRAFT, ...draftFromVideoRequest(props.request) }
+  const price = useStudioPricer()(draft)
+  const videoCards = useVideoCards()
+  const cards = videoCards.open
+    ? cardsForVideo(videoCards.pool, draft.model, draft.resolution)
+    : null
+
+  if (cards !== null && cards > videoCards.cards) {
+    return <VideoCardShortfallDialog needed={cards} onClose={props.onClose} />
+  }
+
+  let desc = t('The same prompt and settings are used, as a new charged task.')
+  if (cards !== null) {
+    desc = t(
+      'The same prompt and settings are used. It takes {{count}} video cards, you have {{held}}.',
+      { count: cards, held: videoCards.cards }
+    )
+  } else if (price) {
+    desc = t('The same prompt and settings are used. Estimated fee: {{fee}}.', {
+      fee: price.label,
+    })
+  }
 
   return (
     <ConfirmDialog
@@ -44,16 +68,7 @@ export function RegenerateDialog(props: {
         if (!open) props.onClose()
       }}
       title={t('Generate this video again?')}
-      desc={
-        price
-          ? t(
-              'The same prompt and settings are used. Estimated fee: {{fee}}.',
-              {
-                fee: price.label,
-              }
-            )
-          : t('The same prompt and settings are used, as a new charged task.')
-      }
+      desc={desc}
       confirmText={t('Generate again')}
       handleConfirm={props.onConfirm}
     />

@@ -37,6 +37,7 @@ import { draftFromVideoRequest } from '../lib/draft'
 import type { VideoTaskRequest } from '../types'
 
 const studioModels = vi.hoisted(() => ({ current: [] as StudioModel[] }))
+const videoCards = vi.hoisted(() => ({ open: false, cards: 0 }))
 const studioPrice = vi.hoisted(() => ({ perVideo: false }))
 const studioBalance = vi.hoisted(() => ({
   shortfallUSD: null as number | null,
@@ -56,6 +57,16 @@ vi.mock('@/features/wallet/components/quick-topup-dialog', () => ({
       {`${props.shortfallUSD} ${props.returnPage}`}
     </div>
   ),
+}))
+
+vi.mock('@/features/video-cards/hooks/use-video-cards', () => ({
+  useVideoCards: () => ({
+    ...videoCards,
+    pool: [
+      { model: 'seedance-2.0', cards: 2, resolution_cards: { '1080p': 3 } },
+    ],
+    packs: [],
+  }),
 }))
 
 vi.mock('../api', () => ({
@@ -95,6 +106,7 @@ const createMock = vi.mocked(createVideoTask)
 beforeEach(() => {
   studioBalance.shortfallUSD = null
   studioPrice.perVideo = false
+  Object.assign(videoCards, { open: false, cards: 0 })
   studioModels.current = [
     {
       name: 'seedance-2.0',
@@ -636,6 +648,38 @@ describe('Composer balance check', () => {
 
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Generate video' })).toBeEnabled()
+  })
+})
+
+describe('Composer video cards', () => {
+  it('offers more cards instead of submitting when too few are held', async () => {
+    Object.assign(videoCards, { open: true, cards: 1 })
+    const user = userEvent.setup()
+    render(<Composer onSubmitted={vi.fn()} initialModel='seedance-2.0' />)
+    await user.type(
+      screen.getByRole('textbox', { name: 'Video prompt' }),
+      'a cat runs'
+    )
+    await user.click(screen.getByRole('button', { name: 'Generate video' }))
+
+    expect(
+      await screen.findByRole('dialog', { name: 'Not enough video cards' })
+    ).toBeVisible()
+    expect(createMock).not.toHaveBeenCalled()
+  })
+
+  it('lists the cards each resolution takes', async () => {
+    Object.assign(videoCards, { open: true, cards: 9 })
+    const user = userEvent.setup()
+    render(<Composer onSubmitted={vi.fn()} initialModel='seedance-2.0' />)
+    await user.click(screen.getByRole('button', { name: /^Resolution:/ }))
+
+    expect(
+      await screen.findByRole('menuitemradio', { name: /^720P\s*2 cards$/ })
+    ).toBeVisible()
+    expect(
+      screen.getByRole('menuitemradio', { name: /^1080P\s*3 cards$/ })
+    ).toBeVisible()
   })
 })
 

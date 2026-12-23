@@ -22,6 +22,7 @@ import { ProfileDropdown } from '@/components/profile-dropdown'
 import { VipHeaderChip } from '@/features/membership'
 import { SystemUpdateAction } from '@/features/system-update/system-update-action'
 import { VideoCardHeaderChip } from '@/features/video-cards/components/video-card-header-chip'
+import { useVideoCards } from '@/features/video-cards/hooks/use-video-cards'
 import { useNotifications } from '@/hooks/use-notifications'
 import { useTopNavLinks } from '@/hooks/use-top-nav-links'
 
@@ -99,6 +100,7 @@ export function AppHeader({
 
   // Notifications hook
   const notifications = useNotifications()
+  const videoCards = useVideoCards()
 
   return (
     <Header>
@@ -138,7 +140,12 @@ export function AppHeader({
               <VideoCardHeaderChip className='max-sm:hidden' />
               <VideoCardHeaderChip compact className='sm:hidden' />
               <VipHeaderChip className='max-sm:hidden' />
-              <VipHeaderChip compact className='sm:hidden' />
+              <VipHeaderChip
+                compact
+                // The card chip takes the room of the word.
+                iconOnly={videoCards.open}
+                className='sm:hidden'
+              />
               <ProfileDropdown />
             </>
           )}

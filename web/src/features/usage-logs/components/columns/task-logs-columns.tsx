@@ -283,6 +283,14 @@ export function useTaskLogsColumns(
         header: t('Cost'),
         cell: ({ row }) => {
           const quota = row.original.quota
+          const cards = row.original.video_cards
+          if (cards) {
+            return (
+              <span className='text-xs font-semibold tabular-nums'>
+                {t('{{count}} video cards', { count: cards })}
+              </span>
+            )
+          }
           if (!quota) {
             return <span className='text-muted-foreground/60 text-xs'>-</span>
           }

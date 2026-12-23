@@ -16,14 +16,10 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { Clapperboard, FlaskConical, Layers, Sparkles } from 'lucide-react'
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { toast } from 'sonner'
 
-import { ConfirmDialog } from '@/components/confirm-dialog'
 import { SectionPageLayout } from '@/components/layout'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -36,22 +32,16 @@ import {
 } from '@/components/ui/empty'
 import { Skeleton } from '@/components/ui/skeleton'
 import { TitledCard } from '@/components/ui/titled-card'
-import {
-  STUDIO_BALANCE_QUERY_KEY,
-  type StudioModel,
-} from '@/features/video-studio/constants'
+import type { StudioModel } from '@/features/video-studio/constants'
 import { useStudioBalance } from '@/features/video-studio/hooks/use-studio-balance'
 import { useStudioModels } from '@/features/video-studio/hooks/use-studio-models'
-import { formatQuotaWithCurrency } from '@/lib/currency'
+import { formatWorkCost } from '@/features/video-studio/lib/work-cost'
 import { getLobeIcon } from '@/lib/lobe-icon'
 
-import {
-  exchangeVideoCards,
-  type VideoCardBatch,
-  type VideoCardPack,
-  type VideoCardPoolItem,
-} from './api'
+import type { VideoCardBatch, VideoCardPoolItem } from './api'
 import { VideoCard, type VideoCardModel } from './components/video-card'
+import { VideoCardHistory } from './components/video-card-history'
+import { VideoCardPacks } from './components/video-card-packs'
 import { useVideoCards } from './hooks/use-video-cards'
 import {
   cardsForVideo,
@@ -59,8 +49,6 @@ import {
   lowestCardsForModel,
   nextExpiringBatch,
 } from './lib/cards'
-
-const PRICE_FORMAT = { digitsLarge: 2, digitsSmall: 2, abbreviate: false }
 
 interface PoolEntry {
   item: VideoCardPoolItem
@@ -147,45 +135,6 @@ function PoolModelTile(props: { entry: PoolEntry }) {
   )
 }
 
-function PackTile(props: {
-  pack: VideoCardPack
-  validDays: number
-  onExchange: (pack: VideoCardPack) => void
-}) {
-  const { t } = useTranslation()
-  const { pack } = props
-  return (
-    <div
-      className={
-        pack.recommended
-          ? 'bg-card rounded-card border-brand flex flex-col gap-3 border-2 p-4'
-          : 'bg-card rounded-card flex flex-col gap-3 border p-4'
-      }
-    >
-      <div className='flex items-center justify-between gap-2'>
-        <p className='text-heading-3 tabular-nums'>
-          {t('{{count}} cards', { count: pack.cards })}
-        </p>
-        {pack.recommended && <Badge>{t('Recommended')}</Badge>}
-      </div>
-      <p className='text-muted-foreground text-body-sm'>
-        {t('{{price}} per card · valid for {{days}} days', {
-          price: formatQuotaWithCurrency(pack.quota / pack.cards, PRICE_FORMAT),
-          days: props.validDays,
-        })}
-      </p>
-      <Button
-        variant={pack.recommended ? 'default' : 'outline'}
-        onClick={() => props.onExchange(pack)}
-      >
-        {t('Exchange for {{price}}', {
-          price: formatQuotaWithCurrency(pack.quota, PRICE_FORMAT),
-        })}
-      </Button>
-    </div>
-  )
-}
-
 function BatchRow(props: { batch: VideoCardBatch }) {
   const { t } = useTranslation()
   const { batch } = props
@@ -222,12 +171,9 @@ function BatchRow(props: { batch: VideoCardBatch }) {
  */
 export function VideoCards() {
   const { t } = useTranslation()
-  const queryClient = useQueryClient()
   const cards = useVideoCards()
   const studioModels = useStudioModels()
   const balance = useStudioBalance(null)
-  const [pending, setPending] = useState<VideoCardPack | null>(null)
-  const [exchanging, setExchanging] = useState(false)
 
   if (cards.loading) {
     return (
@@ -274,30 +220,6 @@ export function VideoCards() {
     icon: entry.studio?.icon,
   }))
   const expiring = nextExpiringBatch(cards.batches)
-
-  const exchange = async () => {
-    if (!pending) return
-    setExchanging(true)
-    try {
-      const response = await exchangeVideoCards(pending.cards, pending.quota)
-      if (!response.success) {
-        toast.error(t(response.message || 'Exchange failed'))
-        return
-      }
-      toast.success(
-        t('{{count}} video cards added to your account', {
-          count: pending.cards,
-        })
-      )
-      setPending(null)
-    } catch {
-      toast.error(t('Exchange failed'))
-    } finally {
-      setExchanging(false)
-      cards.refresh()
-      void queryClient.invalidateQueries({ queryKey: STUDIO_BALANCE_QUERY_KEY })
-    }
-  }
 
   return (
     <SectionPageLayout>
@@ -406,25 +328,15 @@ export function VideoCards() {
               description={t(
                 'Pay with your wallet balance {{balance}}. Cards work on the site and through the API.',
                 {
-                  balance: formatQuotaWithCurrency(balance.quota, PRICE_FORMAT),
+                  balance: formatWorkCost(balance.quota ?? 0),
                 }
               )}
               icon={<Sparkles aria-hidden />}
               disableHoverEffect
               contentClassName='p-3 sm:p-5'
             >
-              <div
-                id='video-card-packs'
-                className='grid scroll-mt-24 gap-3 sm:grid-cols-2 xl:grid-cols-4'
-              >
-                {cards.packs.map((pack) => (
-                  <PackTile
-                    key={pack.cards}
-                    pack={pack}
-                    validDays={cards.purchaseValidDays}
-                    onExchange={setPending}
-                  />
-                ))}
+              <div id='video-card-packs' className='scroll-mt-24'>
+                <VideoCardPacks className='sm:grid-cols-2 xl:grid-cols-4' />
               </div>
             </TitledCard>
           )}
@@ -449,30 +361,9 @@ export function VideoCards() {
               </ul>
             )}
           </TitledCard>
-        </div>
 
-        <ConfirmDialog
-          open={pending !== null}
-          onOpenChange={(open) => {
-            if (!open) setPending(null)
-          }}
-          title={t('Exchange balance for video cards')}
-          desc={
-            pending
-              ? t(
-                  '{{price}} will be taken from your wallet balance for {{count}} video cards, valid for {{days}} days. Cards cannot be turned back into balance.',
-                  {
-                    price: formatQuotaWithCurrency(pending.quota, PRICE_FORMAT),
-                    count: pending.cards,
-                    days: cards.purchaseValidDays,
-                  }
-                )
-              : ''
-          }
-          confirmText={t('Exchange')}
-          handleConfirm={exchange}
-          isLoading={exchanging}
-        />
+          <VideoCardHistory />
+        </div>
       </SectionPageLayout.Content>
     </SectionPageLayout>
   )
