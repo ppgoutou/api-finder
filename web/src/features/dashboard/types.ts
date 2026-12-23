@@ -505,6 +505,8 @@ export interface LiveTasks {
   success: number
   failure: number
   models: LiveTaskModel[]
+  /** 24 hours, oldest first, by the hour a task was created. */
+  hours: { start: number; success: number; failure: number }[]
 }
 
 export interface LiveUsageRow {

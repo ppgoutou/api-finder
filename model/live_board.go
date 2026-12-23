@@ -55,6 +55,16 @@ type LiveTasks struct {
 	Success int64           `json:"success"`
 	Failure int64           `json:"failure"`
 	Models  []LiveTaskModel `json:"models"`
+	// Hours are the last 24 hours, oldest first, by the hour a task was created.
+	Hours []LiveTaskHour `json:"hours"`
+}
+
+// LiveTaskHour is the results of the tasks created in the hour that starts
+// at Start.
+type LiveTaskHour struct {
+	Start   int64 `json:"start"`
+	Success int64 `json:"success"`
+	Failure int64 `json:"failure"`
 }
 
 // liveTaskModelNames remembers each unfinished task's model. The name sits in
@@ -174,6 +184,36 @@ func GetLiveTasks(now, dayStart int64) (*LiveTasks, error) {
 			result.Success = row.Total
 		} else {
 			result.Failure = row.Total
+		}
+	}
+
+	firstHour := now - now%liveHourSeconds - (liveTrendHours-1)*liveHourSeconds
+	var hourly []struct {
+		HourStart int64
+		Status    string
+		Total     int64
+	}
+	err = DB.Model(&Task{}).
+		Select("created_at - created_at % 3600 as hour_start, status, count(*) as total").
+		Where("created_at >= ? AND created_at <= ? AND status IN ?", firstHour, now, []string{TaskStatusSuccess, TaskStatusFailure}).
+		Group("created_at - created_at % 3600, status").
+		Scan(&hourly).Error
+	if err != nil {
+		return nil, err
+	}
+	result.Hours = make([]LiveTaskHour, liveTrendHours)
+	for i := range result.Hours {
+		result.Hours[i].Start = firstHour + int64(i)*liveHourSeconds
+	}
+	for _, row := range hourly {
+		index := (row.HourStart - firstHour) / liveHourSeconds
+		if index < 0 || index >= liveTrendHours {
+			continue
+		}
+		if row.Status == TaskStatusSuccess {
+			result.Hours[index].Success = row.Total
+		} else {
+			result.Hours[index].Failure = row.Total
 		}
 	}
 	return result, nil

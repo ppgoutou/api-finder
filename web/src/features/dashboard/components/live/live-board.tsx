@@ -49,8 +49,6 @@ const LIVE_QUERY_KEY = ['dashboard', 'live'] as const
 const EMPTY_HISTORY: LiveHistory = {
   queued: [],
   running: [],
-  success: [],
-  failure: [],
 }
 
 /**
@@ -103,8 +101,6 @@ export function LiveBoard() {
     setHistory((previous) => ({
       queued: pushLiveSample(previous.queued, sample.queued),
       running: pushLiveSample(previous.running, sample.running),
-      success: pushLiveSample(previous.success, sample.success),
-      failure: pushLiveSample(previous.failure, sample.failure),
     }))
   }, [sample])
 
