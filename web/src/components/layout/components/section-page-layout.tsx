@@ -54,6 +54,12 @@ function SectionPageLayoutBreadcrumb(_props: SlotProps) {
 }
 SectionPageLayoutBreadcrumb.displayName = 'SectionPageLayout.Breadcrumb'
 
+/** Shown to the left of the title and description. */
+function SectionPageLayoutIcon(_props: SlotProps) {
+  return null
+}
+SectionPageLayoutIcon.displayName = 'SectionPageLayout.Icon'
+
 export type SectionPageLayoutProps = {
   children: ReactNode
   fixedContent?: boolean
@@ -70,6 +76,7 @@ export function SectionPageLayout(props: SectionPageLayoutProps) {
   let actions: ReactNode = null
   let content: ReactNode = null
   let breadcrumb: ReactNode = null
+  let icon: ReactNode = null
 
   Children.forEach(props.children, (node) => {
     if (!isValidElement(node)) return
@@ -83,6 +90,8 @@ export function SectionPageLayout(props: SectionPageLayoutProps) {
       content = child.props.children
     } else if (child.type === SectionPageLayoutBreadcrumb) {
       breadcrumb = child.props.children
+    } else if (child.type === SectionPageLayoutIcon) {
+      icon = child.props.children
     }
   })
 
@@ -97,18 +106,21 @@ export function SectionPageLayout(props: SectionPageLayoutProps) {
             <div
               className={
                 props.stackActionsOnMobile
-                  ? 'min-w-0 flex-1 max-sm:basis-full'
-                  : 'min-w-0 flex-1'
+                  ? 'flex min-w-0 flex-1 items-center gap-3 max-sm:basis-full'
+                  : 'flex min-w-0 flex-1 items-center gap-3'
               }
             >
-              <h2 className='text-section-title sm:text-page-title truncate'>
-                {title}
-              </h2>
-              {description != null && (
-                <div className='text-muted-foreground mt-1 text-sm'>
-                  {description}
-                </div>
-              )}
+              {icon}
+              <div className='min-w-0 flex-1'>
+                <h2 className='text-section-title sm:text-page-title truncate'>
+                  {title}
+                </h2>
+                {description != null && (
+                  <div className='text-muted-foreground mt-1 text-sm'>
+                    {description}
+                  </div>
+                )}
+              </div>
             </div>
             {actions != null && (
               <div className='flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2 sm:gap-x-4'>
@@ -142,3 +154,4 @@ SectionPageLayout.Description = SectionPageLayoutDescription
 SectionPageLayout.Actions = SectionPageLayoutActions
 SectionPageLayout.Content = SectionPageLayoutContent
 SectionPageLayout.Breadcrumb = SectionPageLayoutBreadcrumb
+SectionPageLayout.Icon = SectionPageLayoutIcon

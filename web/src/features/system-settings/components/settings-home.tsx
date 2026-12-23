@@ -17,26 +17,36 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { Link } from '@tanstack/react-router'
-import { ChevronDown, Search } from 'lucide-react'
+import { Archive, ChevronDown, Search } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { EmptyState } from '@/components/empty-state'
 import { SectionPageLayout } from '@/components/layout'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { StatusBadge } from '@/components/status-badge'
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@/components/ui/collapsible'
+import { IconBadge, type IconBadgeTone } from '@/components/ui/icon-badge'
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
 } from '@/components/ui/input-group'
 import { useStatus } from '@/hooks/use-status'
+import { cn } from '@/lib/utils'
 
 import {
+  findSettingsGroup,
   RARE_SETTINGS,
   searchSettings,
   SETTINGS_GROUPS,
@@ -44,46 +54,85 @@ import {
   type SettingsGroup,
 } from '../catalog'
 import { useSystemOptions } from '../hooks/use-system-options'
+import { SettingsEntryIcon } from './settings-entry-icon'
 
 const LEFT_COLUMN = new Set(['website', 'security', 'alerts'])
 
-function SettingsEntryList(props: { entries: readonly SettingsEntry[] }) {
+/** Filled group icons, in the colour the entries of the group are tinted with. */
+const GROUP_ICON_FILL: Partial<Record<IconBadgeTone, string>> = {
+  primary: 'bg-primary text-primary-foreground',
+  success: 'bg-success text-success-foreground',
+  warning: 'bg-warning text-warning-foreground',
+  'chart-2': 'bg-chart-2-ink text-background',
+  'chart-7': 'bg-chart-7-ink text-background',
+  'chart-8': 'bg-chart-8-ink text-background',
+}
+
+type SettingsEntryListProps = {
+  entries: readonly SettingsEntry[]
+  /** One entry per row with its group on the right, for search results. */
+  showGroup?: boolean
+}
+
+function SettingsEntryList(props: SettingsEntryListProps) {
   const { t } = useTranslation()
   const { status } = useStatus()
   const options = useSystemOptions()
   const customSignInCount = status?.custom_oauth_providers?.length ?? 0
 
-  const stateText = (entry: SettingsEntry): string | null => {
-    if (entry.retired) return t('Page retired')
+  const isEnabled = (entry: SettingsEntry): boolean | null => {
     if (!entry.enabledBy || !options.data) return null
-    const enabled =
+    return (
       options.data.data.some(
         (option) =>
           entry.enabledBy?.includes(option.key) && option.value === 'true'
       ) ||
       (entry.enabledBy.includes('oidc.enabled') && customSignInCount > 0)
-    return enabled ? t('Turned on') : t('Turned off')
+    )
   }
 
   return (
-    <ul className='-mx-2'>
+    <ul
+      className={cn(
+        '-mx-2 grid gap-x-1',
+        !props.showGroup &&
+          'grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))]'
+      )}
+    >
       {props.entries.map((entry) => {
-        const state = stateText(entry)
+        const enabled = isEnabled(entry)
+        const offText = entry.retired ? t('Page retired') : t('Turned off')
+        const group = findSettingsGroup(entry)
         return (
           <li key={entry.path}>
             <Link
               to={entry.path}
-              className='hover:bg-muted/60 focus-visible:ring-ring/50 flex items-center justify-between gap-3 rounded-lg px-2 py-2 outline-none focus-visible:ring-3'
+              className='hover:bg-muted/60 focus-visible:ring-ring/50 flex h-full items-center gap-3 rounded-lg px-2 py-2 outline-none focus-visible:ring-3'
             >
-              <span className='min-w-0'>
-                <span className='block font-medium'>{t(entry.titleKey)}</span>
+              <SettingsEntryIcon entry={entry} />
+              <span className='min-w-0 flex-1'>
+                <span className='flex flex-wrap items-center gap-x-2 gap-y-0.5'>
+                  <span className='font-medium'>{t(entry.titleKey)}</span>
+                  {(entry.retired || enabled !== null) && (
+                    <StatusBadge
+                      showDot
+                      copyable={false}
+                      variant={enabled ? 'success' : 'neutral'}
+                      className={cn(
+                        'text-xs',
+                        enabled ? 'bg-success/10' : 'bg-muted'
+                      )}
+                      label={enabled ? t('Turned on') : offText}
+                    />
+                  )}
+                </span>
                 <span className='text-muted-foreground block text-xs'>
                   {t(entry.descriptionKey)}
                 </span>
               </span>
-              {state && (
-                <span className='text-muted-foreground shrink-0 text-xs'>
-                  {state}
+              {props.showGroup && (
+                <span className='text-muted-foreground shrink-0 text-xs max-sm:hidden'>
+                  {t(group?.titleKey ?? 'Rarely used')}
                 </span>
               )}
             </Link>
@@ -96,12 +145,21 @@ function SettingsEntryList(props: { entries: readonly SettingsEntry[] }) {
 
 function SettingsGroupCard(props: { group: SettingsGroup }) {
   const { t } = useTranslation()
+  const Icon = props.group.icon
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          <h3>{t(props.group.titleKey)}</h3>
+    <Card className='gap-2'>
+      <CardHeader className='items-center'>
+        <CardTitle className='flex min-w-0 items-center gap-3'>
+          <IconBadge
+            className={cn('rounded-control', GROUP_ICON_FILL[props.group.tone])}
+          >
+            <Icon />
+          </IconBadge>
+          <h3 className='min-w-0 font-semibold'>{t(props.group.titleKey)}</h3>
         </CardTitle>
+        <CardAction className='text-muted-foreground self-center text-xs'>
+          {t('{{count}} settings', { count: props.group.entries.length })}
+        </CardAction>
       </CardHeader>
       <CardContent>
         <SettingsEntryList entries={props.group.entries} />
@@ -116,8 +174,11 @@ function RareSettingsCard() {
     <Card>
       <Collapsible>
         <CollapsibleTrigger className='group/rare focus-visible:ring-ring/50 flex w-full items-center justify-between gap-3 rounded-lg px-4 text-left outline-none focus-visible:ring-3'>
-          <span className='min-w-0'>
-            <span className='block font-medium'>
+          <IconBadge className='rounded-control bg-muted-foreground text-background'>
+            <Archive />
+          </IconBadge>
+          <span className='min-w-0 flex-1'>
+            <span className='block text-base font-semibold'>
               {t('Rarely used settings ({{count}})', {
                 count: RARE_SETTINGS.length,
               })}
@@ -171,7 +232,7 @@ export function SettingsHome() {
           {searching && matches.length > 0 && (
             <Card className='max-w-3xl'>
               <CardContent>
-                <SettingsEntryList entries={matches} />
+                <SettingsEntryList entries={matches} showGroup />
               </CardContent>
             </Card>
           )}

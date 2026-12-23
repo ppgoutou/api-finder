@@ -21,6 +21,7 @@ import { useTranslation } from 'react-i18next'
 import { SectionPageLayout } from '@/components/layout'
 import { Badge } from '@/components/ui/badge'
 import { SettingsBackLink } from '@/features/system-settings/components/settings-back-link'
+import { SettingsPageIcon } from '@/features/system-settings/components/settings-entry-icon'
 
 import { SystemInstancesPanel } from './components/system-instances-panel'
 import { SystemTasksPanel } from './components/system-tasks-panel'
@@ -33,6 +34,9 @@ export function SystemInfo() {
       <SectionPageLayout.Breadcrumb>
         <SettingsBackLink />
       </SectionPageLayout.Breadcrumb>
+      <SectionPageLayout.Icon>
+        <SettingsPageIcon path='/system-info' />
+      </SectionPageLayout.Icon>
       <SectionPageLayout.Title>
         <span className='inline-flex min-w-0 items-center gap-2'>
           <span className='truncate'>{t('System status')}</span>

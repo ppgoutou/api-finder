@@ -81,7 +81,9 @@ async function renderAt(path: string) {
               routePath='/_authenticated/system-settings/models/$section'
               defaultSettings={{}}
               defaultSection='global'
-              getSectionContent={(section: string) => <p>{`open: ${section}`}</p>}
+              getSectionContent={(section: string) => (
+                <p>{`open: ${section}`}</p>
+              )}
             />
           ),
         }),
@@ -167,9 +169,9 @@ describe('settings home', () => {
 
     const signUp = await screen.findByRole('link', { name: /^Sign-up and/ })
     expect(await within(signUp).findByText('Turned on')).toBeVisible()
-    expect(screen.getByRole('link', { name: /^Third-party/ })).toHaveTextContent(
-      'Turned on'
-    )
+    expect(
+      screen.getByRole('link', { name: /^Third-party/ })
+    ).toHaveTextContent('Turned on')
     expect(screen.getByRole('link', { name: /^Passkeys/ })).toHaveTextContent(
       'Turned off'
     )
@@ -183,6 +185,33 @@ describe('settings home', () => {
     )
   })
 
+  it('names the group next to a search result, but not when browsing', async () => {
+    await renderAt('/system-settings')
+    const passkeys = await screen.findByRole('link', { name: /^Passkeys/ })
+    expect(passkeys).not.toHaveTextContent('Login and security')
+
+    await userEvent.type(screen.getByRole('searchbox'), 'passkey')
+    expect(screen.getByRole('link', { name: /^Passkeys/ })).toHaveTextContent(
+      'Login and security'
+    )
+
+    await userEvent.clear(screen.getByRole('searchbox'))
+    await userEvent.type(screen.getByRole('searchbox'), 'uptime')
+    expect(screen.getByRole('link', { name: /^Uptime/ })).toHaveTextContent(
+      'Rarely used'
+    )
+  })
+
+  it('states how many settings each group has', async () => {
+    await renderAt('/system-settings')
+    const group = await screen.findByRole('heading', {
+      name: 'Alerts and email',
+    })
+    const card = group.closest<HTMLElement>('[data-slot=card]')
+    expect(card).toHaveTextContent('2 settings')
+    expect(within(card as HTMLElement).getAllByRole('link')).toHaveLength(2)
+  })
+
   it('typing narrows the list, and a word nothing matches says so', async () => {
     await renderAt('/system-settings')
     const search = await screen.findByRole('searchbox')
@@ -194,7 +223,9 @@ describe('settings home', () => {
 
     await userEvent.clear(search)
     await userEvent.type(search, 'zzz')
-    expect(await screen.findByText('No settings match your search')).toBeVisible()
+    expect(
+      await screen.findByText('No settings match your search')
+    ).toBeVisible()
   })
 })
 
@@ -205,6 +236,9 @@ describe('settings page', () => {
     expect(await screen.findByText('open: claude')).toBeVisible()
     expect(
       screen.getByRole('heading', { name: 'Provider-specific parameters' })
+    ).toBeVisible()
+    expect(
+      screen.getByText('Parameters of Gemini, Claude and Grok')
     ).toBeVisible()
     expect(screen.getByRole('tab', { name: 'Claude' })).toHaveAttribute(
       'aria-selected',
