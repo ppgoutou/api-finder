@@ -192,7 +192,8 @@ func RoutesPricePerRequest(modelName string) bool {
 
 // ExpressionRequestCost prices one request on a usage expression. A usage
 // field the facts lack counts one unit; token expressions are priced on 1M
-// input and 1M output tokens.
+// input and 1M output tokens. A text fact takes the expression's own spelling
+// of the value: requests are read in lower case, prices may test "2K".
 func ExpressionRequestCost(expression string, facts map[string]any) (float64, bool) {
 	used := billingexpr.UsedUsageKeys(expression)
 	usage := maps.Clone(facts)
@@ -202,6 +203,15 @@ func ExpressionRequestCost(expression string, facts map[string]any) (float64, bo
 	for key := range used {
 		if _, ok := usage[key]; !ok {
 			usage[key] = 1.0
+		}
+	}
+	for key, values := range billingexpr.UsageTextValues(expression) {
+		text, ok := usage[key].(string)
+		if !ok || slices.Contains(values, text) {
+			continue
+		}
+		if index := slices.IndexFunc(values, func(value string) bool { return strings.EqualFold(value, text) }); index >= 0 {
+			usage[key] = values[index]
 		}
 	}
 	cost, _, err := billingexpr.RunExprWithRequest(expression,
@@ -219,14 +229,21 @@ func ExpressionRequestCost(expression string, facts map[string]any) (float64, bo
 // RouteUsageVariants is the request's usage once for each value a text usage
 // field it leaves out can take, such as every resolution when it names none.
 // The plugin that serves it fills in its own default, which the request does
-// not show, so a line has to hold on each of them. The values are the field's
-// declared options and the ones the model's price or its lines' costs test.
+// not show, so a line has to hold on each of them. The fields are the ones the
+// model's price or its lines' costs test; their values are the options the
+// plugins declare and still sell, or the tested ones when no plugin lists any.
 // The request's usage alone when it names every such field.
-func RouteUsageVariants(modelName string, usage map[string]any) []map[string]any {
-	options := map[string][]string{}
-	addOption := func(key, value string) {
-		value = strings.ToLower(strings.TrimSpace(value))
-		if _, named := usage[key]; !named && value != "" && !slices.Contains(options[key], value) {
+//
+// listed is true when plugins declare the options of every such field. No
+// request can then take a value outside the variants. Pricing one anyway would
+// compare the last branch of the price with the last branch of a cost, which
+// may be different options: 480p on one side and 2K on the other.
+func RouteUsageVariants(modelName string, usage map[string]any) (variants []map[string]any, listed bool) {
+	tested := map[string][]string{}
+	addOption := func(options map[string][]string, key, value string) {
+		value = strings.TrimSpace(value)
+		if _, named := usage[key]; !named && value != "" &&
+			!slices.ContainsFunc(options[key], func(known string) bool { return strings.EqualFold(known, value) }) {
 			options[key] = append(options[key], value)
 		}
 	}
@@ -242,33 +259,51 @@ func RouteUsageVariants(modelName string, usage map[string]any) []map[string]any
 	for _, expression := range expressions {
 		for key, values := range billingexpr.UsageTextValues(expression) {
 			for _, value := range values {
-				addOption(key, value)
+				addOption(tested, key, value)
 			}
 		}
 	}
-	if len(options) > 0 {
+
+	declared := map[string][]string{}
+	if len(tested) > 0 {
+		schemas := []map[string]jsplugin.UsageFieldSchema{}
 		for _, pricing := range GetPricing() {
 			if pricing.ModelName != modelName {
 				continue
 			}
-			schemas := []map[string]jsplugin.UsageFieldSchema{pricing.BillingUsageSchema}
+			schemas = append(schemas, pricing.BillingUsageSchema)
 			for _, variant := range pricing.BillingPluginVariants {
 				schemas = append(schemas, variant.BillingUsageSchema)
 			}
-			for _, schema := range schemas {
-				for key, field := range schema {
-					if _, tested := options[key]; tested {
-						for _, value := range field.Enum {
-							addOption(key, value)
-						}
+			break
+		}
+		// The price list may show one plugin's options for all the lines.
+		for _, plugin := range jsplugin.DefaultRegistry.Generation().PluginsByModel(modelName) {
+			schema, _ := plugin.Meta.UsageForModel(modelName)
+			schemas = append(schemas, schema)
+		}
+		withdrawn := GetModelWithdrawnOptions()[modelName]
+		for _, schema := range schemas {
+			for key := range tested {
+				for _, value := range schema[key].Enum {
+					if !slices.Contains(withdrawn[key], value) {
+						addOption(declared, key, value)
 					}
 				}
 			}
-			break
+		}
+	}
+	listed = true
+	options := tested
+	for key := range tested {
+		if len(declared[key]) > 0 {
+			options[key] = declared[key]
+		} else {
+			listed = false
 		}
 	}
 
-	variants := []map[string]any{usage}
+	variants = []map[string]any{usage}
 	for _, key := range slices.Sorted(maps.Keys(options)) {
 		expanded := make([]map[string]any, 0, len(variants)*len(options[key]))
 		for _, variant := range variants {
@@ -283,7 +318,7 @@ func RouteUsageVariants(modelName string, usage map[string]any) []map[string]any
 		}
 		variants = expanded
 	}
-	return variants
+	return variants, listed
 }
 
 // routeLineCosts is what each line of the model costs: the request's own
@@ -304,9 +339,13 @@ func routeLineCosts(modelName string, usage map[string]any) map[int]float64 {
 		priced = map[int]float64{}
 	}
 	requestPriced := map[int]float64{}
-	// The usage as sent is priced too: an option it leaves out then takes an
-	// expression's last branch, a value no option list may name.
-	for _, variant := range append(RouteUsageVariants(modelName, usage), usage) {
+	variants, listed := RouteUsageVariants(modelName, usage)
+	if !listed {
+		// The usage as sent is priced too: an option it leaves out then takes
+		// an expression's last branch, a value no option list names.
+		variants = append(variants, usage)
+	}
+	for _, variant := range variants {
 		for channelID, expression := range (*exprs)[modelName] {
 			cost, ok := ExpressionRequestCost(expression, variant)
 			if !ok {

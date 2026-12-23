@@ -229,12 +229,12 @@ export const meta = {
 	name: "Diagnosis",
 	version: "1.0.0",
 	author: {name: "Test"},
-	models: ["clips"],
+	models: ["clips", "reel"],
 	fetchMode: "per_task",
 	usageSchema: {
 		seconds: {type: "number", unit: "second", description: "Video"},
 		input_video_seconds: {type: "number", unit: "second", description: "Input video"},
-		resolution: {enum: ["720p", "4k"], description: "Resolution"},
+		resolution: {enum: ["720p", "2K", "4k"], description: "Resolution"},
 	},
 };
 export function buildSubmitRequest() { return {}; }
@@ -302,4 +302,34 @@ func TestModelDiagnosisRaisesPricesToTheFloor(t *testing.T) {
 	}
 	_, ok := preview("chat")
 	assert.False(t, ok, "a token price is changed on the prices page")
+
+	// The price ends on 720p and the cost on 4K. The plugin lists every
+	// resolution, so each is compared with itself and never one branch with
+	// the other; "2K" is found under the spelling the plugin declares.
+	price := `u("resolution") == "4k" ? tier("4k", u("seconds") * 0.5) : u("resolution") == "2K" ? tier("2K", u("seconds") * 0.25) : tier("720p", u("seconds") * 0.1)`
+	cost := `u("resolution") == "720p" ? tier("720p", u("seconds") * 0.08) : u("resolution") == "2K" ? tier("2K", u("seconds") * 0.2) : tier("4k", u("seconds") * 0.4)`
+	billing, err = common.Marshal(map[string]string{"reel": price})
+	require.NoError(t, err)
+	require.NoError(t, model.UpdateOption("billing_setting.billing_mode", `{}`))
+	require.NoError(t, model.UpdateOption("billing_setting.billing_expr", string(billing)))
+	require.NoError(t, model.UpdateOption("billing_setting.billing_mode", `{"reel":"tiered_expr"}`))
+	costs := map[string]float64{}
+	for _, spec := range modelRouteSpecs("reel", nil, map[int]float64{1: 0.4}, map[int]string{1: cost}) {
+		require.NotNil(t, spec.Price)
+		costs[spec.Label] = spec.Costs[1]
+		assert.InDelta(t, 0.2, 1-spec.Costs[1]/(*spec.Price), 1e-9, spec.Label)
+	}
+	assert.Equal(t, map[string]float64{"720p": 0.08, "2K": 0.2, "4k": 0.4}, costs)
+	lower, ok := model.ExpressionRequestCost(cost, map[string]any{"seconds": 1.0, "resolution": "2k"})
+	require.True(t, ok)
+	assert.InDelta(t, 0.2, lower, 1e-9, "a request read in lower case costs its own tier")
+
+	// A withdrawn option is no longer sold, so it is not priced either.
+	require.NoError(t, model.UpdateOption("ModelWithdrawnOptions", `{"reel":{"resolution":["4k"]}}`))
+	t.Cleanup(func() { _ = model.UpdateOption("ModelWithdrawnOptions", "{}") })
+	labels := []string{}
+	for _, spec := range modelRouteSpecs("reel", nil, map[int]float64{1: 0.4}, map[int]string{1: cost}) {
+		labels = append(labels, spec.Label)
+	}
+	assert.ElementsMatch(t, []string{"720p", "2K"}, labels)
 }

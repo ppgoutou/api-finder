@@ -87,14 +87,14 @@ func modelRouteSpecs(name string, facts map[string]any, costs map[int]float64, e
 			}
 		}
 	}
-	variants := model.RouteUsageVariants(name, base)
+	variants, listed := model.RouteUsageVariants(name, base)
 	if len(variants) > maxModelRouteSpecs {
 		variants = variants[:maxModelRouteSpecs]
 	}
-	// The usage without any option is priced too: an expression's last
-	// branch can be a value no option list names. It gets a row of its own
-	// when no named value costs the same.
-	if len(variants) > 0 && len(variants[0]) > len(base) {
+	// Where no plugin lists the options, the usage without any is priced
+	// too: an expression's last branch can be a value none names. It gets a
+	// row of its own when no named value costs the same.
+	if !listed && len(variants) > 0 && len(variants[0]) > len(base) {
 		variants = append(variants, base)
 	}
 	specs := make([]modelRouteSpec, 0, len(variants))
