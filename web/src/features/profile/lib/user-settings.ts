@@ -24,7 +24,9 @@ import type { NotifyType, UpdateUserSettingsRequest } from '../types'
 import { parseUserSettings } from './format'
 
 export function normalizeUserSettings(
-  setting?: string
+  setting?: string,
+  /** The site's reminder amount, for users who set none of their own. */
+  siteThreshold?: number
 ): Required<UpdateUserSettingsRequest> & { notify_type: NotifyType } {
   const parsed = parseUserSettings(setting)
   const notifyType =
@@ -33,7 +35,9 @@ export function normalizeUserSettings(
   return {
     notify_type: notifyType,
     quota_warning_threshold:
-      parsed.quota_warning_threshold ?? DEFAULT_QUOTA_WARNING_THRESHOLD,
+      parsed.quota_warning_threshold ??
+      // 0 means the site sends none; the API only takes amounts above 0.
+      (siteThreshold || DEFAULT_QUOTA_WARNING_THRESHOLD),
     notification_email: parsed.notification_email ?? '',
     webhook_url: parsed.webhook_url ?? '',
     webhook_secret: parsed.webhook_secret ?? '',

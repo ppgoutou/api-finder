@@ -83,7 +83,10 @@ export async function updateUserSettings(
   if (!profile.success || !profile.data) {
     return { success: false, message: profile.message }
   }
-  const settings = normalizeUserSettings(profile.data.setting)
+  const settings = normalizeUserSettings(
+    profile.data.setting,
+    profile.data.default_quota_warning_threshold
+  )
   const res = await api.put('/api/user/setting', { ...settings, ...data })
   return res.data
 }

@@ -487,26 +487,10 @@ func postConsumeQuotaWithResult(relayInfo *relaycommon.RelayInfo, quota int, pre
 
 func checkAndSendQuotaNotify(relayInfo *relaycommon.RelayInfo, quota int, preConsumedQuota int) {
 	gopool.Go(func() {
-		userSetting := relayInfo.UserSetting
-		threshold := common.QuotaRemindThreshold
-		if userSetting.QuotaWarningThreshold != 0 {
-			threshold = int(userSetting.QuotaWarningThreshold)
-		}
-
-		//noMoreQuota := userCache.Quota-(quota+preConsumedQuota) <= 0
-		quotaTooLow := false
-		consumeQuota := quota + preConsumedQuota
-		if relayInfo.UserQuota-consumeQuota < threshold {
-			quotaTooLow = true
-		}
-		if quotaTooLow {
-			// UserQuota was read before this request was charged.
-			remaining := max(relayInfo.UserQuota-consumeQuota, 0)
-			prompt, content, values := quotaNotifyContent(userSetting, i18n.MsgNotifyQuotaLowTitle, remaining)
-			err := NotifyUser(relayInfo.UserId, relayInfo.UserEmail, relayInfo.UserSetting, dto.NewNotify(dto.NotifyTypeQuotaExceed, prompt, content, values))
-			if err != nil {
-				common.SysError(common.LogText("failed to send quota notify to user %d: %s", relayInfo.UserId, err.Error()))
-			}
+		// UserQuota was read before this request was charged.
+		remaining := relayInfo.UserQuota - (quota + preConsumedQuota)
+		if err := remindLowBalance(relayInfo, remaining); err != nil {
+			common.SysError(common.LogText("failed to send quota notify to user %d: %s", relayInfo.UserId, err.Error()))
 		}
 	})
 }
@@ -521,14 +505,12 @@ func checkAndSendSubscriptionQuotaNotify(relayInfo *relaycommon.RelayInfo) {
 		}
 
 		userSetting := relayInfo.UserSetting
-		threshold := common.QuotaRemindThreshold
-		if userSetting.QuotaWarningThreshold != 0 {
-			threshold = int(userSetting.QuotaWarningThreshold)
-		}
-
+		threshold := int64(lowBalanceThreshold(userSetting))
 		usedAfter := relayInfo.SubscriptionAmountUsedAfterPreConsume + relayInfo.SubscriptionPostDelta
 		remaining := relayInfo.SubscriptionAmountTotal - usedAfter
-		if remaining >= int64(threshold) {
+		// Only the request that takes the credit under the amount reminds.
+		charged := relayInfo.SubscriptionPreConsumed + relayInfo.SubscriptionPostDelta
+		if remaining >= threshold || remaining+charged < threshold {
 			return
 		}
 
@@ -541,8 +523,8 @@ func checkAndSendSubscriptionQuotaNotify(relayInfo *relaycommon.RelayInfo) {
 
 // quotaNotifyContent renders a low-quota notice in the user's saved language and
 // returns its title, content and values. Bark and Gotify get plain text, webhook
-// gets HTML with the top-up link, and email gets the branded layout. values stay
-// in the notify payload for webhook receivers.
+// gets HTML with the top-up link, and email gets the branded layout, which names
+// no amount. values stay in the notify payload for webhook receivers.
 func quotaNotifyContent(userSetting dto.UserSetting, titleKey string, remaining int) (string, string, []any) {
 	lang := userSetting.Language
 	prompt := i18n.Translate(lang, titleKey)
@@ -557,15 +539,14 @@ func quotaNotifyContent(userSetting dto.UserSetting, titleKey string, remaining 
 		topUpLink := PaymentReturnURL("/wallet")
 		return prompt, i18n.Translate(lang, i18n.MsgNotifyQuotaLowEmail, map[string]any{"Prompt": prompt, "Quota": quota, "Link": topUpLink}), []any{prompt, quota, topUpLink, topUpLink}
 	default:
-		subject, intro, label := i18n.MsgEmailQuotaLowSubject, i18n.MsgEmailQuotaLowIntro, i18n.MsgEmailQuotaLowLabel
+		subject, intro := i18n.MsgEmailQuotaLowSubject, i18n.MsgEmailQuotaLowIntro
 		if titleKey == i18n.MsgNotifySubscriptionQuotaLowTitle {
-			subject, intro, label = i18n.MsgEmailSubscriptionQuotaLowSubject, i18n.MsgEmailSubscriptionQuotaLowIntro, i18n.MsgEmailSubscriptionQuotaLowLabel
+			subject, intro = i18n.MsgEmailSubscriptionQuotaLowSubject, i18n.MsgEmailSubscriptionQuotaLowIntro
 		}
-		quota = logger.FormatQuotaCents(remaining)
-		content := NewBrandedEmail(lang, prompt, i18n.Translate(lang, intro)).
-			AddFigure(i18n.Translate(lang, label), quota).
+		title := i18n.Translate(lang, subject)
+		content := NewBrandedEmail(lang, title, i18n.Translate(lang, intro)).
 			AddButton(i18n.Translate(lang, i18n.MsgEmailQuotaLowButton), PaymentReturnURL("/wallet")).
 			AddNote(i18n.Translate(lang, i18n.MsgEmailQuotaLowThreshold), i18n.Translate(lang, i18n.MsgEmailQuotaLowThresholdLink), PaymentReturnURL("/account"))
-		return i18n.Translate(lang, subject, map[string]any{"Quota": quota}), content.String(), nil
+		return title, content.String(), nil
 	}
 }

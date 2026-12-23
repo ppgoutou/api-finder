@@ -711,12 +711,14 @@ func buildSelfUserData(user *model.User) map[string]any {
 		"inviter_id":        user.InviterId,
 		// partner marks a large customer on a negotiated price, who is kept
 		// out of every promotion.
-		"partner":         operation_setting.IsPartnerGroup(user.Group),
-		"linux_do_id":     user.LinuxDOId,
-		"setting":         user.Setting,
-		"stripe_customer": user.StripeCustomer,
-		"sidebar_modules": userSetting.SidebarModules, // 正确提取sidebar_modules字段
-		"permissions":     permissions,
+		"partner":     operation_setting.IsPartnerGroup(user.Group),
+		"linux_do_id": user.LinuxDOId,
+		"setting":     user.Setting,
+		// The reminder amount of users who set none of their own.
+		"default_quota_warning_threshold": common.QuotaRemindThreshold,
+		"stripe_customer":                 user.StripeCustomer,
+		"sidebar_modules":                 userSetting.SidebarModules, // 正确提取sidebar_modules字段
+		"permissions":                     permissions,
 	}
 }
 
@@ -1662,6 +1664,9 @@ func UpdateUserSetting(c *gin.Context) {
 	if err := model.UpdateUserSetting(user.Id, settings); err != nil {
 		common.ApiErrorT(c, "Update failed")
 		return
+	}
+	if settings.QuotaWarningThreshold != existingSettings.QuotaWarningThreshold {
+		service.RenewBalanceReminder(user.Id)
 	}
 
 	common.ApiSuccessT(c, "Settings updated", nil)

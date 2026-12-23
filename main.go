@@ -314,7 +314,10 @@ func InitResources() error {
 
 	service.InitHttpClient()
 	model.TopUpCompletedHook = service.SendXTopUpConversion
-	model.PaymentReceivedHook = service.SendPaymentNotice
+	model.PaymentReceivedHook = func(userId int, quota int) {
+		service.RenewBalanceReminder(userId)
+		service.SendPaymentNotice(userId, quota)
+	}
 
 	// Initialize SQL Database
 	err = model.InitDB()

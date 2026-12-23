@@ -35,12 +35,6 @@ func (email *BrandedEmail) AddCode(code string) *BrandedEmail {
 	return email
 }
 
-// AddFigure shows one labelled amount.
-func (email *BrandedEmail) AddFigure(label string, value string) *BrandedEmail {
-	fmt.Fprintf(&email.card, `<div style="margin:0 0 20px;padding:16px 20px;border-radius:12px;background:#f1f2f6;"><div style="font-size:14px;line-height:22px;color:#52525b;">%s</div><div style="font-size:30px;line-height:38px;font-weight:700;color:#0a0a0a;">%s</div></div>`, html.EscapeString(label), html.EscapeString(value))
-	return email
-}
-
 func (email *BrandedEmail) AddButton(label string, link string) *BrandedEmail {
 	fmt.Fprintf(&email.card, `<p style="margin:0 0 20px;"><a href="%s" style="display:inline-block;padding:12px 24px;border-radius:10px;background:#2563eb;color:#ffffff;font-size:15px;line-height:24px;font-weight:600;text-decoration:none;">%s</a></p>`, html.EscapeString(link), html.EscapeString(label))
 	return email

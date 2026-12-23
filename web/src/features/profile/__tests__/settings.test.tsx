@@ -111,6 +111,13 @@ describe('user settings saves across profile and security', () => {
     })
   })
 
+  it('a user with no settings sees the reminder amount of the site', () => {
+    renderRows({ ...profile, default_quota_warning_threshold: 1500000 })
+    expect(
+      screen.getByRole('spinbutton', { name: 'Balance reminder' })
+    ).toHaveValue(3)
+  })
+
   it('alternating notification and IP saves retains the latest values from each page', async () => {
     let saved = { ...settings }
     vi.spyOn(api, 'get').mockImplementation(async () => ({

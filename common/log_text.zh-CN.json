@@ -583,6 +583,7 @@
   "failed to send password reset notice to %s: %s": "向 %s 发送密码已修改通知失败: %s",
   "failed to send payment notice for user %d: %s": "发送用户 %d 的收款通知失败: %s",
   "failed to send quota notify to user %d: %s": "向用户 %d 发送额度通知失败: %s",
+  "failed to update the low balance reminder of user %d: %s": "更新用户 %d 的余额不足提醒状态失败: %s",
   "failed to send request: %s": "发送请求失败: %s",
   "failed to send subscription quota notify to user %d: %s": "向用户 %d 发送订阅额度通知失败: %s",
   "failed to serialize VideoUrls: %v": "序列化 VideoUrls 失败: %v",
