@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, test } from 'vitest'
@@ -37,6 +37,7 @@ function Editor(props: { rows?: PoolRowDraft[]; models?: PerVideoModel[] }) {
     <VideoCardPoolEditor
       rows={rows}
       models={props.models ?? MODELS}
+      sales={[]}
       onChange={setRows}
     />
   )
@@ -84,7 +85,7 @@ describe('video card pool editor', () => {
     expect(screen.getByRole('combobox', { name: 'Add a model' })).toBeDisabled()
   })
 
-  test('shows what each resolution costs and keeps', () => {
+  test('lists the cost and margin range of each resolution in its own row', () => {
     render(
       <VideoCardPoolEditor
         rows={[
@@ -94,6 +95,7 @@ describe('video card pool editor', () => {
             resolutions: [
               { resolution: '720p', cards: 1 },
               { resolution: '1080p', cards: 0 },
+              { resolution: '4k', cards: 1 },
             ],
           },
         ]}
@@ -104,15 +106,23 @@ describe('video card pool editor', () => {
               { resolution: '720p', low_cny: 1, high_cny: 1.5 },
               { resolution: '1080p', low_cny: 2, high_cny: 2 },
             ],
-            min_margin_percent: 15,
+            min_margin_percent: 60,
           },
         ]}
-        cardPrice={3}
+        sales={[{ cny: 3, fee: 0 }]}
         onChange={() => undefined}
       />
     )
 
-    expect(screen.getByText('cost ¥1.50 · margin 50%')).toBeInTheDocument()
-    expect(screen.queryByText(/¥2\.00/)).toBeNull()
+    const cells = (name: RegExp) =>
+      within(screen.getByRole('row', { name }))
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent)
+    expect(cells(/720p/)).toEqual(
+      expect.arrayContaining(['¥1.00 – ¥1.50', '50% – 67%'])
+    )
+    expect(screen.getByText('50% – 67%')).toHaveClass('text-destructive')
+    expect(cells(/1080p/)).toEqual(expect.arrayContaining(['¥2.00', '-']))
+    expect(cells(/4k/)).toEqual(expect.arrayContaining(['Unknown', '-']))
   })
 })

@@ -16,6 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { OPS_STRIPE_FEE_RATE } from '@/features/dashboard/lib/ops-insights'
 import type {
   PerVideoModel,
   VideoCardPoolItem,
@@ -99,46 +100,70 @@ export function parseUserIds(text: string): number[] | null {
   return [...ids].sort((a, b) => a - b)
 }
 
-/** What one card sells for in yuan by the cheapest pack, or null without any. */
-export function cheapestCardPrice(
-  packs: VideoCardSettingsDraft['packs']
-): number | null {
-  const prices = packs
-    .map((pack) => Number(pack.price) / Number(pack.cards))
-    .filter((price) => Number.isFinite(price) && price > 0)
-  return prices.length > 0 ? Math.min(...prices) : null
+/** One way a customer can come by a card, and what the site gets for it. */
+export interface CardSale {
+  /** The pack's price in yuan over every card it brings, extra ones included. */
+  cny: number
+  /** The share of the payment the payment channel keeps. */
+  fee: number
 }
 
-/** What a video paid with cards costs and keeps, on the dearest supply line. */
+/** Every pack bought with Stripe or USDT, as a first payment or a later one. */
+export function cardSales(packs: VideoCardSettingsDraft['packs']): CardSale[] {
+  return packs.flatMap((pack) => {
+    const price = Number(pack.price)
+    const cards = Number(pack.cards)
+    const newUser = Number(pack.newUserBonus)
+    const usdt = Number(pack.usdtBonus)
+    if (!(cards > 0)) return []
+    return [
+      { cny: price / cards, fee: OPS_STRIPE_FEE_RATE },
+      { cny: price / (cards + newUser), fee: OPS_STRIPE_FEE_RATE },
+      { cny: price / (cards + usdt), fee: 0 },
+      { cny: price / (cards + usdt + newUser), fee: 0 },
+    ].filter((sale) => Number.isFinite(sale.cny) && sale.cny > 0)
+  })
+}
+
+/** What a video paid with cards keeps, in whole percent. */
 export interface CardMargin {
-  costCny: number
-  /** Gross margin in percent; null while no pack is priced. */
-  percent: number | null
-  /** The cards bring in less than the model's orders must earn. */
+  /** On the dearest supply line, with the cards that brought in the least. */
+  low: number
+  /** On the cheapest supply line, with the cards that brought in the most. */
+  high: number
+  /** The low end is under what the model's orders must earn. */
   tooLow: boolean
 }
 
+/** What one video costs over the supply lines, or undefined when not known. */
+export function supplyCost(
+  model: PerVideoModel | undefined,
+  resolution: string
+): { low_cny: number; high_cny: number } | undefined {
+  return model?.costs?.find((entry) => entry.resolution === resolution)
+}
+
 /**
- * The margin of one video at the resolution, judged on the dearest supply line
- * since the request may go to any; null when its cost is not known or it is not
- * offered for cards.
+ * The margins one video at the resolution can end up with; null when its cost
+ * is not known, it is not offered for cards, or no pack is priced.
  */
 export function cardMargin(
   model: PerVideoModel | undefined,
   resolution: string,
   cards: number,
-  cardPrice: number | null
+  sales: CardSale[]
 ): CardMargin | null {
-  const cost = model?.costs?.find((entry) => entry.resolution === resolution)
-  if (!cost || cards <= 0) return null
-  if (cardPrice === null) {
-    return { costCny: cost.high_cny, percent: null, tooLow: false }
-  }
-  const percent = (1 - cost.high_cny / (cards * cardPrice)) * 100
+  const cost = supplyCost(model, resolution)
+  if (!cost || cards <= 0 || sales.length === 0) return null
+  const percents = (cny: number) =>
+    sales.map((sale) =>
+      Math.round((1 - sale.fee - cny / (cards * sale.cny)) * 100)
+    )
+  const low = Math.min(...percents(cost.high_cny))
   return {
-    costCny: cost.high_cny,
-    percent,
-    tooLow: percent < (model?.min_margin_percent ?? 0),
+    low,
+    high: Math.max(...percents(cost.low_cny)),
+    tooLow: low < (model?.min_margin_percent ?? 0),
   }
 }
 

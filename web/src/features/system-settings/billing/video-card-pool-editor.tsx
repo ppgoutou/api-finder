@@ -29,15 +29,24 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 import type { PerVideoModel } from '@/features/video-cards/api'
 import { cn } from '@/lib/utils'
 
 import {
-  type CardMargin,
   cardMargin,
+  type CardSale,
   MAX_CARDS_PER_VIDEO,
   poolRowForModel,
   type PoolRowDraft,
+  supplyCost,
 } from './video-card-settings'
 
 const CARD_COUNTS = Array.from(
@@ -45,35 +54,16 @@ const CARD_COUNTS = Array.from(
   (_, cards) => cards
 )
 
-/** What the video costs and keeps at this number of cards. */
-function MarginNote(props: { margin: CardMargin }) {
-  const { t } = useTranslation()
-  const { costCny, percent, tooLow } = props.margin
-  const cost = `¥${costCny.toFixed(2)}`
-  return (
-    <span
-      className={cn(
-        'text-muted-foreground text-xs tabular-nums',
-        tooLow && 'text-destructive font-medium'
-      )}
-    >
-      {percent === null
-        ? t('cost {{cost}}', { cost })
-        : t('cost {{cost}} · margin {{percent}}%', {
-            cost,
-            percent: percent.toFixed(0),
-          })}
-    </span>
-  )
+/** Both ends of a range, or one value when they read the same. */
+function rangeText(low: string, high: string): string {
+  return low === high ? low : `${low} – ${high}`
 }
 
 /** How many cards a video takes, or that it is not offered for cards. */
 function CardCountSelect(props: {
-  /** What is being priced: a resolution, or every video of the model. */
+  /** What is being priced: the model with its resolution, if it has one. */
   label: string
-  model: string
   value: number
-  margin: CardMargin | null
   onChange: (cards: number) => void
 }) {
   const { t } = useTranslation()
@@ -83,112 +73,135 @@ function CardCountSelect(props: {
       cards === 0 ? t('Not offered') : t('{{count}} cards', { count: cards }),
   }))
   return (
-    <div className='flex items-center gap-2'>
-      <span className='text-muted-foreground text-sm tabular-nums'>
-        {props.label}
-      </span>
-      <Select
-        items={items}
-        value={String(props.value)}
-        onValueChange={(value) => props.onChange(Number(value))}
-      >
-        <SelectTrigger
-          className='min-w-24'
-          aria-label={`${props.model} ${props.label}`}
-        >
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent alignItemWithTrigger={false}>
-          <SelectGroup>
-            {items.map((item) => (
-              <SelectItem key={item.value} value={item.value}>
-                {item.label}
-              </SelectItem>
-            ))}
-          </SelectGroup>
-        </SelectContent>
-      </Select>
-      {props.margin && <MarginNote margin={props.margin} />}
+    <Select
+      items={items}
+      value={String(props.value)}
+      onValueChange={(value) => props.onChange(Number(value))}
+    >
+      <SelectTrigger className='min-w-24' aria-label={props.label}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent alignItemWithTrigger={false}>
+        <SelectGroup>
+          {items.map((item) => (
+            <SelectItem key={item.value} value={item.value}>
+              {item.label}
+            </SelectItem>
+          ))}
+        </SelectGroup>
+      </SelectContent>
+    </Select>
+  )
+}
+
+function ModelName(props: {
+  model: string
+  offered: PerVideoModel | undefined
+}) {
+  const { t } = useTranslation()
+  const displayName = props.offered?.display_name
+  return (
+    <div className='flex flex-col items-start gap-1'>
+      <span>{displayName || props.model}</span>
+      {displayName && displayName !== props.model && (
+        <span data-table-text='secondary' className='text-muted-foreground'>
+          {props.model}
+        </span>
+      )}
+      {!props.offered && (
+        <Badge variant='destructive'>{t('No longer sold per video')}</Badge>
+      )}
+      {props.offered?.unavailable && (
+        <Badge variant='secondary'>{t('Temporarily unavailable')}</Badge>
+      )}
     </div>
   )
 }
 
-function PoolRow(props: {
+/** One table row per resolution of a pool model. */
+function PoolRows(props: {
   row: PoolRowDraft
-  cardPrice: number | null
+  sales: CardSale[]
   offered: PerVideoModel | undefined
   onChange: (row: PoolRowDraft) => void
   onRemove: () => void
 }) {
   const { t } = useTranslation()
-  const { row, offered } = props
-  return (
-    <li className='rounded-control flex items-start gap-3 border p-3'>
-      <div className='flex min-w-0 flex-1 flex-col gap-2.5'>
-        <div className='flex flex-wrap items-center gap-2'>
-          <span className='font-medium break-all'>
-            {offered?.display_name || row.model}
-          </span>
-          {offered?.display_name && offered.display_name !== row.model && (
-            <span className='text-muted-foreground text-xs break-all'>
-              {row.model}
-            </span>
-          )}
-          {!offered && (
-            <Badge variant='destructive'>{t('No longer sold per video')}</Badge>
-          )}
-          {offered?.unavailable && (
-            <Badge variant='secondary'>{t('Temporarily unavailable')}</Badge>
-          )}
-        </div>
-        <div className='flex flex-wrap gap-x-5 gap-y-2'>
-          {row.resolutions.length === 0 ? (
-            <CardCountSelect
-              label={t('Each video')}
-              model={row.model}
-              value={row.cards}
-              margin={cardMargin(offered, '', row.cards, props.cardPrice)}
-              onChange={(cards) => props.onChange({ ...row, cards })}
-            />
-          ) : (
-            row.resolutions.map((entry) => (
-              <CardCountSelect
-                key={entry.resolution}
-                label={entry.resolution}
-                model={row.model}
-                value={entry.cards}
-                margin={cardMargin(
-                  offered,
-                  entry.resolution,
-                  entry.cards,
-                  props.cardPrice
-                )}
-                onChange={(cards) =>
-                  props.onChange({
-                    ...row,
-                    resolutions: row.resolutions.map((other) =>
-                      other.resolution === entry.resolution
-                        ? { ...other, cards }
-                        : other
-                    ),
-                  })
-                }
-              />
-            ))
-          )}
-        </div>
-      </div>
-      <Button
-        type='button'
-        variant='ghost'
-        size='icon'
-        aria-label={t('Remove {{name}}', { name: row.model })}
-        onClick={props.onRemove}
+  const { row } = props
+  const entries =
+    row.resolutions.length > 0
+      ? row.resolutions
+      : [{ resolution: '', cards: row.cards }]
+  const setCards = (resolution: string, cards: number) =>
+    props.onChange(
+      resolution === ''
+        ? { ...row, cards }
+        : {
+            ...row,
+            resolutions: row.resolutions.map((entry) =>
+              entry.resolution === resolution ? { ...entry, cards } : entry
+            ),
+          }
+    )
+  return entries.map((entry, index) => {
+    const cost = supplyCost(props.offered, entry.resolution)
+    const margin = cardMargin(
+      props.offered,
+      entry.resolution,
+      entry.cards,
+      props.sales
+    )
+    return (
+      // The model's cell spans several rows, so a hover tint would cut it up.
+      <TableRow
+        key={entry.resolution}
+        className='hover:[background-color:transparent] has-aria-expanded:[background-color:transparent]'
       >
-        <Trash2 aria-hidden />
-      </Button>
-    </li>
-  )
+        {index === 0 && (
+          <TableCell rowSpan={entries.length} className='py-3 align-top'>
+            <ModelName model={row.model} offered={props.offered} />
+          </TableCell>
+        )}
+        <TableCell>{entry.resolution || t('Each video')}</TableCell>
+        <TableCell className='text-end'>
+          {cost
+            ? rangeText(
+                `¥${cost.low_cny.toFixed(2)}`,
+                `¥${cost.high_cny.toFixed(2)}`
+              )
+            : t('Unknown')}
+        </TableCell>
+        <TableCell className='ps-8'>
+          <CardCountSelect
+            label={`${row.model} ${entry.resolution || t('Each video')}`}
+            value={entry.cards}
+            onChange={(cards) => setCards(entry.resolution, cards)}
+          />
+        </TableCell>
+        <TableCell
+          className={cn('text-end', margin?.tooLow && 'text-destructive')}
+        >
+          {margin ? rangeText(`${margin.low}%`, `${margin.high}%`) : '-'}
+        </TableCell>
+        {index === 0 && (
+          <TableCell
+            rowSpan={entries.length}
+            className='py-3 text-end align-top'
+          >
+            <Button
+              type='button'
+              variant='ghost'
+              size='icon'
+              aria-label={t('Remove {{name}}', { name: row.model })}
+              onClick={props.onRemove}
+            >
+              <Trash2 aria-hidden />
+            </Button>
+          </TableCell>
+        )}
+      </TableRow>
+    )
+  })
 }
 
 /**
@@ -198,8 +211,8 @@ function PoolRow(props: {
 export function VideoCardPoolEditor(props: {
   rows: PoolRowDraft[]
   models: PerVideoModel[]
-  /** What one card sells for in yuan, to show what each video keeps. */
-  cardPrice?: number | null
+  /** What cards are sold for, to show what each video keeps. */
+  sales: CardSale[]
   onChange: (rows: PoolRowDraft[]) => void
 }) {
   const { t } = useTranslation()
@@ -220,24 +233,40 @@ export function VideoCardPoolEditor(props: {
   return (
     <>
       {props.rows.length > 0 && (
-        <ul className='flex flex-col gap-2'>
-          {props.rows.map((row, index) => (
-            <PoolRow
-              key={row.model}
-              row={row}
-              cardPrice={props.cardPrice ?? null}
-              offered={props.models.find((model) => model.model === row.model)}
-              onChange={(next) =>
-                props.onChange(
-                  props.rows.map((other, at) => (at === index ? next : other))
-                )
-              }
-              onRemove={() =>
-                props.onChange(props.rows.filter((_, at) => at !== index))
-              }
-            />
-          ))}
-        </ul>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t('Model')}</TableHead>
+              <TableHead>{t('Resolution')}</TableHead>
+              <TableHead className='text-end'>{t('Supply cost')}</TableHead>
+              <TableHead className='ps-8'>{t('Cards per video')}</TableHead>
+              <TableHead className='text-end'>{t('Margin range')}</TableHead>
+              <TableHead>
+                <span className='sr-only'>{t('Actions')}</span>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {props.rows.map((row, index) => (
+              <PoolRows
+                key={row.model}
+                row={row}
+                sales={props.sales}
+                offered={props.models.find(
+                  (model) => model.model === row.model
+                )}
+                onChange={(next) =>
+                  props.onChange(
+                    props.rows.map((other, at) => (at === index ? next : other))
+                  )
+                }
+                onRemove={() =>
+                  props.onChange(props.rows.filter((_, at) => at !== index))
+                }
+              />
+            ))}
+          </TableBody>
+        </Table>
       )}
       <Select value={null} onValueChange={add} disabled={left.length === 0}>
         <SelectTrigger className='w-full sm:w-80' aria-label={t('Add a model')}>

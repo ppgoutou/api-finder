@@ -30,6 +30,7 @@ import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
+import { OPS_STRIPE_FEE_RATE } from '@/features/dashboard/lib/ops-insights'
 import {
   deductVideoCards,
   getVideoCardApiCallers,
@@ -49,7 +50,7 @@ import { SettingsSection } from '../components/settings-section'
 import { VideoCardCostOverview } from './video-card-costs'
 import { VideoCardPoolEditor } from './video-card-pool-editor'
 import {
-  cheapestCardPrice,
+  cardSales,
   draftFromVideoCardSettings,
   parseUserIds,
   videoCardSettingsFromDraft,
@@ -405,13 +406,14 @@ function SettingsEditor(props: {
         <SubHeading
           title={t('Card pool')}
           hint={t(
-            "Pick from the models charged per video, then choose how many cards a video takes at each resolution. Margins use the cheapest pack below and the dearest supply line; red is under the model's lowest margin."
+            "Models, resolutions and supply costs come from the supply lines; you set how many cards a video takes. The margin range covers every supply line and pack below, with extra cards and a Stripe fee of {{fee}} counted; red goes under the model's lowest margin.",
+            { fee: `${OPS_STRIPE_FEE_RATE * 100}%` }
           )}
         />
         <VideoCardPoolEditor
           rows={draft.pool}
           models={props.settings.models ?? []}
-          cardPrice={cheapestCardPrice(draft.packs)}
+          sales={cardSales(draft.packs)}
           onChange={(pool) => update({ pool })}
         />
       </div>

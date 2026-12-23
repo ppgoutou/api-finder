@@ -20,7 +20,7 @@ import { describe, expect, test } from 'vitest'
 
 import {
   cardMargin,
-  cheapestCardPrice,
+  cardSales,
   draftFromVideoCardSettings,
   parseUserIds,
   poolRowForModel,
@@ -222,27 +222,40 @@ describe('video card settings form', () => {
     )
   })
 
-  test('works out the margin of a video from the cheapest pack', () => {
+  test('counts extra cards and the Stripe fee in what a card brings in', () => {
+    const sales = cardSales([
+      { ...draft().packs[0], cards: '8', newUserBonus: '2', usdtBonus: '' },
+      { ...draft().packs[0], cards: '', price: '1' },
+    ])
+
+    expect(sales.map((sale) => sale.cny)).toEqual([12.5, 10, 12.5, 10])
+    expect(sales.map((sale) => sale.fee)).toEqual([0.05, 0.05, 0, 0])
+    expect(cardSales([])).toEqual([])
+  })
+
+  test('works out the margin range over supply lines and card sales', () => {
     const model = {
       model: 'model-a',
       resolutions: ['720p', '1080p'],
       costs: [{ resolution: '720p', low_cny: 2, high_cny: 3 }],
-      min_margin_percent: 15,
+      min_margin_percent: 20,
     }
-    const price = cheapestCardPrice([
-      ...draft().packs,
-      { ...draft().packs[0], cards: '10', price: '32' },
-      { ...draft().packs[0], cards: '', price: '1' },
-    ])
-    expect(price).toBeCloseTo(3.2)
-    expect(cheapestCardPrice([])).toBeNull()
+    const sales = [
+      { cny: 4, fee: 0.05 },
+      { cny: 5, fee: 0 },
+    ]
 
-    const one = cardMargin(model, '720p', 1, price)
-    expect(one?.percent).toBeCloseTo(6.25)
-    expect(one?.tooLow).toBe(true)
-    expect(cardMargin(model, '720p', 2, price)?.tooLow).toBe(false)
-    expect(cardMargin(model, '720p', 1, null)?.percent).toBeNull()
-    expect(cardMargin(model, '720p', 0, price)).toBeNull()
-    expect(cardMargin(model, '1080p', 1, price)).toBeNull()
+    expect(cardMargin(model, '720p', 1, sales)).toEqual({
+      low: 20,
+      high: 60,
+      tooLow: false,
+    })
+    expect(
+      cardMargin({ ...model, min_margin_percent: 21 }, '720p', 1, sales)?.tooLow
+    ).toBe(true)
+    expect(cardMargin(model, '720p', 3, sales)?.low).toBe(70)
+    expect(cardMargin(model, '720p', 1, [])).toBeNull()
+    expect(cardMargin(model, '720p', 0, sales)).toBeNull()
+    expect(cardMargin(model, '1080p', 1, sales)).toBeNull()
   })
 })
