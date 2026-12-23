@@ -67,6 +67,9 @@ vi.mock('@/components/profile-dropdown', () => ({
 vi.mock('@/features/membership', () => ({
   VipHeaderChip: () => null,
 }))
+vi.mock('@/features/video-cards/components/video-card-header-chip', () => ({
+  VideoCardHeaderChip: () => null,
+}))
 vi.mock('@/features/system-update/system-update-action', () => ({
   SystemUpdateAction: () => null,
 }))

@@ -366,7 +366,7 @@ describe('WorksList', () => {
     await user.click(await screen.findByRole('button', { name: 'Retry' }))
 
     expect(
-      await screen.findByRole('dialog', { name: 'Not enough video cards' })
+      await screen.findByRole('dialog', { name: 'Video cards pay here, not your balance' })
     ).toBeVisible()
     expect(createVideoTask).not.toHaveBeenCalled()
   })
