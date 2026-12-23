@@ -22,8 +22,6 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
-  DISABLED_ROW_DESKTOP,
-  DISABLED_ROW_MOBILE,
   DataTablePage,
   useDataTable,
 } from '@/components/data-table'
@@ -34,24 +32,13 @@ import { createServerError } from '@/lib/server-error-message'
 import { getRedemptions, searchRedemptions } from '../api'
 import {
   ERROR_MESSAGES,
-  REDEMPTION_STATUS,
   getRedemptionStatusOptions,
 } from '../constants'
-import { isRedemptionExpired } from '../lib'
-import type { Redemption } from '../types'
 import { DataTableBulkActions } from './data-table-bulk-actions'
 import { useRedemptionsColumns } from './redemptions-columns'
-import { RedemptionsMobileList } from './redemptions-mobile-list'
 import { useRedemptions } from './redemptions-provider'
 
 const route = getRouteApi('/_authenticated/redemption-codes/')
-
-function isDisabledRedemptionRow(redemption: Redemption) {
-  return (
-    redemption.status !== REDEMPTION_STATUS.ENABLED ||
-    isRedemptionExpired(redemption.expired_time, redemption.status)
-  )
-}
 
 export function RedemptionsTable() {
   const { t } = useTranslation()
@@ -136,13 +123,6 @@ export function RedemptionsTable() {
     columnFilters,
     globalFilter,
     pagination,
-    globalFilterFn: (row, _columnId, filterValue) => {
-      const name = String(row.getValue('name')).toLowerCase()
-      const id = String(row.getValue('id'))
-      const searchValue = String(filterValue).toLowerCase()
-
-      return name.includes(searchValue) || id.includes(searchValue)
-    },
     onPaginationChange,
     onGlobalFilterChange,
     onColumnFiltersChange,
@@ -170,7 +150,7 @@ export function RedemptionsTable() {
       skeletonKeyPrefix='redemptions-skeleton'
       applyHeaderSize
       toolbarProps={{
-        searchPlaceholder: t('Filter by name or ID...'),
+        searchPlaceholder: t('Search by code, name or user'),
         searchDebounceMs: 500,
         filters: [
           {
@@ -180,11 +160,6 @@ export function RedemptionsTable() {
             singleSelect: true,
           },
         ],
-      }}
-      mobile={<RedemptionsMobileList table={table} isLoading={isLoading} />}
-      getRowClassName={(row, { isMobile }) => {
-        if (!isDisabledRedemptionRow(row.original)) return undefined
-        return isMobile ? DISABLED_ROW_MOBILE : DISABLED_ROW_DESKTOP
       }}
       bulkActions={<DataTableBulkActions table={table} />}
     />

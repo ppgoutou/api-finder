@@ -44,7 +44,7 @@ export const REDEMPTION_STATUSES: Record<
 > = {
   [REDEMPTION_STATUS.ENABLED]: {
     labelKey: 'Unused',
-    variant: 'success',
+    variant: 'info',
     value: REDEMPTION_STATUS.ENABLED,
   },
   [REDEMPTION_STATUS.DISABLED]: {
@@ -54,7 +54,7 @@ export const REDEMPTION_STATUSES: Record<
   },
   [REDEMPTION_STATUS.USED]: {
     labelKey: 'Used',
-    variant: 'neutral',
+    variant: 'success',
     value: REDEMPTION_STATUS.USED,
   },
 } as const
@@ -133,7 +133,6 @@ export function getRedemptionFormErrorMessages(t: TFunction) {
 // ============================================================================
 
 export const SUCCESS_MESSAGES = {
-  REDEMPTION_CREATED: 'Redemption code(s) created successfully',
   REDEMPTION_UPDATED: 'Redemption code updated successfully',
   REDEMPTION_DELETED: 'Redemption code deleted successfully',
   REDEMPTION_ENABLED: 'Redemption code enabled successfully',

@@ -16,6 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { RedemptionCreateDialog } from './redemption-create-dialog'
 import { RedemptionsDeleteDialog } from './redemptions-delete-dialog'
 import { RedemptionsMutateDrawer } from './redemptions-mutate-drawer'
 import { useRedemptions } from './redemptions-provider'
@@ -26,8 +27,12 @@ export function RedemptionsDialogs() {
 
   return (
     <>
+      <RedemptionCreateDialog
+        open={open === 'create'}
+        onOpenChange={(isOpen) => !isOpen && setOpen(null)}
+      />
       <RedemptionsMutateDrawer
-        open={open === 'create' || isUpdate}
+        open={isUpdate}
         onOpenChange={(isOpen) => !isOpen && setOpen(null)}
         currentRow={isUpdate ? currentRow || undefined : undefined}
       />
