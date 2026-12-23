@@ -24,14 +24,16 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router'
-import type { Row } from '@tanstack/react-table'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, expect, it } from 'vitest'
+import { useEffect } from 'react'
+import { afterEach, expect, it, vi } from 'vitest'
+
+import { api } from '@/lib/api'
 
 import type { User } from '../../types'
-import { DataTableRowActions } from '../data-table-row-actions'
-import { UsersProvider } from '../users-provider'
+import { UserDetailDrawer } from '../user-detail-drawer'
+import { UsersProvider, useUsers } from '../users-provider'
 
 const target: User = {
   id: 2,
@@ -45,16 +47,29 @@ const target: User = {
   group: 'default',
 }
 
-afterEach(() => cleanup())
+function OpenDetail() {
+  const { setDetailUser } = useUsers()
+  useEffect(() => setDetailUser(target), [setDetailUser])
+  return null
+}
 
-it('opens the common usage logs filtered to the user from the row menu', async () => {
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+})
+
+it('opens the common usage logs filtered to the user from the detail drawer', async () => {
+  vi.spyOn(api, 'get').mockImplementation(async (url) => ({
+    data: { success: true, data: url === '/api/user/2' ? target : [] },
+  }))
   const root = createRootRoute()
   const users = createRoute({
     getParentRoute: () => root,
     path: '/users',
     component: () => (
       <UsersProvider>
-        <DataTableRowActions row={{ original: target } as Row<User>} />
+        <OpenDetail />
+        <UserDetailDrawer />
       </UsersProvider>
     ),
   })
@@ -74,10 +89,7 @@ it('opens the common usage logs filtered to the user from the row menu', async (
   )
 
   await userEvent.click(
-    await screen.findByRole('button', { name: 'Open menu' })
-  )
-  await userEvent.click(
-    await screen.findByRole('menuitem', { name: 'View Usage Logs' })
+    await screen.findByRole('button', { name: 'View call records' })
   )
 
   await waitFor(() =>

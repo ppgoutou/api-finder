@@ -622,6 +622,8 @@ func GetUserTopUps(c *gin.Context) {
 func GetAllTopUps(c *gin.Context) {
 	pageInfo := common.GetPageQuery(c)
 	keyword := c.Query("keyword")
+	// The user detail opens the records of one account; 0 lists every account.
+	userId, _ := strconv.Atoi(c.Query("user_id"))
 
 	var (
 		topups []*model.TopUp
@@ -629,9 +631,9 @@ func GetAllTopUps(c *gin.Context) {
 		err    error
 	)
 	if keyword != "" {
-		topups, total, err = model.SearchAllTopUps(keyword, pageInfo)
+		topups, total, err = model.SearchAllTopUps(userId, keyword, pageInfo)
 	} else {
-		topups, total, err = model.GetAllTopUps(pageInfo)
+		topups, total, err = model.GetAllTopUps(userId, pageInfo)
 	}
 	if err != nil {
 		common.ApiError(c, err)

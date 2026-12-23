@@ -361,6 +361,22 @@ func GetAllUsers(c *gin.Context) {
 	return
 }
 
+// GetUserRegistrationCount reports how many accounts were created since a Unix
+// time. The browser sends the start of its own day.
+func GetUserRegistrationCount(c *gin.Context) {
+	since, err := strconv.ParseInt(c.Query("since"), 10, 64)
+	if err != nil || since <= 0 {
+		common.ApiErrorT(c, "Invalid parameters")
+		return
+	}
+	count, err := model.CountUsersRegisteredSince(since)
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	common.ApiSuccess(c, gin.H{"count": count})
+}
+
 func SearchUsers(c *gin.Context) {
 	keyword := c.Query("keyword")
 	group := c.Query("group")
@@ -418,6 +434,21 @@ func GetUser(c *gin.Context) {
 	}
 	user.AffRebateEarnedQuota = rebates.EarnedQuota
 	user.AffRebatePendingQuota = rebates.PendingQuota
+	if err := model.FillInviteInfo([]*model.User{user}); err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	user.TwoFAEnabled, err = model.IsTwoFAEnabled(user.Id)
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	_, err = model.GetPasskeyByUserID(user.Id)
+	if err != nil && !errors.Is(err, model.ErrPasskeyNotFound) {
+		common.ApiError(c, err)
+		return
+	}
+	user.PasskeyEnabled = err == nil
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
 		"message": "",
