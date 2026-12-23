@@ -36,7 +36,10 @@ import { TASK_STATUS } from '@/features/usage-logs/constants'
 import type { TaskLog } from '@/features/usage-logs/types'
 import { useUnixNow } from '@/features/video-studio/hooks/use-expiring-works'
 import { useWorkArtifacts } from '@/features/video-studio/hooks/use-work-artifacts'
-import { formatWorkCost } from '@/features/video-studio/lib/work-cost'
+import {
+  formatWorkCost,
+  workCostLabel,
+} from '@/features/video-studio/lib/work-cost'
 import {
   isFinishedTask,
   isImageTask,
@@ -155,10 +158,11 @@ function CallRow(props: { task: TaskLog; now: number }) {
   }
 
   const time = callTime(task.submit_time, props.now)
-  const cost =
-    task.status === TASK_STATUS.FAILURE && task.refunded_quota
-      ? t('Refunded')
-      : formatWorkCost(task.quota)
+  let cost = workCostLabel(task, t) || formatWorkCost(0)
+  if (task.status === TASK_STATUS.FAILURE) {
+    if (task.video_cards_refunded) cost = t('Cards returned')
+    else if (task.refunded_quota) cost = t('Refunded')
+  }
 
   return (
     <TableRow>

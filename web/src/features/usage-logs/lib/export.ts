@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { formatLogQuota, formatTimestampToDate } from '@/lib/format'
+import { formatTimestampToDate } from '@/lib/format'
 
 import type { UsageLog } from '../data/schema'
 import {
@@ -25,7 +25,12 @@ import {
   getBillingTypeLabel,
   getLogTypeLabel,
 } from './billing-record'
-import { logTokenName, parseLogOther, renderLogContent } from './format'
+import {
+  formatLogCost,
+  logTokenName,
+  parseLogOther,
+  renderLogContent,
+} from './format'
 import { isDisplayableLogType, isTimingLogType } from './utils'
 
 type Translate = (key: string, options?: Record<string, unknown>) => string
@@ -88,7 +93,7 @@ export function getLogCsvRow(
     usage ? String(log.completion_tokens ?? 0) : '',
     usage ? String(other?.cache_tokens ?? 0) : '',
     usage ? String(cacheWrite) : '',
-    usage ? formatLogQuota(log.quota ?? 0) : '',
+    usage ? formatLogCost(log.quota ?? 0, other, t) : '',
     isTimingLogType(log.type) ? `${log.use_time ?? 0}s` : '',
     log.ip ?? '',
     log.request_id ?? '',
@@ -118,7 +123,7 @@ export function getBillingCsvRow(
     formatTimestampToDate(log.created_at),
     t(getBillingTypeLabel(log.type, other)),
     ...(isAdmin ? [log.username ?? ''] : []),
-    getBillingAmount(log, other) ?? '',
+    getBillingAmount(log, other, t) ?? '',
     getBillingDescription(log, other, t),
   ]
 }

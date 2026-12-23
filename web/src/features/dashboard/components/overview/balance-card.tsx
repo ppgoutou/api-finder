@@ -17,10 +17,11 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { Link } from '@tanstack/react-router'
-import { Wallet } from 'lucide-react'
+import { Ticket, Wallet } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
+import { useVideoCards } from '@/features/video-cards/hooks/use-video-cards'
 import { useStartingVideoPrice } from '@/features/video-studio/hooks/use-starting-video-price'
 import { useStudioBalance } from '@/features/video-studio/hooks/use-studio-balance'
 import { useTypicalVideoCost } from '@/features/video-studio/hooks/use-typical-video-cost'
@@ -29,13 +30,15 @@ import { getCurrencyDisplay } from '@/lib/currency'
 
 /**
  * The balance with about how many videos it pays for, or, when it pays for
- * none, what the cheapest video costs.
+ * none, what the cheapest video costs. An account in the video card pool also
+ * sees the cards it holds.
  */
 export function BalanceCard() {
   const { t } = useTranslation()
   const balance = useStudioBalance(null)
   const video = useTypicalVideoCost()
   const starting = useStartingVideoPrice()
+  const videoCards = useVideoCards()
 
   let videos: number | null = null
   if (balance.quota !== null && video) {
@@ -72,6 +75,15 @@ export function BalanceCard() {
               seconds: starting.seconds,
             })}
           </p>
+        )}
+        {videoCards.open && (
+          <Link
+            to='/video-cards'
+            className='text-primary mt-2 inline-flex items-center gap-1.5 text-sm font-medium hover:underline'
+          >
+            <Ticket className='size-4' aria-hidden />
+            {t('{{count}} video cards', { count: videoCards.cards })}
+          </Link>
         )}
       </div>
       <Button

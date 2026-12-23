@@ -15,6 +15,7 @@ import (
 	"github.com/QuantumNous/new-api/constant"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/setting/config"
+	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"github.com/QuantumNous/new-api/setting/system_setting"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
@@ -165,6 +166,28 @@ func TestUploadVideoAssetRequiresPositiveBalance(t *testing.T) {
 	entries, err := os.ReadDir(dir)
 	require.NoError(t, err)
 	assert.Empty(t, entries)
+}
+
+func TestUploadVideoAssetAcceptsVideoCardsInsteadOfBalance(t *testing.T) {
+	_, userID := setupVideoAssetTest(t, 0)
+	require.NoError(t, model.DB.AutoMigrate(&model.VideoCardBatch{}, &model.VideoCardLog{}))
+	setting := operation_setting.GetVideoCardSetting()
+	previous := *setting
+	t.Cleanup(func() { *setting = previous })
+	setting.Enabled, setting.TesterUserIds = true, []int{userID}
+	jpeg := []byte{0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3}
+
+	response := uploadVideoAsset(t, userID, "photo.jpg", jpeg)
+	assert.False(t, response.Success, "neither balance nor cards")
+
+	_, err := model.GrantVideoCards(userID, 1, true, 0, "")
+	require.NoError(t, err)
+	response = uploadVideoAsset(t, userID, "photo.jpg", jpeg)
+	assert.True(t, response.Success, response.Message)
+
+	setting.Enabled = false
+	response = uploadVideoAsset(t, userID, "photo.jpg", jpeg)
+	assert.False(t, response.Success, "cards pay for nothing while the pool is off")
 }
 
 func TestUploadVideoAssetRejectsDocuments(t *testing.T) {

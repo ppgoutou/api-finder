@@ -214,6 +214,9 @@ func TestVideoCardExchangePaysFromWallet(t *testing.T) {
 	var user User
 	require.NoError(t, DB.First(&user, 904).Error)
 	assert.Equal(t, 7, user.Quota)
+	var log Log
+	require.NoError(t, LOG_DB.Where("user_id = ? AND type = ?", 904, LogTypeSystem).Last(&log).Error)
+	assert.Contains(t, log.Other, fmt.Sprintf(`"quota":%d`, price), "the billing record shows what the pack cost")
 
 	_, err = ExchangeVideoCards(905, 30)
 	require.ErrorIs(t, err, ErrVideoCardBalanceInsufficient)

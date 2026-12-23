@@ -25,11 +25,16 @@ import { getCurrencyDisplay } from '@/lib/currency'
 import { BalanceCard } from '../balance-card'
 
 const wallet = vi.hoisted(() => ({ quota: 0 }))
+const videoCards = vi.hoisted(() => ({ open: false, cards: 0 }))
 
 vi.mock('@tanstack/react-router', () => ({
   Link: (props: { to: string; children?: ReactNode }) => (
     <a href={props.to}>{props.children}</a>
   ),
+}))
+
+vi.mock('@/features/video-cards/hooks/use-video-cards', () => ({
+  useVideoCards: () => videoCards,
 }))
 
 vi.mock('@/features/video-studio/hooks/use-studio-balance', () => ({
@@ -54,6 +59,7 @@ vi.mock('@/features/video-studio/hooks/use-starting-video-price', () => ({
 
 beforeEach(() => {
   wallet.quota = 0
+  Object.assign(videoCards, { open: false, cards: 0 })
 })
 
 test('a balance that pays for no video shows what the cheapest video costs', () => {
@@ -70,4 +76,16 @@ test('a balance that pays for videos shows how many instead of the starting pric
 
   expect(screen.getByText('About 4 videos at 720P, 5s')).toBeInTheDocument()
   expect(screen.queryByText(/Videos from/)).not.toBeInTheDocument()
+})
+
+test('the cards held link to the plaza for an account in the card pool only', () => {
+  const { rerender } = render(<BalanceCard />)
+  expect(screen.queryByText(/video cards/)).not.toBeInTheDocument()
+
+  Object.assign(videoCards, { open: true, cards: 12 })
+  rerender(<BalanceCard />)
+  expect(screen.getByRole('link', { name: '12 video cards' })).toHaveAttribute(
+    'href',
+    '/video-cards'
+  )
 })

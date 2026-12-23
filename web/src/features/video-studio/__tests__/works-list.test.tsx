@@ -19,6 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { getTaskArtifacts, getUserTaskLogs } from '@/features/usage-logs/api'
@@ -35,6 +36,19 @@ vi.mock('../api', () => ({
 }))
 vi.mock('@/features/pricing/hooks', () => ({
   useModelDisplayName: () => (name: string) => name,
+}))
+vi.mock('@tanstack/react-router', () => ({
+  Link: (props: { to: string; children?: ReactNode }) => (
+    <a href={props.to}>{props.children}</a>
+  ),
+}))
+const videoCards = vi.hoisted(() => ({ open: false, cards: 0 }))
+vi.mock('@/features/video-cards/hooks/use-video-cards', () => ({
+  useVideoCards: () => ({
+    ...videoCards,
+    pool: [{ model: 'seedance-2.5', cards: 2 }],
+    packs: [],
+  }),
 }))
 vi.mock('../hooks/use-studio-price', () => ({
   useStudioPricer: () => () => ({ label: '¥5.24', costUSD: 0.77 }),
@@ -79,6 +93,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  Object.assign(videoCards, { open: false, cards: 0 })
   vi.clearAllMocks()
 })
 
@@ -325,6 +340,35 @@ describe('WorksList', () => {
     )
 
     await waitFor(() => expect(createVideoTask).toHaveBeenCalledWith(REQUEST))
+  })
+
+  it('asks with the cards, not a fee, when cards pay for the model', async () => {
+    Object.assign(videoCards, { open: true, cards: 5 })
+    rememberTaskPrompt('task_1', REQUEST, 'seedance-2.5 · 1080p · 8s')
+    listTasks([failedTask('task_1', 'seedance-2.5')])
+    const user = userEvent.setup()
+    renderList(vi.fn())
+
+    await user.click(await screen.findByRole('button', { name: 'Retry' }))
+
+    const dialog = screen.getByRole('alertdialog')
+    expect(dialog).toHaveTextContent('It takes 2 video cards, you have 5.')
+    expect(dialog).not.toHaveTextContent('¥5.24')
+  })
+
+  it('offers more cards when too few are left to generate again', async () => {
+    Object.assign(videoCards, { open: true, cards: 1 })
+    rememberTaskPrompt('task_1', REQUEST, 'seedance-2.5 · 1080p · 8s')
+    listTasks([failedTask('task_1', 'seedance-2.5')])
+    const user = userEvent.setup()
+    renderList(vi.fn())
+
+    await user.click(await screen.findByRole('button', { name: 'Retry' }))
+
+    expect(
+      await screen.findByRole('dialog', { name: 'Not enough video cards' })
+    ).toBeVisible()
+    expect(createVideoTask).not.toHaveBeenCalled()
   })
 
   it('asks before sending again an asset the server held back for a recent review refusal', async () => {

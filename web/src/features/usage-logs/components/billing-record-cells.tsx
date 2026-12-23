@@ -27,8 +27,9 @@ import { useUsageLogsContext } from './usage-logs-provider'
 
 /** A record's signed amount, in green when it adds to the balance. */
 export function BillingRecordAmount(props: { log: UsageLog }) {
+  const { t } = useTranslation()
   const { sensitiveVisible } = useUsageLogsContext()
-  const amount = getBillingAmount(props.log, parseLogOther(props.log.other))
+  const amount = getBillingAmount(props.log, parseLogOther(props.log.other), t)
   if (!amount) return <span className='text-muted-foreground/40'>—</span>
   return (
     <span

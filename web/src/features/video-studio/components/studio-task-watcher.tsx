@@ -16,11 +16,13 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { TASK_STATUS } from '@/features/usage-logs/constants'
+import { VIDEO_CARDS_QUERY_KEY } from '@/features/video-cards/api'
 import { trackEvent } from '@/lib/analytics'
 import { setSiteTitleNote } from '@/lib/site-title'
 
@@ -40,6 +42,7 @@ export function StudioTaskWatcher() {
   const { t, i18n } = useTranslation()
   const language = i18n.resolvedLanguage || i18n.language
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const { tasks, runningCount } = useRecentTasks()
   const running = useRef(new Set<string>())
   const [readyWhileAway, setReadyWhileAway] = useState(false)
@@ -55,6 +58,10 @@ export function StudioTaskWatcher() {
     running.current = new Set(
       runningTasks(tasks, rememberedTaskIds()).map((task) => task.task_id)
     )
+    // A failed video gave its cards back.
+    if (ended.some((task) => task.video_cards_refunded)) {
+      void queryClient.invalidateQueries({ queryKey: VIDEO_CARDS_QUERY_KEY })
+    }
     const openWorks = () => void navigate({ to: '/my-works' })
     for (const task of ended) {
       const succeeded = task.status === TASK_STATUS.SUCCESS
@@ -74,7 +81,7 @@ export function StudioTaskWatcher() {
         openWorks
       )
     }
-  }, [tasks, navigate, t, language])
+  }, [tasks, navigate, queryClient, t, language])
 
   // Until the user comes back to the tab.
   useEffect(() => {

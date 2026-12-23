@@ -46,24 +46,30 @@ function task(
   }
 }
 
+function wallet(quota: number | null) {
+  return { quota, cards: null }
+}
+
 describe('nextOrderTask', () => {
   it('returns the newest finished work when the balance cannot pay for it again', () => {
     const older = task('old', 'SUCCESS', 400_000, 5)
     const newest = task('new', 'SUCCESS', 300_000, 1)
 
-    expect(nextOrderTask([older, newest], 40_000, null, NOW)).toBe(newest)
+    expect(nextOrderTask([older, newest], wallet(40_000), null, NOW)).toBe(
+      newest
+    )
   })
 
   it('returns null when the balance still covers another one', () => {
     const done = task('done', 'SUCCESS', 300_000, 1)
 
-    expect(nextOrderTask([done], 300_000, null, NOW)).toBeNull()
+    expect(nextOrderTask([done], wallet(300_000), null, NOW)).toBeNull()
   })
 
   it('returns null once the user dismissed that work', () => {
     const done = task('done', 'SUCCESS', 300_000, 1)
 
-    expect(nextOrderTask([done], 0, 'done', NOW)).toBeNull()
+    expect(nextOrderTask([done], wallet(0), 'done', NOW)).toBeNull()
   })
 
   it('ignores failed works, free works and works older than a day', () => {
@@ -73,13 +79,21 @@ describe('nextOrderTask', () => {
       task('stale', 'SUCCESS', 300_000, 30),
     ]
 
-    expect(nextOrderTask(tasks, 0, null, NOW)).toBeNull()
+    expect(nextOrderTask(tasks, wallet(0), null, NOW)).toBeNull()
   })
 
   it('returns null while the tasks or the balance are unknown', () => {
     const done = task('done', 'SUCCESS', 300_000, 1)
 
-    expect(nextOrderTask(undefined, 0, null, NOW)).toBeNull()
-    expect(nextOrderTask([done], null, null, NOW)).toBeNull()
+    expect(nextOrderTask(undefined, wallet(0), null, NOW)).toBeNull()
+    expect(nextOrderTask([done], wallet(null), null, NOW)).toBeNull()
+  })
+
+  it('goes by the cards left, not the balance, when cards paid for the work', () => {
+    const done = { ...task('done', 'SUCCESS', 0, 1), video_cards: 2 }
+
+    expect(nextOrderTask([done], { quota: 0, cards: 1 }, null, NOW)).toBe(done)
+    expect(nextOrderTask([done], { quota: 0, cards: 2 }, null, NOW)).toBeNull()
+    expect(nextOrderTask([done], wallet(0), null, NOW)).toBeNull()
   })
 })

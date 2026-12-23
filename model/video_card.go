@@ -154,7 +154,7 @@ func ExchangeVideoCards(userId int, cards int) (*VideoCardBatch, error) {
 	if err != nil {
 		return nil, err
 	}
-	RecordLog(userId, LogTypeSystem, common.NewMessage("Exchanged {{amount}} yuan of balance for {{cards}} video cards", map[string]any{"amount": price.StringFixed(2), "cards": pack.Cards}))
+	RecordLog(userId, LogTypeSystem, common.NewMessage("Exchanged {{amount}} yuan of balance for {{cards}} video cards", map[string]any{"amount": price.StringFixed(2), "cards": pack.Cards, "quota": quota}))
 	return batch, nil
 }
 

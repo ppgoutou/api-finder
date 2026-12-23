@@ -91,7 +91,7 @@ export function QuickTopupDialog(props: {
         onOpenChange={props.onOpenChange}
         title={t('Top up and keep creating')}
         description={
-          props.shortfallUSD != null
+          props.shortfallUSD != null && props.returnPage === 'studio'
             ? t('Your draft is saved and comes back after you pay.')
             : undefined
         }

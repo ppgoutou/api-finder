@@ -50,6 +50,15 @@ const CREDITED_BONUS_KEYS = new Set([
   'Invitation rebate {{quota}} moved to balance',
 ])
 
+/** The system log of a video card pack bought with balance. */
+const CARD_EXCHANGE_KEY =
+  'Exchanged {{amount}} yuan of balance for {{cards}} video cards'
+
+function getCardExchangeAmount(params?: Record<string, unknown>): string {
+  // Records written before the quota was kept only have the yuan price.
+  return `-${formatRecordedQuota(params?.quota ?? `¥${String(params?.amount)}`)}`
+}
+
 function withPlusSign(amount: string | null): string | null {
   if (!amount) return null
   return amount.startsWith('-') ? amount : `+${amount}`
@@ -85,20 +94,27 @@ export function getBillingTypeLabel(
   type: number,
   other: LogOtherData | null
 ): string {
-  return type === LOG_TYPE_ENUM.SYSTEM
-    ? BONUS_LOG_TYPE_LABEL
-    : getLogTypeLabel(type, other)
+  if (type !== LOG_TYPE_ENUM.SYSTEM) return getLogTypeLabel(type, other)
+  return other?.content_parts?.[0]?.key === CARD_EXCHANGE_KEY
+    ? 'Exchange'
+    : BONUS_LOG_TYPE_LABEL
 }
 
 /**
- * The signed balance change of a record, or null when the log does not state
- * one, such as a subscription purchase, whose text stays in the note.
+ * The signed balance change of a record, or the video cards that moved in its
+ * place, or null when the log does not state one, such as a subscription purchase, whose text stays in the note.
  */
 export function getBillingAmount(
   log: Pick<UsageLog, 'type' | 'quota'>,
-  other: LogOtherData | null
+  other: LogOtherData | null,
+  t: Translate
 ): string | null {
   const quota = log.quota ?? 0
+  // Video cards moved instead of balance.
+  if (other?.video_cards) {
+    const cards = t('{{count}} video cards', { count: other.video_cards })
+    return log.type === LOG_TYPE_ENUM.REFUND ? `+${cards}` : `-${cards}`
+  }
   switch (log.type) {
     case LOG_TYPE_ENUM.CONSUME:
       return quota > 0 ? `-${formatLogQuota(quota)}` : formatLogQuota(quota)
@@ -108,6 +124,9 @@ export function getBillingAmount(
       return withPlusSign(getTopupAmount(other))
     case LOG_TYPE_ENUM.SYSTEM: {
       const part = other?.content_parts?.[0]
+      if (part?.key === CARD_EXCHANGE_KEY) {
+        return getCardExchangeAmount(part.params)
+      }
       return part && CREDITED_BONUS_KEYS.has(part.key)
         ? withPlusSign(formatRecordedQuota(part.params?.quota))
         : null

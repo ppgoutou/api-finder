@@ -24,6 +24,7 @@ import {
   splitBillingExprAndRequestRules,
   type ParsedTier,
 } from '@/features/pricing/lib/billing-expr'
+import { formatLogQuota } from '@/lib/format'
 import { translateServerText } from '@/lib/server-error-message'
 
 import type { UsageLog } from '../data/schema'
@@ -116,6 +117,17 @@ function hasLegacySearchSurcharge(
  * Structured surcharge items cover current logs, while the legacy fields keep
  * historical Web Search, File Search, and Image Generation logs visible.
  */
+/** What a request cost: its video cards when cards paid for it, else its charge. */
+export function formatLogCost(
+  quota: number,
+  paid: { video_cards?: number } | null,
+  t: (key: string, opts?: Record<string, unknown>) => string
+): string {
+  return paid?.video_cards
+    ? t('{{count}} video cards', { count: paid.video_cards })
+    : formatLogQuota(quota)
+}
+
 export function hasToolSurcharge(other: LogOtherData | null): boolean {
   if (!other) return false
 

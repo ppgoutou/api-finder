@@ -25,27 +25,33 @@ const NEXT_ORDER_WINDOW_SECONDS = 24 * 60 * 60
 const DISMISSED_KEY = 'studio:next-order-dismissed'
 
 /**
- * The newest work that finished in the last day and that the wallet can no
- * longer pay for again, or null. That is the moment a user who liked a
+ * The newest work that finished in the last day and that the wallet, or the
+ * video cards when they paid for it, cannot pay for again, or null. That is the moment a user who liked a
  * result is stopped from making the next one.
  */
 export function nextOrderTask(
   tasks: TaskLog[] | undefined,
-  balanceQuota: number | null,
+  held: { quota: number | null; cards: number | null },
   dismissedTaskId: string | null,
   now: number
 ): TaskLog | null {
-  if (!tasks || balanceQuota === null) return null
+  if (!tasks || held.quota === null) return null
   let newest: TaskLog | null = null
   for (const task of tasks) {
-    if (task.status !== TASK_STATUS.SUCCESS || !(task.quota > 0)) continue
+    if (task.status !== TASK_STATUS.SUCCESS) continue
+    if (!(task.quota > 0) && !task.video_cards) continue
     const finished = task.finish_time || task.submit_time
     if (now - finished > NEXT_ORDER_WINDOW_SECONDS) continue
     const newestFinished = newest ? newest.finish_time || newest.submit_time : 0
     if (finished > newestFinished) newest = task
   }
   if (!newest || newest.task_id === dismissedTaskId) return null
-  return balanceQuota < newest.quota ? newest : null
+  if (newest.video_cards) {
+    return held.cards !== null && held.cards < newest.video_cards
+      ? newest
+      : null
+  }
+  return held.quota < newest.quota ? newest : null
 }
 
 export function readDismissedNextOrder(): string | null {

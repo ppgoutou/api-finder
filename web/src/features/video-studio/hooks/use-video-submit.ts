@@ -21,6 +21,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { VIDEO_CARDS_QUERY_KEY } from '@/features/video-cards/api'
 import { trackEvent } from '@/lib/analytics'
 import {
   getServerErrorMessage,
@@ -114,6 +115,7 @@ export function useVideoSubmit() {
       removePending(pending.slice(created).map((video) => video.id))
       setSubmitting(false)
       void queryClient.invalidateQueries({ queryKey: STUDIO_BALANCE_QUERY_KEY })
+      void queryClient.invalidateQueries({ queryKey: VIDEO_CARDS_QUERY_KEY })
       // Created tasks keep their cards until the list shows them.
       void queryClient
         .invalidateQueries({ queryKey: STUDIO_WORKS_QUERY_KEY })

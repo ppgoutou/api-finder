@@ -36,17 +36,27 @@ function bonus(key: string) {
 
 describe('billing record amount', () => {
   test('a consume log reduces the balance and a refund adds to it', () => {
-    expect(getBillingAmount({ type: 2, quota: 500000 }, null)).toBe(
+    expect(getBillingAmount({ type: 2, quota: 500000 }, null, t)).toBe(
       `-${formatLogQuota(500000)}`
     )
-    expect(getBillingAmount({ type: 6, quota: 500000 }, null)).toBe(
+    expect(getBillingAmount({ type: 6, quota: 500000 }, null, t)).toBe(
       `+${formatLogQuota(500000)}`
     )
   })
 
   test('a consume log that charged nothing carries no sign', () => {
-    expect(getBillingAmount({ type: 2, quota: 0 }, null)).toBe(
+    expect(getBillingAmount({ type: 2, quota: 0 }, null, t)).toBe(
       formatLogQuota(0)
+    )
+  })
+
+  test('video cards that paid or came back show in place of an amount', () => {
+    const other = { video_cards: 2 }
+    expect(getBillingAmount({ type: 2, quota: 0 }, other, t)).toBe(
+      '-{{count}} video cards'
+    )
+    expect(getBillingAmount({ type: 6, quota: 0 }, other, t)).toBe(
+      '+{{count}} video cards'
     )
   })
 
@@ -59,7 +69,7 @@ describe('billing record amount', () => {
         },
       ],
     }
-    expect(getBillingAmount({ type: 1, quota: 0 }, other)).toBe('+¥68')
+    expect(getBillingAmount({ type: 1, quota: 0 }, other, t)).toBe('+¥68')
   })
 
   test('an administrator decrease stays negative', () => {
@@ -69,14 +79,14 @@ describe('billing record amount', () => {
         params: { requested_quota: 500000 },
       },
     }
-    expect(getBillingAmount({ type: 1, quota: 0 }, other)).toBe(
+    expect(getBillingAmount({ type: 1, quota: 0 }, other, t)).toBe(
       `-${formatLogQuota(500000)}`
     )
   })
 
   test('a credited bonus counts while a pending or reversed rebate does not', () => {
     const amount = (key: string) =>
-      getBillingAmount({ type: 4, quota: 0 }, bonus(key))
+      getBillingAmount({ type: 4, quota: 0 }, bonus(key), t)
     expect(amount('New user sign-up bonus {{quota}}')).toBe('+¥5')
     expect(amount('Invitation rebate {{quota}} moved to balance')).toBe('+¥5')
     expect(
@@ -100,7 +110,7 @@ describe('billing record amount', () => {
         },
       ],
     }
-    expect(getBillingAmount({ type: 1, quota: 0 }, other)).toBeNull()
+    expect(getBillingAmount({ type: 1, quota: 0 }, other, t)).toBeNull()
   })
 })
 
@@ -160,6 +170,24 @@ describe('billing record note', () => {
         t
       )
     ).toBe('gpt-4o · Timed out')
+  })
+
+  test('a card pack bought with balance shows the price as an exchange', () => {
+    const other = (params: Record<string, string | number>) => ({
+      content_parts: [
+        {
+          key: 'Exchanged {{amount}} yuan of balance for {{cards}} video cards',
+          params,
+        },
+      ],
+    })
+    const old = other({ amount: '15.00', cards: 10 })
+    expect(getBillingTypeLabel(4, old)).toBe('Exchange')
+    expect(getBillingAmount({ type: 4, quota: 0 }, old, t)).toBe('-¥15')
+    const kept = other({ amount: '15.00', cards: 10, quota: 1_100_000 })
+    expect(getBillingAmount({ type: 4, quota: 0 }, kept, t)).toBe(
+      `-${formatLogQuota(1_100_000)}`
+    )
   })
 
   test('a bonus keeps its log text', () => {
