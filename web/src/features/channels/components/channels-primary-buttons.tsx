@@ -16,18 +16,19 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import {
   Plus,
-  MoreHorizontal,
+  ChevronDown,
   Settings2,
   Trash2,
   Tags,
   TestTube,
   DollarSign,
-  ListChecks,
   SortAsc,
   RefreshCw,
+  Repeat,
   ArrowUpFromLine,
 } from 'lucide-react'
 import { useState } from 'react'
@@ -44,8 +45,6 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Label } from '@/components/ui/label'
-import { Switch } from '@/components/ui/switch'
 import {
   Tooltip,
   TooltipContent,
@@ -56,8 +55,11 @@ import {
   ADMIN_PERMISSION_RESOURCES,
   hasPermission,
 } from '@/lib/admin-permissions'
+import { ROLE } from '@/lib/roles'
+import { requireServerSuccess } from '@/lib/server-error-message'
 import { useAuthStore } from '@/stores/auth-store'
 
+import { getChannelOps } from '../api'
 import {
   handleDeleteAllDisabled,
   handleFixAbilities,
@@ -75,8 +77,6 @@ export function ChannelsPrimaryButtons() {
     setEnableTagMode,
     idSort,
     setIdSort,
-    batchMode,
-    setBatchMode,
     upstream,
   } = useChannels()
   const queryClient = useQueryClient()
@@ -90,6 +90,15 @@ export function ChannelsPrimaryButtons() {
     ADMIN_PERMISSION_ACTIONS.SENSITIVE_WRITE
   )
 
+  const isRoot = currentUser?.role === ROLE.SUPER_ADMIN
+  const channelOpsQuery = useQuery({
+    queryKey: ['channel-ops'],
+    queryFn: async () => requireServerSuccess(await getChannelOps()),
+    retry: false,
+    staleTime: 5 * 60 * 1000,
+  })
+  const retryTimes = channelOpsQuery.data?.data?.retry_times
+
   const handleTagModeToggle = (checked: boolean) => {
     localStorage.setItem('enable-tag-mode', String(checked))
     setEnableTagMode(checked)
@@ -100,95 +109,17 @@ export function ChannelsPrimaryButtons() {
     setIdSort(checked)
   }
 
-  const handleBatchModeToggle = (checked: boolean) => {
-    setBatchMode(checked)
-  }
-
   return (
     <>
       <div className='flex items-center gap-2'>
-        {/* Desktop: Toggle switches visible */}
-        <div className='hidden items-center gap-2 rounded-md border px-3 py-1.5 sm:flex'>
-          <ListChecks className='text-muted-foreground h-4 w-4' />
-          <Label
-            htmlFor='channel-batch-mode'
-            className='cursor-pointer text-sm'
-          >
-            {t('Batch Operations')}
-          </Label>
-          <Switch
-            id='channel-batch-mode'
-            checked={batchMode}
-            onCheckedChange={handleBatchModeToggle}
-          />
-        </div>
-
-        <div className='hidden items-center gap-2 rounded-md border px-3 py-1.5 sm:flex'>
-          <Tags className='text-muted-foreground h-4 w-4' />
-          <Label htmlFor='tag-mode' className='cursor-pointer text-sm'>
-            {t('Tag Mode')}
-          </Label>
-          <Switch
-            id='tag-mode'
-            checked={enableTagMode}
-            onCheckedChange={handleTagModeToggle}
-          />
-        </div>
-
-        <div className='hidden items-center gap-2 rounded-md border px-3 py-1.5 sm:flex'>
-          <SortAsc className='text-muted-foreground h-4 w-4' />
-          <Label htmlFor='id-sort' className='cursor-pointer text-sm'>
-            {t('Sort by ID')}
-          </Label>
-          <Switch
-            id='id-sort'
-            checked={idSort}
-            onCheckedChange={handleIdSortToggle}
-          />
-        </div>
-
-        {/* Create Channel */}
-        <Tooltip>
-          <TooltipTrigger render={<span className='inline-flex' />}>
-            <Button
-              onClick={() => {
-                if (!canEditSensitive) return
-                setCurrentRow(null)
-                setOpen('create-channel')
-              }}
-              size='sm'
-              disabled={!canEditSensitive}
-            >
-              <Plus className='h-4 w-4' />
-              <span className='max-sm:hidden'>{t('Create Channel')}</span>
-              <span className='sm:hidden'>{t('Create')}</span>
-            </Button>
-          </TooltipTrigger>
-          {!canEditSensitive && (
-            <TooltipContent>
-              {t('No permission to perform this action')}
-            </TooltipContent>
-          )}
-        </Tooltip>
-
         {/* More Actions */}
         <DropdownMenu>
           <DropdownMenuTrigger render={<Button variant='outline' size='sm' />}>
-            <MoreHorizontal className='h-4 w-4' />
+            {t('Batch maintenance')}
+            <ChevronDown className='h-4 w-4' />
           </DropdownMenuTrigger>
           <DropdownMenuContent align='end' className='w-56'>
-            {/* Mobile-only: toggle switches */}
             <DropdownMenuCheckboxItem
-              className='sm:hidden'
-              checked={batchMode}
-              onCheckedChange={handleBatchModeToggle}
-            >
-              <ListChecks className='mr-2 h-4 w-4' />
-              {t('Batch Operations')}
-            </DropdownMenuCheckboxItem>
-
-            <DropdownMenuCheckboxItem
-              className='sm:hidden'
               checked={enableTagMode}
               onCheckedChange={handleTagModeToggle}
             >
@@ -197,7 +128,6 @@ export function ChannelsPrimaryButtons() {
             </DropdownMenuCheckboxItem>
 
             <DropdownMenuCheckboxItem
-              className='sm:hidden'
               checked={idSort}
               onCheckedChange={handleIdSortToggle}
             >
@@ -205,7 +135,7 @@ export function ChannelsPrimaryButtons() {
               {t('Sort by ID')}
             </DropdownMenuCheckboxItem>
 
-            <DropdownMenuSeparator className='sm:hidden' />
+            <DropdownMenuSeparator />
 
             <DropdownMenuItem
               onClick={() => {
@@ -265,6 +195,25 @@ export function ChannelsPrimaryButtons() {
               </DropdownMenuShortcut>
             </DropdownMenuItem>
 
+            {typeof retryTimes === 'number' && (
+              <DropdownMenuItem
+                disabled={!isRoot}
+                render={
+                  isRoot ? (
+                    <Link
+                      to='/system-settings/request-policies/$section'
+                      params={{ section: 'routing' }}
+                    />
+                  ) : undefined
+                }
+              >
+                {`${t('Max Retries')}: ${retryTimes}`}
+                <DropdownMenuShortcut>
+                  <Repeat className='h-4 w-4' />
+                </DropdownMenuShortcut>
+              </DropdownMenuItem>
+            )}
+
             <DropdownMenuSeparator />
 
             <DropdownMenuItem
@@ -283,6 +232,30 @@ export function ChannelsPrimaryButtons() {
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+
+        {/* Create Channel */}
+        <Tooltip>
+          <TooltipTrigger render={<span className='inline-flex' />}>
+            <Button
+              onClick={() => {
+                if (!canEditSensitive) return
+                setCurrentRow(null)
+                setOpen('create-channel')
+              }}
+              size='sm'
+              disabled={!canEditSensitive}
+            >
+              <Plus className='h-4 w-4' />
+              <span className='max-sm:hidden'>{t('Create Channel')}</span>
+              <span className='sm:hidden'>{t('Create')}</span>
+            </Button>
+          </TooltipTrigger>
+          {!canEditSensitive && (
+            <TooltipContent>
+              {t('No permission to perform this action')}
+            </TooltipContent>
+          )}
+        </Tooltip>
       </div>
 
       <ConfirmDialog

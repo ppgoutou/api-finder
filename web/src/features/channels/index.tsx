@@ -16,89 +16,47 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useQuery } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
-import { Settings2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { SectionPageLayout } from '@/components/layout'
-import { Badge } from '@/components/ui/badge'
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '@/components/ui/tooltip'
-import { ROLE } from '@/lib/roles'
-import { requireServerSuccess } from '@/lib/server-error-message'
-import { useAuthStore } from '@/stores/auth-store'
 
-import { getChannelOps } from './api'
+import { ChannelsAttention } from './components/channels-attention'
 import { ChannelsDialogs } from './components/channels-dialogs'
 import { ChannelsPrimaryButtons } from './components/channels-primary-buttons'
 import { ChannelsProvider } from './components/channels-provider'
 import { ChannelsTable } from './components/channels-table'
+import { useChannelOverview } from './hooks/use-channel-overview'
+
+function ChannelsSummary() {
+  const { t } = useTranslation()
+  const overview = useChannelOverview()
+  if (!overview) return null
+  return t('In use: {{enabled}} · Need action: {{attention}}', {
+    enabled: overview.enabled ?? 0,
+    attention: overview.attention?.length ?? 0,
+  })
+}
 
 export function Channels() {
   const { t } = useTranslation()
-  const isRoot = useAuthStore(
-    (state) => state.auth.user?.role === ROLE.SUPER_ADMIN
-  )
-  const channelOpsQuery = useQuery({
-    queryKey: ['channel-ops'],
-    queryFn: async () => requireServerSuccess(await getChannelOps()),
-    retry: false,
-    staleTime: 5 * 60 * 1000,
-  })
-  const retryTimes = channelOpsQuery.data?.data?.retry_times
-  const retryLabel =
-    typeof retryTimes === 'number' ? `${t('Max Retries')}: ${retryTimes}` : null
-  let retryBadge = null
-  if (retryLabel) {
-    retryBadge = isRoot ? (
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <Badge
-              variant='outline'
-              className='shrink-0 cursor-pointer'
-              aria-label={t('Retry Settings')}
-              render={
-                <Link
-                  to='/system-settings/request-policies/$section'
-                  params={{ section: 'routing' }}
-                />
-              }
-            />
-          }
-        >
-          <span>{retryLabel}</span>
-          <Settings2 data-icon='inline-end' />
-        </TooltipTrigger>
-        <TooltipContent>
-          <p>{t('Retry Settings')}</p>
-        </TooltipContent>
-      </Tooltip>
-    ) : (
-      <Badge variant='outline' className='shrink-0'>
-        {retryLabel}
-      </Badge>
-    )
-  }
 
   return (
     <ChannelsProvider>
       <SectionPageLayout fixedContent>
-        <SectionPageLayout.Title>
-          <span className='flex min-w-0 items-center gap-2'>
-            <span className='truncate'>{t('Channels')}</span>
-            {retryBadge}
-          </span>
-        </SectionPageLayout.Title>
+        <SectionPageLayout.Title>{t('Channels')}</SectionPageLayout.Title>
+        <SectionPageLayout.Description>
+          <ChannelsSummary />
+        </SectionPageLayout.Description>
         <SectionPageLayout.Actions>
           <ChannelsPrimaryButtons />
         </SectionPageLayout.Actions>
         <SectionPageLayout.Content>
-          <ChannelsTable />
+          <div className='flex h-full min-h-0 flex-col gap-3'>
+            <ChannelsAttention />
+            <div className='min-h-0 flex-1'>
+              <ChannelsTable />
+            </div>
+          </div>
         </SectionPageLayout.Content>
       </SectionPageLayout>
 

@@ -28,6 +28,7 @@ import type {
   Channel,
   ChannelBalanceResponse,
   ChannelOpsResponse,
+  ChannelOverview,
   ChannelTestResponse,
   CopyChannelParams,
   CopyChannelResponse,
@@ -151,6 +152,15 @@ export async function getChannelOps(
     ...channelActionConfig(),
     params: autoBan === undefined ? undefined : { auto_ban: autoBan },
   })
+  return res.data
+}
+
+export async function getChannelOverview(): Promise<{
+  success: boolean
+  message?: string
+  data?: ChannelOverview
+}> {
+  const res = await api.get('/api/channel/overview')
   return res.data
 }
 

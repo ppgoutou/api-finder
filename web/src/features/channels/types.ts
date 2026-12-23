@@ -181,6 +181,28 @@ export interface GetChannelResponse {
   data?: Channel
 }
 
+/** The last balance the scheduled check read from a channel's upstream. */
+export interface ChannelBalance {
+  channel_id: number
+  balance: number
+  threshold: number
+  unit: string
+  low: boolean
+  runway_hours?: number
+  checked_at: number
+}
+
+export interface ChannelOverview {
+  enabled: number
+  attention: {
+    id: number
+    name: string
+    status: number
+    low_balance: boolean
+  }[]
+  balances: ChannelBalance[]
+}
+
 export interface ChannelOpsResponse {
   success: boolean
   message?: string
@@ -281,7 +303,7 @@ export type ChannelSortOrder = 'asc' | 'desc'
 export interface GetChannelsParams {
   p?: number
   page_size?: number
-  status?: string // 'enabled', 'disabled', or empty for all
+  status?: string // 'enabled', 'disabled', 'attention', or empty for all
   type?: number
   group?: string
   id_sort?: boolean

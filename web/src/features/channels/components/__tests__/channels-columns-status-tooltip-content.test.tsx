@@ -23,7 +23,6 @@ import {
   useReactTable,
 } from '@tanstack/react-table'
 import { render, screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { expect, test } from 'vitest'
 
 import { channelSchema, type Channel } from '../../types'
@@ -44,7 +43,7 @@ function ExampleAutoDisabledStatusCell(props: { channel: Channel }) {
   return cell ? flexRender(cell.column.columnDef.cell, cell.getContext()) : null
 }
 
-test('keeps the long string inside the status tooltip is wrapped when show', async () => {
+test('wraps a long disabled reason under the status', async () => {
   const reason = '114514'.repeat(40)
   const channelItem = channelSchema.parse({
     id: 1,
@@ -59,7 +58,6 @@ test('keeps the long string inside the status tooltip is wrapped when show', asy
     other_info: JSON.stringify({ status_reason: reason }),
   })
   const queryClient = new QueryClient()
-  const user = userEvent.setup()
 
   render(
     <QueryClientProvider client={queryClient}>
@@ -69,8 +67,7 @@ test('keeps the long string inside the status tooltip is wrapped when show', asy
     </QueryClientProvider>
   )
 
-  await user.hover(screen.getByText('Auto Disabled'))
-
+  expect(screen.getByText('Auto Disabled')).toBeVisible()
   expect(await screen.findByText(reason, { exact: false })).toHaveClass(
     'wrap-anywhere'
   )

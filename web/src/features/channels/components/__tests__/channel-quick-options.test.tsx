@@ -47,7 +47,6 @@ import type { PassthroughKind } from '../dialogs/passthrough-warning-dialog'
 
 type HarnessProps = {
   channelType?: number
-  layout?: 'stacked' | 'inline'
   values?: Partial<ChannelFormValues>
   confirm: (kind: PassthroughKind) => Promise<boolean>
   onSave?: (values: ChannelFormValues) => void
@@ -82,7 +81,6 @@ function QuickOptionsHarness(props: HarnessProps) {
               channelType={channelType}
               sensitiveLocked={false}
               disabled={false}
-              layout={props.layout}
               confirmEnablePassthrough={props.confirm}
             />
             <button type='submit'>Save</button>
@@ -202,20 +200,6 @@ describe('header passthrough quick option', () => {
     ).toBeVisible()
     await user.click(toggle)
     expect(confirm).not.toHaveBeenCalled()
-  })
-
-  test('inline layout surfaces the warning as the toggle tooltip', () => {
-    render(
-      <QuickOptionsHarness
-        layout='inline'
-        confirm={() => Promise.resolve(true)}
-      />
-    )
-    const toggle = screen.getByRole('switch', HEADERS_SWITCH)
-    expect(toggle.closest('[title]')).toHaveAttribute(
-      'title',
-      'Enable when the upstream needs client information from Codex or Claude Code headers; may expose client information'
-    )
   })
 })
 

@@ -16,31 +16,19 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { Boxes } from 'lucide-react'
-import type { ReactNode } from 'react'
-import { useTranslation } from 'react-i18next'
+import { useQuery } from '@tanstack/react-query'
 
-import {
-  SideDrawerSection,
-  SideDrawerSectionHeader,
-} from '@/components/drawer-layout'
+import { requireServerSuccess } from '@/lib/server-error-message'
 
-type ChannelModelsSectionProps = {
-  children: ReactNode
-}
+import { getChannelOverview } from '../api'
+import { channelsQueryKeys } from '../lib'
 
-export function ChannelModelsSection(props: ChannelModelsSectionProps) {
-  const { t } = useTranslation()
-
-  return (
-    <SideDrawerSection>
-      <SideDrawerSectionHeader
-        title={t('Models & Groups')}
-        description={t('Published models, groups, and model remapping rules.')}
-        icon={<Boxes className='h-4 w-4' aria-hidden='true' />}
-        iconTone='chart-4'
-      />
-      {props.children}
-    </SideDrawerSection>
-  )
+/** How many channels serve requests, which need action, and their balances. */
+export function useChannelOverview() {
+  const { data } = useQuery({
+    queryKey: [...channelsQueryKeys.lists(), 'overview'],
+    queryFn: async () => requireServerSuccess(await getChannelOverview()).data,
+    refetchInterval: 5 * 60 * 1000,
+  })
+  return data
 }

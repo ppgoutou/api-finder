@@ -55,6 +55,9 @@ type balanceReading struct {
 	ChannelId int     `json:"channel_id"`
 	Upstream  float64 `json:"upstream"`
 	Time      int64   `json:"time"`
+	// RunwayHours is the estimate made with this reading, kept so the channel
+	// list can show it without adding up the billing logs again.
+	RunwayHours *float64 `json:"runway_hours,omitempty"`
 }
 
 const (
@@ -424,6 +427,7 @@ func runBalanceAlertCheck(ctx context.Context) balanceAlertSummary {
 		}
 		result, balance, checkErr := fetchUpstreamBalance(ctx, monitor)
 		now := time.Now()
+		var runway balanceRunway
 		summary.Checked++
 		if checkErr != nil {
 			summary.Failed++
@@ -449,8 +453,19 @@ func runBalanceAlertCheck(ctx context.Context) balanceAlertSummary {
 				}
 			}
 			reading := balanceReading{ChannelId: monitor.ChannelId, Upstream: result.upstream, Time: now.Unix()}
-			summary.Readings = append(summary.Readings, reading)
 			history[monitor.ChannelId] = append(history[monitor.ChannelId], reading)
+			runway, err = billedBalanceRunway(result, balance, now)
+			if err != nil {
+				common.SysLog(common.LogText("failed to load upstream spending for channel %d: %s", monitor.ChannelId, err.Error()))
+			}
+			if !runway.Known {
+				runway = estimateBalanceRunway(history[monitor.ChannelId])
+			}
+			if runway.Known && !runway.Idle {
+				hours := math.Round(runway.Hours*10) / 10
+				reading.RunwayHours = &hours
+			}
+			summary.Readings = append(summary.Readings, reading)
 		}
 
 		balanceAlertStatesMu.Lock()
@@ -468,16 +483,6 @@ func runBalanceAlertCheck(ctx context.Context) balanceAlertSummary {
 		balanceAlertStatesMu.Unlock()
 		if event == balanceAlertNone {
 			continue
-		}
-		var runway balanceRunway
-		if event == balanceAlertReport {
-			runway, err = billedBalanceRunway(result, balance, now)
-			if err != nil {
-				common.SysLog(common.LogText("failed to load upstream spending for channel %d: %s", monitor.ChannelId, err.Error()))
-			}
-			if !runway.Known {
-				runway = estimateBalanceRunway(history[monitor.ChannelId])
-			}
 		}
 		text := balanceAlertMessage(event, result, runway, checkErr)
 		switch event {

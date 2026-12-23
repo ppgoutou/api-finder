@@ -27,7 +27,7 @@ import {
   Shuffle,
   SlidersHorizontal,
 } from 'lucide-react'
-import { useState, useMemo, useContext, useEffect } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -36,7 +36,6 @@ import { BadgeListCell } from '@/components/data-table'
 import { GroupBadge } from '@/components/group-badge'
 import { ProviderBadge } from '@/components/provider-badge'
 import { StatusBadge, type StatusBadgeProps } from '@/components/status-badge'
-import { TableId } from '@/components/table-id'
 import { TruncatedText } from '@/components/truncated-text'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -46,6 +45,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
+import { useShortTime } from '@/hooks/use-short-time'
 import { toIntlLocale } from '@/i18n/languages'
 import {
   formatCurrencyFromUSD,
@@ -58,23 +58,24 @@ import {
   createServerError,
   translateServerText,
 } from '@/lib/server-error-message'
-import { truncateText } from '@/lib/utils'
+import { cn } from '@/lib/utils'
 
 import { getCodexUsage, updateChannelBalance } from '../api'
 import {
+  CHANNEL_STATUS,
   CHANNEL_STATUS_CONFIG,
   CHANNEL_TYPE_SGLANG,
   CHANNEL_TYPE_TASK_PLUGIN,
   CHANNEL_TYPE_VLLM,
   UPSTREAM_MODEL_DETECTION_TYPES,
 } from '../constants'
+import { useChannelOverview } from '../hooks/use-channel-overview'
 import {
-  formatRelativeTime,
   formatResponseTime,
+  formatUpstreamBalance,
   getBalanceVariant,
   getChannelTypeIcon,
   getChannelTypeLabel,
-  getResponseTimeConfig,
   isMultiKeyChannel,
   parseModelsList,
   parseGroupsList,
@@ -87,9 +88,8 @@ import {
   type TagRow,
 } from '../lib'
 import { parseUpstreamUpdateMeta } from '../lib/upstream-update-utils'
-import type { Channel } from '../types'
-import { ChannelRowActionsLayoutContext } from './channel-row-actions-context'
-import { TaskPluginChannelBadge } from './channel-type-badge'
+import type { Channel, ChannelBalance } from '../types'
+import { ChannelTypeName, TaskPluginChannelBadge } from './channel-type-badge'
 import { useChannels } from './channels-provider'
 import { DataTableRowActions } from './data-table-row-actions'
 import { DataTableTagRowActions } from './data-table-tag-row-actions'
@@ -341,7 +341,9 @@ const SENSITIVE_MASK = '••••'
 export function BalanceCell({ channel }: { channel: Channel }) {
   const { t, i18n } = useTranslation()
   const queryClient = useQueryClient()
-  const layout = useContext(ChannelRowActionsLayoutContext)
+  const watched = useChannelOverview()?.balances?.find(
+    (item) => item.channel_id === channel.id
+  )
   const { sensitiveVisible, setCurrentRow, setOpen } = useChannels()
   const isTagRow = isTagAggregateRow(channel)
   const balance = channel.balance || 0
@@ -363,7 +365,6 @@ export function BalanceCell({ channel }: { channel: Channel }) {
     digitsLarge: 2,
     digitsSmall: 4,
     abbreviate: false,
-    showSymbol: layout !== 'card',
   } as const
   // Precise values are kept for the tooltip; long values are shown compactly inline.
   const usedFull = withSuffix(
@@ -371,7 +372,6 @@ export function BalanceCell({ channel }: { channel: Channel }) {
       digitsLarge: 2,
       digitsSmall: 4,
       abbreviate: true,
-      showSymbol: layout !== 'card',
     })
   )
   const remainingFull = withSuffix(
@@ -383,7 +383,6 @@ export function BalanceCell({ channel }: { channel: Channel }) {
           formatQuotaWithCurrency(usedQuota, {
             compact: true,
             locale,
-            showSymbol: layout !== 'card',
           })
         )
       : usedFull
@@ -393,7 +392,6 @@ export function BalanceCell({ channel }: { channel: Channel }) {
           formatCurrencyFromUSD(balance, {
             compact: true,
             locale,
-            showSymbol: layout !== 'card',
           })
         )
       : remainingFull
@@ -431,7 +429,9 @@ export function BalanceCell({ channel }: { channel: Channel }) {
     )
   }
 
-  // Regular channel row: show used and remaining with click to update
+  if (watched) return <WatchedBalanceCell balance={watched} />
+
+  // Regular channel row: remaining balance, click to update
   const variant = getBalanceVariant(balance)
   const isInferenceChannel =
     channel.type === CHANNEL_TYPE_VLLM || channel.type === CHANNEL_TYPE_SGLANG
@@ -499,6 +499,8 @@ export function BalanceCell({ channel }: { channel: Channel }) {
     remainingBadgeLabel = t('Account Info')
   } else if (sensitiveVisible && isInferenceChannel) {
     remainingBadgeLabel = inferenceStatusLabel
+  } else if (sensitiveVisible && !channel.balance_updated_time) {
+    remainingBadgeLabel = t('Not checked')
   }
   let remainingTooltipLabel = remainingLabel
   if (!sensitiveVisible) {
@@ -532,23 +534,6 @@ export function BalanceCell({ channel }: { channel: Channel }) {
         <Tooltip>
           <TooltipTrigger
             render={
-              <StatusBadge
-                label={sensitiveVisible ? usedDisplay : SENSITIVE_MASK}
-                variant='neutral'
-                size='sm'
-                copyable={false}
-                showDot={false}
-                className='cursor-help'
-              />
-            }
-          />
-          <TooltipContent>
-            <p>{sensitiveVisible ? usedLabel : maskedUsedLabel}</p>
-          </TooltipContent>
-        </Tooltip>
-        <Tooltip>
-          <TooltipTrigger
-            render={
               isInferenceChannel ? (
                 <Button
                   variant='ghost'
@@ -566,6 +551,7 @@ export function BalanceCell({ channel }: { channel: Channel }) {
           />
           <TooltipContent>
             <p>{remainingTooltipLabel}</p>
+            <p>{sensitiveVisible ? usedLabel : maskedUsedLabel}</p>
             {channel.type !== 57 && !isInferenceChannel && (
               <p>{t('Click to update balance')}</p>
             )}
@@ -615,6 +601,104 @@ export function BalanceCell({ channel }: { channel: Channel }) {
   )
 }
 
+/** Why a channel is off, or that its upstream balance is running out. */
+function ChannelStatusNote(props: { channel: Channel }) {
+  const { t } = useTranslation()
+  const time = useShortTime()
+  const overview = useChannelOverview()
+  const { channel } = props
+
+  if (channel.status === CHANNEL_STATUS.AUTO_DISABLED) {
+    let info: { status_reason?: string; status_time?: number } = {}
+    try {
+      info = JSON.parse(channel.other_info || '{}') ?? {}
+    } catch {
+      /* Keep the badge alone when the stored details are unreadable. */
+    }
+    const reason = info.status_reason
+      ? translateServerText(t, info.status_reason)
+      : ''
+    if (!reason && !info.status_time) return null
+    return (
+      <span
+        className='text-muted-foreground line-clamp-2 text-xs wrap-anywhere whitespace-normal'
+        title={[
+          reason,
+          info.status_time && formatTimestampToDate(info.status_time),
+        ]
+          .filter(Boolean)
+          .join('\n')}
+      >
+        {[reason, info.status_time && time.moment(info.status_time)]
+          .filter(Boolean)
+          .join(' · ')}
+      </span>
+    )
+  }
+
+  const balance = overview?.balances?.find(
+    (item) => item.channel_id === channel.id
+  )
+  if (channel.status !== CHANNEL_STATUS.ENABLED || !balance?.low) return null
+  return (
+    <span className='text-warning text-xs'>
+      {t('Balance below {{amount}}', {
+        amount: formatUpstreamBalance(balance.threshold, balance.unit),
+      })}
+    </span>
+  )
+}
+
+/** The balance the scheduled check read, and how long it is likely to last. */
+function WatchedBalanceCell(props: { balance: ChannelBalance }) {
+  const { t } = useTranslation()
+  const { sensitiveVisible } = useChannels()
+  const { balance } = props
+  if (!sensitiveVisible) return SENSITIVE_MASK
+  const hours = balance.runway_hours
+  let runway: string | null = null
+  if (hours !== undefined) {
+    runway =
+      hours < 48
+        ? t('Lasts about {{value}} h', { value: Math.floor(hours) })
+        : t('Lasts about {{value}} days', { value: Math.floor(hours / 24) })
+  }
+  return (
+    <div
+      title={`${t('Last updated:')} ${formatTimestampToDate(balance.checked_at)}`}
+    >
+      <div
+        className={cn('tabular-nums', balance.low && 'text-destructive')}
+      >
+        {formatUpstreamBalance(balance.balance, balance.unit)}
+      </div>
+      {runway && <div className='text-muted-foreground text-xs'>{runway}</div>}
+    </div>
+  )
+}
+
+/** The last test's duration and time. */
+function LastTestCell(props: { channel: Channel }) {
+  const { t } = useTranslation()
+  const time = useShortTime()
+  const { response_time: duration, test_time: testedAt } = props.channel
+  if (isTagAggregateRow(props.channel) || !testedAt) {
+    return (
+      <span className='text-muted-foreground'>
+        {isTagAggregateRow(props.channel) ? '-' : t('Not tested')}
+      </span>
+    )
+  }
+  return (
+    <div title={formatTimestampToDate(testedAt)}>
+      <div className='tabular-nums'>{formatResponseTime(duration, t)}</div>
+      <div className='text-muted-foreground text-xs'>
+        {time.moment(testedAt)}
+      </div>
+    </div>
+  )
+}
+
 /**
  * Generate channels columns configuration
  */
@@ -623,12 +707,11 @@ export function useChannelsColumns(
     enableSelection?: boolean
   } = {}
 ): ColumnDef<Channel>[] {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const { sensitiveVisible } = useChannels()
   const enableSelection = options.enableSelection ?? true
-  const locale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
-  // The column definitions only depend on the translation function, the active
-  // locale, and sensitive-data visibility. Memoizing keeps the array (and every
+  // The column definitions only depend on the translation function
+  // and sensitive-data visibility. Memoizing keeps the array (and every
   // cell renderer reference) stable across unrelated re-renders, so react-table
   // does not invalidate the whole row model on each parent render.
   return useMemo<ColumnDef<Channel>[]>(
@@ -672,21 +755,10 @@ export function useChannelsColumns(
           ]
         : []),
 
-      // ID column
-      {
-        accessorKey: 'id',
-        header: t('ID'),
-        meta: { mobileHidden: true },
-        cell: ({ row }) => {
-          const id = row.getValue('id') as number
-          return <TableId value={sensitiveVisible ? id : SENSITIVE_MASK} />
-        },
-        size: 80,
-      },
       // Name column
       {
         accessorKey: 'name',
-        header: t('Name'),
+        header: t('Channel'),
         meta: { mobileTitle: true },
         cell: ({ row }) => {
           const isTagRow = isTagAggregateRow(row.original)
@@ -771,21 +843,20 @@ export function useChannelsColumns(
                   )}
                   <UpstreamUpdateTags channel={channel} />
                 </div>
+                <span className='text-muted-foreground text-xs'>
+                  <ChannelTypeName
+                    type={channel.type}
+                    pluginKey={settings.task_plugin_key}
+                  />
+                  {` · ID ${sensitiveVisible ? channel.id : SENSITIVE_MASK}`}
+                </span>
                 {channel.remark && (
-                  <TooltipProvider delay={200}>
-                    <Tooltip>
-                      <TooltipTrigger
-                        render={
-                          <span className='text-muted-foreground text-xs' />
-                        }
-                      >
-                        {truncateText(channel.remark, 40)}
-                      </TooltipTrigger>
-                      <TooltipContent side='bottom' className='max-w-xs'>
-                        {channel.remark}
-                      </TooltipContent>
-                    </Tooltip>
-                  </TooltipProvider>
+                  <span
+                    className='text-muted-foreground truncate text-xs'
+                    title={channel.remark}
+                  >
+                    {channel.remark}
+                  </span>
                 )}
               </div>
             </div>
@@ -993,64 +1064,16 @@ export function useChannelsColumns(
               ? `${t(config.label)} (${enabledCount}/${keySize})`
               : t(config.label)
 
-          // Auto-disabled: show reason and time tooltip
-          if (status === 3) {
-            let statusReason = ''
-            let statusTime = ''
-            try {
-              const otherInfo = channel.other_info
-                ? JSON.parse(channel.other_info)
-                : null
-              if (otherInfo) {
-                statusReason = otherInfo.status_reason || ''
-                statusTime = otherInfo.status_time
-                  ? formatTimestampToDate(otherInfo.status_time)
-                  : ''
-              }
-            } catch {
-              /* empty */
-            }
-
-            if (statusReason || statusTime) {
-              return (
-                <TooltipProvider delay={100}>
-                  <Tooltip>
-                    <TooltipTrigger render={<span />}>
-                      <StatusBadge
-                        label={label}
-                        variant={config.variant}
-                        size='sm'
-                        copyable={false}
-                      />
-                    </TooltipTrigger>
-                    <TooltipContent side='top' className='max-w-xs'>
-                      <div className='space-y-1 text-xs'>
-                        {statusReason && (
-                          <div className='wrap-anywhere'>
-                            {t('Reason:')}{' '}
-                            {translateServerText(t, statusReason)}
-                          </div>
-                        )}
-                        {statusTime && (
-                          <div>
-                            {t('Time:')} {statusTime}
-                          </div>
-                        )}
-                      </div>
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-              )
-            }
-          }
-
           return (
-            <StatusBadge
-              label={label}
-              variant={config.variant}
-              size='sm'
-              copyable={false}
-            />
+            <div className='flex flex-col items-start gap-0.5'>
+              <StatusBadge
+                label={label}
+                variant={config.variant}
+                size='sm'
+                copyable={false}
+              />
+              <ChannelStatusNote channel={channel} />
+            </div>
           )
         },
         filterFn: (row, id, value) => {
@@ -1066,7 +1089,7 @@ export function useChannelsColumns(
           }
           return false
         },
-        size: 120,
+        size: 200,
         enableSorting: false,
       },
 
@@ -1077,19 +1100,15 @@ export function useChannelsColumns(
         meta: { mobileHidden: true },
         cell: ({ row }) => {
           const models = row.getValue('models') as string
-          const modelArray = parseModelsList(models)
+          const names = parseModelsList(models)
           return (
-            <BadgeListCell
-              items={modelArray.map((model) => (
-                <StatusBadge
-                  key={model}
-                  label={model}
-                  autoColor={model}
-                  size='sm'
-                  className='font-mono'
-                />
-              ))}
-            />
+            <div className='min-w-0' title={names.join('\n')}>
+              <div className='tabular-nums'>{names.length}</div>
+              <div className='text-muted-foreground truncate text-xs'>
+                {names.slice(0, 2).join(', ')}
+                {names.length > 2 && ' …'}
+              </div>
+            </div>
           )
         },
         size: 200,
@@ -1153,6 +1172,23 @@ export function useChannelsColumns(
         enableSorting: false,
       },
 
+      // Balance column (Used/Remaining)
+      {
+        accessorKey: 'balance',
+        header: t('Balance'),
+        cell: ({ row }) => <BalanceCell channel={row.original} />,
+        size: 140,
+        enableSorting: false,
+      },
+
+      // Last test column: how long it took, then when
+      {
+        accessorKey: 'response_time',
+        header: t('Last Tested'),
+        cell: ({ row }) => <LastTestCell channel={row.original} />,
+        size: 130,
+      },
+
       // Priority column
       {
         accessorKey: 'priority',
@@ -1169,78 +1205,6 @@ export function useChannelsColumns(
         meta: { mobileHidden: true },
         cell: ({ row }) => <WeightCell channel={row.original} />,
         size: 90,
-        enableSorting: false,
-      },
-
-      // Balance column (Used/Remaining)
-      {
-        accessorKey: 'balance',
-        header: t('Used / Remaining'),
-        cell: ({ row }) => <BalanceCell channel={row.original} />,
-        size: 180,
-      },
-
-      // Response Time column
-      {
-        accessorKey: 'response_time',
-        header: t('Response'),
-        meta: { mobileHidden: true },
-        cell: ({ row }) => {
-          const responseTime = row.getValue('response_time') as number
-          const config = getResponseTimeConfig(responseTime)
-
-          return (
-            <StatusBadge
-              label={formatResponseTime(responseTime, t)}
-              variant={config.variant}
-              size='sm'
-              copyable={false}
-              className='-ml-1.5'
-            />
-          )
-        },
-        size: 110,
-      },
-
-      // Test Time column
-      {
-        accessorKey: 'test_time',
-        header: t('Last Tested'),
-        meta: { mobileHidden: true },
-        cell: ({ row }) => {
-          const testTime = row.getValue('test_time') as number
-
-          // For invalid timestamps, show "Never" badge
-          if (!testTime || testTime === 0) {
-            return <span className='text-muted-foreground text-xs'>-</span>
-          }
-
-          const timeText = formatRelativeTime(testTime, locale)
-          const fullDate = formatTimestampToDate(testTime)
-
-          // For valid timestamps, show tooltip with full date
-          return (
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <StatusBadge
-                      label={timeText}
-                      variant='neutral'
-                      size='sm'
-                      copyable={false}
-                      className='-ml-1.5 cursor-pointer'
-                    />
-                  }
-                />
-                <TooltipContent side='top'>
-                  <p className='font-mono text-sm'>{fullDate}</p>
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-          )
-        },
-        size: 120,
         enableSorting: false,
       },
 
@@ -1268,6 +1232,6 @@ export function useChannelsColumns(
         meta: { pinned: 'right' as const },
       },
     ],
-    [enableSelection, t, locale, sensitiveVisible]
+    [enableSelection, t, sensitiveVisible]
   )
 }

@@ -25,18 +25,16 @@ import type {
   Row,
 } from '@tanstack/react-table'
 import { Eye, EyeOff, RefreshCw } from 'lucide-react'
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
   DISABLED_ROW_DESKTOP,
   DISABLED_ROW_MOBILE,
   DataTablePage,
-  useDebouncedColumnFilter,
   useDataTable,
 } from '@/components/data-table'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import {
   Tooltip,
   TooltipContent,
@@ -68,18 +66,15 @@ import { useChannels } from './channels-provider'
 import { DataTableBulkActions } from './data-table-bulk-actions'
 
 const route = getRouteApi('/_authenticated/channels/')
-const CHANNELS_COLUMN_VISIBILITY_STORAGE_KEY = 'channels:column-visibility'
-const CHANNELS_COLUMN_SIZING_STORAGE_KEY = 'channels:column-sizing'
-const CHANNELS_VIEW_MODE_STORAGE_KEY = 'channels:view-mode'
+const CHANNELS_COLUMN_VISIBILITY_STORAGE_KEY = 'channels:column-visibility-v2'
+const CHANNELS_COLUMN_SIZING_STORAGE_KEY = 'channels:column-sizing-v2'
+const CHANNELS_VIEW_MODE_STORAGE_KEY = 'channels:view-mode-v2'
 const CHANNELS_STATUS_FILTER_STORAGE_KEY = 'channel-status-filter'
 
 const CHANNEL_SORTABLE_COLUMNS = new Set<ChannelSortBy>([
-  'id',
   'name',
   'priority',
-  'balance',
   'response_time',
-  'test_time',
 ])
 
 function isDisabledChannelRow(channel: Channel) {
@@ -93,7 +88,6 @@ export function ChannelsTable() {
   const {
     enableTagMode,
     idSort,
-    batchMode,
     sensitiveVisible,
     setSensitiveVisible,
   } = useChannels()
@@ -134,7 +128,6 @@ export function ChannelsTable() {
       },
       { columnId: 'type', searchKey: 'type', type: 'array' },
       { columnId: 'group', searchKey: 'group', type: 'array' },
-      { columnId: 'model', searchKey: 'model', type: 'string' },
     ],
   })
 
@@ -163,21 +156,8 @@ export function ChannelsTable() {
   )
   const groupFilter =
     (columnFilters.find((f) => f.id === 'group')?.value as string[]) || []
-  const {
-    value: modelFilter,
-    inputValue: modelFilterInput,
-    onChange: onModelFilterInputChange,
-    onCompositionStart: onModelFilterCompositionStart,
-    onCompositionEnd: onModelFilterCompositionEnd,
-    resetInput: resetModelFilterInput,
-  } = useDebouncedColumnFilter({
-    columnFilters,
-    columnId: 'model',
-    onColumnFiltersChange,
-  })
-
   // Determine whether to use search or regular list API
-  const shouldSearch = Boolean(globalFilter?.trim() || modelFilter.trim())
+  const shouldSearch = Boolean(globalFilter?.trim())
 
   const sortParams = useMemo(() => {
     const activeSort = sorting[0]
@@ -224,7 +204,6 @@ export function ChannelsTable() {
   const { data, isLoading, isFetching, refetch } = useQuery({
     queryKey: channelsQueryKeys.list({
       keyword: globalFilter,
-      model: modelFilter,
       group:
         groupFilter.length > 0 && !groupFilter.includes('all')
           ? groupFilter[0]
@@ -248,8 +227,7 @@ export function ChannelsTable() {
         return requireServerSuccess(
           await searchChannels({
             keyword: globalFilter,
-            model: modelFilter,
-            group:
+                  group:
               groupFilter.length > 0 && !groupFilter.includes('all')
                 ? groupFilter[0]
                 : undefined,
@@ -310,7 +288,7 @@ export function ChannelsTable() {
   const typeCounts = data?.data?.type_counts
 
   // Columns configuration
-  const columns = useChannelsColumns({ enableSelection: batchMode })
+  const columns = useChannelsColumns()
 
   // React Table instance
   const { table } = useDataTable({
@@ -319,8 +297,10 @@ export function ChannelsTable() {
     totalCount,
     sorting,
     initialColumnVisibility: {
-      models: false,
+      type: false,
+      group: false,
       tag: false,
+      weight: false,
     },
     columnVisibilityStorageKey: CHANNELS_COLUMN_VISIBILITY_STORAGE_KEY,
     columnSizingStorageKey: isMobile
@@ -329,9 +309,7 @@ export function ChannelsTable() {
     columnFilters,
     pagination,
     globalFilter,
-    enableRowSelection: batchMode
-      ? (row: Row<Channel>) => !isTagAggregateRow(row.original)
-      : false,
+    enableRowSelection: (row: Row<Channel>) => !isTagAggregateRow(row.original),
     onSortingChange: handleSortingChange,
     onColumnFiltersChange: handleColumnFiltersChange,
     onPaginationChange,
@@ -345,12 +323,6 @@ export function ChannelsTable() {
     enableColumnResizing: !isMobile,
     ensurePageInRange,
   })
-
-  useEffect(() => {
-    if (!batchMode) {
-      table.resetRowSelection()
-    }
-  }, [batchMode, table])
 
   // Prepare filter options from existing channel types only.
   const typeFilterOptions = useMemo(() => {
@@ -423,6 +395,7 @@ export function ChannelsTable() {
       )}
       skeletonKeyPrefix='channel-skeleton'
       enableCardView
+      defaultViewMode='table'
       viewModeStorageKey={CHANNELS_VIEW_MODE_STORAGE_KEY}
       renderCard={(row, { isSelected }) => (
         <ChannelCard row={row} isSelected={isSelected} />
@@ -431,21 +404,8 @@ export function ChannelsTable() {
       applyHeaderSize
       toolbarProps={{
         collapsibleOnMobile: true,
-        searchPlaceholder: t('Filter by name, ID, or key...'),
+        searchPlaceholder: t('Search by name, ID, key or model'),
         searchDebounceMs: 500,
-        onReset: () => {
-          resetModelFilterInput()
-        },
-        additionalSearch: (
-          <Input
-            placeholder={t('Filter by model...')}
-            value={modelFilterInput}
-            onChange={onModelFilterInputChange}
-            onCompositionStart={onModelFilterCompositionStart}
-            onCompositionEnd={onModelFilterCompositionEnd}
-            className='w-full sm:w-[150px] lg:w-[180px]'
-          />
-        ),
         filters: [
           {
             columnId: 'status',
@@ -515,7 +475,7 @@ export function ChannelsTable() {
         }
         return DISABLED_ROW_DESKTOP
       }}
-      bulkActions={batchMode ? <DataTableBulkActions table={table} /> : null}
+      bulkActions={<DataTableBulkActions table={table} />}
     />
   )
 }

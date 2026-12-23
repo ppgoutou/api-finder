@@ -50,7 +50,7 @@ import {
   USER_ROLES,
   USER_STATUS,
 } from '../constants'
-import { useShortTime } from '../hooks/use-short-time'
+import { useShortTime } from '@/hooks/use-short-time'
 import { useUserAccountActions } from '../hooks/use-user-account-actions'
 import { formatRegisterCountry } from '../lib'
 import type { User } from '../types'

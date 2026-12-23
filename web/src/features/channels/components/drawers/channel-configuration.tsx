@@ -16,12 +16,17 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { Check, CircleAlert, CircleDashed } from 'lucide-react'
-import { type ReactNode, useEffect, useState } from 'react'
+import { Check, ChevronDown, CircleAlert, CircleDashed } from 'lucide-react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Badge } from '@/components/ui/badge'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Button } from '@/components/ui/button'
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@/components/ui/collapsible'
 import {
   Tooltip,
   TooltipContent,
@@ -34,21 +39,17 @@ import type {
   ChannelConfigurationStatus,
 } from '../../lib/channel-configuration'
 
+type FoldedSection = Exclude<ChannelConfigurationSection, 'connection'>
+
 type ChannelConfigurationProps = {
+  /** The section last opened; `connection` is the always visible top part. */
   section: ChannelConfigurationSection
   onSectionChange: (section: ChannelConfigurationSection) => void
   statuses: Record<ChannelConfigurationSection, ChannelConfigurationStatus>
-  /** Item counts shown on a tab; a count replaces the plain configured mark. */
-  badges?: Partial<
-    Record<ChannelConfigurationSection, { count: number; label: string }>
-  >
+  /** Item counts shown next to a section's title once it is configured. */
+  counts?: Partial<Record<FoldedSection, number>>
   connection: ReactNode
-  models: ReactNode
-  quickOptions: ReactNode
-  routing: ReactNode
-  request: ReactNode
-  other: ReactNode
-}
+} & Record<FoldedSection, ReactNode>
 
 export function ChannelConfigurationStatusIndicator(props: {
   status: ChannelConfigurationStatus
@@ -92,103 +93,138 @@ export function ChannelConfigurationStatusIndicator(props: {
   )
 }
 
+/**
+ * The channel form: what every channel needs stays in view, everything else is
+ * folded and says whether it holds settings. `section` is the one
+ * the form last asked for; people can keep several open.
+ */
 export function ChannelConfiguration(props: ChannelConfigurationProps) {
   const { t } = useTranslation()
+  const container = useRef<HTMLDivElement>(null)
+  const [opened, setOpened] = useState(() => new Set([props.section]))
   const [visited, setVisited] = useState(() => new Set([props.section]))
   useEffect(() => {
-    setVisited((previous) => {
-      if (previous.has(props.section)) return previous
-      return new Set([...previous, props.section])
-    })
+    const include = (previous: Set<ChannelConfigurationSection>) =>
+      previous.has(props.section)
+        ? previous
+        : new Set([...previous, props.section])
+    setOpened(include)
+    setVisited(include)
   }, [props.section])
+  const rendered = visited.has(props.section)
+  useEffect(() => {
+    if (props.section === 'connection' || !rendered) return
+    // Wait for the unfolded content to take up its space.
+    const frame = requestAnimationFrame(() => {
+      const box = container.current
+      const target = box?.querySelector(
+        `[data-channel-section="${props.section}"]`
+      )
+      if (!box || !target) return
+      // scrollIntoView would also move the drawer around this box.
+      box.scrollTop +=
+        target.getBoundingClientRect().top - box.getBoundingClientRect().top
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [props.section, rendered])
+  const toggleSection = (id: FoldedSection, open: boolean) => {
+    if (open) {
+      props.onSectionChange(id)
+      return
+    }
+    setOpened((previous) => new Set([...previous].filter((s) => s !== id)))
+    // Asking for this section again must count as a change.
+    if (props.section === id) props.onSectionChange('connection')
+  }
   const sections = [
-    { id: 'connection', label: t('Connection & Models') },
-    { id: 'routing', label: t('Routing & Mapping') },
-    { id: 'request', label: t('Request & Response') },
-    { id: 'other', label: t('Other Settings') },
+    {
+      id: 'mapping',
+      label: t('Model renaming'),
+      description: t('For when your model name differs from the upstream name'),
+    },
+    {
+      id: 'routing',
+      label: t('Priority and weight'),
+      description: t('Which channel goes first when several have the model'),
+    },
+    {
+      id: 'request',
+      label: t('Request rewriting'),
+      description: t('Request parameters, headers and status codes'),
+    },
+    {
+      id: 'other',
+      label: t('Other Settings'),
+      description: t('Auto-disable, proxy, tag and remark'),
+    },
   ] as const
 
   return (
-    <Tabs
-      value={props.section}
-      onValueChange={(value) =>
-        props.onSectionChange(value as ChannelConfigurationSection)
-      }
-      className='min-h-0 flex-1 gap-5'
+    <div
+      ref={container}
+      className='-m-1 flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain p-1'
     >
-      <div className='-mt-1 shrink-0 overflow-x-auto py-1'>
-        <TabsList
-          aria-label={t('Channel configuration')}
-          variant='line'
-          className='min-w-full justify-start'
-        >
-          {sections.map((section) => {
-            const status = props.statuses[section.id]
-            const badge = props.badges?.[section.id]
-            const showBadge = Boolean(badge && badge.count > 0)
-            return (
-              <TabsTrigger
-                key={section.id}
-                value={section.id}
-                className='gap-2 px-3'
-              >
-                {section.label}
-                {showBadge && badge && (
-                  <Badge
-                    variant='secondary'
-                    aria-label={badge.label}
-                    className='h-4 min-w-4 px-1 text-micro tabular-nums'
-                  >
-                    {badge.count}
-                  </Badge>
-                )}
-                {!(showBadge && status === 'configured') && (
-                  <ChannelConfigurationStatusIndicator
-                    status={status}
-                    required={section.id === 'connection'}
-                  />
-                )}
-              </TabsTrigger>
-            )
-          })}
-        </TabsList>
+      <div
+        data-channel-section='connection'
+        className='flex min-w-0 flex-col gap-5'
+      >
+        {props.connection}
       </div>
-      <TabsContent
-        value='connection'
-        keepMounted
-        className='-m-1 min-h-0 overflow-y-auto overscroll-contain p-1'
-      >
-        <div className='grid min-w-0 items-start gap-6 lg:grid-cols-2'>
-          <div className='flex min-w-0 flex-col gap-5'>{props.connection}</div>
-          <div className='flex min-w-0 flex-col gap-5'>
-            {props.models}
-            {props.quickOptions}
-          </div>
-        </div>
-      </TabsContent>
-      <TabsContent
-        value='routing'
-        keepMounted
-        className='-m-1 min-h-0 space-y-5 overflow-y-auto overscroll-contain p-1'
-      >
-        {(props.section === 'routing' || visited.has('routing')) &&
-          props.routing}
-      </TabsContent>
-      <TabsContent
-        value='request'
-        keepMounted
-        className='-m-1 min-h-0 space-y-5 overflow-y-auto overscroll-contain p-1'
-      >
-        {(props.section === 'request' || visited.has('request')) &&
-          props.request}
-      </TabsContent>
-      <TabsContent
-        value='other'
-        keepMounted
-        className='-m-1 min-h-0 space-y-5 overflow-y-auto overscroll-contain p-1'
-      >
-        {(props.section === 'other' || visited.has('other')) && props.other}
-      </TabsContent>
-    </Tabs>
+      <div className='border-border/60 divide-border/60 divide-y border-y'>
+        {sections.map((section) => {
+          const status = props.statuses[section.id]
+          const open = opened.has(section.id)
+          const count = props.counts?.[section.id] ?? 0
+          return (
+            <Collapsible
+              key={section.id}
+              open={open}
+              onOpenChange={(next) => toggleSection(section.id, next)}
+              data-channel-section={section.id}
+            >
+              <CollapsibleTrigger
+                render={
+                  <Button
+                    type='button'
+                    variant='plain'
+                    size='inline'
+                    className='flex w-full items-center justify-between gap-3 py-3 text-left whitespace-normal'
+                  />
+                }
+              >
+                <span className='min-w-0'>
+                  <span className='flex items-center gap-2 text-sm font-medium'>
+                    {section.label}{' '}
+                    {status === 'configured' && (
+                      <Badge variant='secondary'>
+                        {count > 0
+                          ? t('Set: {{total}}', { total: count })
+                          : t('Configured')}
+                      </Badge>
+                    )}
+                    {status === 'error' && (
+                      <ChannelConfigurationStatusIndicator status='error' />
+                    )}
+                  </span>{' '}
+                  <span className='text-muted-foreground block text-xs font-normal'>
+                    {section.description}
+                  </span>
+                </span>
+                <ChevronDown
+                  className={cn(
+                    'text-muted-foreground size-4 shrink-0 transition-transform',
+                    open && 'rotate-180'
+                  )}
+                  aria-hidden='true'
+                />
+              </CollapsibleTrigger>
+              <CollapsibleContent keepMounted className='space-y-5 pt-1 pb-5'>
+                {visited.has(section.id) && props[section.id]}
+              </CollapsibleContent>
+            </Collapsible>
+          )
+        })}
+      </div>
+    </div>
   )
 }

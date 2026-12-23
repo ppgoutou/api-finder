@@ -207,16 +207,34 @@ func GetAllChannels(c *gin.Context) {
 		}
 	}
 
+	attentionOnly := statusParam == channelStatusAttention
+	var attentionIds []int
+	if attentionOnly {
+		var err error
+		if attentionIds, err = attentionChannelIds(); err != nil {
+			common.SysError(common.LogText("failed to get channels: %s", err.Error()))
+			common.ApiErrorT(c, "Failed to fetch channels. Please try again later")
+			return
+		}
+	}
+	listQuery := func(typeFilter int) *gorm.DB {
+		query := buildChannelListQuery(groupFilter, statusFilter, typeFilter)
+		if attentionOnly {
+			query = query.Where("id IN ?", attentionIds)
+		}
+		return query
+	}
+
 	var total int64
 
 	if enableTagMode {
-		tags, err := model.GetPaginatedChannelTags(buildChannelListQuery(groupFilter, statusFilter, typeFilter), pageInfo.GetStartIdx(), pageInfo.GetPageSize())
+		tags, err := model.GetPaginatedChannelTags(listQuery(typeFilter), pageInfo.GetStartIdx(), pageInfo.GetPageSize())
 		if err != nil {
 			common.SysError(common.LogText("failed to get paginated tags: %s", err.Error()))
 			common.ApiErrorT(c, "Failed to fetch tags. Please try again later")
 			return
 		}
-		total, err = model.CountChannelTags(buildChannelListQuery(groupFilter, statusFilter, typeFilter))
+		total, err = model.CountChannelTags(listQuery(typeFilter))
 		if err != nil {
 			common.SysError(common.LogText("failed to count tags: %s", err.Error()))
 			common.ApiErrorT(c, "Failed to count tags. Please try again later")
@@ -227,7 +245,7 @@ func GetAllChannels(c *gin.Context) {
 				continue
 			}
 			var tagChannels []*model.Channel
-			err := sortOptions.Apply(buildChannelListQuery(groupFilter, statusFilter, typeFilter).Where("tag = ?", *tag)).
+			err := sortOptions.Apply(listQuery(typeFilter).Where("tag = ?", *tag)).
 				Omit("key").
 				Find(&tagChannels).Error
 			if err != nil {
@@ -238,13 +256,13 @@ func GetAllChannels(c *gin.Context) {
 			channelData = append(channelData, tagChannels...)
 		}
 	} else {
-		if err := buildChannelListQuery(groupFilter, statusFilter, typeFilter).Count(&total).Error; err != nil {
+		if err := listQuery(typeFilter).Count(&total).Error; err != nil {
 			common.SysError(common.LogText("failed to count channels: %s", err.Error()))
 			common.ApiErrorT(c, "Failed to count channels. Please try again later")
 			return
 		}
 
-		err := sortOptions.Apply(buildChannelListQuery(groupFilter, statusFilter, typeFilter)).
+		err := sortOptions.Apply(listQuery(typeFilter)).
 			Limit(pageInfo.GetPageSize()).
 			Offset(pageInfo.GetStartIdx()).
 			Omit("key").
@@ -260,7 +278,7 @@ func GetAllChannels(c *gin.Context) {
 		clearChannelInfo(datum)
 	}
 
-	countQuery := buildChannelListQuery(groupFilter, statusFilter, -1)
+	countQuery := listQuery(-1)
 	var results []struct {
 		Type  int64
 		Count int64
@@ -410,6 +428,17 @@ func SearchChannels(c *gin.Context) {
 			filtered = append(filtered, ch)
 		}
 		channelData = filtered
+	}
+
+	if statusParam == channelStatusAttention {
+		attentionIds, err := attentionChannelIds()
+		if err != nil {
+			common.ApiError(c, err)
+			return
+		}
+		channelData = slices.DeleteFunc(channelData, func(ch *model.Channel) bool {
+			return !slices.Contains(attentionIds, ch.Id)
+		})
 	}
 
 	// calculate type counts for search results
