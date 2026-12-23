@@ -17,7 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { Link } from '@tanstack/react-router'
-import { Check, ChevronRight, Wallet } from 'lucide-react'
+import { Check, Wallet } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -57,9 +57,10 @@ export function ProductSwitch(props: ProductSwitchProps) {
       product: 'standard',
       href: '/pricing',
       icon: (
-        <span className='bg-brand-soft text-primary rounded-control dark:bg-primary/20 hidden size-11 shrink-0 items-center justify-center sm:inline-flex'>
-          <Wallet className='size-5' aria-hidden />
-        </span>
+        <Wallet
+          className='text-primary size-5 shrink-0 max-sm:hidden'
+          aria-hidden
+        />
       ),
       title: t('Standard models'),
       note: t('Paid from your balance, by usage'),
@@ -69,7 +70,7 @@ export function ProductSwitch(props: ProductSwitchProps) {
       href: '/video-cards',
       icon: (
         <span className='hidden shrink-0 sm:inline-flex'>
-          <CardGlyph className='h-8 w-12' />
+          <CardGlyph className='h-5 w-[30px]' />
         </span>
       ),
       title: t('Fun video cards'),
@@ -85,31 +86,33 @@ export function ProductSwitch(props: ProductSwitchProps) {
     <div
       role='group'
       aria-label={t('Choose a product')}
-      className={cn('grid w-full grid-cols-2 gap-2.5 sm:gap-4', props.className)}
+      className={cn(
+        'grid w-full grid-cols-2 gap-2.5 sm:gap-3.5',
+        props.className
+      )}
     >
       {tiles.map((tile) => {
         const active = tile.product === props.value
         const content = (
           <>
             {tile.icon}
-            <span className='flex min-w-0 flex-1 flex-col'>
-              <span className='text-body-lg sm:text-heading-3 font-semibold'>
-                {tile.title}
+            {/* One line high: what does not fit beside the name, first the
+             * note and on a phone the check, wraps out of sight. */}
+            <span className='flex h-6 min-w-0 flex-1 flex-wrap items-center gap-x-2 overflow-hidden leading-6'>
+              <span className='flex h-6 flex-1 flex-wrap items-center gap-x-2.5 overflow-hidden max-sm:min-w-fit sm:min-w-0'>
+                <span className='text-body-sm sm:text-body leading-6 font-semibold whitespace-nowrap'>
+                  {tile.title}
+                </span>
+                <span className='product-tile-note text-body-sm leading-6 whitespace-nowrap max-sm:hidden'>
+                  {tile.note}
+                </span>
               </span>
-              <span className='product-tile-note text-caption sm:text-body-sm'>
-                {tile.note}
-              </span>
+              {active && (
+                <span className='product-tile-check' aria-hidden>
+                  <Check className='size-3' />
+                </span>
+              )}
             </span>
-            {active ? (
-              <span className='product-tile-check' aria-hidden>
-                <Check className='size-3.5' />
-              </span>
-            ) : (
-              <ChevronRight
-                className='size-4 shrink-0 opacity-70 max-sm:hidden'
-                aria-hidden
-              />
-            )}
           </>
         )
         if (!props.onChange) {

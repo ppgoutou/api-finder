@@ -32,12 +32,11 @@ import { formatNumber, formatTimestamp } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 import { ASSET_RETENTION_DAYS } from '../constants'
-import { ComposerNightContext } from '../lib/composer-night'
 import { promptLength, type PromptGuide } from '../lib/prompt-guide'
 
 interface ComposerCardProps {
-  /** The night look of the video card product. */
-  night?: boolean
+  /** Paid with video cards: the frame takes the holographic edge of a card. */
+  cards?: boolean
   /** Mode tabs above the prompt. */
   header?: ReactNode
   /** Reference panel and prompt box. */
@@ -108,13 +107,12 @@ export function ComposerCard(props: ComposerCardProps) {
   }
 
   return (
-    <ComposerNightContext value={props.night === true}>
     <div
       data-testid='composer-card'
       className={cn(
         'relative rounded-2xl',
-        props.night
-          ? 'dark night-surface holo-edge holo-glow text-foreground'
+        props.cards
+          ? 'holo-edge holo-flow holo-glow [--holo-fill:var(--card)]'
           : 'bg-card border-foreground/20 focus-within:border-primary focus-within:ring-primary/15 border shadow-sm transition-[border-color,box-shadow] focus-within:ring-3'
       )}
       onDragEnter={(event) => {
@@ -182,7 +180,9 @@ export function ComposerCard(props: ComposerCardProps) {
       <div
         className={cn(
           'bg-muted/60 border-t px-3 pt-2 pb-2.5',
-          props.night ? 'rounded-b-[14px]' : 'rounded-b-[15px]'
+          props.cards
+            ? 'rounded-b-[calc(var(--radius-2xl)-2px)]'
+            : 'rounded-b-[calc(var(--radius-2xl)-1px)]'
         )}
       >
         <div className='flex flex-wrap items-center gap-1'>
@@ -230,6 +230,5 @@ export function ComposerCard(props: ComposerCardProps) {
         </div>
       </div>
     </div>
-    </ComposerNightContext>
   )
 }

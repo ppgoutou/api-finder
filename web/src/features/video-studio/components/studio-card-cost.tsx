@@ -19,6 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
+import { CardGlyph } from '@/features/video-cards/components/card-glyph'
 import { cn } from '@/lib/utils'
 
 /**
@@ -30,8 +31,9 @@ export function StudioCardCost(props: { cards: number; held: number }) {
   const short = props.cards > props.held
   return (
     <div className='flex flex-col items-end gap-1'>
-      <span className='flex items-center gap-1'>
+      <span className='flex items-center gap-1.5'>
         <span className='text-muted-foreground text-xs'>{t('Takes')}</span>
+        <CardGlyph className='h-4 w-6' />
         <span className='text-foreground text-base font-semibold tabular-nums'>
           {t('{{count}} video cards', { count: props.cards })}
         </span>
