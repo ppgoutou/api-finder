@@ -26,8 +26,10 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover'
 import { Slider } from '@/components/ui/slider'
+import { cn } from '@/lib/utils'
 
 import type { StudioModel } from '../constants'
+import { useComposerMenuClass } from '../lib/composer-night'
 import { fitStudioSeconds } from '../lib/draft'
 
 interface DurationSliderProps {
@@ -73,6 +75,7 @@ export function DurationSlider(props: DurationSliderProps) {
 /** Toolbar button that opens the duration slider. */
 export function DurationPicker(props: DurationSliderProps) {
   const { t } = useTranslation()
+  const menuClass = useComposerMenuClass()
   const label = t('{{seconds}}s', { seconds: props.seconds })
   return (
     <Popover>
@@ -91,7 +94,7 @@ export function DurationPicker(props: DurationSliderProps) {
         <span className='tabular-nums'>{label}</span>
         <ChevronDown className='size-3.5 opacity-60' aria-hidden />
       </PopoverTrigger>
-      <PopoverContent align='start' className='w-72'>
+      <PopoverContent align='start' className={cn('w-72', menuClass)}>
         <DurationSlider {...props} />
       </PopoverContent>
     </Popover>

@@ -17,12 +17,12 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { Link } from '@tanstack/react-router'
-import { Ticket } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 
 import { useVideoCards } from '../hooks/use-video-cards'
+import { CardGlyph } from './card-glyph'
 
 /**
  * The video cards held, in the header, leading to the card plaza. Renders
@@ -47,7 +47,7 @@ export function VideoCardHeaderChip(props: {
         count: cards.cards,
       })}
     >
-      <Ticket aria-hidden />
+      <CardGlyph className='h-3.5 w-5' />
       <span className='tabular-nums'>{cards.cards}</span>
     </Button>
   )

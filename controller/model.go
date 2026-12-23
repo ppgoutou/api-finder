@@ -221,6 +221,21 @@ func getModelListGroups(c *gin.Context) (modelListGroups, error) {
 	}, nil
 }
 
+// lacksVideoCards reports whether the user pays for the card pool's models with
+// video cards but holds none that work through the API, so that listing those
+// models would only lead to refused requests.
+func lacksVideoCards(userId int) bool {
+	if !model.VideoCardsOpenTo(userId) {
+		return false
+	}
+	cards, err := model.CountVideoCards(userId, false)
+	if err != nil {
+		common.SysError(common.LogText("count video cards error: %s", err.Error()))
+		return false
+	}
+	return cards == 0
+}
+
 func ListModels(c *gin.Context, modelType int) {
 	acceptUnsetRatioModel := operation_setting.SelfUseModeEnabled
 	if !acceptUnsetRatioModel {
@@ -255,7 +270,12 @@ func ListModels(c *gin.Context, modelType int) {
 		}
 	}
 	models := service.GetGroupsEnabledModels(ownerGroups)
+	hidesCardModels := lacksVideoCards(c.GetInt("id"))
+	cardPool := operation_setting.GetVideoCardSetting().Pool
 	for _, modelName := range models {
+		if _, forCards := cardPool[modelName]; forCards && hidesCardModels {
+			continue
+		}
 		if modelLimitEnable {
 			matchingName := ratio_setting.RoutingMatchModelName(modelName)
 			if !tokenModelLimit[modelName] && !tokenModelLimit[matchingName] {

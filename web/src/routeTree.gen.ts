@@ -44,6 +44,7 @@ import { Route as SetupIndexRouteImport } from './routes/setup/index'
 import { Route as UgcKitIndexRouteImport } from './routes/ugc-kit/index'
 import { Route as VideoApiIndexRouteImport } from './routes/video-api/index'
 import { Route as VideoApiSlugRouteImport } from './routes/video-api/$slug'
+import { Route as VideoCardsIndexRouteImport } from './routes/video-cards/index'
 import { Route as VipIndexRouteImport } from './routes/vip/index'
 import { Route as authUserResetRouteImport } from './routes/(auth)/user/reset'
 import { Route as AuthenticatedAccountIndexRouteImport } from './routes/_authenticated/account/index'
@@ -70,7 +71,6 @@ import { Route as AuthenticatedUsageLogsSectionRouteImport } from './routes/_aut
 import { Route as AuthenticatedUsageLogsAuditRouteImport } from './routes/_authenticated/usage-logs/audit'
 import { Route as AuthenticatedUsageLogsCallsRouteImport } from './routes/_authenticated/usage-logs/calls'
 import { Route as AuthenticatedUsersIndexRouteImport } from './routes/_authenticated/users/index'
-import { Route as AuthenticatedVideoCardsIndexRouteImport } from './routes/_authenticated/video-cards/index'
 import { Route as AuthenticatedVideoStudioIndexRouteImport } from './routes/_authenticated/video-studio/index'
 import { Route as AuthenticatedWalletIndexRouteImport } from './routes/_authenticated/wallet/index'
 import { Route as JaImageApiIndexRouteImport } from './routes/ja/image-api/index'
@@ -270,6 +270,11 @@ const VideoApiSlugRoute = VideoApiSlugRouteImport.update({
   path: '/video-api/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const VideoCardsIndexRoute = VideoCardsIndexRouteImport.update({
+  id: '/video-cards/',
+  path: '/video-cards/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const VipIndexRoute = VipIndexRouteImport.update({
   id: '/vip/',
   path: '/vip/',
@@ -421,12 +426,6 @@ const AuthenticatedUsersIndexRoute = AuthenticatedUsersIndexRouteImport.update({
   path: '/users/',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedVideoCardsIndexRoute =
-  AuthenticatedVideoCardsIndexRouteImport.update({
-    id: '/video-cards/',
-    path: '/video-cards/',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
 const AuthenticatedVideoStudioIndexRoute =
   AuthenticatedVideoStudioIndexRouteImport.update({
     id: '/video-studio/',
@@ -601,6 +600,7 @@ export interface FileRoutesByFullPath {
   '/setup/': typeof SetupIndexRoute
   '/ugc-kit/': typeof UgcKitIndexRoute
   '/video-api/': typeof VideoApiIndexRoute
+  '/video-cards/': typeof VideoCardsIndexRoute
   '/vip/': typeof VipIndexRoute
   '/user/reset': typeof authUserResetRoute
   '/chat/$chatId': typeof AuthenticatedChatChatIdRoute
@@ -629,7 +629,6 @@ export interface FileRoutesByFullPath {
   '/task-plugins/': typeof AuthenticatedTaskPluginsIndexRoute
   '/usage-logs/': typeof AuthenticatedUsageLogsIndexRoute
   '/users/': typeof AuthenticatedUsersIndexRoute
-  '/video-cards/': typeof AuthenticatedVideoCardsIndexRoute
   '/video-studio/': typeof AuthenticatedVideoStudioIndexRoute
   '/wallet/': typeof AuthenticatedWalletIndexRoute
   '/ja/image-api/': typeof JaImageApiIndexRoute
@@ -686,6 +685,7 @@ export interface FileRoutesByTo {
   '/setup': typeof SetupIndexRoute
   '/ugc-kit': typeof UgcKitIndexRoute
   '/video-api': typeof VideoApiIndexRoute
+  '/video-cards': typeof VideoCardsIndexRoute
   '/vip': typeof VipIndexRoute
   '/user/reset': typeof authUserResetRoute
   '/chat/$chatId': typeof AuthenticatedChatChatIdRoute
@@ -714,7 +714,6 @@ export interface FileRoutesByTo {
   '/task-plugins': typeof AuthenticatedTaskPluginsIndexRoute
   '/usage-logs': typeof AuthenticatedUsageLogsIndexRoute
   '/users': typeof AuthenticatedUsersIndexRoute
-  '/video-cards': typeof AuthenticatedVideoCardsIndexRoute
   '/video-studio': typeof AuthenticatedVideoStudioIndexRoute
   '/wallet': typeof AuthenticatedWalletIndexRoute
   '/ja/image-api': typeof JaImageApiIndexRoute
@@ -775,6 +774,7 @@ export interface FileRoutesById {
   '/setup/': typeof SetupIndexRoute
   '/ugc-kit/': typeof UgcKitIndexRoute
   '/video-api/': typeof VideoApiIndexRoute
+  '/video-cards/': typeof VideoCardsIndexRoute
   '/vip/': typeof VipIndexRoute
   '/(auth)/user/reset': typeof authUserResetRoute
   '/_authenticated/chat/$chatId': typeof AuthenticatedChatChatIdRoute
@@ -803,7 +803,6 @@ export interface FileRoutesById {
   '/_authenticated/task-plugins/': typeof AuthenticatedTaskPluginsIndexRoute
   '/_authenticated/usage-logs/': typeof AuthenticatedUsageLogsIndexRoute
   '/_authenticated/users/': typeof AuthenticatedUsersIndexRoute
-  '/_authenticated/video-cards/': typeof AuthenticatedVideoCardsIndexRoute
   '/_authenticated/video-studio/': typeof AuthenticatedVideoStudioIndexRoute
   '/_authenticated/wallet/': typeof AuthenticatedWalletIndexRoute
   '/ja/image-api/': typeof JaImageApiIndexRoute
@@ -863,6 +862,7 @@ export interface FileRouteTypes {
     | '/setup/'
     | '/ugc-kit/'
     | '/video-api/'
+    | '/video-cards/'
     | '/vip/'
     | '/user/reset'
     | '/chat/$chatId'
@@ -891,7 +891,6 @@ export interface FileRouteTypes {
     | '/task-plugins/'
     | '/usage-logs/'
     | '/users/'
-    | '/video-cards/'
     | '/video-studio/'
     | '/wallet/'
     | '/ja/image-api/'
@@ -948,6 +947,7 @@ export interface FileRouteTypes {
     | '/setup'
     | '/ugc-kit'
     | '/video-api'
+    | '/video-cards'
     | '/vip'
     | '/user/reset'
     | '/chat/$chatId'
@@ -976,7 +976,6 @@ export interface FileRouteTypes {
     | '/task-plugins'
     | '/usage-logs'
     | '/users'
-    | '/video-cards'
     | '/video-studio'
     | '/wallet'
     | '/ja/image-api'
@@ -1036,6 +1035,7 @@ export interface FileRouteTypes {
     | '/setup/'
     | '/ugc-kit/'
     | '/video-api/'
+    | '/video-cards/'
     | '/vip/'
     | '/(auth)/user/reset'
     | '/_authenticated/chat/$chatId'
@@ -1064,7 +1064,6 @@ export interface FileRouteTypes {
     | '/_authenticated/task-plugins/'
     | '/_authenticated/usage-logs/'
     | '/_authenticated/users/'
-    | '/_authenticated/video-cards/'
     | '/_authenticated/video-studio/'
     | '/_authenticated/wallet/'
     | '/ja/image-api/'
@@ -1116,6 +1115,7 @@ export interface RootRouteChildren {
   SetupIndexRoute: typeof SetupIndexRoute
   UgcKitIndexRoute: typeof UgcKitIndexRoute
   VideoApiIndexRoute: typeof VideoApiIndexRoute
+  VideoCardsIndexRoute: typeof VideoCardsIndexRoute
   VipIndexRoute: typeof VipIndexRoute
   JaImageApiSlugRoute: typeof JaImageApiSlugRoute
   JaVideoApiSlugRoute: typeof JaVideoApiSlugRoute
@@ -1371,6 +1371,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VideoApiSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/video-cards/': {
+      id: '/video-cards/'
+      path: '/video-cards'
+      fullPath: '/video-cards/'
+      preLoaderRoute: typeof VideoCardsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/vip/': {
       id: '/vip/'
       path: '/vip'
@@ -1551,13 +1558,6 @@ declare module '@tanstack/react-router' {
       path: '/users'
       fullPath: '/users/'
       preLoaderRoute: typeof AuthenticatedUsersIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/video-cards/': {
-      id: '/_authenticated/video-cards/'
-      path: '/video-cards'
-      fullPath: '/video-cards/'
-      preLoaderRoute: typeof AuthenticatedVideoCardsIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/video-studio/': {
@@ -1846,7 +1846,6 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedTaskPluginsIndexRoute: typeof AuthenticatedTaskPluginsIndexRoute
   AuthenticatedUsageLogsIndexRoute: typeof AuthenticatedUsageLogsIndexRoute
   AuthenticatedUsersIndexRoute: typeof AuthenticatedUsersIndexRoute
-  AuthenticatedVideoCardsIndexRoute: typeof AuthenticatedVideoCardsIndexRoute
   AuthenticatedVideoStudioIndexRoute: typeof AuthenticatedVideoStudioIndexRoute
   AuthenticatedWalletIndexRoute: typeof AuthenticatedWalletIndexRoute
   AuthenticatedModelsDetailModelNameRoute: typeof AuthenticatedModelsDetailModelNameRoute
@@ -1880,7 +1879,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedTaskPluginsIndexRoute: AuthenticatedTaskPluginsIndexRoute,
   AuthenticatedUsageLogsIndexRoute: AuthenticatedUsageLogsIndexRoute,
   AuthenticatedUsersIndexRoute: AuthenticatedUsersIndexRoute,
-  AuthenticatedVideoCardsIndexRoute: AuthenticatedVideoCardsIndexRoute,
   AuthenticatedVideoStudioIndexRoute: AuthenticatedVideoStudioIndexRoute,
   AuthenticatedWalletIndexRoute: AuthenticatedWalletIndexRoute,
   AuthenticatedModelsDetailModelNameRoute:
@@ -1917,6 +1915,7 @@ const rootRouteChildren: RootRouteChildren = {
   SetupIndexRoute: SetupIndexRoute,
   UgcKitIndexRoute: UgcKitIndexRoute,
   VideoApiIndexRoute: VideoApiIndexRoute,
+  VideoCardsIndexRoute: VideoCardsIndexRoute,
   VipIndexRoute: VipIndexRoute,
   JaImageApiSlugRoute: JaImageApiSlugRoute,
   JaVideoApiSlugRoute: JaVideoApiSlugRoute,

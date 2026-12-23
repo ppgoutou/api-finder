@@ -76,6 +76,8 @@ interface WalletOverviewCardProps {
   minTopupUSD?: number
   minTopupLabel?: string
   newUserBonus?: NewUserBonusInfo | null
+  /** The balance and its buttons have a panel of their own above. */
+  balanceShownAbove?: boolean
 }
 
 /**
@@ -172,21 +174,27 @@ function BalanceBlock(props: WalletOverviewCardProps & { night?: boolean }) {
 
   return (
     <div className='min-w-0'>
-      <p className={cn('text-sm', muted)}>{t('Current Balance')}</p>
-      <p
-        className={cn(
-          'mt-1 text-5xl leading-none tabular-nums',
-          VIP_DISPLAY_FONT,
-          night ? 'text-white' : 'text-foreground'
-        )}
-      >
-        {formatQuota(balance)}
-        {ranOut && (
-          <span className='border-destructive/30 bg-destructive/10 text-destructive ms-3 inline-block rounded-full border px-2.5 py-0.5 align-middle font-sans text-xs font-semibold tracking-normal'>
-            {t('Balance too low')}
-          </span>
-        )}
-      </p>
+      {props.balanceShownAbove ? (
+        <h2 className={cn('text-heading-3', strong)}>{t('Balance usage')}</h2>
+      ) : (
+        <>
+          <p className={cn('text-sm', muted)}>{t('Current Balance')}</p>
+          <p
+            className={cn(
+              'mt-1 text-5xl leading-none tabular-nums',
+              VIP_DISPLAY_FONT,
+              night ? 'text-white' : 'text-foreground'
+            )}
+          >
+            {formatQuota(balance)}
+            {ranOut && (
+              <span className='border-destructive/30 bg-destructive/10 text-destructive ms-3 inline-block rounded-full border px-2.5 py-0.5 align-middle font-sans text-xs font-semibold tracking-normal'>
+                {t('Balance too low')}
+              </span>
+            )}
+          </p>
+        </>
+      )}
       <p className={cn('mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm', muted)}>
         {summary}
       </p>
@@ -203,7 +211,12 @@ function BalanceBlock(props: WalletOverviewCardProps & { night?: boolean }) {
           })}
         </p>
       )}
-      <div className='mt-5 flex flex-wrap items-center gap-2.5'>
+      <div
+        className={cn(
+          'mt-5 flex flex-wrap items-center gap-2.5',
+          props.balanceShownAbove && 'hidden'
+        )}
+      >
         {props.onTopUp && (
           <Button
             size='xl'

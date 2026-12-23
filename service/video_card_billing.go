@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"fmt"
 	"math"
 	"net/http"
 	"strings"
@@ -137,10 +138,10 @@ func VideoCardCost(info *relaycommon.RelayInfo) (cards int, resolution string, o
 }
 
 // PayWithVideoCards takes the cards of a request that costs cards. It leaves
-// info.Billing nil for a request paid from the wallet: any model not priced per
-// video, and every model for a user outside the card pool. A model of the pool,
-// or priced per video, is never sold to the others for balance, so what the pool
-// does not offer is refused.
+// info.Billing nil for a request paid from the wallet: any model outside the pool,
+// and every model for a user who does not take part in it. A model of the pool is
+// never sold to the others for balance, so a resolution it does not offer is
+// refused.
 func PayWithVideoCards(c *gin.Context, info *relaycommon.RelayInfo) *taskdto.TaskError {
 	if cards, resolution, ok := VideoCardCost(info); ok {
 		if operation_setting.GetVideoCardSetting().StopAtLoss {
@@ -154,8 +155,7 @@ func PayWithVideoCards(c *gin.Context, info *relaycommon.RelayInfo) *taskdto.Tas
 	if !model.VideoCardsOpenTo(info.UserId) {
 		return nil
 	}
-	_, inPool := operation_setting.GetVideoCardSetting().Pool[info.OriginModelName]
-	if inPool || model.ModelPerVideo(info.OriginModelName) {
+	if _, inPool := operation_setting.GetVideoCardSetting().Pool[info.OriginModelName]; inPool {
 		return videoCardNotOffered("this model or resolution is not on offer for video cards")
 	}
 	return nil
@@ -193,7 +193,12 @@ func PreConsumeVideoCards(c *gin.Context, info *relaycommon.RelayInfo, cards int
 		ModelName: info.OriginModelName, Resolution: resolution,
 	})
 	if errors.Is(err, model.ErrVideoCardsInsufficient) {
-		taskErr := TaskErrorWrapperLocal(err, VideoCardsInsufficientCode, http.StatusForbidden)
+		held, countErr := model.CountVideoCards(info.UserId, info.IsPlayground)
+		if countErr != nil {
+			common.SysError(common.LogText("count video cards error: %s", countErr.Error()))
+		}
+		// The counts are read back from this text for the customer's message.
+		taskErr := TaskErrorWrapperLocal(fmt.Errorf("%w: %d needed, %d held", err, cards, held), VideoCardsInsufficientCode, http.StatusForbidden)
 		taskErr.NoRetry = true
 		return taskErr
 	}

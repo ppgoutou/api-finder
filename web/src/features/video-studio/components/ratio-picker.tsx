@@ -29,6 +29,8 @@ import {
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { cn } from '@/lib/utils'
 
+import { useComposerMenuClass } from '../lib/composer-night'
+
 interface RatioIconProps {
   /** A "width:height" ratio such as "16:9", or "auto". */
   ratio: string
@@ -117,6 +119,7 @@ interface RatioPickerProps {
 /** Toolbar button that opens the ratio tiles. */
 export function RatioPicker(props: RatioPickerProps) {
   const { t } = useTranslation()
+  const menuClass = useComposerMenuClass()
   const [open, setOpen] = useState(false)
   const selected = props.options.find((option) => option.value === props.value)
   const label = selected?.label ?? props.value
@@ -137,7 +140,10 @@ export function RatioPicker(props: RatioPickerProps) {
         {label}
         <ChevronDown className='size-3.5 opacity-60' aria-hidden />
       </PopoverTrigger>
-      <PopoverContent align='start' className='flex w-auto flex-col gap-2 p-2'>
+      <PopoverContent
+        align='start'
+        className={cn('flex w-auto flex-col gap-2 p-2', menuClass)}
+      >
         <span className='text-muted-foreground px-1 text-xs font-medium'>
           {t('Aspect ratio')}
         </span>

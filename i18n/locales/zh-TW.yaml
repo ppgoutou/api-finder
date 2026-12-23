@@ -115,7 +115,7 @@ channel.upstream_update_more_omitted: "（其餘 {{.Count}} 個已省略）"
 # Customer-facing errors classified by pkg/usererror
 user_error.balance_insufficient: "帳戶餘額不足，請儲值後再試。"
 user_error.balance_insufficient_detail: "餘額不足：目前餘額 {{.remaining}}，本次需要 {{.required}}，請儲值後再試。"
-user_error.video_cards_insufficient: "影片卡不足，無法生成這支影片。請補充影片卡後再試。"
+user_error.video_cards_insufficient: "這個模型屬於暢玩影片卡，不能用餘額付款。本次需要 {{.required}} 張，你可用 {{.remaining}} 張。取得影片卡：{{.url}}"
 user_error.video_card_not_offered: "這個模型或解析度暫時無法用影片卡生成，請換一個解析度或模型。本次沒有扣卡。"
 user_error.prompt_required: "請填寫提示詞。"
 user_error.model_required: "請選擇模型。"

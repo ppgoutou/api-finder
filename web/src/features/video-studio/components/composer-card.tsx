@@ -32,9 +32,12 @@ import { formatNumber, formatTimestamp } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 import { ASSET_RETENTION_DAYS } from '../constants'
+import { ComposerNightContext } from '../lib/composer-night'
 import { promptLength, type PromptGuide } from '../lib/prompt-guide'
 
 interface ComposerCardProps {
+  /** The night look of the video card product. */
+  night?: boolean
   /** Mode tabs above the prompt. */
   header?: ReactNode
   /** Reference panel and prompt box. */
@@ -105,9 +108,15 @@ export function ComposerCard(props: ComposerCardProps) {
   }
 
   return (
+    <ComposerNightContext value={props.night === true}>
     <div
       data-testid='composer-card'
-      className='bg-card border-foreground/20 focus-within:border-primary focus-within:ring-primary/15 relative rounded-2xl border shadow-sm transition-[border-color,box-shadow] focus-within:ring-3'
+      className={cn(
+        'relative rounded-2xl',
+        props.night
+          ? 'dark night-surface holo-edge holo-glow text-foreground'
+          : 'bg-card border-foreground/20 focus-within:border-primary focus-within:ring-primary/15 border shadow-sm transition-[border-color,box-shadow] focus-within:ring-3'
+      )}
       onDragEnter={(event) => {
         if (isFileDrag(event)) setDragging(true)
       }}
@@ -170,7 +179,12 @@ export function ComposerCard(props: ComposerCardProps) {
           )}
         </span>
       </div>
-      <div className='bg-muted/60 rounded-b-[15px] border-t px-3 pt-2 pb-2.5'>
+      <div
+        className={cn(
+          'bg-muted/60 border-t px-3 pt-2 pb-2.5',
+          props.night ? 'rounded-b-[14px]' : 'rounded-b-[15px]'
+        )}
+      >
         <div className='flex flex-wrap items-center gap-1'>
           {props.toolbar}
           <div className='max-md:bg-background max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-30 max-md:border-t max-md:px-4 max-md:pt-2.5 max-md:pb-[calc(0.625rem+env(safe-area-inset-bottom))] md:ml-auto'>
@@ -216,5 +230,6 @@ export function ComposerCard(props: ComposerCardProps) {
         </div>
       </div>
     </div>
+    </ComposerNightContext>
   )
 }

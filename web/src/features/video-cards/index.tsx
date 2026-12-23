@@ -17,11 +17,11 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { getRouteApi, Link } from '@tanstack/react-router'
-import { FlaskConical, Layers, Sparkles } from 'lucide-react'
-import { useMemo } from 'react'
+import { FlaskConical } from 'lucide-react'
+import { useLayoutEffect, useMemo, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { SectionPageLayout } from '@/components/layout'
+import { PublicLayout } from '@/components/layout'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -36,9 +36,13 @@ import { TitledCard } from '@/components/ui/titled-card'
 import { usePricingData } from '@/features/pricing/hooks/use-pricing-data'
 import { modelCoversByName } from '@/features/pricing/lib/card-covers'
 import { useStudioModels } from '@/features/video-studio/hooks/use-studio-models'
+import { useTheme } from '@/context/theme-provider'
+import { cn } from '@/lib/utils'
 
 import type { VideoCardBatch } from './api'
 import { PoolModelCard } from './components/pool-model-card'
+import { ProductCompare } from './components/product-compare'
+import { ProductSwitch } from './components/product-switch'
 import { VideoCard, type VideoCardModel } from './components/video-card'
 import { VideoCardGuide } from './components/video-card-guide'
 import { VideoCardHistory } from './components/video-card-history'
@@ -47,8 +51,29 @@ import { VideoCardReturnNotice } from './components/video-card-return-notice'
 import { useVideoCards } from './hooks/use-video-cards'
 import { formatCardDate, nextExpiringBatch } from './lib/cards'
 import { officialModelName } from './lib/model-card-art'
+import { poolCardRange } from './lib/products'
 
-const route = getRouteApi('/_authenticated/video-cards/')
+const route = getRouteApi('/video-cards/')
+
+const PAGE_CLASS =
+  'relative mx-auto w-full max-w-7xl px-3 pt-20 pb-16 sm:px-6 sm:pt-24 xl:px-8'
+
+function Section(props: {
+  id?: string
+  title: string
+  note: string
+  children: ReactNode
+}) {
+  return (
+    <section id={props.id} className='flex scroll-mt-24 flex-col gap-5'>
+      <div className='flex flex-col gap-1'>
+        <h2 className='text-heading-2 font-display'>{props.title}</h2>
+        <p className='text-white/70'>{props.note}</p>
+      </div>
+      {props.children}
+    </section>
+  )
+}
 
 function BatchRow(props: { batch: VideoCardBatch }) {
   const { t } = useTranslation()
@@ -86,8 +111,10 @@ function BatchRow(props: { batch: VideoCardBatch }) {
 }
 
 /**
- * The video card plaza: the user's card, the models it pays for and the packs
- * on offer. Shown only to accounts that take part in the card pool.
+ * The page of the "Fun video cards" product, on a night stage of its own: the
+ * card, the models it pays for, the packs on offer and how it differs from the
+ * standard models, then the account's own cards. Only for accounts that take
+ * part in the card pool.
  */
 export function VideoCards() {
   const { t } = useTranslation()
@@ -97,22 +124,27 @@ export function VideoCards() {
   const studioModels = useStudioModels()
   const { categories } = usePricingData(true, true)
   const covers = useMemo(() => modelCoversByName(categories), [categories])
+  const { setForcedTheme } = useTheme()
+  // The product keeps its night look whatever theme the account picked.
+  useLayoutEffect(() => {
+    if (!cards.open) return
+    setForcedTheme('dark')
+    return () => setForcedTheme(null)
+  }, [cards.open, setForcedTheme])
 
   if (cards.loading) {
     return (
-      <SectionPageLayout>
-        <SectionPageLayout.Title>{t('Video cards')}</SectionPageLayout.Title>
-        <SectionPageLayout.Content>
+      <PublicLayout showMainContainer={false}>
+        <main className={PAGE_CLASS}>
           <Skeleton className='rounded-panel h-72 w-full' />
-        </SectionPageLayout.Content>
-      </SectionPageLayout>
+        </main>
+      </PublicLayout>
     )
   }
   if (!cards.open) {
     return (
-      <SectionPageLayout>
-        <SectionPageLayout.Title>{t('Video cards')}</SectionPageLayout.Title>
-        <SectionPageLayout.Content>
+      <PublicLayout showMainContainer={false}>
+        <main className={PAGE_CLASS}>
           <Empty>
             <EmptyHeader>
               <EmptyMedia variant='icon'>
@@ -134,8 +166,8 @@ export function VideoCards() {
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
-        </SectionPageLayout.Content>
-      </SectionPageLayout>
+        </main>
+      </PublicLayout>
     )
   }
 
@@ -149,112 +181,131 @@ export function VideoCards() {
     icon: entry.studio?.icon,
   }))
   const expiring = nextExpiringBatch(cards.batches)
+  const range = poolCardRange(cards.pool)
+  // Opens the studio on a model these cards pay for.
+  const playable = entries.find(
+    (entry) => entry.studio && !entry.studio.unavailable
+  )
 
   return (
-    <SectionPageLayout>
-      <SectionPageLayout.Title>{t('Video cards')}</SectionPageLayout.Title>
-      <SectionPageLayout.Content>
-        <div className='mx-auto flex w-full max-w-7xl flex-col gap-4 sm:gap-5'>
-          {returned && (
-            <VideoCardReturnNotice
-              status={returned}
-              onRetry={() =>
-                document
-                  .getElementById('video-card-packs')
-                  ?.scrollIntoView({ behavior: 'smooth' })
-              }
-              onDismiss={() => void navigate({ search: {}, replace: true })}
-            />
-          )}
-          <section className='bg-night rounded-panel dark grid items-center gap-8 overflow-hidden p-6 text-white sm:p-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]'>
-            <div className='flex flex-col items-start gap-4'>
-              {cards.testing && (
-                <Badge variant='outline' className='border-white/30 text-white'>
-                  <FlaskConical aria-hidden />
-                  {t('Internal testing')}
-                </Badge>
-              )}
-              <h2 className='text-heading-2 font-display'>
-                {t('One card, one video, any model in the pool')}
-              </h2>
-              <p className='text-body-lg text-white/70'>
-                {t(
-                  'Try every per-video model without doing the maths: each video takes the cards shown here, and a failed video gives them back.'
-                )}
-              </p>
-              <dl className='flex flex-wrap gap-x-10 gap-y-3'>
-                <div>
-                  <dt className='text-caption text-white/60'>
-                    {t('Cards you hold')}
-                  </dt>
-                  <dd className='text-heading-2 tabular-nums'>{cards.cards}</dd>
-                </div>
-                <div>
-                  <dt className='text-caption text-white/60'>
-                    {t('Usable through the API')}
-                  </dt>
-                  <dd className='text-heading-2 tabular-nums'>
-                    {cards.apiCards}
-                  </dd>
-                </div>
-                <div>
-                  <dt className='text-caption text-white/60'>
-                    {t('Next to expire')}
-                  </dt>
-                  <dd className='text-heading-2 tabular-nums'>
-                    {expiring ? formatCardDate(expiring.expires_at) : '—'}
-                  </dd>
-                </div>
-              </dl>
-              <div className='flex flex-wrap gap-2'>
-                <Button
-                  variant='night'
-                  size='lg'
-                  nativeButton={false}
-                  render={<Link to='/video-studio' />}
-                >
-                  <Sparkles aria-hidden />
-                  {t('Make a video')}
-                </Button>
-                {cards.packs.length > 0 && (
-                  <Button
-                    variant='outline'
-                    size='lg'
-                    nativeButton={false}
-                    render={<a href='#video-card-packs' />}
-                  >
-                    {t('Get video cards')}
-                  </Button>
-                )}
-              </div>
-            </div>
-            <div className='flex flex-col items-center gap-3'>
-              <VideoCard
-                className='w-full max-w-md'
-                count={cards.cards}
-                expiresAt={expiring?.expires_at}
-                models={cardModels}
-                flippable
+    <PublicLayout showMainContainer={false}>
+      <div className='cards-stage night-surface min-h-svh text-white'>
+        <main className={cn(PAGE_CLASS, 'flex flex-col gap-12 sm:gap-16')}>
+          <div className='flex flex-col gap-6 sm:gap-10'>
+            <ProductSwitch value='cards' />
+            {returned && (
+              <VideoCardReturnNotice
+                status={returned}
+                onRetry={() =>
+                  document
+                    .getElementById('video-card-packs')
+                    ?.scrollIntoView({ behavior: 'smooth' })
+                }
+                onDismiss={() => void navigate({ search: {}, replace: true })}
               />
-              <p className='text-caption text-white/60'>
-                {t('Click the card to see its back')}
-              </p>
-            </div>
-          </section>
+            )}
+            <section className='grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] lg:gap-14'>
+              <div className='flex flex-col items-start gap-5 max-lg:order-2'>
+                {cards.testing && (
+                  <Badge
+                    variant='outline'
+                    className='border-white/30 text-white'
+                  >
+                    <FlaskConical aria-hidden />
+                    {t('Internal testing')}
+                  </Badge>
+                )}
+                <h1 className='text-heading-1 font-display flex flex-col'>
+                  <span className='holo-text'>{t('Popular video models')}</span>
+                  <span>{t('Play all you like')}</span>
+                </h1>
+                <p className='text-body-lg max-w-xl text-white/75'>
+                  {t(
+                    'Buy a pack of video cards and use them on any model here, from {{count}} per video. Length costs nothing extra, and a failed video gives the cards back.',
+                    { count: range?.min ?? 1 }
+                  )}
+                </p>
+                <dl className='flex flex-wrap gap-x-10 gap-y-3'>
+                  <div>
+                    <dt className='text-body-sm text-white/65'>
+                      {t('Your cards')}
+                    </dt>
+                    <dd className='text-heading-2 font-display tabular-nums'>
+                      {t('{{count}} cards', { count: cards.cards })}
+                    </dd>
+                  </div>
+                  {cards.apiCards !== cards.cards && (
+                    <div>
+                      <dt className='text-body-sm text-white/65'>
+                        {t('Usable through the API')}
+                      </dt>
+                      <dd className='text-heading-2 font-display tabular-nums'>
+                        {t('{{count}} cards', { count: cards.apiCards })}
+                      </dd>
+                    </div>
+                  )}
+                  {expiring && (
+                    <div>
+                      <dt className='text-body-sm text-white/65'>
+                        {t('Next to expire')}
+                      </dt>
+                      <dd className='text-heading-2 font-display tabular-nums'>
+                        {formatCardDate(expiring.expires_at)}
+                      </dd>
+                    </div>
+                  )}
+                </dl>
+                <div className='flex flex-wrap gap-3'>
+                  {cards.packs.length > 0 && (
+                    <Button
+                      size='xl'
+                      className='text-night rounded-control bg-white font-semibold hover:bg-white/90'
+                      nativeButton={false}
+                      render={<a href='#video-card-packs' />}
+                    >
+                      {t('Get video cards')}
+                    </Button>
+                  )}
+                  <Button
+                    size='xl'
+                    variant='outline'
+                    className='rounded-control font-semibold'
+                    nativeButton={false}
+                    render={
+                      <Link
+                        to='/video-studio'
+                        search={{ model: playable?.item.model }}
+                      />
+                    }
+                  >
+                    {t('Make a video')}
+                  </Button>
+                </div>
+              </div>
+              <div className='flex flex-col items-center gap-3'>
+                <VideoCard
+                  className='w-full max-w-md'
+                  count={cards.cards}
+                  expiresAt={expiring?.expires_at}
+                  models={cardModels}
+                  fewestCards={range?.min}
+                  flippable
+                />
+                <p className='text-caption text-white/65'>
+                  {t('Click the card to see its back')}
+                </p>
+              </div>
+            </section>
+          </div>
 
-          <TitledCard
-            title={t('Models in the pool')}
-            description={t(
+          <Section
+            title={t('Models you can play now')}
+            note={t(
               'Cards are charged by resolution. Length does not change the number.'
             )}
-            icon={<Layers aria-hidden />}
-            disableHoverEffect
-            contentClassName='p-3 sm:p-5'
           >
             {entries.length === 0 ? (
-              <p className='text-muted-foreground text-sm'>
-                {t('No model is in the pool yet.')}
-              </p>
+              <p className='text-white/70'>{t('No model is in the pool yet.')}</p>
             ) : (
               <div className='grid grid-cols-4 gap-x-2 gap-y-5 sm:gap-x-4 sm:gap-y-7'>
                 {entries.map((entry) => (
@@ -265,52 +316,71 @@ export function VideoCards() {
                     coverUrl={covers.get(entry.item.model)}
                   />
                 ))}
+                {/* Fills the row's free place on wide screens. */}
+                <aside
+                  className={cn(
+                    'rounded-card col-span-4 flex flex-col justify-center gap-2 border border-dashed border-white/30 p-5',
+                    entries.length % 4 !== 0 && 'lg:col-span-1'
+                  )}
+                >
+                  <h3 className='text-heading-3'>{t('The models change')}</h3>
+                  <p className='text-body-sm text-white/75'>
+                    {t(
+                      'What you can play is what this page lists today. Cards are not tied to a model: when one is replaced, the cards you hold still work.'
+                    )}
+                  </p>
+                </aside>
               </div>
             )}
-          </TitledCard>
+          </Section>
 
           {cards.packs.length > 0 && (
-            <TitledCard
+            <Section
+              id='video-card-packs'
               title={t('Get video cards')}
-              description={t(
-                'Packs are paid for directly, not from your wallet balance. Cards work on the site and through the API.'
+              note={t(
+                'Paid for directly, not from your balance. They work on the site and through the API. No refunds.'
               )}
-              icon={<Sparkles aria-hidden />}
-              disableHoverEffect
-              contentClassName='p-3 sm:p-5'
             >
-              <div id='video-card-packs' className='scroll-mt-24'>
-                <VideoCardPacks className='sm:grid-cols-2 xl:grid-cols-4' />
-              </div>
-            </TitledCard>
+              <VideoCardPacks className='sm:grid-cols-2 xl:grid-cols-4' />
+            </Section>
           )}
 
-          <TitledCard
-            title={t('Your cards')}
-            description={t(
-              'The cards that expire first are used first. Gifted cards pay for videos made on the site only.'
-            )}
-            disableHoverEffect
-            contentClassName='px-3 py-1 sm:px-5'
+          <Section
+            title={t('How it differs from standard models')}
+            note={t('The two are paid for separately and never mixed.')}
           >
-            {cards.batches.length === 0 ? (
-              <p className='text-muted-foreground py-3 text-sm'>
-                {t('You have no video cards yet.')}
-              </p>
-            ) : (
-              <ul className='divide-y'>
-                {cards.batches.map((batch) => (
-                  <BatchRow key={batch.id} batch={batch} />
-                ))}
-              </ul>
-            )}
-          </TitledCard>
+            <ProductCompare pool={cards.pool} />
+          </Section>
 
-          <VideoCardHistory />
+          <div className='flex flex-col gap-4 sm:gap-5'>
+            <TitledCard
+              title={t('Your cards')}
+              description={t(
+                'The cards that expire first are used first. Gifted cards pay for videos made on the site only.'
+              )}
+              disableHoverEffect
+              contentClassName='px-3 py-1 sm:px-5'
+            >
+              {cards.batches.length === 0 ? (
+                <p className='text-muted-foreground py-3 text-sm'>
+                  {t('You have no video cards yet.')}
+                </p>
+              ) : (
+                <ul className='divide-y'>
+                  {cards.batches.map((batch) => (
+                    <BatchRow key={batch.id} batch={batch} />
+                  ))}
+                </ul>
+              )}
+            </TitledCard>
 
-          <VideoCardGuide validDays={cards.purchaseValidDays} />
-        </div>
-      </SectionPageLayout.Content>
-    </SectionPageLayout>
+            <VideoCardHistory />
+
+            <VideoCardGuide validDays={cards.purchaseValidDays} />
+          </div>
+        </main>
+      </div>
+    </PublicLayout>
   )
 }

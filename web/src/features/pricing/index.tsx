@@ -31,6 +31,8 @@ import { useTranslation } from 'react-i18next'
 import { PublicLayout } from '@/components/layout'
 import { PageTransition } from '@/components/page-transition'
 import { MembershipPriceCard, useMembership } from '@/features/membership'
+import { ProductSwitch } from '@/features/video-cards/components/product-switch'
+import { useVideoCards } from '@/features/video-cards/hooks/use-video-cards'
 import type { StudioTab } from '@/features/video-studio/types'
 import { useAuthStore } from '@/stores/auth-store'
 
@@ -80,6 +82,8 @@ export function Pricing() {
   const { t } = useTranslation()
   const partner = useAuthStore((state) => Boolean(state.auth.user?.partner))
   const { data: membership } = useMembership()
+  // An account in the card pool sees this page as one product of two.
+  const videoCards = useVideoCards()
   const vipPrice = useVipPriceContext()
   const [selectedModelName, setSelectedModelName] = useState<string | null>(
     null
@@ -279,6 +283,17 @@ export function Pricing() {
     )
   }
 
+  let intro = t(
+    'Multi-channel groups billed per second, per token or per request, pick what fits.'
+  )
+  if (partner) {
+    intro = t('The prices shown are your negotiated partner prices.')
+  } else if (videoCards.open) {
+    intro = t(
+      'Top up your balance and pay for what you use. Every model shows its price, on the site and through the API.'
+    )
+  }
+
   const renderPricingContent = () => {
     if (filteredModels.length === 0) {
       return (
@@ -340,17 +355,14 @@ export function Pricing() {
            * figures on their right, the search at full width, then the VIP band. Each row
            * rises in after the one above it. */}
           <header className='mb-6 flex flex-col gap-6 pt-5 sm:mb-10 sm:gap-8 sm:pt-10'>
+            <ProductSwitch value='standard' />
             <div className='grid gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-10'>
               <div className='flex min-w-0 flex-col gap-4'>
                 <h1 className='plaza-rise font-display text-heading-1'>
-                  {t('Model Square')}
+                  {videoCards.open ? t('Standard models') : t('Model Square')}
                 </h1>
                 <p className='plaza-rise text-muted-foreground text-body sm:text-body-lg [animation-delay:0.08s]'>
-                  {partner
-                    ? t('The prices shown are your negotiated partner prices.')
-                    : t(
-                        'Multi-channel groups billed per second, per token or per request, pick what fits.'
-                      )}
+                  {intro}
                 </p>
               </div>
               <PricingLiveStats
@@ -440,7 +452,8 @@ export function Pricing() {
                 className='xl:hidden'
               />
 
-              {modelTypeFilter === MODEL_TYPES.VIDEO && (
+              {/* The switch above already leads there for the pool's accounts. */}
+              {modelTypeFilter === MODEL_TYPES.VIDEO && !videoCards.open && (
                 <CardModelsStrip models={cardModels} />
               )}
 

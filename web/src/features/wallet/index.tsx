@@ -23,7 +23,9 @@ import { useTranslation } from 'react-i18next'
 import { SectionPageLayout } from '@/components/layout'
 import { CardStaggerContainer } from '@/components/page-transition'
 import { MEMBERSHIP_QUERY_KEY, useMembership } from '@/features/membership'
-import { WalletVideoCards } from '@/features/video-cards/components/wallet-video-cards'
+import { WalletProducts } from '@/features/video-cards/components/wallet-products'
+import { WalletRecentUsage } from '@/features/video-cards/components/wallet-recent-usage'
+import { useVideoCards } from '@/features/video-cards/hooks/use-video-cards'
 import { getSelf } from '@/lib/api'
 import { formatLocalCurrencyAmount, getCurrencyDisplay } from '@/lib/currency'
 import { requireServerSuccess } from '@/lib/server-error-message'
@@ -85,6 +87,7 @@ interface WalletProps {
 
 export function Wallet(props: WalletProps) {
   const { t } = useTranslation()
+  const videoCards = useVideoCards()
   const [user, setUser] = useState<UserWalletData | null>(null)
   const [userLoading, setUserLoading] = useState(true)
   const [topupAmount, setTopupAmount] = useState(0)
@@ -358,8 +361,17 @@ export function Wallet(props: WalletProps) {
               />
             )}
 
+            <WalletProducts
+              quota={user?.quota}
+              onTopUp={
+                showRechargeCard ? () => showPurchase('online') : undefined
+              }
+              onRedeem={() => showPurchase('code')}
+            />
+
             <WalletOverviewCard
               user={user}
+              balanceShownAbove={videoCards.open}
               loading={userLoading && !user}
               membership={
                 membership?.enabled && membership.signed_in
@@ -391,8 +403,6 @@ export function Wallet(props: WalletProps) {
               }
               newUserBonus={topupInfo?.new_user_bonus}
             />
-
-            <WalletVideoCards />
 
             <PurchaseCard
               method={purchaseMethod}
@@ -440,6 +450,8 @@ export function Wallet(props: WalletProps) {
                 />
               }
             />
+
+            {videoCards.open && <WalletRecentUsage />}
 
             <RecentTopupsCard
               onOpenBilling={() => setBillingDialogOpen(true)}

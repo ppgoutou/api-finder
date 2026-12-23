@@ -43,6 +43,44 @@ export const ZH_DOCS: DocContent = {
     { title: '图片与对话', sections: ['images', 'chat'] },
     { title: '参考', sections: ['billing', 'errors', 'faq', 'support'] },
   ],
+  productsChapter: {
+    none: '没有',
+    square: ['模型广场', '标准模型页'],
+    section: {
+      id: 'products',
+      title: '两种产品怎么付款',
+      blocks: [
+        {
+          type: 'markdown',
+          text: `用同一个 API 密钥。扣余额还是扣视频卡，由请求里的 \`model\` 决定，请求写法完全相同。
+
+| 产品 | 怎么付款 | 不够时 |
+| --- | --- | --- |
+| [标准模型](/pricing) | 扣余额，按用量计费 | 请求会被拒绝，不会改扣视频卡 |
+| [畅玩视频卡](/video-cards) | 扣视频卡，按分辨率扣张数，时长不影响 | 请求会被拒绝，不会改扣余额 |
+
+### 同名模型的调用名
+
+同一个模型可能两种产品都有，用 \`model\` 区分。畅玩视频卡的模型会更换，下表是现在能用的：
+
+| 模型 | 标准模型（扣余额） | 畅玩视频卡（扣视频卡） |
+| --- | --- | --- |
+{{CARD_MODEL_NAMES}}`,
+        },
+        {
+          type: 'code',
+          label: '视频卡不够时的返回（HTTP 403）',
+          code: DOC_SAMPLES.cardsErrorResponse,
+        },
+        {
+          type: 'markdown',
+          text: `- 购买、加送和兑换得到的视频卡可以用于 API；网站赠送的「仅限网站」视频卡不能用于 API；
+- 没有可用于 API 的视频卡时，\`GET /v1/models\` 不会返回畅玩视频卡的模型；
+- 任务失败会自动退回视频卡。`,
+        },
+      ],
+    },
+  },
   sections: [
     {
       id: 'overview',

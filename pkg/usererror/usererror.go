@@ -14,6 +14,7 @@ import (
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/i18n"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
+	"github.com/QuantumNous/new-api/setting/system_setting"
 )
 
 // Codes returned to clients. Each has an English source text in messages, a
@@ -99,7 +100,7 @@ const (
 var messages = map[string]string{
 	CodeBalanceInsufficient:       "Your balance is too low. Please top up and try again.",
 	CodeBalanceInsufficientDetail: "Your balance is too low: {{remaining}} available, {{required}} needed for this request. Please top up and try again.",
-	CodeVideoCardsInsufficient:    "You do not have enough video cards for this video. Get more video cards and try again.",
+	CodeVideoCardsInsufficient:    "This model is paid with video cards, not balance. This request takes {{required}} cards and you have {{remaining}} to use. Get video cards: {{url}}",
 	CodeVideoCardNotOffered:       "This model or resolution is not on offer for video cards right now. Choose another resolution or model. No cards were used.",
 	CodePromptRequired:            "Please enter a prompt.",
 	CodePromptTooLong:             "The prompt is too long for this model. Any charge has been refunded. Please shorten it and submit again.",
@@ -199,7 +200,7 @@ func DeclarableCode(code string) bool {
 		return false
 	}
 	switch code {
-	case CodeFallback, CodeGenerationFailed, CodeBalanceInsufficientDetail, CodeModerationPromptTerms,
+	case CodeFallback, CodeGenerationFailed, CodeBalanceInsufficientDetail, CodeVideoCardsInsufficient, CodeModerationPromptTerms,
 		CodeModerationInputImage, CodeModerationInputVideo, CodeModerationInputAudio,
 		CodeMaterialUnreachableImage, CodeMaterialUnreachableVideo, CodeMaterialUnreachableAudio:
 		return false
@@ -574,6 +575,21 @@ func customerBalanceResult(raw string) Result {
 	return Result{Code: CodeBalanceInsufficientDetail, Params: map[string]any{"remaining": walletAmount(amounts[0]), "required": walletAmount(amounts[1])}}
 }
 
+// videoCardCounts reads the gateway's own refusal of a request that takes more
+// video cards than the customer has.
+var videoCardCounts = regexp.MustCompile(`(\d+) needed, (\d+) held`)
+
+func videoCardsResult(raw string) Result {
+	counts := videoCardCounts.FindStringSubmatch(raw)
+	if counts == nil {
+		return Result{Code: CodeFallback}
+	}
+	return Result{Code: CodeVideoCardsInsufficient, Params: map[string]any{
+		"required": counts[1], "remaining": counts[2],
+		"url": strings.TrimRight(system_setting.ServerAddress, "/") + "/video-cards",
+	}}
+}
+
 // walletAmount shows an amount from a balance refusal in the wallet's currency,
 // yuan with two decimals. The gateway words its refusals in the quota display
 // currency, which may be dollars with six decimals.
@@ -723,6 +739,9 @@ func classify(input Input) Result {
 		return withModel(code, input.Model)
 	}
 	if code, ok := codeRules[input.ErrorCode]; ok {
+		if code == CodeVideoCardsInsufficient {
+			return videoCardsResult(input.Raw)
+		}
 		return withModel(code, input.Model)
 	}
 	if strings.HasPrefix(input.ErrorCode, "invalid_request") || input.ErrorCode == "plugin_request_invalid" {

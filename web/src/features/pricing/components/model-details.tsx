@@ -1447,7 +1447,7 @@ export function ModelDetails() {
       <PublicLayout>
         <div className='mx-auto max-w-2xl px-4 text-center sm:px-6'>
           <h2 className='mb-1 text-base font-semibold'>
-            {t('This model is paid for with video cards')}
+            {t('This model belongs to fun video cards')}
           </h2>
           <p className='text-muted-foreground mb-4 text-sm'>
             {t(

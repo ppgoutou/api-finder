@@ -45,7 +45,10 @@ export function StudioCardCost(props: { cards: number; held: number }) {
       >
         {short
           ? t('You have {{count}}, get more cards', { count: props.held })
-          : t('You have {{count}} cards', { count: props.held })}
+          : t('You have {{held}}, {{left}} left after this', {
+              held: props.held,
+              left: props.held - props.cards,
+            })}
       </Link>
     </div>
   )

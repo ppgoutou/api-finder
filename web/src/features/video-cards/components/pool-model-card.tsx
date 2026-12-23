@@ -148,7 +148,7 @@ export function PoolModelCard(props: PoolModelCardProps) {
         </Button>
       ) : (
         <Button
-          className='pool-card-action'
+          className='pool-card-action text-night bg-white font-semibold hover:bg-white/90'
           nativeButton={false}
           render={<Link to='/video-studio' search={{ model: item.model }} />}
         >

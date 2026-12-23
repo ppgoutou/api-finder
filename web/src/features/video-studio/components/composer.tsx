@@ -33,16 +33,23 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { ProductSwitch } from '@/features/video-cards/components/product-switch'
 import { VideoCardShortfallDialog } from '@/features/video-cards/components/video-card-shortfall-dialog'
 import { useVideoCards } from '@/features/video-cards/hooks/use-video-cards'
-import { cardsForVideo, cardValueQuota } from '@/features/video-cards/lib/cards'
+import { cardsForVideo } from '@/features/video-cards/lib/cards'
+import { officialModelName } from '@/features/video-cards/lib/model-card-art'
+import {
+  counterpartModel,
+  productOfModel,
+  type ModelProduct,
+} from '@/features/video-cards/lib/products'
 import { QuickTopupDialog } from '@/features/wallet/components/quick-topup-dialog'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { toIntlLocale } from '@/i18n/languages'
 import { trackEvent } from '@/lib/analytics'
-import { getCurrencyDisplay } from '@/lib/currency'
 import { formatNumber } from '@/lib/format'
 import { getLobeIcon } from '@/lib/lobe-icon'
+import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
 
 import { STUDIO_MAX_COUNT, type StudioModel } from '../constants'
@@ -116,14 +123,38 @@ export function Composer(props: ComposerProps) {
     draft: props.initialDraft,
     model: props.initialModel,
   })
-  const models = useStudioModels()
-  const draft = fitDraftToModel(studio.draft, models)
-  const model = findStudioModel(models, draft.model)
+  const allModels = useStudioModels()
+  const draft = fitDraftToModel(studio.draft, allModels)
+  const model = findStudioModel(allModels, draft.model)
   const upload = useAssetUploader()
   const priceOf = useStudioPricer()
   const price = priceOf(draft)
   // A pool model costs an account in the video card pool cards, not balance.
   const videoCards = useVideoCards()
+  // The picked model says which product is on screen, and everything that
+  // offers another model stays inside that product.
+  const product = videoCards.open
+    ? productOfModel(videoCards.pool, draft.model)
+    : 'standard'
+  const night = product === 'cards'
+  const offered = videoCards.open
+    ? allModels.filter(
+        (option) => productOfModel(videoCards.pool, option.name) === product
+      )
+    : allModels
+  // The word that told a per-video line from the standard model of the same
+  // name has no use once the two are separate products.
+  const models = night
+    ? offered.map((option) => ({
+        ...option,
+        label: officialModelName(option.label ?? option.name),
+      }))
+    : offered
+  const switchProduct = (next: ModelProduct) => {
+    const target = counterpartModel(allModels, videoCards.pool, model, next)
+    if (target) studio.update({ model: target.name })
+    else toast.error(t('No model of this product is available right now.'))
+  }
   const cardsAt = (resolution: string) =>
     videoCards.open
       ? cardsForVideo(videoCards.pool, draft.model, resolution)
@@ -252,6 +283,16 @@ export function Composer(props: ComposerProps) {
 
   const describeModel = (option: StudioModel) => {
     const [shortest, longest] = option.duration
+    if (night) {
+      const costs = option.resolutions.flatMap((resolution) => {
+        const cards = cardsForVideo(videoCards.pool, option.name, resolution)
+        if (cards === null) return []
+        const count = t('{{count}} cards', { count: cards })
+        return [`${resolution.toUpperCase()} ${count}`]
+      })
+      costs.push(t('{{min}}–{{max}} s', { min: shortest, max: longest }))
+      return costs.join(' · ')
+    }
     const specs = t('{{shortest}}–{{longest}}s · up to {{resolution}}', {
       shortest,
       longest,
@@ -275,12 +316,9 @@ export function Composer(props: ComposerProps) {
         : null,
     }
   })
-  // Cards compare with prices by what a card sells for.
-  const cardQuota = cardValueQuota(videoCards.packs)
+  // Cards or a price: the models listed together are all paid the same way.
   const sortCost = (entry: (typeof modelOptions)[number]) =>
-    entry.cards !== null && cardQuota !== null
-      ? (entry.cards * cardQuota) / getCurrencyDisplay().config.quotaPerUnit
-      : (entry.price?.costUSD ?? Number.POSITIVE_INFINITY)
+    entry.cards ?? entry.price?.costUSD ?? Number.POSITIVE_INFINITY
   if (cheapestFirst) {
     modelOptions.sort((a, b) => {
       if (a.option.unavailable !== b.option.unavailable) {
@@ -328,9 +366,22 @@ export function Composer(props: ComposerProps) {
     })
   }
 
+  let modelMenuLabel = t('Model')
+  if (videoCards.open) {
+    modelMenuLabel = night
+      ? t('Fun video card models')
+      : t('Standard models')
+  }
+
   return (
     <>
+      <ProductSwitch
+        value={product}
+        onChange={switchProduct}
+        className='mb-4'
+      />
       <ComposerCard
+        night={night}
         stacked={
           draft.mode === 'reference' &&
           draft.references.length > REFERENCES_BESIDE_PROMPT
@@ -404,7 +455,7 @@ export function Composer(props: ComposerProps) {
           <>
             {model && (
               <ChoiceMenu
-                label={t('Model')}
+                label={modelMenuLabel}
                 value={draft.model}
                 defaultOpen={props.pickModel}
                 toggle={{
@@ -510,7 +561,10 @@ export function Composer(props: ComposerProps) {
               <Button
                 type='button'
                 size='xl'
-                className='max-md:w-full'
+                className={cn(
+                  'max-md:w-full',
+                  night && 'text-night bg-white font-semibold hover:bg-white/90'
+                )}
                 onClick={submit}
                 disabled={submitting || unavailable}
                 title={
@@ -631,6 +685,10 @@ export function Composer(props: ComposerProps) {
       {cardsOpen && cardCost !== null && (
         <VideoCardShortfallDialog
           needed={cardCost}
+          onUseStandard={() => {
+            setCardsOpen(false)
+            switchProduct('standard')
+          }}
           onClose={() => setCardsOpen(false)}
         />
       )}

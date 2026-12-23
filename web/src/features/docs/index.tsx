@@ -29,6 +29,8 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet'
+import { usePricingData } from '@/features/pricing/hooks/use-pricing-data'
+import { useVideoCards } from '@/features/video-cards/hooks/use-video-cards'
 import { useStatus } from '@/hooks/use-status'
 import { normalizeInterfaceLanguage } from '@/i18n/languages'
 
@@ -38,6 +40,7 @@ import { DocProse } from './components/doc-prose'
 import { EN_DOCS } from './content/en'
 import { ZH_DOCS } from './content/zh'
 import { useActiveAnchor } from './hooks/use-active-anchor'
+import { withProductsChapter } from './lib/card-products'
 import { outlineSection } from './lib/outline'
 
 /**
@@ -52,7 +55,16 @@ export function Docs() {
   const language = normalizeInterfaceLanguage(
     i18n.resolvedLanguage || i18n.language
   )
-  const content = language === 'zhCN' || language === 'zhTW' ? ZH_DOCS : EN_DOCS
+  const videoCards = useVideoCards()
+  const { allModels } = usePricingData(videoCards.open, false, true)
+  const base = language === 'zhCN' || language === 'zhTW' ? ZH_DOCS : EN_DOCS
+  const content = useMemo(
+    () =>
+      videoCards.open
+        ? withProductsChapter(base, videoCards.pool, allModels)
+        : base,
+    [base, videoCards.open, videoCards.pool, allModels]
+  )
   const baseUrl = (
     (status?.server_address as string | undefined) || window.location.origin
   ).replace(/\/+$/, '')

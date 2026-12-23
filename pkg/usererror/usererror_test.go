@@ -9,6 +9,7 @@ import (
 
 	"github.com/QuantumNous/new-api/i18n"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
+	"github.com/QuantumNous/new-api/setting/system_setting"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -115,6 +116,15 @@ func TestClassifyCustomerBalanceCarriesTheirOwnAmounts(t *testing.T) {
 	})
 	assert.Equal(t, map[string]any{"remaining": "¥4.33", "required": "¥8.46"}, own.Params)
 	assert.Equal(t, CodeBalanceInsufficient, Classify(Input{Raw: "账户余额不足，请充值后再试。", StatusCode: 403}).Code)
+}
+
+func TestClassifyVideoCardRefusalSaysHowManyAreMissing(t *testing.T) {
+	previous := system_setting.ServerAddress
+	system_setting.ServerAddress = "https://example.com/"
+	t.Cleanup(func() { system_setting.ServerAddress = previous })
+	result := Classify(Input{Raw: "not enough video cards: 2 needed, 0 held", ErrorCode: "video_cards_insufficient", StatusCode: 403})
+	assert.Equal(t, CodeVideoCardsInsufficient, result.Code)
+	assert.Equal(t, map[string]any{"required": "2", "remaining": "0", "url": "https://example.com/video-cards"}, result.Params)
 }
 
 // A prompt refusal that names the words it flagged shows them; one that does
@@ -316,7 +326,7 @@ func TestEveryCodeIsTranslated(t *testing.T) {
 	require.NoError(t, i18n.Init())
 	for code := range messages {
 		for _, lang := range []string{"en", "zh-CN", "zh-TW"} {
-			rendered := Result{Code: code, Params: map[string]any{"model": "m", "remaining": "1", "required": "2", "terms": "t", "n": 2}}.Translate(lang)
+			rendered := Result{Code: code, Params: map[string]any{"model": "m", "remaining": "1", "required": "2", "terms": "t", "n": 2, "url": "u"}}.Translate(lang)
 			assert.NotContains(t, rendered, "user_error.", "%s in %s", code, lang)
 			assert.NotContains(t, rendered, "{{", "%s in %s", code, lang)
 		}
