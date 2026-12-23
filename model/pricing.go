@@ -2,6 +2,7 @@ package model
 
 import (
 	"reflect"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -546,4 +547,43 @@ func variantsMatchModel(pricing Pricing) bool {
 		}
 	}
 	return true
+}
+
+// PerVideoModel is a model on sale at one price per video whatever its length,
+// with the resolutions it offers, in the supplier plugin's order.
+type PerVideoModel struct {
+	Model       string   `json:"model"`
+	DisplayName string   `json:"display_name,omitempty"`
+	Resolutions []string `json:"resolutions"`
+	// Unavailable marks a listed model that refuses new requests for now.
+	Unavailable bool `json:"unavailable,omitempty"`
+}
+
+// PerVideoModels picks the models charged by their number of videos alone.
+// One whose price also counts anything else, such as seconds, is left out.
+func PerVideoModels(pricings []Pricing) []PerVideoModel {
+	models := []PerVideoModel{}
+	for _, pricing := range pricings {
+		if pricing.BillingMode != billing_setting.BillingModeTieredExpr {
+			continue
+		}
+		used := billingexpr.UsedUsageKeys(pricing.BillingExpr)
+		perVideo := used["videos"]
+		for key := range used {
+			if key != "videos" && len(pricing.BillingUsageSchema[key].Enum) == 0 {
+				perVideo = false
+			}
+		}
+		if !perVideo {
+			continue
+		}
+		resolutions := make([]string, 0, len(pricing.BillingUsageSchema["resolution"].Enum))
+		for _, resolution := range pricing.BillingUsageSchema["resolution"].Enum {
+			resolutions = append(resolutions, strings.ToLower(resolution))
+		}
+		models = append(models, PerVideoModel{Model: pricing.ModelName, DisplayName: pricing.DisplayName,
+			Resolutions: resolutions, Unavailable: pricing.Unavailable})
+	}
+	slices.SortFunc(models, func(a, b PerVideoModel) int { return strings.Compare(a.Model, b.Model) })
+	return models
 }

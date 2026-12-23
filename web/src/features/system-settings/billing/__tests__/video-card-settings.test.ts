@@ -20,8 +20,8 @@ import { describe, expect, test } from 'vitest'
 
 import {
   draftFromVideoCardSettings,
-  parseResolutionCards,
   parseTesterIds,
+  poolRowForModel,
   videoCardSettingsFromDraft,
   type VideoCardSettingsDraft,
 } from '../video-card-settings'
@@ -31,7 +31,16 @@ const draft = (
 ): VideoCardSettingsDraft => ({
   enabled: true,
   testers: '7, 3',
-  pool: [{ model: 'model-a', cards: '1', resolutions: '1080P:2， 4k:0' }],
+  pool: [
+    {
+      model: 'model-a',
+      cards: 0,
+      resolutions: [
+        { resolution: '1080p', cards: 2 },
+        { resolution: '4k', cards: 0 },
+      ],
+    },
+  ],
   packs: [{ cards: '30', price: '100', recommended: true }],
   purchaseDays: '90',
   giftDays: '30',
@@ -39,21 +48,6 @@ const draft = (
 })
 
 describe('video card settings form', () => {
-  test('reads resolution costs in either punctuation', () => {
-    expect(parseResolutionCards('1080P:2， 4k：0')).toEqual({
-      '1080p': 2,
-      '4k': 0,
-    })
-    expect(parseResolutionCards('')).toEqual({})
-  })
-
-  test.each(['1080p', '1080p:x', '1080p:21', ':2', '1080p:1:2', '720p:1.5'])(
-    'refuses the resolution cost %s',
-    (text) => {
-      expect(parseResolutionCards(text)).toBeNull()
-    }
-  )
-
   test('reads tester IDs once each, in order', () => {
     expect(parseTesterIds('7, 3\n7；12')).toEqual([3, 7, 12])
     expect(parseTesterIds('')).toEqual([])
@@ -68,7 +62,7 @@ describe('video card settings form', () => {
       pool: [
         {
           model: 'model-a',
-          cards: 1,
+          cards: 0,
           resolution_cards: { '1080p': 2, '4k': 0 },
         },
       ],
@@ -81,21 +75,25 @@ describe('video card settings form', () => {
   test.each<[string, Partial<VideoCardSettingsDraft>]>([
     ['a tester that is not an ID', { testers: 'someone' }],
     [
-      'a model without a name',
-      { pool: [{ model: ' ', cards: '1', resolutions: '' }] },
-    ],
-    [
       'a model listed twice',
       {
         pool: [
-          { model: 'model-a', cards: '1', resolutions: '' },
-          { model: 'model-a', cards: '2', resolutions: '' },
+          { model: 'model-a', cards: 1, resolutions: [] },
+          { model: 'model-a', cards: 2, resolutions: [] },
         ],
       },
     ],
     [
-      'too many cards for one video',
-      { pool: [{ model: 'model-a', cards: '21', resolutions: '' }] },
+      'a model with no resolution on offer',
+      {
+        pool: [
+          {
+            model: 'model-a',
+            cards: 1,
+            resolutions: [{ resolution: '720p', cards: 0 }],
+          },
+        ],
+      },
     ],
     [
       'a pack without cards',
@@ -121,14 +119,36 @@ describe('video card settings form', () => {
     expect(result.error).toBeTruthy()
   })
 
-  test('shows saved settings back as the text that was typed', () => {
+  test('gives a picked model one card a video at every resolution', () => {
+    expect(
+      poolRowForModel({ model: 'model-a', resolutions: ['720p', '1080p'] })
+        .resolutions
+    ).toEqual([
+      { resolution: '720p', cards: 1 },
+      { resolution: '1080p', cards: 1 },
+    ])
+  })
+
+  test('lists the resolutions a model offers now, new ones not offered', () => {
+    const saved = videoCardSettingsFromDraft(draft()).settings
+    if (!saved) throw new Error('the draft is valid')
+    const shown = draftFromVideoCardSettings({
+      ...saved,
+      models: [{ model: 'model-a', resolutions: ['720p', '1080p'] }],
+    })
+    expect(shown.pool[0]?.resolutions).toEqual([
+      { resolution: '720p', cards: 0 },
+      { resolution: '1080p', cards: 2 },
+    ])
+  })
+
+  test('shows saved settings back as they were edited', () => {
     const saved = videoCardSettingsFromDraft(draft()).settings
     expect(saved).toBeDefined()
     if (!saved) return
     expect(draftFromVideoCardSettings(saved)).toEqual(
       draft({
         testers: '3, 7',
-        pool: [{ model: 'model-a', cards: '1', resolutions: '1080p:2, 4k:0' }],
       })
     )
   })

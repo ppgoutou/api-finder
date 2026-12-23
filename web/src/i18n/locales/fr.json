@@ -10392,9 +10392,6 @@
     "#{{id}} {{name}} · {{count}} cards": "#{{id}} {{name}} · {{count}} cartes",
     "Unknown user": "Utilisateur inconnu",
     "Card pool": "Pool de cartes",
-    "Models testers pay for with cards. Cards per video applies to every resolution unless one is listed, such as 1080p:2, 4k:0. 0 means not offered for cards.": "Modèles que les testeurs paient avec des cartes. Le nombre de cartes par vidéo vaut pour toutes les résolutions sauf celles listées, par exemple 1080p:2, 4k:0. 0 signifie non proposé avec des cartes.",
-    "Cards per video": "Cartes par vidéo",
-    "By resolution (optional)": "Par résolution (facultatif)",
     "Add a model": "Ajouter un modèle",
     "Card packs": "Packs de cartes",
     "What testers can exchange with wallet balance. Leave empty to offer no pack.": "Ce que les testeurs peuvent échanger avec le solde du portefeuille. Laissez vide pour ne proposer aucun pack.",
@@ -10406,8 +10403,6 @@
     "Give or take back cards": "Donner ou reprendre des cartes",
     "Takes effect at once, without saving. Taking back removes unused cards only.": "Prend effet immédiatement, sans enregistrer. La reprise ne retire que les cartes non utilisées.",
     "Tester IDs must be user IDs separated by commas": "Les testeurs doivent être des identifiants d'utilisateur séparés par des virgules",
-    "Each pool model needs a name, listed once": "Chaque modèle du pool doit avoir un nom, listé une seule fois",
-    "Cards per video must be whole numbers from 0 to 20, with resolutions written like 720p:2": "Le nombre de cartes par vidéo doit être un entier de 0 à 20, les résolutions s'écrivant comme 720p:2",
     "Each pack needs its own number of cards": "Chaque pack doit avoir son propre nombre de cartes",
     "Each pack needs a price in yuan": "Chaque pack doit avoir un prix en yuans",
     "Validity must be a whole number of days": "La validité doit être un nombre entier de jours",
@@ -10448,6 +10443,14 @@
     "All expired works here, including ones not loaded yet, are removed from your works in this browser. This cannot be undone. Works that have not expired are not affected. Usage records, and any prompts kept on our servers, stay.": "Toutes les créations expirées, y compris celles qui ne sont pas encore chargées, sont retirées de vos créations dans ce navigateur. Cette action est irréversible. Les créations non expirées ne sont pas concernées. Les historiques d’utilisation et les prompts éventuellement conservés sur nos serveurs restent.",
     "Expired works cleared": "Créations expirées effacées",
     "{{count}} settings": "{{count}} paramètres",
-    "Rarely used": "Peu utilisés"
+    "Rarely used": "Peu utilisés",
+    "Pick from the models charged per video, then choose how many cards a video takes at each resolution.": "Choisissez parmi les modèles facturés à la vidéo, puis le nombre de cartes par vidéo pour chaque résolution.",
+    "Not offered": "Non proposé",
+    "No longer sold per video": "N'est plus vendu à la vidéo",
+    "Each video": "Chaque vidéo",
+    "No model is sold per video right now": "Aucun modèle n'est vendu à la vidéo pour le moment",
+    "Every per-video model is in the pool": "Tous les modèles à la vidéo sont déjà dans la réserve",
+    "Each pool model can be listed only once": "Chaque modèle ne peut figurer qu'une fois",
+    "Each pool model needs at least one resolution on offer": "Chaque modèle doit proposer au moins une résolution"
   }
 }

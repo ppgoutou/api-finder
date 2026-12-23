@@ -445,3 +445,30 @@ func TestOfficialPriceExprIsDisplayOnlyAndValidatedAgainstPluginSchema(t *testin
 	require.NoError(t, UpdateOfficialPriceExpr("pricing-usage-model", ""))
 	assert.Empty(t, officialOf())
 }
+
+func TestPerVideoModelsLeaveOutEveryOtherCharge(t *testing.T) {
+	number := jsplugin.UsageFieldSchema{Type: "number"}
+	resolution := jsplugin.UsageFieldSchema{Enum: []string{"720p", "1080P"}}
+	priced := func(name, expression string) Pricing {
+		return Pricing{ModelName: name, BillingMode: billing_setting.BillingModeTieredExpr, BillingExpr: expression,
+			BillingUsageSchema: map[string]jsplugin.UsageFieldSchema{
+				"videos": number, "seconds": number, "image_count": number, "resolution": resolution,
+			}}
+	}
+	fixed := priced("z-flat", `tier("base", u("videos") * 0.5)`)
+	fixed.DisplayName = "Flat"
+	fixed.Unavailable = true
+	pricings := []Pricing{
+		fixed,
+		priced("by-resolution", `u("resolution") == "720p" ? tier("720p", u("videos") * 0.5) : tier("1080p", u("videos") * 0.9)`),
+		priced("per-second", `tier("base", u("seconds") * 0.1)`),
+		priced("video-and-seconds", `tier("base", u("videos") * 0.5 + u("seconds") * 0.1)`),
+		priced("per-image", `tier("base", u("image_count") * 0.1)`),
+		{ModelName: "per-token"},
+	}
+
+	assert.Equal(t, []PerVideoModel{
+		{Model: "by-resolution", Resolutions: []string{"720p", "1080p"}},
+		{Model: "z-flat", DisplayName: "Flat", Resolutions: []string{"720p", "1080p"}, Unavailable: true},
+	}, PerVideoModels(pricings))
+}

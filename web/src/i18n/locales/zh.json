@@ -10392,9 +10392,6 @@
     "#{{id}} {{name}} · {{count}} cards": "#{{id}} {{name}} · {{count}} 张",
     "Unknown user": "未知用户",
     "Card pool": "卡池",
-    "Models testers pay for with cards. Cards per video applies to every resolution unless one is listed, such as 1080p:2, 4k:0. 0 means not offered for cards.": "内测账号用卡支付的模型。「每个视频张数」对所有分辨率生效，单独列出的分辨率除外，例如 1080p:2, 4k:0。填 0 表示不支持用卡。",
-    "Cards per video": "每个视频张数",
-    "By resolution (optional)": "按分辨率（选填）",
     "Add a model": "添加模型",
     "Card packs": "视频卡礼包",
     "What testers can exchange with wallet balance. Leave empty to offer no pack.": "内测账号可以用钱包余额兑换的礼包。不填则不提供兑换。",
@@ -10406,8 +10403,6 @@
     "Give or take back cards": "发卡与收回",
     "Takes effect at once, without saving. Taking back removes unused cards only.": "立即生效，不需要点保存。收回只会扣掉还没用的卡。",
     "Tester IDs must be user IDs separated by commas": "内测名单请填写用逗号分隔的用户 ID",
-    "Each pool model needs a name, listed once": "卡池里每个模型都要填名称，且不能重复",
-    "Cards per video must be whole numbers from 0 to 20, with resolutions written like 720p:2": "每个视频张数须为 0 到 20 的整数，分辨率按 720p:2 的格式填写",
     "Each pack needs its own number of cards": "每个礼包的张数要填写，且不能重复",
     "Each pack needs a price in yuan": "每个礼包都要填写价格（元）",
     "Validity must be a whole number of days": "有效期须为整数天数",
@@ -10448,6 +10443,14 @@
     "All expired works here, including ones not loaded yet, are removed from your works in this browser. This cannot be undone. Works that have not expired are not affected. Usage records, and any prompts kept on our servers, stay.": "所有已过期的作品（包括还没加载出来的）都会从此浏览器的「我的作品」中移除，且无法恢复。未过期的作品不受影响。使用记录以及服务器上保存的提示词（如有）会保留。",
     "Expired works cleared": "已清除过期作品",
     "{{count}} settings": "{{count}} 项",
-    "Rarely used": "不常用"
+    "Rarely used": "不常用",
+    "Pick from the models charged per video, then choose how many cards a video takes at each resolution.": "从按条计费的模型里选，再选每个分辨率的视频用几张卡。",
+    "Not offered": "不开放",
+    "No longer sold per video": "已不再按条售卖",
+    "Each video": "每个视频",
+    "No model is sold per video right now": "目前没有按条计费的模型",
+    "Every per-video model is in the pool": "按条模型都已加入卡池",
+    "Each pool model can be listed only once": "同一个模型只能加入一次",
+    "Each pool model needs at least one resolution on offer": "每个模型至少要开放一个分辨率"
   }
 }

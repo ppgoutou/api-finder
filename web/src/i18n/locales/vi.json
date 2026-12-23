@@ -10392,9 +10392,6 @@
     "#{{id}} {{name}} · {{count}} cards": "#{{id}} {{name}} · {{count}} thẻ",
     "Unknown user": "Người dùng không xác định",
     "Card pool": "Nhóm mô hình dùng thẻ",
-    "Models testers pay for with cards. Cards per video applies to every resolution unless one is listed, such as 1080p:2, 4k:0. 0 means not offered for cards.": "Các mô hình người thử nghiệm trả bằng thẻ. Số thẻ mỗi video áp dụng cho mọi độ phân giải trừ những độ phân giải được ghi riêng, ví dụ 1080p:2, 4k:0. 0 nghĩa là không dùng thẻ.",
-    "Cards per video": "Số thẻ mỗi video",
-    "By resolution (optional)": "Theo độ phân giải (không bắt buộc)",
     "Add a model": "Thêm mô hình",
     "Card packs": "Gói thẻ",
     "What testers can exchange with wallet balance. Leave empty to offer no pack.": "Các gói người thử nghiệm có thể đổi bằng số dư ví. Để trống nếu không bán gói nào.",
@@ -10406,8 +10403,6 @@
     "Give or take back cards": "Cấp hoặc thu hồi thẻ",
     "Takes effect at once, without saving. Taking back removes unused cards only.": "Có hiệu lực ngay, không cần lưu. Thu hồi chỉ lấy lại thẻ chưa dùng.",
     "Tester IDs must be user IDs separated by commas": "Danh sách thử nghiệm phải là các ID người dùng cách nhau bằng dấu phẩy",
-    "Each pool model needs a name, listed once": "Mỗi mô hình trong nhóm cần có tên và chỉ ghi một lần",
-    "Cards per video must be whole numbers from 0 to 20, with resolutions written like 720p:2": "Số thẻ mỗi video phải là số nguyên từ 0 đến 20, độ phân giải ghi theo dạng 720p:2",
     "Each pack needs its own number of cards": "Mỗi gói cần có số thẻ riêng",
     "Each pack needs a price in yuan": "Mỗi gói cần có giá tính bằng tệ",
     "Validity must be a whole number of days": "Hạn dùng phải là số ngày nguyên",
@@ -10448,6 +10443,14 @@
     "All expired works here, including ones not loaded yet, are removed from your works in this browser. This cannot be undone. Works that have not expired are not affected. Usage records, and any prompts kept on our servers, stay.": "Tất cả tác phẩm đã hết hạn, kể cả những tác phẩm chưa được tải, sẽ bị xóa khỏi tác phẩm của bạn trong trình duyệt này. Không thể hoàn tác. Tác phẩm chưa hết hạn không bị ảnh hưởng. Lịch sử sử dụng và các prompt được lưu trên máy chủ của chúng tôi (nếu có) vẫn được giữ lại.",
     "Expired works cleared": "Đã xóa các tác phẩm hết hạn",
     "{{count}} settings": "{{count}} cài đặt",
-    "Rarely used": "Ít dùng"
+    "Rarely used": "Ít dùng",
+    "Pick from the models charged per video, then choose how many cards a video takes at each resolution.": "Chọn từ các mô hình tính phí theo video, rồi chọn số thẻ cho mỗi video ở từng độ phân giải.",
+    "Not offered": "Không cung cấp",
+    "No longer sold per video": "Không còn bán theo video",
+    "Each video": "Mỗi video",
+    "No model is sold per video right now": "Hiện không có mô hình nào bán theo video",
+    "Every per-video model is in the pool": "Mọi mô hình theo video đều đã có trong nhóm",
+    "Each pool model can be listed only once": "Mỗi mô hình chỉ được thêm một lần",
+    "Each pool model needs at least one resolution on offer": "Mỗi mô hình cần mở ít nhất một độ phân giải"
   }
 }

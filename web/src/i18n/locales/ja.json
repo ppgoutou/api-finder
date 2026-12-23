@@ -10392,9 +10392,6 @@
     "#{{id}} {{name}} · {{count}} cards": "#{{id}} {{name}} · {{count}} 枚",
     "Unknown user": "不明なユーザー",
     "Card pool": "カードプール",
-    "Models testers pay for with cards. Cards per video applies to every resolution unless one is listed, such as 1080p:2, 4k:0. 0 means not offered for cards.": "テスターがカードで支払うモデルです。「動画 1 本の枚数」は、1080p:2, 4k:0 のように個別に指定した解像度を除くすべての解像度に適用されます。0 はカード対象外です。",
-    "Cards per video": "動画 1 本の枚数",
-    "By resolution (optional)": "解像度別（任意）",
     "Add a model": "モデルを追加",
     "Card packs": "カードパック",
     "What testers can exchange with wallet balance. Leave empty to offer no pack.": "テスターがウォレット残高で交換できるパックです。空欄にするとパックは提供されません。",
@@ -10406,8 +10403,6 @@
     "Give or take back cards": "カードの付与と回収",
     "Takes effect at once, without saving. Taking back removes unused cards only.": "保存せずにすぐ反映されます。回収されるのは未使用のカードだけです。",
     "Tester IDs must be user IDs separated by commas": "テスターはカンマ区切りのユーザー ID で入力してください",
-    "Each pool model needs a name, listed once": "プールの各モデルには名前が必要で、重複はできません",
-    "Cards per video must be whole numbers from 0 to 20, with resolutions written like 720p:2": "動画 1 本の枚数は 0〜20 の整数で、解像度は 720p:2 の形式で入力してください",
     "Each pack needs its own number of cards": "各パックにはそれぞれ異なる枚数が必要です",
     "Each pack needs a price in yuan": "各パックには元建ての価格が必要です",
     "Validity must be a whole number of days": "有効期間は整数の日数で入力してください",
@@ -10448,6 +10443,14 @@
     "All expired works here, including ones not loaded yet, are removed from your works in this browser. This cannot be undone. Works that have not expired are not affected. Usage records, and any prompts kept on our servers, stay.": "期限切れの作品は、まだ読み込まれていないものも含めて、このブラウザの作品一覧から削除されます。この操作は元に戻せません。期限内の作品には影響しません。利用記録と、サーバーに保存されているプロンプトは残ります。",
     "Expired works cleared": "期限切れの作品を消去しました",
     "{{count}} settings": "{{count}}項目",
-    "Rarely used": "あまり使わない設定"
+    "Rarely used": "あまり使わない設定",
+    "Pick from the models charged per video, then choose how many cards a video takes at each resolution.": "動画単位で課金されるモデルから選び、解像度ごとに動画1本の必要枚数を選びます。",
+    "Not offered": "提供しない",
+    "No longer sold per video": "動画単位の販売は終了しました",
+    "Each video": "動画1本",
+    "No model is sold per video right now": "現在、動画単位のモデルはありません",
+    "Every per-video model is in the pool": "動画単位のモデルはすべて追加済みです",
+    "Each pool model can be listed only once": "同じモデルは一度しか追加できません",
+    "Each pool model needs at least one resolution on offer": "各モデルで少なくとも1つの解像度を提供してください"
   }
 }
