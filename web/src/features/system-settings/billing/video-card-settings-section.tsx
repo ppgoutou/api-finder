@@ -33,6 +33,7 @@ import {
   getVideoCardSettings,
   grantVideoCards,
   updateVideoCardSettings,
+  VIDEO_CARD_COSTS_QUERY_KEY,
   VIDEO_CARD_SETTINGS_QUERY_KEY,
   VIDEO_CARDS_QUERY_KEY,
   type VideoCardSettings,
@@ -41,6 +42,7 @@ import {
 import { SettingsSwitchField } from '../components/settings-form-layout'
 import { SettingsPageFormActions } from '../components/settings-page-context'
 import { SettingsSection } from '../components/settings-section'
+import { VideoCardCostOverview } from './video-card-costs'
 import {
   draftFromVideoCardSettings,
   videoCardSettingsFromDraft,
@@ -428,6 +430,16 @@ function SettingsEditor(props: {
 
       <div className='flex flex-col gap-3'>
         <SubHeading
+          title={t('Card cost')}
+          hint={t(
+            'What suppliers charged for videos paid with cards. Videos whose cards were returned are left out.'
+          )}
+        />
+        <VideoCardCostOverview />
+      </div>
+
+      <div className='flex flex-col gap-3'>
+        <SubHeading
           title={t('Validity')}
           hint={t(
             'How long new cards last. Cards already handed out keep their own date.'
@@ -491,6 +503,7 @@ export function VideoCardSettingsSection() {
       queryKey: VIDEO_CARD_SETTINGS_QUERY_KEY,
     })
     void queryClient.invalidateQueries({ queryKey: VIDEO_CARDS_QUERY_KEY })
+    void queryClient.invalidateQueries({ queryKey: VIDEO_CARD_COSTS_QUERY_KEY })
   }
 
   return (

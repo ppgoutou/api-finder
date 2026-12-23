@@ -321,6 +321,24 @@ func routeLineCosts(modelName string, usage map[string]any) map[int]float64 {
 	return priced
 }
 
+// RouteLineRequestCost is what one request costs on the line that served it,
+// whatever the route says of the line now. perVideo is true when the line has
+// one price for a video, which leaves the number of videos to the caller. A
+// line priced by usage has no cost for a request that lacks a field it reads.
+func RouteLineRequestCost(modelName string, channelID int, usage map[string]any) (cost float64, perVideo bool, ok bool) {
+	if expression, byUsage := GetModelRouteCostExprs()[modelName][channelID]; byUsage {
+		for key := range billingexpr.UsedUsageKeys(expression) {
+			if _, given := usage[key]; !given {
+				return 0, false, false
+			}
+		}
+		cost, ok = ExpressionRequestCost(expression, usage)
+		return cost, false, ok
+	}
+	cost, ok = GetModelRouteCosts()[modelName][channelID]
+	return cost, true, ok && cost > 0
+}
+
 // RouteRequestLineCosts is what one request costs on each line of a model
 // priced on the request's own usage where a line is priced by usage. Paused
 // lines are left out.

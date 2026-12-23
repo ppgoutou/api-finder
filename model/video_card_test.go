@@ -229,3 +229,57 @@ func TestVideoCardExchangePaysFromWallet(t *testing.T) {
 		require.ErrorIs(t, err, ErrVideoCardPackUnavailable, "pack of %d", cardsInPack)
 	}
 }
+
+func TestVideoCardCostStatsCoverKeptCardsOnly(t *testing.T) {
+	setupVideoCardTest(t, operation_setting.VideoCardSetting{})
+	const userID = 7
+	insertVideoCardUser(t, userID, 0)
+	gifted := insertVideoCardBatch(t, userID, 1, false, 100)
+	bought := insertVideoCardBatch(t, userID, 3, false, 200)
+	require.NoError(t, DB.Model(bought).Update("paid_quota", 1000).Error)
+	use := func(ref, resolution string, cards int) {
+		require.NoError(t, ConsumeVideoCards(VideoCardUse{UserId: userID, Cards: cards, Ref: ref, ModelName: "flat", Resolution: resolution}))
+	}
+	supply := int64(300)
+
+	// One gifted and one bought card pay for the first video.
+	use("task_mixed", "720p", 2)
+	paid, err := RecordVideoCardSupply("task_mixed", &supply)
+	require.NoError(t, err)
+	assert.Equal(t, int64(333), paid)
+	use("task_unknown", "1080p", 1)
+	paid, err = RecordVideoCardSupply("task_unknown", nil)
+	require.NoError(t, err)
+	assert.Equal(t, int64(333), paid)
+	use("task_returned", "720p", 1)
+	_, err = RecordVideoCardSupply("task_returned", &supply)
+	require.NoError(t, err)
+	_, err = RefundVideoCards("task_returned")
+	require.NoError(t, err)
+
+	stats, err := GetVideoCardCostStats(0)
+	require.NoError(t, err)
+	assert.Equal(t, []VideoCardCostStat{
+		{ModelName: "flat", Resolution: "1080p", Tasks: 1, Cards: 1, PaidQuota: 333},
+		{ModelName: "flat", Resolution: "720p", Tasks: 1, Cards: 2, PaidQuota: 333, CostedCards: 2, SupplyQuota: 300},
+	}, stats)
+
+	stats, err = GetVideoCardCostStats(common.GetTimestamp() + 60)
+	require.NoError(t, err)
+	assert.Empty(t, stats)
+
+	// The owner's own card history says nothing about either amount.
+	logs, _, err := GetVideoCardLogs(userID, 0, 10)
+	require.NoError(t, err)
+	encoded, err := common.Marshal(logs)
+	require.NoError(t, err)
+	assert.NotContains(t, string(encoded), "quota")
+
+	// Cards returned after their batch expired keep what was paid for them.
+	require.NoError(t, DB.Model(&VideoCardBatch{}).Where("id IN ?", []int{gifted.Id, bought.Id}).Update("expires_at", 1).Error)
+	_, err = RefundVideoCards("task_unknown")
+	require.NoError(t, err)
+	var returned VideoCardBatch
+	require.NoError(t, DB.Order("id desc").First(&returned).Error)
+	assert.Equal(t, 333, returned.PaidQuota)
+}

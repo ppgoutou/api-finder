@@ -51,7 +51,11 @@ type VideoCardBatch struct {
 
 // VideoCardLog is one movement of cards in or out of a batch. Ref is the
 // public id of the task a consumption paid for; Refunded marks a consumption
-// whose cards went back, which is what keeps a refund to once.
+// whose cards went back, which is what keeps a refund to once. PaidQuota is
+// the part of the batch's price a movement's cards stand for, 0 for free ones.
+// SupplyQuota is what the supplier charges for the task, on the task's first
+// row alone; it stays null while the cost is not known. Both are kept from the
+// owner of the cards.
 type VideoCardLog struct {
 	Id         int    `json:"id"`
 	UserId     int    `json:"user_id" gorm:"not null;default:0;index:idx_video_card_log_user,priority:1"`
@@ -63,6 +67,9 @@ type VideoCardLog struct {
 	Resolution string `json:"resolution" gorm:"type:varchar(32);not null;default:''"`
 	Refunded   bool   `json:"refunded"`
 	CreatedAt  int64  `json:"created_at" gorm:"bigint;index:idx_video_card_log_user,priority:2"`
+
+	PaidQuota   int64  `json:"-" gorm:"bigint;not null;default:0"`
+	SupplyQuota *int64 `json:"-" gorm:"bigint"`
 }
 
 // VideoCardUse describes the request a consumption pays for.
@@ -151,6 +158,15 @@ func ExchangeVideoCards(userId int, cards int) (*VideoCardBatch, error) {
 	return batch, nil
 }
 
+// paidFor is the part of the batch's price that some of its cards stand for.
+func (b VideoCardBatch) paidFor(cards int) int64 {
+	if b.Total <= 0 {
+		return 0
+	}
+	return decimal.NewFromInt(int64(b.PaidQuota)).Mul(decimal.NewFromInt(int64(cards))).
+		Div(decimal.NewFromInt(int64(b.Total))).Round(0).IntPart()
+}
+
 // takeVideoCards removes cards from the user's live batches, the one that
 // expires first before the others, and records each batch it took from.
 func takeVideoCards(tx *gorm.DB, use VideoCardUse, kind string, now int64) error {
@@ -178,7 +194,7 @@ func takeVideoCards(tx *gorm.DB, use VideoCardUse, kind string, now int64) error
 			return ErrVideoCardsInsufficient
 		}
 		log := &VideoCardLog{UserId: use.UserId, BatchId: batch.Id, Kind: kind, Cards: take, Ref: use.Ref,
-			ModelName: use.ModelName, Resolution: use.Resolution, CreatedAt: now}
+			ModelName: use.ModelName, Resolution: use.Resolution, CreatedAt: now, PaidQuota: batch.paidFor(take)}
 		if err := tx.Create(log).Error; err != nil {
 			return err
 		}
@@ -246,13 +262,13 @@ func RefundVideoCards(ref string) (int, error) {
 				}
 			} else {
 				batch = VideoCardBatch{UserId: batch.UserId, Source: batch.Source, WebOnly: batch.WebOnly, Total: use.Cards,
-					Remaining: use.Cards, ExpiresAt: now + videoCardRefundGraceSeconds, CreatedAt: now}
+					PaidQuota: int(use.PaidQuota), Remaining: use.Cards, ExpiresAt: now + videoCardRefundGraceSeconds, CreatedAt: now}
 				if err := tx.Create(&batch).Error; err != nil {
 					return err
 				}
 			}
 			log := &VideoCardLog{UserId: use.UserId, BatchId: batch.Id, Kind: VideoCardLogRefund, Cards: use.Cards, Ref: ref,
-				ModelName: use.ModelName, Resolution: use.Resolution, CreatedAt: now}
+				ModelName: use.ModelName, Resolution: use.Resolution, CreatedAt: now, PaidQuota: use.PaidQuota}
 			if err := tx.Create(log).Error; err != nil {
 				return err
 			}
@@ -297,4 +313,64 @@ func GetVideoCardLogs(userId int, startIdx int, num int) ([]VideoCardLog, int64,
 	var logs []VideoCardLog
 	err := query.Order("id desc").Limit(num).Offset(startIdx).Find(&logs).Error
 	return logs, total, err
+}
+
+// RecordVideoCardSupply keeps what the supplier charges for the task that ref
+// names, nil when it is not known, and returns the price its cards were bought
+// for.
+func RecordVideoCardSupply(ref string, supply *int64) (paid int64, err error) {
+	if ref == "" {
+		return 0, ErrVideoCardInvalid
+	}
+	err = DB.Transaction(func(tx *gorm.DB) error {
+		paid = 0
+		var uses []VideoCardLog
+		if err := lockForUpdate(tx).Where("ref = ? AND kind = ?", ref, VideoCardLogConsume).Order("id asc").Find(&uses).Error; err != nil {
+			return err
+		}
+		for i, use := range uses {
+			paid += use.PaidQuota
+			if supply == nil {
+				continue
+			}
+			share := int64(0)
+			if i == 0 {
+				share = *supply
+			}
+			if err := tx.Model(&VideoCardLog{}).Where("id = ?", use.Id).Update("supply_quota", share).Error; err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	return paid, err
+}
+
+// VideoCardCostStat is what one model cost at one resolution for the videos
+// cards paid for. CostedCards are the cards of the tasks whose supply cost is
+// known, the ones SupplyQuota covers.
+type VideoCardCostStat struct {
+	ModelName   string `json:"model_name"`
+	Resolution  string `json:"resolution"`
+	Tasks       int64  `json:"tasks"`
+	Cards       int64  `json:"cards"`
+	PaidQuota   int64  `json:"paid_quota"`
+	CostedCards int64  `json:"costed_cards"`
+	SupplyQuota int64  `json:"supply_quota"`
+}
+
+// GetVideoCardCostStats adds up the card payments made since a time, by model
+// and resolution. Tasks whose cards went back cost nothing and are left out.
+func GetVideoCardCostStats(since int64) ([]VideoCardCostStat, error) {
+	stats := []VideoCardCostStat{}
+	err := DB.Model(&VideoCardLog{}).
+		Select("model_name, resolution, COUNT(DISTINCT ref) AS tasks, COALESCE(SUM(cards), 0) AS cards, "+
+			"COALESCE(SUM(paid_quota), 0) AS paid_quota, "+
+			"COALESCE(SUM(CASE WHEN supply_quota IS NOT NULL THEN cards ELSE 0 END), 0) AS costed_cards, "+
+			"COALESCE(SUM(supply_quota), 0) AS supply_quota").
+		Where("kind = ? AND refunded = ? AND created_at >= ?", VideoCardLogConsume, false, since).
+		Group("model_name, resolution").
+		Order("model_name, resolution").
+		Scan(&stats).Error
+	return stats, err
 }

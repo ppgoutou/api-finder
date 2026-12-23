@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strconv"
 	"testing"
 	"time"
 
@@ -2092,4 +2093,69 @@ func TestRefundTaskQuota_VideoCards(t *testing.T) {
 	// A second refund finds nothing left to return.
 	assert.True(t, RefundTaskQuota(ctx, task, "again"))
 	assert.Equal(t, 4, videoCardsLeft(t, userID))
+}
+
+func TestLogTaskConsumptionRecordsVideoCardSupplyCost(t *testing.T) {
+	const modelName, userID, channelID = "flat", 75, 75
+	usageExpr := `tier("base", u("seconds") * 0.01)`
+	tests := []struct {
+		name       string
+		costs      string
+		exprs      string
+		facts      map[string]any
+		paidQuota  int
+		wantSupply any
+	}{
+		{name: "the serving line's price per video", costs: `{"flat":{"75":0.2,"76":0.9}}`, facts: map[string]any{"resolution": "720p"}, paidQuota: 400_000, wantSupply: 0.2 * common.QuotaPerUnit},
+		{name: "several videos cost the line's price each", costs: `{"flat":{"75":0.2}}`, facts: map[string]any{"videos": float64(2)}, wantSupply: 0.4 * common.QuotaPerUnit},
+		{name: "a line priced by usage", costs: `{"flat":{"75":0.2}}`, exprs: `{"flat":{"75":` + strconv.Quote(usageExpr) + `}}`, facts: map[string]any{"seconds": float64(8)}, wantSupply: 0.08 * common.QuotaPerUnit},
+		{name: "a line without a cost takes the model's supply price", costs: `{"flat":{"76":0.9}}`, facts: map[string]any{"seconds": float64(5)}, wantSupply: float64(1000)},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			setupVideoCardBilling(t, operation_setting.VideoCardSetting{})
+			require.NoError(t, model.LoadModelRouteCosts(tt.costs))
+			require.NoError(t, model.LoadModelRouteCostExprs(tt.exprs))
+			t.Cleanup(func() {
+				require.NoError(t, model.LoadModelRouteCosts(""))
+				require.NoError(t, model.LoadModelRouteCostExprs(""))
+			})
+			seedUser(t, userID, 0)
+			seedChannel(t, channelID)
+			batch, err := model.GrantVideoCards(userID, 2, false, 0, "")
+			require.NoError(t, err)
+			require.NoError(t, model.DB.Model(batch).Update("paid_quota", tt.paidQuota).Error)
+
+			c, _ := gin.CreateTestContext(httptest.NewRecorder())
+			c.Request = httptest.NewRequest(http.MethodPost, "/v1/videos", nil)
+			info := videoCardRelayInfo(userID, modelName, "task_supply", tt.facts)
+			info.ChannelMeta = &relaycommon.ChannelMeta{ChannelId: channelID}
+			info.PriceData.Quota = 2000
+			info.TieredBillingSnapshot.BillingMode = "tiered_expr"
+			info.TieredBillingSnapshot.ModelName = modelName
+			info.TieredBillingSnapshot.GroupRatio = 2
+			require.Nil(t, PreConsumeVideoCards(c, info, 1, "720p"))
+			task := makeTask(userID, channelID, 0, 0, BillingSourceVideoCard, 0)
+			task.TaskID = "task_supply"
+			task.PrivateData.VideoCards = 1
+
+			LogTaskConsumption(c, info, task)
+
+			log := getLastLog(t)
+			require.NotNil(t, log)
+			assert.Zero(t, log.Quota)
+			var other map[string]any
+			require.NoError(t, common.UnmarshalJsonStr(log.Other, &other))
+			adminInfo, _ := other["admin_info"].(map[string]any)
+			assert.Equal(t, map[string]any{"revenue_quota": float64(tt.paidQuota / 2), "supply_quota": tt.wantSupply}, adminInfo["gross_margin"])
+			delete(other, "admin_info")
+			assert.NotContains(t, other, "gross_margin", "the owner of the log must not see the supply price")
+
+			stats, err := model.GetVideoCardCostStats(0)
+			require.NoError(t, err)
+			require.Len(t, stats, 1)
+			assert.EqualValues(t, tt.wantSupply, stats[0].SupplyQuota)
+			assert.EqualValues(t, 1, stats[0].CostedCards)
+		})
+	}
 }
