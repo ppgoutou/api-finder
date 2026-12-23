@@ -10343,6 +10343,8 @@
     "Yes. Call the model with your API key as usual and the cards are taken from your account. Cards marked as site only cannot be used this way.": "可以。照常用你的 API 金鑰呼叫模型，會從帳號裡扣卡。標著僅限網站使用的卡不能用於 API。",
     "Can cards be turned into balance?": "影片卡能換成餘額嗎？",
     "No. Cards pay for videos only, and wallet balance cannot buy cards.": "不能。影片卡只能用來生成影片，餘額也不能購買影片卡。",
+    "Can I get a refund for cards?": "影片卡能退款嗎？",
+    "No. Cards cannot be refunded once bought, used or not. A duplicate charge, or a refund the law requires, is still paid back: contact support.": "不能。影片卡售出後不退款，用沒用過都一樣。重複扣款，或法律規定必須退款的，請聯絡客服處理。",
     "Models for video cards": "影片卡可用的模型",
     "Paid for with video cards instead of balance, whatever the length of the video.": "用影片卡生成，不扣餘額，影片長短都一樣。",
     "See video cards": "查看影片卡",
@@ -10591,7 +10593,7 @@
     "{{count}} extra": "含加送 {{count}} 張",
     "Buy for {{price}}": "{{price}} 購買",
     "Buy {{count}} video cards": "購買 {{count}} 張影片卡",
-    "Valid for {{days}} days. Cards cannot be turned into balance.": "有效期 {{days}} 天，影片卡不能換回餘額。",
+    "Valid for {{days}} days. Cards cannot be refunded or turned into balance.": "有效期 {{days}} 天，售出不退，也不能換回餘額。",
     "Your first payment on the site brings extra cards when it buys a pack.": "首次付費直接購買影片卡，加送影片卡。",
     "Online payment is not available right now.": "暫時無法線上付款。",
     "Send at least {{amount}} in total. If less arrives before the order ends, it is added to your balance instead of buying cards.": "到帳總額需達到 {{amount}}。訂單結束前沒有付足，收到的金額會充入餘額，不發放影片卡。",
@@ -10615,7 +10617,7 @@
     "While video cards are in internal testing, only testers can redeem these codes.": "影片卡內測期間，只有內測帳號能兌換這種兌換碼。",
     "Only admins see it. Leave it empty to use the number of cards.": "只有管理員能看到，方便以後查找。不填就用張數當名稱。",
     "This code brings {{cards}} video cards. That cannot be changed.": "這個兌換碼可兌換 {{cards}} 張影片卡，張數不能修改。",
-    "Buy a video card code in the shop, then redeem it here. A balance code only adds balance.": "去小店買「影片卡兌換碼」，再回到這裡兌換。餘額兌換碼只加餘額，不會發卡。",
+    "Buy a video card code in the shop, then redeem it here. Video card codes cannot be refunded. A balance code only adds balance.": "去小店買「影片卡兌換碼」，再回到這裡兌換。影片卡兌換碼售出不退。餘額兌換碼只加餘額，不會發卡。",
     "Got {{cards}} video cards with a redemption code, code ID {{id}}": "透過兌換碼獲得 {{cards}} 張影片卡，兌換碼ID {{id}}"
   }
 }

@@ -110,6 +110,7 @@ test('a pack shows both extras and is paid for in USDT with the total said first
   expect(await screen.findByText('First payment')).toBeVisible()
   await user.click(screen.getByRole('button', { name: /^Buy for/ }))
   const dialog = await screen.findByRole('dialog')
+  expect(within(dialog).getByText(/Cards cannot be refunded/)).toBeVisible()
   // Stripe comes first: 20 cards and 3 for a first payment.
   expect(within(dialog).getByText('23 cards')).toBeVisible()
   await user.click(within(dialog).getByRole('radio', { name: /USDT/ }))

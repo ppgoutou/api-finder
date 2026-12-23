@@ -10343,6 +10343,8 @@
     "Yes. Call the model with your API key as usual and the cards are taken from your account. Cards marked as site only cannot be used this way.": "Yes. Call the model with your API key as usual and the cards are taken from your account. Cards marked as site only cannot be used this way.",
     "Can cards be turned into balance?": "Can cards be turned into balance?",
     "No. Cards pay for videos only, and wallet balance cannot buy cards.": "No. Cards pay for videos only, and wallet balance cannot buy cards.",
+    "Can I get a refund for cards?": "Can I get a refund for cards?",
+    "No. Cards cannot be refunded once bought, used or not. A duplicate charge, or a refund the law requires, is still paid back: contact support.": "No. Cards cannot be refunded once bought, used or not. A duplicate charge, or a refund the law requires, is still paid back: contact support.",
     "Models for video cards": "Models for video cards",
     "Paid for with video cards instead of balance, whatever the length of the video.": "Paid for with video cards instead of balance, whatever the length of the video.",
     "See video cards": "See video cards",
@@ -10591,7 +10593,7 @@
     "{{count}} extra": "{{count}} extra",
     "Buy for {{price}}": "Buy for {{price}}",
     "Buy {{count}} video cards": "Buy {{count}} video cards",
-    "Valid for {{days}} days. Cards cannot be turned into balance.": "Valid for {{days}} days. Cards cannot be turned into balance.",
+    "Valid for {{days}} days. Cards cannot be refunded or turned into balance.": "Valid for {{days}} days. Cards cannot be refunded or turned into balance.",
     "Your first payment on the site brings extra cards when it buys a pack.": "Your first payment on the site brings extra cards when it buys a pack.",
     "Online payment is not available right now.": "Online payment is not available right now.",
     "Send at least {{amount}} in total. If less arrives before the order ends, it is added to your balance instead of buying cards.": "Send at least {{amount}} in total. If less arrives before the order ends, it is added to your balance instead of buying cards.",
@@ -10615,7 +10617,7 @@
     "While video cards are in internal testing, only testers can redeem these codes.": "While video cards are in internal testing, only testers can redeem these codes.",
     "Only admins see it. Leave it empty to use the number of cards.": "Only admins see it. Leave it empty to use the number of cards.",
     "This code brings {{cards}} video cards. That cannot be changed.": "This code brings {{cards}} video cards. That cannot be changed.",
-    "Buy a video card code in the shop, then redeem it here. A balance code only adds balance.": "Buy a video card code in the shop, then redeem it here. A balance code only adds balance.",
+    "Buy a video card code in the shop, then redeem it here. Video card codes cannot be refunded. A balance code only adds balance.": "Buy a video card code in the shop, then redeem it here. Video card codes cannot be refunded. A balance code only adds balance.",
     "Got {{cards}} video cards with a redemption code, code ID {{id}}": "Got {{cards}} video cards with a redemption code, code ID {{id}}"
   }
 }

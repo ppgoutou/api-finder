@@ -10343,6 +10343,8 @@
     "Yes. Call the model with your API key as usual and the cards are taken from your account. Cards marked as site only cannot be used this way.": "Có. Gọi mô hình bằng khóa API như bình thường, thẻ sẽ được trừ từ tài khoản. Thẻ chỉ dùng trên trang không dùng được theo cách này.",
     "Can cards be turned into balance?": "Có đổi thẻ thành số dư được không?",
     "No. Cards pay for videos only, and wallet balance cannot buy cards.": "Không. Thẻ chỉ dùng để tạo video và không thể mua thẻ bằng số dư.",
+    "Can I get a refund for cards?": "Tôi có được hoàn tiền thẻ không?",
+    "No. Cards cannot be refunded once bought, used or not. A duplicate charge, or a refund the law requires, is still paid back: contact support.": "Không. Thẻ đã mua không được hoàn tiền, dù đã dùng hay chưa. Nếu bị trừ tiền hai lần hoặc pháp luật yêu cầu hoàn tiền, hãy liên hệ bộ phận hỗ trợ.",
     "Models for video cards": "Mô hình dùng thẻ video",
     "Paid for with video cards instead of balance, whatever the length of the video.": "Trả bằng thẻ video thay vì số dư, video dài hay ngắn đều như nhau.",
     "See video cards": "Xem thẻ video",
@@ -10591,7 +10593,7 @@
     "{{count}} extra": "gồm {{count}} thẻ tặng",
     "Buy for {{price}}": "Mua với giá {{price}}",
     "Buy {{count}} video cards": "Mua {{count}} thẻ video",
-    "Valid for {{days}} days. Cards cannot be turned into balance.": "Có hiệu lực {{days}} ngày. Không thể đổi thẻ thành số dư.",
+    "Valid for {{days}} days. Cards cannot be refunded or turned into balance.": "Có hiệu lực {{days}} ngày. Không hoàn tiền và không thể đổi thẻ thành số dư.",
     "Your first payment on the site brings extra cards when it buys a pack.": "Nếu lần thanh toán đầu tiên trên trang dùng để mua gói, bạn được tặng thêm thẻ.",
     "Online payment is not available right now.": "Hiện không thể thanh toán trực tuyến.",
     "Send at least {{amount}} in total. If less arrives before the order ends, it is added to your balance instead of buying cards.": "Gửi tổng cộng ít nhất {{amount}}. Nếu nhận được ít hơn trước khi đơn kết thúc, số tiền sẽ được cộng vào số dư và không cấp thẻ.",
@@ -10615,7 +10617,7 @@
     "While video cards are in internal testing, only testers can redeem these codes.": "Trong thời gian thử nghiệm nội bộ thẻ video, chỉ người thử nghiệm mới đổi được các mã này.",
     "Only admins see it. Leave it empty to use the number of cards.": "Chỉ quản trị viên nhìn thấy. Để trống để dùng số thẻ làm tên.",
     "This code brings {{cards}} video cards. That cannot be changed.": "Mã này đổi được {{cards}} thẻ video. Không thể thay đổi số lượng.",
-    "Buy a video card code in the shop, then redeem it here. A balance code only adds balance.": "Mua mã thẻ video tại cửa hàng rồi đổi tại đây. Mã số dư chỉ cộng số dư.",
+    "Buy a video card code in the shop, then redeem it here. Video card codes cannot be refunded. A balance code only adds balance.": "Mua mã thẻ video tại cửa hàng rồi đổi tại đây. Mã thẻ video không được hoàn tiền. Mã số dư chỉ cộng số dư.",
     "Got {{cards}} video cards with a redemption code, code ID {{id}}": "Đã nhận {{cards}} thẻ video bằng mã đổi thưởng, ID mã {{id}}"
   }
 }
