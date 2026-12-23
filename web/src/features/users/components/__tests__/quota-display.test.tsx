@@ -253,7 +253,7 @@ function UsersPage() {
   )
 }
 
-async function renderUsersList(emptyInvitation = false) {
+async function renderUsersList(emptyInvitation = false, group = 'default') {
   useAuthStore.getState().auth.setUser({ id: 1, username: 'admin', role: 100 })
   const usersResponse = {
     data: {
@@ -271,7 +271,7 @@ async function renderUsersList(emptyInvitation = false) {
             request_count: 0,
             created_at: Math.floor(Date.now() / 1000) - 86400,
             last_login_at: Math.floor(Date.now() / 1000) - 20,
-            group: 'default',
+            group,
             invite_count: emptyInvitation ? 0 : 2,
             aff_history_quota: emptyInvitation ? 0 : 500000,
             inviter_id: emptyInvitation ? 0 : 42,
@@ -338,7 +338,9 @@ it('sends balance sorting to the server and names the inviter and invite count',
 it('sends the order chosen in the sort menu to the server', async () => {
   const get = await renderUsersList()
   await userEvent.click(screen.getByRole('combobox', { name: 'Sort by' }))
-  await userEvent.click(await screen.findByRole('option', { name: 'Most calls' }))
+  await userEvent.click(
+    await screen.findByRole('option', { name: 'Most calls' })
+  )
   await waitFor(() =>
     expect(get).toHaveBeenCalledWith('/api/user/', {
       params: expect.objectContaining({
@@ -376,7 +378,7 @@ it('shows balance above usage on mobile cards in Chinese', async () => {
   }
 })
 
-it('puts email, ID and group under the username, and says so when nothing is known', async () => {
+it('keeps the row to username and email, without default group, ID or direct sign-up', async () => {
   vi.spyOn(Date, 'now').mockReturnValue(Date.UTC(2026, 8, 8, 12))
   await renderUsersList(true)
   const headers = screen
@@ -393,21 +395,29 @@ it('puts email, ID and group under the username, and says so when nothing is kno
   const row = screen.getByRole('row', {
     name: /long-user-name-for-table-layout/,
   })
-  expect(
-    within(row).getByText('No email linked · ID 2 · A display name')
-  ).toBeInTheDocument()
-  expect(within(row).getByText('default')).toBeInTheDocument()
+  expect(within(row).getByText('No email linked')).toBeInTheDocument()
+  expect(within(row).queryByText('default')).not.toBeInTheDocument()
+  expect(within(row).queryByText(/ID 2|A display name/)).not.toBeInTheDocument()
   expect(within(row).getByText('Unknown')).toBeInTheDocument()
-  expect(within(row).getByText('Signed up directly')).toBeInTheDocument()
+  expect(within(row).queryByText('Signed up directly')).not.toBeInTheDocument()
   expect(within(row).getByText('Signed up Sep 7')).toBeInTheDocument()
 })
 
-it('shows the sign-up country by name', async () => {
+it('shows the group next to the username when it is not the default one', async () => {
+  await renderUsersList(false, 'vip')
+  const row = screen.getByRole('row', {
+    name: /long-user-name-for-table-layout/,
+  })
+  expect(within(row).getByText('vip')).toBeInTheDocument()
+})
+
+it('shows the sign-up country by flag and name', async () => {
   await renderUsersList()
   const row = screen.getByRole('row', {
     name: /long-user-name-for-table-layout/,
   })
   expect(within(row).getByText('Japan')).toBeInTheDocument()
+  expect(within(row).getByText('🇯🇵')).toBeInTheDocument()
 })
 
 it('updates the header unit and converted amounts together when currency settings change', () => {

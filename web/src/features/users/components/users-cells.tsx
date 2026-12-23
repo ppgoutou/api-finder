@@ -21,6 +21,7 @@ import { useTranslation } from 'react-i18next'
 import { GroupBadge } from '@/components/group-badge'
 import { LongText } from '@/components/long-text'
 import { StatusBadge } from '@/components/status-badge'
+import { useShortTime } from '@/hooks/use-short-time'
 
 import {
   USER_ROLE,
@@ -29,8 +30,7 @@ import {
   USER_STATUSES,
   isUserDeleted,
 } from '../constants'
-import { useShortTime } from '@/hooks/use-short-time'
-import { formatRegisterCountry } from '../lib'
+import { formatRegisterCountry, registerCountryFlag } from '../lib'
 import type { User } from '../types'
 
 export function UserCell(props: { user: User }) {
@@ -40,7 +40,7 @@ export function UserCell(props: { user: User }) {
   const status = deleted ? USER_STATUS.DELETED : user.status
   const statusConfig = USER_STATUSES[status as keyof typeof USER_STATUSES]
   const roleConfig = USER_ROLES[user.role as keyof typeof USER_ROLES]
-  const showName = user.display_name && user.display_name !== user.username
+  const showGroup = !!user.group && user.group !== 'default'
 
   return (
     <div className='flex min-w-0 flex-col gap-1'>
@@ -48,7 +48,7 @@ export function UserCell(props: { user: User }) {
         <LongText className='max-w-[180px] text-sm font-medium'>
           {user.username}
         </LongText>
-        <GroupBadge group={user.group} className='font-normal' />
+        {showGroup && <GroupBadge group={user.group} className='font-normal' />}
         {user.role >= USER_ROLE.ADMIN && roleConfig && (
           <StatusBadge
             label={t(roleConfig.labelKey)}
@@ -71,13 +71,7 @@ export function UserCell(props: { user: User }) {
         className='text-muted-foreground flex min-w-0 flex-col gap-1 text-xs font-normal'
       >
         <LongText className='max-w-[280px]'>
-          {[
-            user.email || t('No email linked'),
-            `ID ${user.id}`,
-            showName ? user.display_name : null,
-          ]
-            .filter(Boolean)
-            .join(' · ')}
+          {user.email || t('No email linked')}
         </LongText>
         {user.remark && (
           <LongText className='max-w-[280px]'>
@@ -93,7 +87,9 @@ export function SourceCell(props: { user: User; locale: string | undefined }) {
   const { t } = useTranslation()
   const { user } = props
   const inviterId = user.inviter_id ?? 0
-  let origin = t('Signed up directly')
+  const inviteCount = user.invite_count ?? 0
+  const flag = registerCountryFlag(user.register_country ?? undefined)
+  let origin = ''
   if (inviterId > 0) {
     origin = user.inviter_username
       ? t('Invited by {{name}}', { name: user.inviter_username })
@@ -102,23 +98,32 @@ export function SourceCell(props: { user: User; locale: string | undefined }) {
 
   return (
     <div className='min-w-0 space-y-1'>
-      <LongText className='text-sm'>
-        {formatRegisterCountry(
-          user.register_country ?? undefined,
-          props.locale
-        ) || t('Unknown')}
-      </LongText>
-      <div
-        data-table-text='secondary'
-        className='text-muted-foreground text-xs font-normal'
-      >
-        <LongText>{origin}</LongText>
-        {(user.invite_count ?? 0) > 0 && (
-          <LongText>
-            {t('Invited {{count}} users', { count: user.invite_count })}
-          </LongText>
+      <div className='flex min-w-0 items-center gap-2 text-sm'>
+        {flag && (
+          <span aria-hidden='true' className='shrink-0 text-base leading-none'>
+            {flag}
+          </span>
         )}
+        <LongText className='min-w-0'>
+          {formatRegisterCountry(
+            user.register_country ?? undefined,
+            props.locale
+          ) || t('Unknown')}
+        </LongText>
       </div>
+      {(origin || inviteCount > 0) && (
+        <div
+          data-table-text='secondary'
+          className='text-muted-foreground text-xs font-normal'
+        >
+          {origin && <LongText>{origin}</LongText>}
+          {inviteCount > 0 && (
+            <LongText>
+              {t('Invited {{count}} users', { count: inviteCount })}
+            </LongText>
+          )}
+        </div>
+      )}
     </div>
   )
 }
