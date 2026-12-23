@@ -10441,6 +10441,11 @@
     "Refund {{amount}}": "Remboursement {{amount}}",
     "Held amount": "Montant retenu",
     "Charged amount": "Montant facturé",
-    "Refund amount": "Montant remboursé"
+    "Refund amount": "Montant remboursé",
+    "Clear expired": "Effacer les expirées",
+    "Clear all expired images?": "Effacer toutes les images expirées ?",
+    "Clear all expired videos?": "Effacer toutes les vidéos expirées ?",
+    "All expired works here, including ones not loaded yet, are removed from your works in this browser. This cannot be undone. Works that have not expired are not affected. Usage records, and any prompts kept on our servers, stay.": "Toutes les créations expirées, y compris celles qui ne sont pas encore chargées, sont retirées de vos créations dans ce navigateur. Cette action est irréversible. Les créations non expirées ne sont pas concernées. Les historiques d’utilisation et les prompts éventuellement conservés sur nos serveurs restent.",
+    "Expired works cleared": "Créations expirées effacées"
   }
 }

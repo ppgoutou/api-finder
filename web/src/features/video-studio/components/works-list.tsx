@@ -18,7 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Film } from 'lucide-react'
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ConfirmDialog } from '@/components/confirm-dialog'
@@ -40,6 +40,7 @@ import type { TaskLog } from '@/features/usage-logs/types'
 import { useStudioPending } from '@/stores/studio-pending-store'
 
 import { STUDIO_WORKS_QUERY_KEY } from '../constants'
+import { useClearExpired, useSkipCleared } from '../hooks/use-clear-expired'
 import { useDeleteWork } from '../hooks/use-delete-work'
 import { useUnixNow } from '../hooks/use-expiring-works'
 import { useVideoSubmit } from '../hooks/use-video-submit'
@@ -54,6 +55,7 @@ import {
   type WorkFilter,
 } from '../lib/work-retention'
 import type { StudioDraft, VideoTaskRequest } from '../types'
+import { ClearExpiredButton } from './clear-expired-button'
 import { FlaggedReferenceDialog } from './flagged-reference-dialog'
 import { RegenerateDialog } from './regenerate-dialog'
 import { WorkCard, WorkFrame } from './work-card'
@@ -111,6 +113,7 @@ export function WorksList(props: {
   const videoSubmit = useVideoSubmit()
   const submit = videoSubmit.submit
   const { hidden, deleteWork } = useDeleteWork()
+  const { isCleared, clearExpired } = useClearExpired('video')
   const [deleting, setDeleting] = useState<string | null>(null)
   const [viewing, setViewing] = useState<string | null>(null)
   const [regenerating, setRegenerating] = useState<VideoTaskRequest | null>(
@@ -140,6 +143,21 @@ export function WorksList(props: {
         : false,
   })
 
+  const loaded = works.data?.items ?? []
+  const oldest = loaded.at(-1)
+  const showMore = useCallback(
+    () => setPageSize((size) => size + firstPageSize),
+    [firstPageSize]
+  )
+  const hasMore = useSkipCleared({
+    hasMore:
+      Boolean(props.loadMore) && loaded.length < (works.data?.total ?? 0),
+    oldestCleared: oldest !== undefined && isCleared(oldest),
+    pageSize,
+    isFetching: works.isFetching,
+    loadMore: showMore,
+  })
+
   if (works.isLoading) {
     return (
       <div className={gridClassName}>
@@ -149,15 +167,12 @@ export function WorksList(props: {
       </div>
     )
   }
-  const loaded = works.data?.items ?? []
-  const hasMore =
-    Boolean(props.loadMore) && loaded.length < (works.data?.total ?? 0)
   const listedIds = new Set(loaded.map((task) => task.task_id))
   const pending = pendingVideos.filter(
     (video) => !video.taskId || !listedIds.has(video.taskId)
   )
   const entries = loaded
-    .filter((task) => !hidden.includes(task.task_id))
+    .filter((task) => !hidden.includes(task.task_id) && !isCleared(task))
     .map((task) => ({ task, text: textOf(task) }))
   const query = search.trim().toLowerCase()
   const shown = entries.filter(
@@ -221,7 +236,14 @@ export function WorksList(props: {
           onFilterChange={setFilter}
           search={search}
           onSearchChange={setSearch}
-        />
+        >
+          {entries.some(({ task }) => matchesWork(task, 'expired', now)) && (
+            <ClearExpiredButton
+              kind='video'
+              onClear={() => clearExpired(now)}
+            />
+          )}
+        </WorksFilterBar>
       )}
       {shown.length === 0 && shownPending.length === 0 && (
         <Empty className='border'>
@@ -286,7 +308,7 @@ export function WorksList(props: {
           variant='outline'
           className='self-center'
           disabled={works.isFetching}
-          onClick={() => setPageSize((size) => size + firstPageSize)}
+          onClick={showMore}
         >
           {works.isFetching && <Spinner />}
           {t('Load more')}

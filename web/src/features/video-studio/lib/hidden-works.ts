@@ -47,3 +47,40 @@ export function hideTask(taskId: string): string[] {
   }
   return hidden
 }
+
+const CLEARED_KEY = 'video-studio:expired-cleared-at'
+
+export type ClearableKind = 'video' | 'image'
+
+function clearedKey(kind: ClearableKind, userId: number | undefined): string {
+  return `${CLEARED_KEY}:${userId ?? 0}:${kind}`
+}
+
+/**
+ * When the user last cleared their expired works of a kind, in Unix seconds; 0
+ * when never. A time covers works of any number, listed or not, which the
+ * bounded list of hidden tasks could not.
+ */
+export function readExpiredClearedAt(
+  kind: ClearableKind,
+  userId: number | undefined
+): number {
+  try {
+    const value = Number(window.localStorage.getItem(clearedKey(kind, userId)))
+    return Number.isFinite(value) ? value : 0
+  } catch {
+    return 0
+  }
+}
+
+export function storeExpiredClearedAt(
+  kind: ClearableKind,
+  userId: number | undefined,
+  clearedAt: number
+) {
+  try {
+    window.localStorage.setItem(clearedKey(kind, userId), String(clearedAt))
+  } catch {
+    // Storage may be unavailable; the works stay cleared until a reload.
+  }
+}

@@ -277,6 +277,38 @@ describe('WorksList', () => {
     } as never)
   }
 
+  it('clears every expired video after the confirmation and keeps the others', async () => {
+    listTasks([
+      finishedTask('task_kept', 7 * 24 * 3600),
+      finishedTask('task_old', -60),
+      failedTask('task_failed', 'seedance-2.5'),
+    ])
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+    const user = userEvent.setup()
+    render(
+      <QueryClientProvider client={client}>
+        <WorksList loadMore />
+      </QueryClientProvider>
+    )
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Clear expired' })
+    )
+    expect(screen.getAllByRole('article', { hidden: true })).toHaveLength(3)
+    await user.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', {
+        name: 'Clear expired',
+      })
+    )
+
+    await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(2))
+    expect(
+      screen.queryByRole('button', { name: 'Clear expired' })
+    ).not.toBeInTheDocument()
+  })
+
   it('asks with the fee before a failed work is submitted and charged again', async () => {
     rememberTaskPrompt('task_1', REQUEST, 'seedance-2.5 · 1080p · 8s')
     listTasks([failedTask('task_1', 'seedance-2.5')])
