@@ -18,6 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
+import i18next from 'i18next'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -60,7 +61,7 @@ describe('home hero eyebrow', () => {
     expect(screen.queryByText(/Seedance 2\.5/)).toBeNull()
   })
 
-  it('grows the hero copy with the screen but never past 22px', () => {
+  it('sizes the hero copy by screen height, up to 22px, to stay in the bottom third', () => {
     vi.spyOn(api, 'get').mockResolvedValue({
       data: { success: true, data: [] },
     })
@@ -78,7 +79,32 @@ describe('home hero eyebrow', () => {
     // Every size in the copy block is in em of this one base size.
     const copy = screen.getByRole('heading', { level: 1 }).parentElement
     expect(copy?.className).toContain(
-      'text-[length:clamp(1rem,min(1.15vw,2svh),1.375rem)]'
+      'text-[length:clamp(0.8125rem,min(1.9vw,1.8svh),1.375rem)]'
     )
+  })
+
+  it.each([
+    ['en', 'text-[min(5vw,2.75em)]'],
+    ['ru', 'text-[min(3.8vw,2.2em)]'],
+    ['zhCN', 'text-[min(7vw,3em)]'],
+  ])('sizes the %s headline to fit two lines or fewer', async (code, size) => {
+    vi.spyOn(api, 'get').mockResolvedValue({
+      data: { success: true, data: [] },
+    })
+    const previous = i18next.language
+    await i18next.changeLanguage(code)
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+    render(
+      <QueryClientProvider client={client}>
+        <HomePlaybackProvider>
+          <VideoHero />
+        </HomePlaybackProvider>
+      </QueryClientProvider>
+    )
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveClass(size)
+    await i18next.changeLanguage(previous)
   })
 })
