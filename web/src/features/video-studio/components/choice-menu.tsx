@@ -33,8 +33,6 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
 
-import { useComposerMenuClass } from '../lib/composer-night'
-
 interface ChoiceMenuProps<T extends string> {
   /** Menu heading and accessible name of the trigger. */
   label: string
@@ -71,7 +69,6 @@ interface ChoiceMenuProps<T extends string> {
 
 /** Compact toolbar button that picks one value from a short list. */
 export function ChoiceMenu<T extends string>(props: ChoiceMenuProps<T>) {
-  const menuClass = useComposerMenuClass()
   const selected = props.options.find((option) => option.value === props.value)
   const sections: { group: string; options: ChoiceMenuProps<T>['options'] }[] =
     []
@@ -110,10 +107,7 @@ export function ChoiceMenu<T extends string>(props: ChoiceMenuProps<T>) {
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align='start'
-        className={cn(
-          'w-auto max-w-[calc(100vw-1.5rem)] min-w-48',
-          menuClass
-        )}
+        className='w-auto max-w-[calc(100vw-1.5rem)] min-w-48'
       >
         <DropdownMenuGroup>
           <DropdownMenuLabel>{props.label}</DropdownMenuLabel>

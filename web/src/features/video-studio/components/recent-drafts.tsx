@@ -30,10 +30,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { formatTimestamp } from '@/lib/format'
-import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
 
-import { useComposerMenuClass } from '../lib/composer-night'
 import { readRecentDrafts, type SavedDraft } from '../lib/draft-storage'
 import { localizeMentions } from '../lib/mention-names'
 import type { StudioKind } from '../types'
@@ -44,7 +42,6 @@ export function RecentDrafts(props: {
   onRestore: (draft: SavedDraft) => void
 }) {
   const { t, i18n } = useTranslation()
-  const menuClass = useComposerMenuClass()
   const userId = useAuthStore((state) => state.auth.user?.id)
   // Read when the menu opens, since other actions change the list.
   const [drafts, setDrafts] = useState<SavedDraft[]>([])
@@ -67,7 +64,7 @@ export function RecentDrafts(props: {
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align='end'
-        className={cn('w-80 max-w-[calc(100vw-1.5rem)]', menuClass)}
+        className='w-80 max-w-[calc(100vw-1.5rem)]'
       >
         <DropdownMenuGroup>
           <DropdownMenuLabel>{t('Recent drafts')}</DropdownMenuLabel>

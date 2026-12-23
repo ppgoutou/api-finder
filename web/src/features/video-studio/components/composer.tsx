@@ -49,7 +49,6 @@ import { toIntlLocale } from '@/i18n/languages'
 import { trackEvent } from '@/lib/analytics'
 import { formatNumber } from '@/lib/format'
 import { getLobeIcon } from '@/lib/lobe-icon'
-import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
 
 import { STUDIO_MAX_COUNT, type StudioModel } from '../constants'
@@ -136,7 +135,7 @@ export function Composer(props: ComposerProps) {
   const product = videoCards.open
     ? productOfModel(videoCards.pool, draft.model)
     : 'standard'
-  const night = product === 'cards'
+  const paysWithCards = product === 'cards'
   const offered = videoCards.open
     ? allModels.filter(
         (option) => productOfModel(videoCards.pool, option.name) === product
@@ -144,7 +143,7 @@ export function Composer(props: ComposerProps) {
     : allModels
   // The word that told a per-video line from the standard model of the same
   // name has no use once the two are separate products.
-  const models = night
+  const models = paysWithCards
     ? offered.map((option) => ({
         ...option,
         label: officialModelName(option.label ?? option.name),
@@ -283,7 +282,7 @@ export function Composer(props: ComposerProps) {
 
   const describeModel = (option: StudioModel) => {
     const [shortest, longest] = option.duration
-    if (night) {
+    if (paysWithCards) {
       const costs = option.resolutions.flatMap((resolution) => {
         const cards = cardsForVideo(videoCards.pool, option.name, resolution)
         if (cards === null) return []
@@ -368,7 +367,7 @@ export function Composer(props: ComposerProps) {
 
   let modelMenuLabel = t('Model')
   if (videoCards.open) {
-    modelMenuLabel = night
+    modelMenuLabel = paysWithCards
       ? t('Fun video card models')
       : t('Standard models')
   }
@@ -378,10 +377,10 @@ export function Composer(props: ComposerProps) {
       <ProductSwitch
         value={product}
         onChange={switchProduct}
-        className='mb-4'
+        className='mb-3'
       />
       <ComposerCard
-        night={night}
+        cards={paysWithCards}
         stacked={
           draft.mode === 'reference' &&
           draft.references.length > REFERENCES_BESIDE_PROMPT
@@ -561,10 +560,7 @@ export function Composer(props: ComposerProps) {
               <Button
                 type='button'
                 size='xl'
-                className={cn(
-                  'max-md:w-full',
-                  night && 'text-night bg-white font-semibold hover:bg-white/90'
-                )}
+                className='max-md:w-full'
                 onClick={submit}
                 disabled={submitting || unavailable}
                 title={
