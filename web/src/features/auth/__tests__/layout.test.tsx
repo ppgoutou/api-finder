@@ -65,7 +65,9 @@ describe('auth layout', () => {
     expect(screen.getByRole('form', { name: 'Sign in form' })).toBeInTheDocument()
     const showcase = screen.getByRole('complementary')
     expect(
-      within(showcase).getByRole('heading', { name: /cinematic video/ })
+      within(showcase).getByRole('heading', {
+        name: 'AI video and images online or by API',
+      })
     ).toBeInTheDocument()
     expect(within(showcase).getAllByRole('listitem')).toHaveLength(4)
   })

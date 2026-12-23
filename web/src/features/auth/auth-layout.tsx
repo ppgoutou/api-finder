@@ -85,8 +85,10 @@ function AuthShowcase() {
       <SiteBrand className='relative' />
       <div className='relative my-auto flex flex-col gap-8'>
         <h2 className='font-display text-heading-1'>
-          {t('Turn one sentence into')}{' '}
-          <span className='text-brand-on-dark'>{t('cinematic video')}</span>
+          {t('AI video and images')}{' '}
+          <span className='text-brand-on-dark block'>
+            {t('online or by API')}
+          </span>
         </h2>
         <figure className='bg-ink-raised relative aspect-video overflow-hidden rounded-lg border border-white/10'>
           <ShowcaseVideo
