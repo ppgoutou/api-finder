@@ -91,7 +91,13 @@ export function WelcomeGift() {
       }
       if (drawn.kind === 'none') return { kind: 'none' }
       void queryClient.invalidateQueries({ queryKey: ['wallet'] })
-      return { kind: 'credit', amount: formatQuotaWithCurrency(drawn.quota) }
+      return {
+        kind: 'credit',
+        amount: formatQuotaWithCurrency(drawn.quota),
+        validDays: drawn.credit_expires_at
+          ? Math.round((drawn.credit_expires_at - drawn.created_at) / 86400)
+          : undefined,
+      }
     } catch (error) {
       handleServerError(error)
       void queryClient.invalidateQueries({ queryKey: WELCOME_GIFT_QUERY_KEY })

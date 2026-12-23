@@ -17,8 +17,13 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import type { Row } from '@tanstack/react-table'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+  RouterProvider,
+} from '@tanstack/react-router'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useEffect } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
@@ -26,7 +31,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { api } from '@/lib/api'
 
 import type { User } from '../../types'
-import { DataTableRowActions } from '../data-table-row-actions'
+import { UserDetailDrawer } from '../user-detail-drawer'
 import { UsersDeleteDialog } from '../users-delete-dialog'
 import { UsersProvider, useUsers } from '../users-provider'
 
@@ -57,6 +62,14 @@ function mockVerification(scope: string, proofToken: string) {
         },
       }
     }
+    if (url === '/api/user/2') {
+      return {
+        data: {
+          success: true,
+          data: { ...target, two_fa_enabled: true, passkey_enabled: false },
+        },
+      }
+    }
     return { data: { success: true, data: [] } }
   })
   return {
@@ -81,6 +94,34 @@ function OpenDeleteDialog() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   return null
+}
+
+function OpenDetail() {
+  const { setDetailUser } = useUsers()
+  useEffect(() => setDetailUser(target), [setDetailUser])
+  return null
+}
+
+function renderDetail() {
+  const router = createRouter({
+    routeTree: createRootRoute({
+      component: () => (
+        <UsersProvider>
+          <OpenDetail />
+          <UserDetailDrawer />
+        </UsersProvider>
+      ),
+    }),
+    history: createMemoryHistory({ initialEntries: ['/'] }),
+  })
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  })
+  render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>
+  )
 }
 
 function renderInProvider(children: React.ReactNode) {
@@ -159,19 +200,16 @@ it('cancelling verification leaves the user untouched and returns to the confirm
   expect(del).not.toHaveBeenCalled()
 })
 
-it('disabling a user from the row menu binds the proof to the user and action', async () => {
+it('disabling a user from the detail drawer binds the proof to the user and action', async () => {
   const proof = mockVerification('admin.user.manage', 'manage-proof')
   const post = vi.spyOn(api, 'post').mockImplementation(async (url) => {
     if (url === '/api/verify') return proof
     if (url === '/api/user/manage') return { data: { success: true } }
     throw new Error(`Unexpected POST ${url}`)
   })
-  renderInProvider(
-    <DataTableRowActions row={{ original: target } as Row<User>} />
-  )
-  await userEvent.click(screen.getByRole('button', { name: 'Open menu' }))
+  renderDetail()
   await userEvent.click(
-    await screen.findByRole('menuitem', { name: 'Disable' })
+    await screen.findByRole('button', { name: 'Disable account' })
   )
   expect(post).not.toHaveBeenCalledWith(
     '/api/user/manage',
@@ -196,5 +234,37 @@ it('disabling a user from the row menu binds the proof to the user and action', 
       context: { user_id: 2, action: 'disable' },
     }),
     expect.anything()
+  )
+})
+
+it('offers a two-factor reset only while it is on, and a passkey reset only for a user who has one', async () => {
+  const proof = mockVerification('admin.user.2fa.disable', 'reset-proof')
+  vi.spyOn(api, 'post').mockResolvedValue(proof)
+  const del = vi
+    .spyOn(api, 'delete')
+    .mockResolvedValue({ data: { success: true } })
+  renderDetail()
+
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'Reset 2FA' })
+  )
+  expect(screen.getByText('No passkey')).toBeInTheDocument()
+  expect(
+    screen.queryByRole('button', { name: 'Reset Passkey' })
+  ).not.toBeInTheDocument()
+
+  const confirm = await screen.findByRole('alertdialog')
+  await userEvent.click(
+    within(confirm).getByRole('button', { name: 'Reset 2FA' })
+  )
+  await completeTwoFactorVerification()
+  await waitFor(() =>
+    expect(del).toHaveBeenCalledWith(
+      '/api/user/2/2fa',
+      expect.objectContaining({
+        headers: { 'X-Security-Proof': 'reset-proof' },
+        singleUseAuthorization: true,
+      })
+    )
   )
 })

@@ -33,6 +33,8 @@ var userSortColumns = map[string]string{
 	"id":            "id",
 	"username":      "username",
 	"quota":         "quota",
+	"used_quota":    "used_quota",
+	"request_count": "request_count",
 	"group":         "group",
 	"created_at":    "created_at",
 	"last_login_at": "last_login_at",
@@ -141,9 +143,11 @@ type User struct {
 	RegisterCountry  string                     `json:"register_country" gorm:"type:varchar(8);column:register_country;index"`
 	AuthVersion      int64                      `json:"-" gorm:"type:bigint;not null;default:1;column:auth_version"`
 	AdminPermissions map[string]map[string]bool `json:"admin_permissions,omitempty" gorm:"-:all"`
-	// Invitation rebate totals, filled only by the admin user detail.
-	AffRebateEarnedQuota  int `json:"aff_rebate_earned_quota,omitempty" gorm:"-:all"`
-	AffRebatePendingQuota int `json:"aff_rebate_pending_quota,omitempty" gorm:"-:all"`
+	// Sign-in state and invitation rebate totals, filled only by the admin user detail.
+	TwoFAEnabled          bool `json:"two_fa_enabled,omitempty" gorm:"-:all"`
+	PasskeyEnabled        bool `json:"passkey_enabled,omitempty" gorm:"-:all"`
+	AffRebateEarnedQuota  int  `json:"aff_rebate_earned_quota,omitempty" gorm:"-:all"`
+	AffRebatePendingQuota int  `json:"aff_rebate_pending_quota,omitempty" gorm:"-:all"`
 }
 
 func (user *User) ToBaseUser() *UserBase {
@@ -556,10 +560,18 @@ func GetAllUsers(pageInfo *common.PageInfo, sortOptions ...UserSortOptions) (use
 		return nil, 0, err
 	}
 
-	if err = fillInviteInfo(users); err != nil {
+	if err = FillInviteInfo(users); err != nil {
 		return nil, 0, err
 	}
 	return users, total, nil
+}
+
+// CountUsersRegisteredSince counts accounts created at or after a Unix time,
+// deleted ones included, so it lines up with the total of the admin list.
+func CountUsersRegisteredSince(since int64) (int64, error) {
+	var count int64
+	err := DB.Unscoped().Model(&User{}).Where("created_at >= ?", since).Count(&count).Error
+	return count, err
 }
 
 func SearchUsers(keyword string, group string, role *int, status *int, startIdx int, num int, sortOptions ...UserSortOptions) ([]*User, int64, error) {
@@ -628,15 +640,15 @@ func SearchUsers(keyword string, group string, role *int, status *int, startIdx 
 		return nil, 0, err
 	}
 
-	if err = fillInviteInfo(users); err != nil {
+	if err = FillInviteInfo(users); err != nil {
 		return nil, 0, err
 	}
 	return users, total, nil
 }
 
-// fillInviteInfo sets InviteCount on each user from the users that name it as
+// FillInviteInfo sets InviteCount on each user from the users that name it as
 // inviter, and InviterUsername from the user named by inviter_id.
-func fillInviteInfo(users []*User) error {
+func FillInviteInfo(users []*User) error {
 	if len(users) == 0 {
 		return nil
 	}

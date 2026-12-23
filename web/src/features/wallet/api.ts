@@ -41,6 +41,7 @@ import type {
   AffiliateWithdrawalsResponse,
   AffiliateTransferResponse,
   BillingHistoryResponse,
+  TestCreditResponse,
   CompleteOrderRequest,
   CreemPaymentRequest,
   CreemPaymentResponse,
@@ -66,6 +67,12 @@ export function isApiSuccess(response: ApiResponse): boolean {
  */
 export async function getTopupInfo(): Promise<TopupInfoResponse> {
   const res = await api.get('/api/user/topup/info')
+  return res.data
+}
+
+/** The unexpired test credit in the caller's balance. */
+export async function getTestCredit(): Promise<TestCreditResponse> {
+  const res = await api.get('/api/user/test-credit')
   return res.data
 }
 
@@ -322,7 +329,8 @@ export async function getUserBillingHistory(
 export async function getAllBillingHistory(
   page: number,
   pageSize: number,
-  keyword?: string
+  keyword?: string,
+  userId?: number
 ): Promise<ApiResponse<BillingHistoryResponse>> {
   const params = new URLSearchParams({
     p: page.toString(),
@@ -330,6 +338,9 @@ export async function getAllBillingHistory(
   })
   if (keyword) {
     params.append('keyword', keyword)
+  }
+  if (userId) {
+    params.append('user_id', userId.toString())
   }
   const res = await api.get(`/api/user/topup?${params.toString()}`)
   return res.data

@@ -31,6 +31,9 @@ type UsersContextType = {
   setOpen: (str: UsersDialogType | null) => void
   currentRow: User | null
   setCurrentRow: React.Dispatch<React.SetStateAction<User | null>>
+  /** User whose detail drawer is open; it stays set while a dialog is on top. */
+  detailUser: User | null
+  setDetailUser: React.Dispatch<React.SetStateAction<User | null>>
   refreshTrigger: number
   triggerRefresh: () => void
   /** Step-up ceremony shared by every risky user-management action. */
@@ -46,6 +49,7 @@ const UsersContext = React.createContext<UsersContextType | null>(null)
 export function UsersProvider({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useDialogState<UsersDialogType>(null)
   const [currentRow, setCurrentRow] = useState<User | null>(null)
+  const [detailUser, setDetailUser] = useState<User | null>(null)
   const [refreshTrigger, setRefreshTrigger] = useState(0)
   // The dialog mounts once here; consumers only receive the proof token, and
   // the memoized value keeps dialog keystrokes from re-rendering the table.
@@ -64,6 +68,8 @@ export function UsersProvider({ children }: { children: React.ReactNode }) {
       setOpen,
       currentRow,
       setCurrentRow,
+      detailUser,
+      setDetailUser,
       refreshTrigger,
       triggerRefresh,
       requestVerification,
@@ -73,6 +79,7 @@ export function UsersProvider({ children }: { children: React.ReactNode }) {
       open,
       setOpen,
       currentRow,
+      detailUser,
       refreshTrigger,
       triggerRefresh,
       requestVerification,

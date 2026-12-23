@@ -117,6 +117,23 @@ it('offers both ways to buy from the balance', () => {
   expect(props.onRedeem).toHaveBeenCalled()
 })
 
+it('shows the test credit left in the balance with its expiry date', () => {
+  renderCard({
+    testCredit: {
+      quota: 500_000,
+      expires_at: Date.UTC(2026, 11, 30, 4) / 1000,
+    },
+  })
+  expect(
+    screen.getByText(/其中 .+ 测试金将于 12月30日到期/)
+  ).toBeInTheDocument()
+})
+
+it('says nothing about test credit when none is left', () => {
+  renderCard({ testCredit: { quota: 0, expires_at: 0 } })
+  expect(screen.queryByText(/测试金/)).toBeNull()
+})
+
 it('estimates how many days the balance lasts at the recent pace', () => {
   renderCard()
   expect(screen.getByText('按近 30 天用量约可用 300 天')).toBeInTheDocument()

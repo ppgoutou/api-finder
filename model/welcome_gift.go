@@ -44,6 +44,9 @@ type WelcomeGiftDraw struct {
 	// address for a while.
 	IP        string `json:"-" gorm:"column:ip;type:varchar(64);not null;default:'';index"`
 	CreatedAt int64  `json:"created_at" gorm:"bigint"`
+	// CreditExpiresAt tells the winner of a credit prize when it expires. It
+	// is set on the draw itself only; the test credit record keeps it.
+	CreditExpiresAt int64 `json:"credit_expires_at,omitempty" gorm:"-"`
 }
 
 // welcomeGiftVipGroup returns the VIP group a user in a standard group can be
@@ -209,13 +212,14 @@ func drawWelcomeGiftCredit(draw *WelcomeGiftDraw, prize operation_setting.Welcom
 	}
 	draw.CreditCNY = cny.InexactFloat64()
 	draw.Quota = quota
+	draw.CreditExpiresAt = draw.CreatedAt + testCreditValidSeconds
 	_, err = adjustUserQuota(draw.UserId, common.RoleRootUser, "add", quota, func(tx *gorm.DB, user *User) error {
 		if err := tx.Create(draw).Error; err != nil {
 			return err
 		}
 		// Recorded as test credit, so the business dashboard counts it as a
 		// cost; operator 0 is the system.
-		return tx.Create(&TestCredit{UserId: draw.UserId, Quota: quota, UsedQuotaAtGrant: user.UsedQuota}).Error
+		return tx.Create(&TestCredit{UserId: draw.UserId, Quota: quota, UsedQuotaAtGrant: user.UsedQuota, ExpiresAt: draw.CreditExpiresAt}).Error
 	})
 	if err != nil {
 		return err

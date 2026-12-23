@@ -104,6 +104,16 @@ export async function getUser(id: number): Promise<ApiResponse<User>> {
 }
 
 /**
+ * Count accounts created since a Unix time (seconds)
+ */
+export async function getRegistrationCount(
+  since: number
+): Promise<ApiResponse<{ count: number }>> {
+  const res = await api.get('/api/user/registrations', { params: { since } })
+  return res.data
+}
+
+/**
  * Create a new user. Creating an administrator requires an
  * `admin.user.create` proof.
  */

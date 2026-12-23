@@ -58,11 +58,14 @@ import {
 interface BillingHistoryDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
+  /** Admin only: list the records of this account instead of every account. */
+  user?: { id: number; username: string }
 }
 
 export function BillingHistoryDialog({
   open,
   onOpenChange,
+  user,
 }: BillingHistoryDialogProps) {
   const { t } = useTranslation()
   const {
@@ -78,7 +81,7 @@ export function BillingHistoryDialog({
     handlePageSizeChange,
     handleSearch,
     handleCompleteOrder,
-  } = useBillingHistory()
+  } = useBillingHistory({ userId: user?.id })
 
   const [confirmTradeNo, setConfirmTradeNo] = useState<string | null>(null)
   const { copyToClipboard, copiedText } = useCopyToClipboard({ notify: false })
@@ -99,10 +102,12 @@ export function BillingHistoryDialog({
       <Dialog
         open={open}
         onOpenChange={onOpenChange}
-        title={t('Billing History')}
-        description={t(
-          'View your topup transaction records and payment history'
-        )}
+        title={user ? t('Payment records') : t('Billing History')}
+        description={
+          user
+            ? user.username
+            : t('View your topup transaction records and payment history')
+        }
         contentClassName='flex max-h-(--dialog-available-height) flex-col max-sm:w-screen max-sm:max-w-none max-sm:rounded-none max-sm:p-4 sm:max-w-4xl'
         contentHeight='auto'
         bodyClassName='space-y-3'
