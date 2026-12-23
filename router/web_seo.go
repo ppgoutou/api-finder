@@ -855,7 +855,7 @@ var spaRouteRoots = map[string]bool{
 	"sign-in": true, "sign-up": true, "subscriptions": true,
 	"system-info": true, "system-settings": true, "task-plugins": true,
 	"ugc-kit": true, "usage-logs": true, "user": true, "user-agreement": true, "users": true,
-	"video-api": true, "video-studio": true, "vip": true, "wallet": true,
+	"video-api": true, "video-cards": true, "video-studio": true, "vip": true, "wallet": true,
 }
 
 // legacySiteRoots are first path segments of the site this domain served
@@ -910,7 +910,7 @@ var robotsDisallow = []string{
 	"/users",
 	"/models", "/redemption-codes", "/subscriptions", "/task-plugins",
 	"/playground", "/chat", "/video-studio", "/my-works", "/setup", "/oauth",
-	"/design",
+	"/design", "/video-cards",
 }
 
 func serveRobotsTxt(c *gin.Context) {

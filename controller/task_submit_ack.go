@@ -240,6 +240,7 @@ func failAcknowledgedTask(c *gin.Context, placeholder *model.Task, taskErr *task
 	failed.FailReason = reason
 	failed.PrivateData.SubmissionPending = false
 	failed.PrivateData.RefundedQuota = refunded
+	failed.PrivateData.VideoCardsRefunded = failed.PrivateData.VideoCards
 	won, err := failed.UpdateWithStatus(placeholder.Status)
 	if err != nil {
 		logger.LogError(c, common.LogText("fail queued task %s error: %s", placeholder.TaskID, err.Error()))

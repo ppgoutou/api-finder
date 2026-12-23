@@ -488,6 +488,8 @@ func tasksToDto(tasks []*model.Task, fillUser bool, viewerRole int) []*dto.TaskD
 		item.ConsoleImage = task.IsConsoleImage()
 		item.MediaExpiresAt = taskMediaRetention(task, mediaStoreEnabled)
 		item.RefundedQuota = task.PrivateData.RefundedQuota
+		item.VideoCards = task.PrivateData.VideoCards
+		item.VideoCardsRefunded = task.PrivateData.VideoCardsRefunded
 		if execution := task.PrivateData.Execution; execution != nil {
 			item.RequestID = execution.RequestID
 		}

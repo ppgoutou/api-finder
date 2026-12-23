@@ -357,6 +357,15 @@ func RelayTaskSubmit(c *gin.Context, info *relaycommon.RelayInfo) (*TaskSubmitRe
 	defer submitSlot.Release()
 
 	// 7. 预扣费（仅首次 — 重试时 info.Billing 已存在，跳过）
+	// A user in the video card pool pays a pool model with cards, never with
+	// quota: too few cards refuse the request.
+	if info.Billing == nil && !info.PriceData.FreeModel {
+		if cards, resolution, ok := service.VideoCardCost(info); ok {
+			if taskErr := service.PreConsumeVideoCards(c, info, cards, resolution); taskErr != nil {
+				return nil, taskErr
+			}
+		}
+	}
 	if info.Billing == nil && !info.PriceData.FreeModel {
 		info.ForcePreConsume = true
 		if apiErr := service.PreConsumeBilling(c, info.PriceData.Quota, info); apiErr != nil {

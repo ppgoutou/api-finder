@@ -70,6 +70,7 @@ import { Route as AuthenticatedUsageLogsSectionRouteImport } from './routes/_aut
 import { Route as AuthenticatedUsageLogsAuditRouteImport } from './routes/_authenticated/usage-logs/audit'
 import { Route as AuthenticatedUsageLogsCallsRouteImport } from './routes/_authenticated/usage-logs/calls'
 import { Route as AuthenticatedUsersIndexRouteImport } from './routes/_authenticated/users/index'
+import { Route as AuthenticatedVideoCardsIndexRouteImport } from './routes/_authenticated/video-cards/index'
 import { Route as AuthenticatedVideoStudioIndexRouteImport } from './routes/_authenticated/video-studio/index'
 import { Route as AuthenticatedWalletIndexRouteImport } from './routes/_authenticated/wallet/index'
 import { Route as JaImageApiIndexRouteImport } from './routes/ja/image-api/index'
@@ -420,6 +421,12 @@ const AuthenticatedUsersIndexRoute = AuthenticatedUsersIndexRouteImport.update({
   path: '/users/',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedVideoCardsIndexRoute =
+  AuthenticatedVideoCardsIndexRouteImport.update({
+    id: '/video-cards/',
+    path: '/video-cards/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedVideoStudioIndexRoute =
   AuthenticatedVideoStudioIndexRouteImport.update({
     id: '/video-studio/',
@@ -622,6 +629,7 @@ export interface FileRoutesByFullPath {
   '/task-plugins/': typeof AuthenticatedTaskPluginsIndexRoute
   '/usage-logs/': typeof AuthenticatedUsageLogsIndexRoute
   '/users/': typeof AuthenticatedUsersIndexRoute
+  '/video-cards/': typeof AuthenticatedVideoCardsIndexRoute
   '/video-studio/': typeof AuthenticatedVideoStudioIndexRoute
   '/wallet/': typeof AuthenticatedWalletIndexRoute
   '/ja/image-api/': typeof JaImageApiIndexRoute
@@ -706,6 +714,7 @@ export interface FileRoutesByTo {
   '/task-plugins': typeof AuthenticatedTaskPluginsIndexRoute
   '/usage-logs': typeof AuthenticatedUsageLogsIndexRoute
   '/users': typeof AuthenticatedUsersIndexRoute
+  '/video-cards': typeof AuthenticatedVideoCardsIndexRoute
   '/video-studio': typeof AuthenticatedVideoStudioIndexRoute
   '/wallet': typeof AuthenticatedWalletIndexRoute
   '/ja/image-api': typeof JaImageApiIndexRoute
@@ -794,6 +803,7 @@ export interface FileRoutesById {
   '/_authenticated/task-plugins/': typeof AuthenticatedTaskPluginsIndexRoute
   '/_authenticated/usage-logs/': typeof AuthenticatedUsageLogsIndexRoute
   '/_authenticated/users/': typeof AuthenticatedUsersIndexRoute
+  '/_authenticated/video-cards/': typeof AuthenticatedVideoCardsIndexRoute
   '/_authenticated/video-studio/': typeof AuthenticatedVideoStudioIndexRoute
   '/_authenticated/wallet/': typeof AuthenticatedWalletIndexRoute
   '/ja/image-api/': typeof JaImageApiIndexRoute
@@ -881,6 +891,7 @@ export interface FileRouteTypes {
     | '/task-plugins/'
     | '/usage-logs/'
     | '/users/'
+    | '/video-cards/'
     | '/video-studio/'
     | '/wallet/'
     | '/ja/image-api/'
@@ -965,6 +976,7 @@ export interface FileRouteTypes {
     | '/task-plugins'
     | '/usage-logs'
     | '/users'
+    | '/video-cards'
     | '/video-studio'
     | '/wallet'
     | '/ja/image-api'
@@ -1052,6 +1064,7 @@ export interface FileRouteTypes {
     | '/_authenticated/task-plugins/'
     | '/_authenticated/usage-logs/'
     | '/_authenticated/users/'
+    | '/_authenticated/video-cards/'
     | '/_authenticated/video-studio/'
     | '/_authenticated/wallet/'
     | '/ja/image-api/'
@@ -1540,6 +1553,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedUsersIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/video-cards/': {
+      id: '/_authenticated/video-cards/'
+      path: '/video-cards'
+      fullPath: '/video-cards/'
+      preLoaderRoute: typeof AuthenticatedVideoCardsIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/video-studio/': {
       id: '/_authenticated/video-studio/'
       path: '/video-studio'
@@ -1826,6 +1846,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedTaskPluginsIndexRoute: typeof AuthenticatedTaskPluginsIndexRoute
   AuthenticatedUsageLogsIndexRoute: typeof AuthenticatedUsageLogsIndexRoute
   AuthenticatedUsersIndexRoute: typeof AuthenticatedUsersIndexRoute
+  AuthenticatedVideoCardsIndexRoute: typeof AuthenticatedVideoCardsIndexRoute
   AuthenticatedVideoStudioIndexRoute: typeof AuthenticatedVideoStudioIndexRoute
   AuthenticatedWalletIndexRoute: typeof AuthenticatedWalletIndexRoute
   AuthenticatedModelsDetailModelNameRoute: typeof AuthenticatedModelsDetailModelNameRoute
@@ -1859,6 +1880,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedTaskPluginsIndexRoute: AuthenticatedTaskPluginsIndexRoute,
   AuthenticatedUsageLogsIndexRoute: AuthenticatedUsageLogsIndexRoute,
   AuthenticatedUsersIndexRoute: AuthenticatedUsersIndexRoute,
+  AuthenticatedVideoCardsIndexRoute: AuthenticatedVideoCardsIndexRoute,
   AuthenticatedVideoStudioIndexRoute: AuthenticatedVideoStudioIndexRoute,
   AuthenticatedWalletIndexRoute: AuthenticatedWalletIndexRoute,
   AuthenticatedModelsDetailModelNameRoute:

@@ -21,6 +21,7 @@ import (
 const (
 	CodeBalanceInsufficient       = "balance_insufficient"
 	CodeBalanceInsufficientDetail = "balance_insufficient_detail"
+	CodeVideoCardsInsufficient    = "video_cards_insufficient"
 	CodePromptRequired            = "prompt_required"
 	CodePromptTooLong             = "prompt_too_long"
 	CodeModelRequired             = "model_required"
@@ -97,6 +98,7 @@ const (
 var messages = map[string]string{
 	CodeBalanceInsufficient:       "Your balance is too low. Please top up and try again.",
 	CodeBalanceInsufficientDetail: "Your balance is too low: {{remaining}} available, {{required}} needed for this request. Please top up and try again.",
+	CodeVideoCardsInsufficient:    "You do not have enough video cards for this video. Get more video cards and try again.",
 	CodePromptRequired:            "Please enter a prompt.",
 	CodePromptTooLong:             "The prompt is too long for this model. Any charge has been refunded. Please shorten it and submit again.",
 	CodeModelRequired:             "Please select a model.",
@@ -270,6 +272,7 @@ var codeRules = map[string]string{
 	"plugin_submit_response_invalid": CodeBadResponse,
 	"get_channel_failed":             CodeModelUnavailable,
 	"model_paused":                   CodeModelPaused,
+	"video_cards_insufficient":       CodeVideoCardsInsufficient,
 	"model_not_offered":              CodeModelNotOffered,
 	"model_video_endpoint":           CodeModelVideoEndpoint,
 	"model_image_endpoint":           CodeModelImageEndpoint,

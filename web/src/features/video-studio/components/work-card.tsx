@@ -36,7 +36,7 @@ import { translateServerText } from '@/lib/server-error-message'
 import { cn } from '@/lib/utils'
 
 import type { WorkText } from '../hooks/use-work-text'
-import { formatWorkCost } from '../lib/work-cost'
+import { workCostLabel, workRefundNote } from '../lib/work-cost'
 import { taskStage } from '../lib/work-progress'
 import { taskRetention } from '../lib/work-retention'
 import { WorkCover } from './work-cover'
@@ -191,13 +191,7 @@ export function WorkCard(props: {
             ? translateServerText(t, task.fail_reason, task.fail_reason_params)
             : undefined
         }
-        note={
-          task.refunded_quota
-            ? t('Refunded {{amount}}', {
-                amount: formatWorkCost(task.refunded_quota),
-              })
-            : undefined
-        }
+        note={workRefundNote(task, t)}
       />
     )
   }
@@ -215,7 +209,7 @@ export function WorkCard(props: {
         text.spec,
         formatTimestamp(task.submit_time),
         // A failed work is refunded, so its charge would mislead.
-        succeeded && task.quota ? formatWorkCost(task.quota) : '',
+        succeeded ? workCostLabel(task, t) : '',
       ]
         .filter(Boolean)
         .join(' · ')}

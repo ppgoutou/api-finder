@@ -1,0 +1,82 @@
+/*
+Copyright (C) 2023-2026 QuantumNous
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as
+published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+For commercial licensing, please contact support@quantumnous.com
+*/
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+
+import { useAuthStore } from '@/stores/auth-store'
+
+import {
+  getVideoCards,
+  VIDEO_CARDS_QUERY_KEY,
+  type VideoCardBatch,
+  type VideoCardPack,
+  type VideoCardPoolItem,
+} from '../api'
+
+export interface VideoCardsState {
+  /**
+   * Whether the signed-in account takes part in the video card pool. While
+   * the pool is in internal testing this is false for everyone but testers,
+   * and nothing about cards is shown to them.
+   */
+  open: boolean
+  loading: boolean
+  /** Cards the user can spend on the site. */
+  cards: number
+  /** Cards that also pay for API requests. */
+  apiCards: number
+  batches: VideoCardBatch[]
+  pool: VideoCardPoolItem[]
+  packs: VideoCardPack[]
+  purchaseValidDays: number
+  refresh: () => void
+}
+
+const EMPTY_BATCHES: VideoCardBatch[] = []
+const EMPTY_POOL: VideoCardPoolItem[] = []
+const EMPTY_PACKS: VideoCardPack[] = []
+
+/** The signed-in user's video cards, the pool and the packs on offer. */
+export function useVideoCards(): VideoCardsState {
+  const userId = useAuthStore((state) => state.auth.user?.id ?? 0)
+  const queryClient = useQueryClient()
+  const query = useQuery({
+    queryKey: [...VIDEO_CARDS_QUERY_KEY, userId],
+    enabled: userId > 0,
+    queryFn: async () => {
+      const response = await getVideoCards()
+      return response.success && response.data ? response.data : null
+    },
+    staleTime: 60_000,
+    meta: { errorToast: false },
+  })
+  const data = query.data
+  return {
+    open: data?.open === true,
+    loading: query.isLoading,
+    cards: data?.cards ?? 0,
+    apiCards: data?.api_cards ?? 0,
+    batches: data?.batches ?? EMPTY_BATCHES,
+    pool: data?.pool ?? EMPTY_POOL,
+    packs: data?.packs ?? EMPTY_PACKS,
+    purchaseValidDays: data?.purchase_valid_days ?? 90,
+    refresh: () => {
+      void queryClient.invalidateQueries({ queryKey: VIDEO_CARDS_QUERY_KEY })
+    },
+  }
+}

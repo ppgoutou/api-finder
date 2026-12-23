@@ -114,6 +114,7 @@ channel.upstream_update_more_omitted: " ({{.Count}} more omitted)"
 # Customer-facing errors classified by pkg/usererror
 user_error.balance_insufficient: "Your balance is too low. Please top up and try again."
 user_error.balance_insufficient_detail: "Your balance is too low: {{.remaining}} available, {{.required}} needed for this request. Please top up and try again."
+user_error.video_cards_insufficient: "You do not have enough video cards for this video. Get more video cards and try again."
 user_error.prompt_required: "Please enter a prompt."
 user_error.model_required: "Please select a model."
 user_error.ref_image_required: "This model needs at least 1 reference image. Please upload one and submit again."

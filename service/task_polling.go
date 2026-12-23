@@ -111,7 +111,7 @@ func sweepTimedOutTasks(ctx context.Context) {
 		}
 		timedOutCount++
 		RecordTaskGenerationTime(ctx, task)
-		if !isLegacy && task.Quota != 0 {
+		if !isLegacy && TaskHoldsCharge(task) {
 			RefundTaskQuota(ctx, task, reason)
 			watchGatewayRefund(ctx, task, RefundCauseTimeout)
 		}
@@ -645,7 +645,7 @@ func finalizeTerminalTask(ctx context.Context, adaptor TaskPollingAdaptor, task 
 	RecordModelBreakerOutcome(task.ChannelId, routeModel, task.UserId, breakerOutcome)
 	RecordTaskGenerationTime(ctx, task)
 	billingSettled := settleTaskBillingOnComplete(ctx, adaptor, task, taskResult)
-	if task.Status == model.TaskStatusFailure && !billingSettled && task.Quota != 0 {
+	if task.Status == model.TaskStatusFailure && !billingSettled && TaskHoldsCharge(task) {
 		RefundTaskQuota(ctx, task, task.FailReason)
 	}
 }
@@ -690,6 +690,10 @@ func truncateBase64(s string) string {
 //
 // 表达式求值失败会保留预扣额度，因此也视为已接管，避免错误全退。
 func settleTaskBillingOnComplete(ctx context.Context, adaptor TaskPollingAdaptor, task *model.Task, taskResult *relaycommon.TaskInfo) bool {
+	// 视频卡支付的任务没有差额可结算；失败任务由调用方退卡。
+	if taskPaidWithVideoCards(task) {
+		return false
+	}
 	if bc := task.PrivateData.BillingContext; bc != nil && bc.TieredSnapshot != nil {
 		// 用量表达式结算只适用于成功任务；失败任务由调用方全额退款。
 		if task.Status == model.TaskStatusFailure {
@@ -846,7 +850,7 @@ func failTasksAndRefund(ctx context.Context, tasks []*model.Task, reason string,
 			continue
 		}
 		RecordTaskGenerationTime(ctx, task)
-		if !isLegacy && task.Quota != 0 {
+		if !isLegacy && TaskHoldsCharge(task) {
 			RefundTaskQuota(ctx, task, reason)
 			watchGatewayRefund(ctx, task, cause)
 		}

@@ -21,6 +21,7 @@ import { NotificationPopover } from '@/components/notification-popover'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import { VipHeaderChip } from '@/features/membership'
 import { SystemUpdateAction } from '@/features/system-update/system-update-action'
+import { VideoCardHeaderChip } from '@/features/video-cards/components/video-card-header-chip'
 import { useNotifications } from '@/hooks/use-notifications'
 import { useTopNavLinks } from '@/hooks/use-top-nav-links'
 
@@ -134,6 +135,8 @@ export function AppHeader({
             <>
               <HeaderBalance className='max-sm:hidden' />
               <HeaderBalance compact className='sm:hidden' />
+              <VideoCardHeaderChip className='max-sm:hidden' />
+              <VideoCardHeaderChip compact className='sm:hidden' />
               <VipHeaderChip className='max-sm:hidden' />
               <VipHeaderChip compact className='sm:hidden' />
               <ProfileDropdown />

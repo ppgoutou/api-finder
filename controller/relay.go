@@ -502,6 +502,7 @@ func newSubmittedTask(c *gin.Context, relayInfo *relaycommon.RelayInfo, platform
 	task.PrivateData.Execution = service.TaskExecutionSnapshotFromContext(c)
 	task.PrivateData.References = service.TaskReferencesFromRequest(c)
 	task.PrivateData.BillingSource = relayInfo.BillingSource
+	task.PrivateData.VideoCards = relayInfo.VideoCards
 	task.PrivateData.SubscriptionId = relayInfo.SubscriptionId
 	task.PrivateData.TokenId = relayInfo.TokenId
 	task.PrivateData.NodeName = common.NodeName
@@ -757,6 +758,14 @@ func executeTaskSubmissionWith(
 		TieredSnapshot:  relayInfo.TieredBillingSnapshot,
 	}
 	task.Quota = result.Quota
+	if relayInfo.BillingSource == service.BillingSourceVideoCard {
+		// Cards paid for it: the task holds no quota, and one that failed at
+		// once gets its cards back when the billing settles below.
+		task.Quota = 0
+		if result.Quota <= 0 {
+			task.PrivateData.VideoCardsRefunded = relayInfo.VideoCards
+		}
+	}
 	task.Data = result.TaskData
 	if len(result.PluginState) > 0 {
 		task.PrivateData.PluginState = result.PluginState

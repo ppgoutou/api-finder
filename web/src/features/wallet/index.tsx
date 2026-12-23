@@ -23,6 +23,7 @@ import { useTranslation } from 'react-i18next'
 import { SectionPageLayout } from '@/components/layout'
 import { CardStaggerContainer } from '@/components/page-transition'
 import { MEMBERSHIP_QUERY_KEY, useMembership } from '@/features/membership'
+import { WalletVideoCards } from '@/features/video-cards/components/wallet-video-cards'
 import { getSelf } from '@/lib/api'
 import { formatLocalCurrencyAmount, getCurrencyDisplay } from '@/lib/currency'
 import { requireServerSuccess } from '@/lib/server-error-message'
@@ -390,6 +391,8 @@ export function Wallet(props: WalletProps) {
               }
               newUserBonus={topupInfo?.new_user_bonus}
             />
+
+            <WalletVideoCards />
 
             <PurchaseCard
               method={purchaseMethod}

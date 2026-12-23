@@ -33,6 +33,8 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { useVideoCards } from '@/features/video-cards/hooks/use-video-cards'
+import { cardsForVideo } from '@/features/video-cards/lib/cards'
 import { QuickTopupDialog } from '@/features/wallet/components/quick-topup-dialog'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { toIntlLocale } from '@/i18n/languages'
@@ -86,6 +88,7 @@ import {
   REFERENCES_BESIDE_PROMPT,
   ReferencePanel,
 } from './reference-panel'
+import { StudioCardCost } from './studio-card-cost'
 import { StudioCost, StudioShortfallBadge } from './studio-cost'
 import { UnavailableModelNotice } from './unavailable-model-notice'
 
@@ -117,7 +120,16 @@ export function Composer(props: ComposerProps) {
   const upload = useAssetUploader()
   const priceOf = useStudioPricer()
   const price = priceOf(draft)
-  const balance = useStudioBalance(price?.costUSD ?? null)
+  // A pool model costs an account in the video card pool cards, not balance.
+  const videoCards = useVideoCards()
+  const cardsPerVideo = videoCards.open
+    ? cardsForVideo(videoCards.pool, draft.model, draft.resolution)
+    : null
+  const cardCost = cardsPerVideo === null ? null : cardsPerVideo * draft.count
+  const cardsShort = cardCost !== null && cardCost > videoCards.cards
+  const balance = useStudioBalance(
+    cardCost === null ? (price?.costUSD ?? null) : null
+  )
   const insufficient = balance.shortfallUSD !== null
   const videoSubmit = useVideoSubmit()
   const submitVideos = videoSubmit.submit
@@ -180,6 +192,15 @@ export function Composer(props: ComposerProps) {
       toast.error(t(problem, problemParams))
       return
     }
+    if (cardsShort) {
+      toast.error(
+        t('This takes {{count}} video cards and you have {{held}}.', {
+          count: cardCost,
+          held: videoCards.cards,
+        })
+      )
+      return
+    }
     if (insufficient) {
       trackEvent('insufficient_balance', { kind: 'video' })
       setTopupOpen(true)
@@ -191,6 +212,7 @@ export function Composer(props: ComposerProps) {
   }
 
   const finishSubmit = (created: number) => {
+    if (cardCost !== null) videoCards.refresh()
     if (created === 0) return
     markDraftSubmitted('video', userId, draft.prompt)
     // The work is listed now, so the composer starts empty for the next one.
@@ -244,10 +266,16 @@ export function Composer(props: ComposerProps) {
   }
   // Each model priced for the current settings, cheapest first on request;
   // models that cannot run now go last.
-  const modelOptions = models.map((option) => ({
-    option,
-    price: priceOf(fitDraftToModel({ ...draft, model: option.name }, [option])),
-  }))
+  const modelOptions = models.map((option) => {
+    const fitted = fitDraftToModel({ ...draft, model: option.name }, [option])
+    return {
+      option,
+      price: priceOf(fitted),
+      cards: videoCards.open
+        ? cardsForVideo(videoCards.pool, option.name, fitted.resolution)
+        : null,
+    }
+  })
   if (cheapestFirst) {
     modelOptions.sort((a, b) => {
       if (a.option.unavailable !== b.option.unavailable) {
@@ -278,6 +306,12 @@ export function Composer(props: ComposerProps) {
     unitPrice.perVideo
       ? t('{{unit}}/video', { unit: unitPrice.unitLabel })
       : t('{{unit}}/s', { unit: unitPrice.unitLabel })
+  const modelCostDetail = (entry: (typeof modelOptions)[number]) => {
+    if (entry.cards !== null) {
+      return t('{{count}} cards/video', { count: entry.cards })
+    }
+    return entry.price ? unitPriceDetail(entry.price) : undefined
+  }
   let costDetail: string | undefined
   if (price?.perVideo) {
     costDetail = t('≈ {{unit}}/video × {{count}}', {
@@ -376,23 +410,23 @@ export function Composer(props: ComposerProps) {
                   checked: cheapestFirst,
                   onChange: setCheapestFirst,
                 }}
-                options={modelOptions.map(({ option, price: optionPrice }) => ({
-                  value: option.name,
-                  label: option.label ?? option.name,
-                  group: cheapestFirst ? undefined : option.group,
-                  icon: option.icon ? (
+                options={modelOptions.map((entry) => ({
+                  value: entry.option.name,
+                  label: entry.option.label ?? entry.option.name,
+                  group: cheapestFirst ? undefined : entry.option.group,
+                  icon: entry.option.icon ? (
                     <span className='flex size-4 shrink-0 items-center justify-center'>
-                      {getLobeIcon(option.icon, 16)}
+                      {getLobeIcon(entry.option.icon, 16)}
                     </span>
                   ) : (
                     <Film className='size-3.5' aria-hidden />
                   ),
-                  badge: option.recommended ? t('Recommended') : undefined,
-                  description: describeModel(option),
-                  detail: optionPrice
-                    ? unitPriceDetail(optionPrice)
+                  badge: entry.option.recommended
+                    ? t('Recommended')
                     : undefined,
-                  unavailableLabel: option.unavailable
+                  description: describeModel(entry.option),
+                  detail: modelCostDetail(entry),
+                  unavailableLabel: entry.option.unavailable
                     ? t('Under maintenance')
                     : undefined,
                 }))}
@@ -452,12 +486,16 @@ export function Composer(props: ComposerProps) {
         }
         action={
           <>
-            <StudioCost
-              price={price}
-              detail={costDetail}
-              shortfallUSD={balance.shortfallUSD}
-              onTopUp={() => setTopupOpen(true)}
-            />
+            {cardCost === null ? (
+              <StudioCost
+                price={price}
+                detail={costDetail}
+                shortfallUSD={balance.shortfallUSD}
+                onTopUp={() => setTopupOpen(true)}
+              />
+            ) : (
+              <StudioCardCost cards={cardCost} held={videoCards.cards} />
+            )}
             <div className='relative max-md:flex-1'>
               <Button
                 type='button'

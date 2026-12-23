@@ -45,6 +45,7 @@ import { useTranslation } from 'react-i18next'
 import type { SidebarData } from '@/components/layout/types'
 import { getApiKeys } from '@/features/keys/api'
 import { useUpstreamCostRises } from '@/features/models/hooks/use-upstream-cost-rises'
+import { useVideoCards } from '@/features/video-cards/hooks/use-video-cards'
 import {
   useExpiringWorks,
   useRecentTasks,
@@ -63,6 +64,8 @@ export function useSidebarData(): SidebarData {
   // Models whose supplier cost rose and wait for a price review.
   const costRises = useUpstreamCostRises()
   const userId = useAuthStore((state) => state.auth.user?.id ?? 0)
+  // Shown only to accounts in the video card pool, which is in internal testing.
+  const videoCards = useVideoCards()
   // Creators who never made an API key see the developer pages folded away.
   const hasApiKey = useQuery({
     queryKey: ['sidebar', 'has-api-key', userId],
@@ -97,6 +100,16 @@ export function useSidebarData(): SidebarData {
             badge:
               expiringWorks.total > 0 ? String(expiringWorks.total) : undefined,
           },
+          ...(videoCards.open
+            ? [
+                {
+                  title: t('Video cards'),
+                  url: '/video-cards' as const,
+                  icon: Ticket,
+                  badge: String(videoCards.cards),
+                },
+              ]
+            : []),
         ],
       },
       {
