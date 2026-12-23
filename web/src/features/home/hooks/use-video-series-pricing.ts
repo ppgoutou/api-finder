@@ -56,10 +56,10 @@ export type SeriesPriceRow = {
   /** Icon of that model, when it has one. */
   icon?: string
   /**
-   * Price of ten seconds of video, or of ten images; null for a per-video
-   * price and for a model that cannot make a 10-second clip.
+   * Price of ten seconds of video; null for a per-video or per-image price
+   * and for a model that cannot make a 10-second clip.
    */
-  tenUnitPrice: string | null
+  tenSecondPrice: string | null
   /** Resolutions of a per-image model, in the order its schema lists them. */
   resolutions: string[]
   /** The price is converted from video tokens, so it is an estimate. */
@@ -384,7 +384,7 @@ export function useVideoSeriesPricing(): VideoSeriesPricing[] {
         modelName: candidate.modelName,
         approximate: false,
         ...modelInfo(candidate.modelName),
-        tenUnitPrice: formatPrice(candidate.value * 10),
+        tenSecondPrice: null,
         resolutions: candidate.resolutions ?? [],
         officialPrice: candidate.official
           ? formatPrice(candidate.official, candidate.fractionDigits)
@@ -428,7 +428,7 @@ export function useVideoSeriesPricing(): VideoSeriesPricing[] {
         modelName: candidate.modelName,
         approximate: candidate.approximate,
         ...modelInfo(candidate.modelName),
-        tenUnitPrice: candidate.tenSeconds
+        tenSecondPrice: candidate.tenSeconds
           ? formatPrice(candidate.value * 10)
           : null,
         resolutions: [],

@@ -278,15 +278,15 @@ export function ModelPricing() {
     },
     {
       id: 'ten',
-      header: isImage ? t('Price of 10 images') : t('Price of 10 seconds'),
+      header: t('Price of 10 seconds'),
       className: cn(HEADER_CELL, WIDE_ONLY),
       cellClassName: cn(
         'py-3 font-semibold whitespace-nowrap tabular-nums',
         WIDE_ONLY
       ),
       cell: (row) =>
-        row.price.tenUnitPrice
-          ? formatPrice(row.price, row.price.tenUnitPrice)
+        row.price.tenSecondPrice
+          ? formatPrice(row.price, row.price.tenSecondPrice)
           : '—',
     },
     {
@@ -316,7 +316,7 @@ export function ModelPricing() {
   const shownColumns = columns.filter((column) => {
     if (column.id === 'vip') return showVip
     if (column.id === 'official') return showOfficial
-    if (column.id === 'length') return !isImage
+    if (column.id === 'length' || column.id === 'ten') return !isImage
     return true
   })
 

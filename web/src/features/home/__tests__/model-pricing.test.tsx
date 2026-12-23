@@ -329,7 +329,6 @@ describe('home model pricing', () => {
     expect(cellTexts(row).slice(1)).toEqual([
       '$0.02 / image',
       '1K–2K',
-      '$0.2',
       'Generate →',
     ])
     expect(within(row).getByRole('link')).toHaveAttribute(
