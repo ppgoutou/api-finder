@@ -70,7 +70,7 @@ export function NewYearCountdown(props: { className?: string }) {
     <div
       role='timer'
       aria-label={t('Time left until {{year}}', { year: countdown.year })}
-      className={cn('flex flex-col gap-[0.6em]', props.className)}
+      className={cn('flex flex-col gap-[0.4em]', props.className)}
     >
       <p className='flex items-center gap-[0.4em] text-[0.8125em] tracking-wide text-white/70'>
         <Sparkles className='newyear-icon size-[1em]' aria-hidden />
@@ -81,12 +81,12 @@ export function NewYearCountdown(props: { className?: string }) {
         {cells.map((cell) => (
           <div
             key={cell.unit}
-            className='newyear-cell flex w-[4.25em] flex-col items-center rounded-[0.75em] py-[0.6em]'
+            className='newyear-cell flex w-[3.75em] flex-col items-center rounded-[0.6em] py-[0.4em]'
           >
-            <span className='newyear-shimmer font-display text-[2.25em] leading-none font-bold tabular-nums'>
+            <span className='newyear-shimmer font-display text-[1.75em] leading-none font-bold tabular-nums'>
               {twoDigits(cell.value)}
             </span>
-            <span className='mt-[0.35em] text-[0.75em] text-white/60'>
+            <span className='mt-[0.2em] text-[max(0.625rem,0.75em)] text-white/60'>
               {cell.unit}
             </span>
           </div>
