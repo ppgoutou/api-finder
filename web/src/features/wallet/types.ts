@@ -33,6 +33,14 @@ export interface ApiResponse<T = unknown> {
  * Standard API response types
  */
 export type TopupInfoResponse = ApiResponse<TopupInfo>
+
+/** The unexpired test credit a balance still holds. */
+export interface TestCreditInfo {
+  quota: number
+  /** When the first of it expires, in seconds; 0 when there is none. */
+  expires_at: number
+}
+export type TestCreditResponse = ApiResponse<TestCreditInfo>
 export type RedemptionResponse = ApiResponse<number>
 export type AmountResponse = ApiResponse<string>
 export type USDTAmountResponse = AmountResponse & {

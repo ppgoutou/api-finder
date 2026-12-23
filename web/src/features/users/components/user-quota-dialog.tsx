@@ -34,6 +34,8 @@ import type { QuotaAdjustMode } from '../types'
 
 // Matches model.TestCreditCNY; the server applies the amount.
 const TEST_CREDIT_CNY = 10
+/** Mirrors the server's validity of a test credit grant. */
+const TEST_CREDIT_VALID_DAYS = 7
 
 const MODES: QuotaAdjustMode[] = ['add', 'subtract', 'override', 'test_credit']
 
@@ -48,6 +50,7 @@ interface UserQuotaDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   userId: number
+  username?: string
   currentQuota: number
   onSuccess: () => void
 }
@@ -70,14 +73,14 @@ export function UserQuotaDialog(props: UserQuotaDialogProps) {
     const val = quotaValue
     switch (mode) {
       case 'add':
-        return `${t('Current quota')}: ${formatQuota(current)}  +${formatQuota(val)} = ${formatQuota(current + val)}`
+        return `${t('Current balance')}: ${formatQuota(current)}  +${formatQuota(val)} = ${formatQuota(current + val)}`
       case 'subtract':
-        return `${t('Current quota')}: ${formatQuota(current)}  -${formatQuota(val)} = ${formatQuota(current - val)}`
+        return `${t('Current balance')}: ${formatQuota(current)}  -${formatQuota(val)} = ${formatQuota(current - val)}`
       case 'test_credit':
-        return `${t('Current quota')}: ${formatQuota(current)}  +¥${TEST_CREDIT_CNY}`
+        return `${t('Current balance')}: ${formatQuota(current)}  +¥${TEST_CREDIT_CNY}`
       case 'override': {
         const overrideQuota = parseQuotaFromDollars(amountValue)
-        return `${t('Current quota')}: ${formatQuota(current)} → ${formatQuota(overrideQuota)}`
+        return `${t('Current balance')}: ${formatQuota(current)} → ${formatQuota(overrideQuota)}`
       }
       default:
         return ''
@@ -130,8 +133,8 @@ export function UserQuotaDialog(props: UserQuotaDialogProps) {
     <Dialog
       open={props.open}
       onOpenChange={props.onOpenChange}
-      title={t('Adjust Quota')}
-      description={t('Select an operation mode and enter the amount')}
+      title={t('Adjust balance')}
+      description={props.username}
       contentHeight='auto'
       bodyClassName='space-y-4'
       footer={
@@ -177,6 +180,10 @@ export function UserQuotaDialog(props: UserQuotaDialogProps) {
             {t(
               'Adds a fixed ¥{{amount}} of promotional money. It is not a top-up: the business dashboard counts it as cost with no revenue.',
               { amount: TEST_CREDIT_CNY }
+            )}{' '}
+            {t(
+              'It expires after {{days}} days, and what is left of it then leaves the wallet.',
+              { days: TEST_CREDIT_VALID_DAYS }
             )}
           </p>
         ) : (

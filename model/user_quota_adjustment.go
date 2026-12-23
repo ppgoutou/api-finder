@@ -26,6 +26,12 @@ type UserQuotaAdjustment struct {
 // TestCreditCNY is the fixed yuan amount of one test credit grant.
 const TestCreditCNY = 10
 
+// TestCreditValidDays is how long a grant stays in the wallet. What is left
+// of it after that is taken back.
+const TestCreditValidDays = 7
+
+const testCreditValidSeconds = TestCreditValidDays * 24 * 3600
+
 // TestCredit records one promotional grant. It carries cost but no revenue, so
 // the business dashboard reports it apart from top-ups.
 type TestCredit struct {
@@ -37,6 +43,22 @@ type TestCredit struct {
 	// so usage from before the grant is not mistaken for spending it.
 	UsedQuotaAtGrant int   `json:"used_quota_at_grant"`
 	CreatedAt        int64 `json:"created_at" gorm:"bigint;autoCreateTime;index"`
+	// ExpiresAt is when the unspent part of the grant leaves the wallet.
+	// SettledAt is when that was done, 0 until then, and ReclaimedQuota is
+	// what was taken back.
+	ExpiresAt      int64 `json:"expires_at" gorm:"bigint;not null;default:0;index:idx_test_credits_due,priority:2"`
+	SettledAt      int64 `json:"settled_at" gorm:"bigint;not null;default:0;index:idx_test_credits_due,priority:1"`
+	ReclaimedQuota int   `json:"reclaimed_quota" gorm:"not null;default:0"`
+}
+
+// unspent returns what is left of the grant. Wallets do not separate test
+// credit from paid balance, so a grant counts as spent first: what is left is
+// its amount less the user's usage since it was granted, and never more than
+// the wallet holds. Each grant counts usage on its own, so grants that overlap
+// can only err in the user's favour.
+func (credit *TestCredit) unspent(usedQuota, balance int) int {
+	spent := min(max(usedQuota-credit.UsedQuotaAtGrant, 0), credit.Quota)
+	return min(credit.Quota-spent, max(balance, 0))
 }
 
 // testCreditQuota converts a yuan amount of test credit at the
@@ -60,8 +82,86 @@ func GrantTestCredit(userID, operatorRole, operatorID int) (*UserQuotaAdjustment
 		return nil, err
 	}
 	return adjustUserQuota(userID, operatorRole, "add", quota, func(tx *gorm.DB, user *User) error {
-		return tx.Create(&TestCredit{UserId: userID, Quota: quota, OperatorId: operatorID, UsedQuotaAtGrant: user.UsedQuota}).Error
+		return tx.Create(&TestCredit{
+			UserId: userID, Quota: quota, OperatorId: operatorID, UsedQuotaAtGrant: user.UsedQuota,
+			ExpiresAt: common.GetTimestamp() + testCreditValidSeconds,
+		}).Error
 	})
+}
+
+// StartTestCreditExpiry gives the grants made before test credit had an
+// expiry the full validity from now. It changes nothing once they have one.
+func StartTestCreditExpiry() error {
+	return DB.Model(&TestCredit{}).Where("expires_at = 0").
+		Update("expires_at", common.GetTimestamp()+testCreditValidSeconds).Error
+}
+
+// ActiveTestCredit returns what is left of the user's test credit that has
+// not expired yet, and when the first of it expires.
+func ActiveTestCredit(user *User) (quota int, expiresAt int64, err error) {
+	var credits []TestCredit
+	err = DB.Where("user_id = ? AND settled_at = 0", user.Id).Order("expires_at asc, id asc").Find(&credits).Error
+	if err != nil {
+		return 0, 0, err
+	}
+	// Earlier grants take the balance first, as they will when they expire.
+	for _, credit := range credits {
+		left := credit.unspent(user.UsedQuota, user.Quota-quota)
+		if left == 0 {
+			continue
+		}
+		if expiresAt == 0 {
+			expiresAt = credit.ExpiresAt
+		}
+		quota += left
+	}
+	return quota, expiresAt, nil
+}
+
+// ExpireDueTestCredits takes back what is left of the grants whose time is up
+// and returns how many grants it handled.
+func ExpireDueTestCredits(limit int) (int, error) {
+	now := common.GetTimestamp()
+	var credits []TestCredit
+	err := DB.Where("settled_at = 0 AND expires_at <= ?", now).
+		Order("expires_at asc, id asc").Limit(limit).Find(&credits).Error
+	if err != nil {
+		return 0, err
+	}
+	for _, credit := range credits {
+		reclaimed := 0
+		err := DB.Transaction(func(tx *gorm.DB) error {
+			var user User
+			err := lockForUpdate(tx).Unscoped().Select("id", "quota", "used_quota").First(&user, credit.UserId).Error
+			if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+				return err
+			}
+			// A user that is gone has nothing to take back.
+			left := credit.unspent(user.UsedQuota, user.Quota)
+			result := tx.Model(&TestCredit{}).Where("id = ? AND settled_at = 0", credit.Id).
+				Updates(map[string]any{"settled_at": now, "reclaimed_quota": left})
+			if result.Error != nil || result.RowsAffected == 0 || left == 0 {
+				return result.Error
+			}
+			reclaimed = left
+			return tx.Model(&User{}).Unscoped().Where("id = ?", user.Id).
+				Update("quota", gorm.Expr("quota - ?", left)).Error
+		})
+		if err != nil {
+			return 0, err
+		}
+		if reclaimed == 0 {
+			continue
+		}
+		if err := cacheDecrUserQuota(credit.UserId, int64(reclaimed)); err != nil {
+			common.SysError(common.LogText("failed to sync expired test credit for user %d: %s", credit.UserId, err))
+		}
+		amount := decimal.NewFromInt(int64(reclaimed)).
+			Div(decimal.NewFromFloat(common.QuotaPerUnit)).
+			Mul(decimal.NewFromFloat(operation_setting.USDExchangeRate))
+		RecordLog(credit.UserId, LogTypeSystem, common.NewMessage("Test credit expired: {{amount}} yuan of unused test credit was removed from your wallet", map[string]any{"amount": amount.StringFixed(2)}))
+	}
+	return len(credits), nil
 }
 
 func AdjustUserQuota(userID, operatorRole int, mode string, value int) (*UserQuotaAdjustment, error) {

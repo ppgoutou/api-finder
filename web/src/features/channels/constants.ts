@@ -236,8 +236,12 @@ export const CHANNEL_STATUS_LABELS = {
   [CHANNEL_STATUS.AUTO_DISABLED]: 'Auto Disabled',
 } as const
 
+/** Status filter for channels the server reports as needing the admin. */
+export const CHANNEL_STATUS_ATTENTION = 'attention'
+
 export const CHANNEL_STATUS_OPTIONS = [
   { value: 'all', label: 'All Status' },
+  { value: CHANNEL_STATUS_ATTENTION, label: 'Needs action' },
   { value: 'enabled', label: 'Enabled' },
   { value: 'disabled', label: 'Disabled' },
 ] as const

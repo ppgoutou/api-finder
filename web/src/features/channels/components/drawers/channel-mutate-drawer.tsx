@@ -55,6 +55,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import {
+  SideDrawerSection,
   sideDrawerContentClassName,
   sideDrawerFooterClassName,
   sideDrawerFormClassName,
@@ -184,6 +185,7 @@ import {
   hasModelConfigChanged,
   findMissingModelsInMapping,
   validateModelMappingJson,
+  handleTestChannel,
 } from '../../lib'
 import {
   getChannelConfigurationSection,
@@ -242,11 +244,8 @@ import {
 } from './channel-configuration'
 import { ChannelProviderPicker } from './channel-provider-picker'
 import {
-  ChannelApiAccessSection,
   ChannelAuthSection,
-  ChannelBasicSection,
   ChannelEditorLoadingState,
-  ChannelModelsSection,
 } from './sections'
 
 type ChannelMutateDrawerProps = {
@@ -453,6 +452,7 @@ export function ChannelMutateDrawer({
   const [modelConfiguration, setModelConfiguration] = useState<{
     pluginKey?: string
   } | null>(null)
+  const [isTestingConnection, setIsTestingConnection] = useState(false)
   const [paramOverrideEditorOpen, setParamOverrideEditorOpen] = useState(false)
   const [advancedCustomEditorOpen, setAdvancedCustomEditorOpen] =
     useState(false)
@@ -1388,7 +1388,7 @@ export function ChannelMutateDrawer({
   // the editor on the routing tab. Drafts are saved once both names are set.
   const requestMappingDraft = useCallback(
     (from: string, to: string) => {
-      setConfigurationSection('routing')
+      setConfigurationSection('mapping')
       raiseMappingDraft(from, to)
     },
     [raiseMappingDraft]
@@ -1676,7 +1676,7 @@ export function ChannelMutateDrawer({
             type: 'manual',
             message: t(validation.error || 'Invalid model mapping'),
           })
-          setConfigurationSection('routing')
+          setConfigurationSection('mapping')
           setPendingErrorFocus('model_mapping')
           handleServerError(
             validation,
@@ -1756,7 +1756,7 @@ export function ChannelMutateDrawer({
     if (!pendingErrorFocus || showProviderPicker) return
     const frame = window.requestAnimationFrame(() => {
       const panel = channelFormRef.current?.querySelector(
-        '[role="tabpanel"]:not([hidden])'
+        `[data-channel-section="${configurationSection}"]`
       )
       const invalid = panel?.querySelector<HTMLElement>('[aria-invalid="true"]')
       const item = invalid?.closest<HTMLElement>('[data-slot="form-item"]')
@@ -1771,6 +1771,24 @@ export function ChannelMutateDrawer({
     })
     return () => window.cancelAnimationFrame(frame)
   }, [pendingErrorFocus, configurationSection, showProviderPicker])
+
+  const handleTestConnection = async () => {
+    if (channelId === null) return
+    setIsTestingConnection(true)
+    try {
+      await handleTestChannel(
+        channelId,
+        { channelName: currentRow?.name },
+        () => {
+          void queryClient.invalidateQueries({
+            queryKey: channelsQueryKeys.lists(),
+          })
+        }
+      )
+    } finally {
+      setIsTestingConnection(false)
+    }
+  }
 
   // Handle drawer close
   const handleOpenChange = useCallback<
@@ -2266,27 +2284,6 @@ export function ChannelMutateDrawer({
           </FormItem>
         )}
       />
-
-      <FormField
-        control={form.control}
-        name='auto_ban'
-        render={({ field }) => (
-          <FormItem className='flex items-center justify-between'>
-            <div className='space-y-0.5'>
-              <FormLabel>{t('Auto Ban')}</FormLabel>
-              <FormDescription>
-                {t(FIELD_DESCRIPTIONS.AUTO_BAN)}
-              </FormDescription>
-            </div>
-            <FormControl>
-              <Switch
-                checked={field.value === 1}
-                onCheckedChange={(checked) => field.onChange(checked ? 1 : 0)}
-              />
-            </FormControl>
-          </FormItem>
-        )}
-      />
     </div>
   )
 
@@ -2547,7 +2544,14 @@ export function ChannelMutateDrawer({
                       type='button'
                       variant='ghost'
                       size='sm'
-                      onClick={() => setConfigurationSection('connection')}
+                      onClick={() =>
+                        channelFormRef.current
+                          ?.querySelector('[data-channel-models]')
+                          ?.scrollIntoView?.({
+                            block: 'nearest',
+                            behavior: 'smooth',
+                          })
+                      }
                     >
                       {t('View models')}
                     </Button>
@@ -2582,7 +2586,7 @@ export function ChannelMutateDrawer({
 
   const basicSection = (
     <div className='scroll-mt-4'>
-      <ChannelBasicSection>
+      <SideDrawerSection>
         <div className='grid gap-4'>
           <FormField
             control={form.control}
@@ -2597,6 +2601,31 @@ export function ChannelMutateDrawer({
               </FormItem>
             )}
           />
+            <FormField
+              control={form.control}
+              name='group'
+              render={({ field }) => (
+                <FormItem>
+                    <FormLabel required>{t('Groups')}</FormLabel>
+                  <FormControl>
+                    {isLoadingGroups ? (
+                      <Skeleton className='h-10 w-full' />
+                    ) : (
+                      <MultiSelect
+                        options={groupOptions}
+                        selected={field.value}
+                        onChange={field.onChange}
+                        placeholder={t(FIELD_PLACEHOLDERS.GROUP)}
+                      />
+                    )}
+                  </FormControl>
+                  <FormDescription>
+                    {t(FIELD_DESCRIPTIONS.GROUP)}
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
         </div>
 
         {!isEditing && (
@@ -2646,7 +2675,7 @@ export function ChannelMutateDrawer({
             />
           </fieldset>
         )}
-      </ChannelBasicSection>
+      </SideDrawerSection>
     </div>
   )
 
@@ -3116,8 +3145,8 @@ export function ChannelMutateDrawer({
   )
 
   const modelsSection = (
-    <div className='scroll-mt-4'>
-      <ChannelModelsSection>
+    <div className='scroll-mt-4' data-channel-models=''>
+      <SideDrawerSection>
         <div className='space-y-5'>
           <div className='border-border/60 bg-muted/10 rounded-lg border p-4'>
             {currentType === CHANNEL_TYPE_NEW_API &&
@@ -3210,7 +3239,7 @@ export function ChannelMutateDrawer({
                       variant='link'
                       size='sm'
                       className='h-auto p-0 text-xs'
-                      onClick={() => setConfigurationSection('routing')}
+                      onClick={() => setConfigurationSection('mapping')}
                     >
                       {mappingCount > 0
                         ? t('Edit mapping')
@@ -3279,7 +3308,7 @@ export function ChannelMutateDrawer({
                             type='button'
                             variant='ghost'
                             size='sm'
-                            onClick={() => setConfigurationSection('routing')}
+                            onClick={() => setConfigurationSection('mapping')}
                           >
                             {t('View mapping')}
                           </Button>
@@ -3510,44 +3539,14 @@ export function ChannelMutateDrawer({
               )}
             </div>
           </div>
-
-          <div className='border-border/60 rounded-lg border p-4'>
-            <FormField
-              control={form.control}
-              name='group'
-              render={({ field }) => (
-                <FormItem className='space-y-3'>
-                  <div className='space-y-1'>
-                    <FormLabel required>{t('Groups')}</FormLabel>
-                    <FormDescription>
-                      {t(FIELD_DESCRIPTIONS.GROUP)}
-                    </FormDescription>
-                  </div>
-                  <FormControl>
-                    {isLoadingGroups ? (
-                      <Skeleton className='h-10 w-full' />
-                    ) : (
-                      <MultiSelect
-                        options={groupOptions}
-                        selected={field.value}
-                        onChange={field.onChange}
-                        placeholder={t(FIELD_PLACEHOLDERS.GROUP)}
-                      />
-                    )}
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
         </div>
-      </ChannelModelsSection>
+      </SideDrawerSection>
     </div>
   )
 
   const connectionSection = (
     <div className='scroll-mt-4'>
-      <ChannelApiAccessSection>
+      <SideDrawerSection>
         {CHANNEL_TYPE_WARNINGS[currentType] && (
           <Alert>
             <AlertDescription>
@@ -4603,7 +4602,7 @@ export function ChannelMutateDrawer({
             </ChannelAuthSection>
           </fieldset>
         </div>
-      </ChannelApiAccessSection>
+      </SideDrawerSection>
     </div>
   )
 
@@ -4631,34 +4630,17 @@ export function ChannelMutateDrawer({
         section={configurationSection}
         onSectionChange={setConfigurationSection}
         statuses={configuration.sections}
-        badges={{
-          routing: {
-            count: mappingCount,
-            label: t('{{count}} model mapping(s)', { count: mappingCount }),
-          },
-        }}
+        counts={{ mapping: mappingCount }}
         connection={
           <>
             {basicSection}
             {connectionSection}
+            {modelsSection}
           </>
         }
-        models={modelsSection}
-        quickOptions={
-          viewportWide ? null : (
-            <ChannelQuickOptions
-              channelType={currentType}
-              sensitiveLocked={sensitiveLocked}
-              disabled={isSubmitting}
-              confirmEnablePassthrough={confirmEnablePassthrough}
-            />
-          )
-        }
+        mapping={redirectPanelActive ? redirectPanelNotice : modelMappingFields}
         routing={
-          <>
-            {redirectPanelActive ? redirectPanelNotice : modelMappingFields}
-            {routingFields}
-          </>
+          routingFields
         }
         request={
           <>
@@ -4698,6 +4680,12 @@ export function ChannelMutateDrawer({
         }
         other={
           <>
+            <ChannelQuickOptions
+              channelType={currentType}
+              sensitiveLocked={sensitiveLocked}
+              disabled={isSubmitting}
+              confirmEnablePassthrough={confirmEnablePassthrough}
+            />
             <div
               role='group'
               aria-label={t('Channel Extra Settings')}
@@ -4735,9 +4723,7 @@ export function ChannelMutateDrawer({
   if (showProviderPicker && providerTarget) {
     description = `${t('Current:')} ${providerLabel}`
   } else if (isEditing) {
-    description = t(
-      "Update channel configuration and click save when you're done."
-    )
+    description = `${currentRow?.name ?? ''} · ID ${channelId}`
   } else if (showProviderPicker) {
     description = t('Choose a provider or plugin to configure your channel.')
   }
@@ -4747,7 +4733,9 @@ export function ChannelMutateDrawer({
       <Sheet open={open} onOpenChange={handleOpenChange}>
         <SheetContent
           side={drawerSide}
-          className={sideDrawerContentClassName('sm:max-w-7xl')}
+          className={sideDrawerContentClassName(
+            showProviderPicker ? 'sm:max-w-7xl' : 'sm:max-w-3xl'
+          )}
         >
           <SheetHeader className={sideDrawerHeaderClassName('pr-12 sm:pr-14')}>
             <div className='flex flex-col gap-2'>
@@ -4848,20 +4836,6 @@ export function ChannelMutateDrawer({
                     {description}
                   </SheetDescription>
                 </div>
-                {viewportWide &&
-                  !showProviderPicker &&
-                  !channelError &&
-                  !isChannelDetailLoading && (
-                    <ChannelQuickOptions
-                      form={form}
-                      layout='inline'
-                      channelType={currentType}
-                      sensitiveLocked={sensitiveLocked}
-                      disabled={isSubmitting}
-                      className='sm:justify-end'
-                      confirmEnablePassthrough={confirmEnablePassthrough}
-                    />
-                  )}
               </div>
             </div>
           </SheetHeader>
@@ -4941,6 +4915,21 @@ export function ChannelMutateDrawer({
           </Form>
 
           <SheetFooter className={sideDrawerFooterClassName()}>
+            {isEditing && !showProviderPicker && canOperateChannel && (
+              <Button
+                type='button'
+                variant='outline'
+                className='sm:mr-auto'
+                title={t('Tests the saved settings')}
+                disabled={isSubmitting || isTestingConnection}
+                onClick={() => void handleTestConnection()}
+              >
+                {isTestingConnection && (
+                  <Loader2 className='size-4 animate-spin' />
+                )}
+                {t('Test Connection')}
+              </Button>
+            )}
             {showProviderPicker && providerTarget ? (
               <Button
                 type='button'
@@ -4970,7 +4959,7 @@ export function ChannelMutateDrawer({
                 {isSubmitting && (
                   <Loader2 className='mr-2 h-4 w-4 animate-spin' />
                 )}
-                {isEditing ? t('Update Channel') : t('Create Channel')}
+                {isEditing ? t('Save') : t('Create Channel')}
               </Button>
             )}
           </SheetFooter>

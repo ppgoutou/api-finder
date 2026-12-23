@@ -317,6 +317,10 @@ export interface LogOtherData {
   result_discarded?: boolean
   task_id?: string
   reason?: string
+  // Set when a finished task was settled on its actual usage: the hold taken
+  // at submission and what the task was finally charged.
+  pre_consumed_quota?: number
+  actual_quota?: number
   // Subscription billing fields
   subscription_plan_id?: string
   subscription_plan_title?: string

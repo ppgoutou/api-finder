@@ -8,6 +8,7 @@ import (
 	"github.com/QuantumNous/new-api/logger"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type Redemption struct {
@@ -21,8 +22,35 @@ type Redemption struct {
 	RedeemedTime int64          `json:"redeemed_time" gorm:"bigint"`
 	Count        int            `json:"count" gorm:"-:all"` // only for api request
 	UsedUserId   int            `json:"used_user_id"`
+	UsedUsername string         `json:"used_username" gorm:"-:all"` // only filled in lists
 	DeletedAt    gorm.DeletedAt `gorm:"index"`
 	ExpiredTime  int64          `json:"expired_time" gorm:"bigint"` // 过期时间，0 表示不过期
+}
+
+// attachRedeemers names the users who redeemed the listed codes. Deleted users
+// keep their name, so the row still says who used the code.
+func attachRedeemers(redemptions []*Redemption) error {
+	ids := make([]int, 0, len(redemptions))
+	for _, redemption := range redemptions {
+		if redemption.UsedUserId > 0 {
+			ids = append(ids, redemption.UsedUserId)
+		}
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	var users []User
+	if err := DB.Unscoped().Select("id", "username").Where("id IN ?", ids).Find(&users).Error; err != nil {
+		return err
+	}
+	names := make(map[int]string, len(users))
+	for _, user := range users {
+		names[user.Id] = user.Username
+	}
+	for _, redemption := range redemptions {
+		redemption.UsedUsername = names[redemption.UsedUserId]
+	}
+	return nil
 }
 
 func GetAllRedemptions(startIdx int, num int) (redemptions []*Redemption, total int64, err error) {
@@ -56,7 +84,7 @@ func GetAllRedemptions(startIdx int, num int) (redemptions []*Redemption, total 
 		return nil, 0, err
 	}
 
-	return redemptions, total, nil
+	return redemptions, total, attachRedeemers(redemptions)
 }
 
 func SearchRedemptions(keyword string, status string, startIdx int, num int) (redemptions []*Redemption, total int64, err error) {
@@ -73,11 +101,16 @@ func SearchRedemptions(keyword string, status string, startIdx int, num int) (re
 	query := tx.Model(&Redemption{})
 
 	if keyword != "" {
+		// A code, its name, or the user who redeemed it. Codes match from the
+		// start so the unique index can be used.
+		match := DB.Where("name LIKE ?", keyword+"%").
+			Or(clause.Like{Column: clause.Column{Name: "key"}, Value: keyword + "%"}).
+			Or("used_user_id IN (?)", DB.Unscoped().Model(&User{}).Select("id").
+				Where("username LIKE ? OR email = ?", keyword+"%", keyword))
 		if id, err := strconv.Atoi(keyword); err == nil {
-			query = query.Where("id = ? OR name LIKE ?", id, keyword+"%")
-		} else {
-			query = query.Where("name LIKE ?", keyword+"%")
+			match = match.Or("id = ? OR used_user_id = ?", id, id)
 		}
+		query = query.Where(match)
 	}
 
 	if status != "" {
@@ -120,7 +153,7 @@ func SearchRedemptions(keyword string, status string, startIdx int, num int) (re
 		return nil, 0, err
 	}
 
-	return redemptions, total, nil
+	return redemptions, total, attachRedeemers(redemptions)
 }
 
 func GetRedemptionById(id int) (*Redemption, error) {

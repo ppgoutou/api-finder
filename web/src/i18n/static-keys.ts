@@ -19,6 +19,13 @@ For commercial licensing, please contact support@quantumnous.com
 // Static translation keys that don't get picked up by the t('...') regex.
 // These cover dynamic labels (e.g. constants, configs) that are passed into t at runtime.
 export const STATIC_I18N_KEYS = [
+  // USER_SORT_OPTIONS in users/constants
+  'Newest first',
+  'Last login',
+  'Highest balance',
+  'Most spent',
+  'Most calls',
+  'Most invites',
   // STARTER_PROMPTS in video-studio/components/chat-start
   'Write a prompt for a 5-second video of a cat walking toward the camera in morning light',
   'Write three short scripts for a product video',
@@ -441,7 +448,10 @@ export const STATIC_I18N_KEYS = [
   'Encourages new topics',
   'Caps the response length',
   'Keeps compatible responses more repeatable',
+  '1 week',
+  '1 month',
   'All Status',
+  'Needs action',
   'All Sync Status',
   'Official Sync',
   'No Sync',

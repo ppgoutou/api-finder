@@ -45,7 +45,6 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import zh from '@/i18n/locales/zh.json'
 import { api } from '@/lib/api'
-import { formatTimestampToDate } from '@/lib/format'
 import { useAuthStore } from '@/stores/auth-store'
 import {
   DEFAULT_CURRENCY_CONFIG,
@@ -318,11 +317,8 @@ async function renderUsersList(emptyInvitation = false) {
   return get
 }
 
-it('sends balance sorting to the server and keeps invitation details on two lines', async () => {
+it('sends balance sorting to the server and names the inviter and invite count', async () => {
   const get = await renderUsersList()
-  expect(
-    screen.getByRole('columnheader', { name: 'User Group' })
-  ).toBeInTheDocument()
   await userEvent.click(
     screen.getByRole('button', { name: 'Available Balance ($)' })
   )
@@ -335,8 +331,22 @@ it('sends balance sorting to the server and keeps invitation details on two line
   expect(
     screen.queryByRole('button', { name: 'Total Used' })
   ).not.toBeInTheDocument()
-  expect(screen.getByText('Inviter: alice')).toBeInTheDocument()
-  expect(screen.getByText(/Invited 2 users · Earnings:/)).toBeInTheDocument()
+  expect(screen.getByText('Invited by alice')).toBeInTheDocument()
+  expect(screen.getByText('Invited 2 users')).toBeInTheDocument()
+})
+
+it('sends the order chosen in the sort menu to the server', async () => {
+  const get = await renderUsersList()
+  await userEvent.click(screen.getByRole('combobox', { name: 'Sort by' }))
+  await userEvent.click(await screen.findByRole('option', { name: 'Most calls' }))
+  await waitFor(() =>
+    expect(get).toHaveBeenCalledWith('/api/user/', {
+      params: expect.objectContaining({
+        sort_by: 'request_count',
+        sort_order: 'desc',
+      }),
+    })
+  )
 })
 
 it('shows balance above usage on mobile cards in Chinese', async () => {
@@ -366,47 +376,38 @@ it('shows balance above usage on mobile cards in Chinese', async () => {
   }
 })
 
-it('combines creation and last login into one column with full dates visible directly', async () => {
+it('puts email, ID and group under the username, and says so when nothing is known', async () => {
   vi.spyOn(Date, 'now').mockReturnValue(Date.UTC(2026, 8, 8, 12))
   await renderUsersList(true)
-  expect(screen.getByRole('columnheader', { name: /Time/ })).toBeInTheDocument()
-  expect(
-    screen.queryByRole('columnheader', { name: /Last Login/ })
-  ).not.toBeInTheDocument()
+  const headers = screen
+    .getAllByRole('columnheader')
+    .map((header) => header.textContent)
+  expect(headers).toEqual([
+    'User',
+    'Available Balance ($)',
+    'Calls',
+    'Source',
+    'Last login',
+    'Actions',
+  ])
   const row = screen.getByRole('row', {
     name: /long-user-name-for-table-layout/,
   })
-  // No email, no invitation and no sign-up country: each empty cell shows a dash.
-  expect(within(row).getAllByText('—')).toHaveLength(3)
-  const times = within(row).getAllByRole('time')
-  expect(times).toHaveLength(2)
-  expect(times[0]).toHaveTextContent(
-    formatTimestampToDate(Math.floor(Date.now() / 1000) - 86400)
-  )
-  expect(times[1]).toHaveTextContent(
-    formatTimestampToDate(Math.floor(Date.now() / 1000) - 20)
-  )
-  expect(within(row).queryByText('Just now')).not.toBeInTheDocument()
-  expect(within(row).getByText('Created')).toBeInTheDocument()
-  expect(within(row).getByText('Last Login')).toBeInTheDocument()
-  expect(screen.queryByText('No Inviter')).not.toBeInTheDocument()
-  await userEvent.click(screen.getByRole('button', { name: 'View' }))
-  await userEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Time' }))
   expect(
-    screen.queryByRole('columnheader', { name: /Time/ })
-  ).not.toBeInTheDocument()
+    within(row).getByText('No email linked · ID 2 · A display name')
+  ).toBeInTheDocument()
+  expect(within(row).getByText('default')).toBeInTheDocument()
+  expect(within(row).getByText('Unknown')).toBeInTheDocument()
+  expect(within(row).getByText('Signed up directly')).toBeInTheDocument()
+  expect(within(row).getByText('Signed up Sep 7')).toBeInTheDocument()
 })
 
-it('shows the sign-up country by name with its code', async () => {
+it('shows the sign-up country by name', async () => {
   await renderUsersList()
-  expect(
-    screen.getByRole('columnheader', { name: /Country/ })
-  ).toBeInTheDocument()
   const row = screen.getByRole('row', {
     name: /long-user-name-for-table-layout/,
   })
   expect(within(row).getByText('Japan')).toBeInTheDocument()
-  expect(within(row).getByText('JP')).toBeInTheDocument()
 })
 
 it('updates the header unit and converted amounts together when currency settings change', () => {

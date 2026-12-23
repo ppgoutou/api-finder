@@ -93,6 +93,24 @@ describe('live promo prices', () => {
     expect(card.deals[0].salePrice).toMatch(/4\.5(0)?$/)
   })
 
+  it('keeps the third decimal of a low price and of its original price', () => {
+    const model: PricingModel = {
+      ...VIDEO_MODEL,
+      billing_expr: 'tier("720p", u("seconds") * 0.0423)',
+      billing_usage_schema: {
+        seconds: { type: 'number', unit: 'second' },
+        resolution: { enum: ['720p'] },
+      },
+    }
+    const [card] = applyLivePromoPrices(
+      [listCard({ originalPrice: '$0.125' })],
+      [model],
+      CONTEXT
+    )
+    expect(card.deals[0].salePrice).toMatch(/0\.085$/)
+    expect(card.deals[0].originalPrice).toMatch(/0\.125$/)
+  })
+
   it('keeps the entered original price when the model publishes none', () => {
     const [card] = applyLivePromoPrices([listCard({})], [VIDEO_MODEL], CONTEXT)
     expect(card.deals[0].originalPrice).toBe('entered')

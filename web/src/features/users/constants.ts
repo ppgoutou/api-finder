@@ -103,16 +103,31 @@ export const getUserRoleOptions = (t: (key: string) => string) => [
 export const DEFAULT_GROUP = 'default' as const
 
 // ============================================================================
-// Third-party Binding Fields
+// Sign-in Methods
 // ============================================================================
 
-export const BINDING_FIELDS = [
-  { key: 'github_id', label: 'GitHub ID' },
-  { key: 'discord_id', label: 'Discord ID' },
-  { key: 'oidc_id', label: 'OIDC ID' },
-  { key: 'wechat_id', label: 'WeChat ID' },
+export const SIGN_IN_FIELDS = [
   { key: 'email', label: 'Email' },
-  { key: 'telegram_id', label: 'Telegram ID' },
+  { key: 'github_id', label: 'GitHub' },
+  { key: 'discord_id', label: 'Discord' },
+  { key: 'oidc_id', label: 'OIDC' },
+  { key: 'wechat_id', label: 'WeChat' },
+  { key: 'telegram_id', label: 'Telegram' },
+  { key: 'linux_do_id', label: 'LinuxDO' },
+] as const
+
+// ============================================================================
+// List Order
+// ============================================================================
+
+/** Ways to order the list; the first is what the server does by default. */
+export const USER_SORT_OPTIONS = [
+  { value: 'created_at', labelKey: 'Newest first' },
+  { value: 'last_login_at', labelKey: 'Last login' },
+  { value: 'quota', labelKey: 'Highest balance' },
+  { value: 'used_quota', labelKey: 'Most spent' },
+  { value: 'request_count', labelKey: 'Most calls' },
+  { value: 'invite_count', labelKey: 'Most invites' },
 ] as const
 
 // ============================================================================

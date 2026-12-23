@@ -43,7 +43,6 @@ import { useAuthStore } from '@/stores/auth-store'
 import { CHANNEL_TYPE_VLLM, CHANNEL_TYPE_SGLANG } from '../../constants'
 import type { InferenceStatus } from '../../lib/inference-status'
 import { channelSchema } from '../../types'
-import { ChannelRowActionsLayoutContext } from '../channel-row-actions-context'
 import { BalanceCell } from '../channels-columns'
 import { ChannelsDialogs } from '../channels-dialogs'
 import { ChannelsProvider } from '../channels-provider'
@@ -115,36 +114,32 @@ afterEach(() => {
 
 it.each([
   {
-    layout: 'table' as const,
     action: 'click',
     provider: 'vllm',
     name: 'vLLM',
     type: CHANNEL_TYPE_VLLM,
   },
   {
-    layout: 'table' as const,
     action: 'click',
     provider: 'sglang',
     name: 'SGLang',
     type: CHANNEL_TYPE_SGLANG,
   },
   {
-    layout: 'card' as const,
     action: 'Enter',
     provider: 'vllm',
     name: 'vLLM',
     type: CHANNEL_TYPE_VLLM,
   },
   {
-    layout: 'card' as const,
     action: ' ',
     provider: 'sglang',
     name: 'SGLang',
     type: CHANNEL_TYPE_SGLANG,
   },
 ])(
-  'opens $name status from the balance cell in $layout view using $action',
-  async ({ layout, action, provider, name, type }) => {
+  'opens $name status from the balance cell using $action',
+  async ({ action, provider, name, type }) => {
     const get = vi.spyOn(api, 'get').mockImplementation(async (url) => {
       if (url === `/api/channel/42/${provider}/status`) {
         return { data: { success: true, data: fixture() } }
@@ -166,9 +161,7 @@ it.each([
     render(
       <QueryClientProvider client={client}>
         <ChannelsProvider>
-          <ChannelRowActionsLayoutContext.Provider value={layout}>
-            <BalanceCell channel={channel} />
-          </ChannelRowActionsLayoutContext.Provider>
+          <BalanceCell channel={channel} />
           <ChannelsDialogs />
         </ChannelsProvider>
       </QueryClientProvider>

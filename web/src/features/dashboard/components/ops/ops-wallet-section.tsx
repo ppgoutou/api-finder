@@ -77,6 +77,12 @@ export function OpsWalletSection(props: OpsSectionProps) {
             count: testCredit?.users ?? 0,
           })
         : t('Promotional cost with no revenue'),
+      note:
+        props.allTime && (testCredit?.expired_quota ?? 0) > 0
+          ? t('{{amount}} expired unused', {
+              amount: money(testCredit?.expired_quota),
+            })
+          : undefined,
     },
     ...(props.allTime
       ? [

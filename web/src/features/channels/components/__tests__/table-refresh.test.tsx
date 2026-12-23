@@ -114,7 +114,7 @@ async function renderChannelsPage(searchGate: () => Promise<void>) {
     ),
   })
   const initialEntry =
-    '/channels/?filter=prod&group=%5B%22vip%22%5D&status=%5B%22enabled%22%5D&model=gpt-4o'
+    '/channels/?filter=prod&group=%5B%22vip%22%5D&status=%5B%22enabled%22%5D'
   const router = createRouter({
     routeTree: root.addChildren([auth.addChildren([channelsRoute])]),
     history: createMemoryHistory({ initialEntries: [initialEntry] }),

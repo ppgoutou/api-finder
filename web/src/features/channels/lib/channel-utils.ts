@@ -779,3 +779,20 @@ export function deduplicateKeys(keysText: string): {
 export function getKeyPromptForType(type: number): string {
   return TYPE_TO_KEY_PROMPT[type] || 'Enter API key for this channel'
 }
+
+const UPSTREAM_CURRENCY_SYMBOLS: Record<string, string> = {
+  CNY: '¥',
+  RMB: '¥',
+  元: '¥',
+  '¥': '¥',
+  USD: '$',
+  $: '$',
+}
+
+/** A supplier balance in the supplier's own unit, never converted. */
+export function formatUpstreamBalance(amount: number, unit: string): string {
+  const value = amount.toLocaleString('en-US', { maximumFractionDigits: 2 })
+  const symbol = UPSTREAM_CURRENCY_SYMBOLS[unit.trim().toUpperCase()]
+  if (symbol) return amount < 0 ? `-${symbol}${value.slice(1)}` : symbol + value
+  return unit ? `${value} ${unit}` : value
+}

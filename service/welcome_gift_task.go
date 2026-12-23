@@ -19,8 +19,9 @@ const (
 
 var welcomeGiftTaskOnce sync.Once
 
-// StartWelcomeGiftTask ends the VIP days of welcome gifts once they are up.
-// It runs on the master node only.
+// StartWelcomeGiftTask ends the VIP days of welcome gifts once they are up,
+// and takes back test credit that has expired. It runs on the master node
+// only.
 func StartWelcomeGiftTask() {
 	welcomeGiftTaskOnce.Do(func() {
 		if !common.IsMasterNode {
@@ -34,6 +35,16 @@ func StartWelcomeGiftTask() {
 					n, err := model.EndDueWelcomeGiftVip(welcomeGiftBatchSize)
 					if err != nil {
 						logger.LogWarn(context.Background(), common.LogText("welcome gift VIP end task failed: %v", err))
+						break
+					}
+					if n < welcomeGiftBatchSize {
+						break
+					}
+				}
+				for {
+					n, err := model.ExpireDueTestCredits(welcomeGiftBatchSize)
+					if err != nil {
+						logger.LogWarn(context.Background(), common.LogText("test credit expiry task failed: %v", err))
 						break
 					}
 					if n < welcomeGiftBatchSize {
