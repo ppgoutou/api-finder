@@ -34,7 +34,6 @@ import {
   PlugZap,
   Radio,
   Receipt,
-  ServerCog,
   Settings,
   Ticket,
   User,
@@ -53,16 +52,12 @@ import {
 import { ROLE } from '@/lib/roles'
 import { useAuthStore } from '@/stores/auth-store'
 
-/**
- * Root navigation groups for the application sidebar.
- *
- * These are shown when the URL does not match any nested sidebar view
- * registered in `layout/lib/sidebar-view-registry.ts`.
- */
+/** Navigation groups of the application sidebar, before role filtering. */
 export function useSidebarData(): SidebarData {
   const { t } = useTranslation()
   const userRole = useAuthStore((state) => state.auth.user?.role)
   const isAdmin = Boolean(userRole && userRole >= ROLE.ADMIN)
+  const isSuperAdmin = userRole === ROLE.SUPER_ADMIN
   const expiringWorks = useExpiringWorks()
   const { runningCount } = useRecentTasks()
   // Models whose supplier cost rose and wait for a price review.
@@ -180,6 +175,33 @@ export function useSidebarData(): SidebarData {
         id: 'admin',
         title: t('Admin'),
         items: [
+          {
+            title: t('Users'),
+            url: '/users',
+            icon: Users,
+          },
+          {
+            title: t('Redemption Codes'),
+            url: '/redemption-codes',
+            icon: Ticket,
+          },
+          {
+            title: t('Models'),
+            url: '/models/metadata',
+            icon: Box,
+            badge: costRises.length > 0 ? String(costRises.length) : undefined,
+          },
+          {
+            title: t('Channels'),
+            url: '/channels',
+            icon: Radio,
+          },
+          {
+            title: t('Task Plugins'),
+            url: '/task-plugins',
+            icon: PlugZap,
+            requiredRole: ROLE.SUPER_ADMIN,
+          },
           // Every user's requests; administrators' own are in Call records.
           {
             title: t('Usage Logs'),
@@ -193,48 +215,22 @@ export function useSidebarData(): SidebarData {
             configUrls: ['/usage-logs/drawing', '/usage-logs/task'],
             icon: ListTree,
           },
-          {
-            title: t('Channels'),
-            url: '/channels',
-            icon: Radio,
-          },
-          {
-            title: t('Models'),
-            url: '/models/metadata',
-            icon: Box,
-            badge: costRises.length > 0 ? String(costRises.length) : undefined,
-          },
-          {
-            title: t('Users'),
-            url: '/users',
-            icon: Users,
-          },
-          {
-            title: t('Redemption Codes'),
-            url: '/redemption-codes',
-            icon: Ticket,
-          },
-          {
-            title: t('Subscriptions'),
-            url: '/subscriptions',
-            icon: CreditCard,
-          },
-          {
-            title: t('System Info'),
-            url: '/system-info',
-            icon: ServerCog,
-            requiredRole: ROLE.SUPER_ADMIN,
-          },
-          {
-            title: t('Task Plugins'),
-            url: '/task-plugins',
-            icon: PlugZap,
-            requiredRole: ROLE.SUPER_ADMIN,
-          },
+          // Super admins open it from the settings home, which other
+          // administrators cannot reach.
+          ...(isSuperAdmin
+            ? []
+            : [
+                {
+                  title: t('Subscriptions'),
+                  url: '/subscriptions',
+                  icon: CreditCard,
+                },
+              ]),
           {
             title: t('System Settings'),
-            url: '/system-settings/site',
-            activeUrls: ['/system-settings'],
+            url: '/system-settings',
+            activeUrls: ['/system-info', '/subscriptions'],
+            activePrefix: '/system-settings/',
             icon: Settings,
             requiredRole: ROLE.SUPER_ADMIN,
           },

@@ -72,10 +72,7 @@ const modelsRegistry = createSectionRegistry<
 >({
   sections: MODELS_SECTIONS,
   defaultSection: 'metadata',
-  basePath: '/models',
-  urlStyle: 'path',
 })
 
 export const MODELS_SECTION_IDS = modelsRegistry.sectionIds
 export const MODELS_DEFAULT_SECTION = modelsRegistry.defaultSection
-export const getModelsSectionNavItems = modelsRegistry.getSectionNavItems

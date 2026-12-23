@@ -27,7 +27,6 @@ import { PasskeySection } from './passkey-section'
 const AUTH_SECTIONS = [
   {
     id: 'basic-auth',
-    titleKey: 'Basic Authentication',
     build: (settings: AuthSettings) => (
       <BasicAuthSection
         defaultValues={{
@@ -44,7 +43,6 @@ const AUTH_SECTIONS = [
   },
   {
     id: 'oauth',
-    titleKey: 'OAuth Integrations',
     build: (settings: AuthSettings) => (
       <OAuthSection
         serverAddress={settings.ServerAddress}
@@ -81,7 +79,6 @@ const AUTH_SECTIONS = [
   },
   {
     id: 'passkey',
-    titleKey: 'Passkey Authentication',
     build: (settings: AuthSettings) => (
       <PasskeySection
         defaultValues={{
@@ -104,7 +101,6 @@ const AUTH_SECTIONS = [
   },
   {
     id: 'bot-protection',
-    titleKey: 'Bot Protection',
     build: (settings: AuthSettings) => (
       <BotProtectionSection
         defaultValues={{
@@ -117,7 +113,6 @@ const AUTH_SECTIONS = [
   },
   {
     id: 'custom-oauth',
-    titleKey: 'Custom OAuth',
     build: (settings: AuthSettings) => (
       <CustomOAuthSection serverAddress={settings.ServerAddress} />
     ),
@@ -129,12 +124,8 @@ export type AuthSectionId = (typeof AUTH_SECTIONS)[number]['id']
 const authRegistry = createSectionRegistry<AuthSectionId, AuthSettings>({
   sections: AUTH_SECTIONS,
   defaultSection: 'basic-auth',
-  basePath: '/system-settings/auth',
-  urlStyle: 'path',
 })
 
 export const AUTH_SECTION_IDS = authRegistry.sectionIds
 export const AUTH_DEFAULT_SECTION = authRegistry.defaultSection
-export const getAuthSectionNavItems = authRegistry.getSectionNavItems
 export const getAuthSectionContent = authRegistry.getSectionContent
-export const getAuthSectionMeta = authRegistry.getSectionMeta
