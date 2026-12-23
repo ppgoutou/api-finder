@@ -26,16 +26,6 @@ import {
   type StaticDataTableColumn,
 } from '@/components/data-table'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { useCardPerformance } from '@/features/pricing/hooks/use-card-performance'
-import {
-  CARD_RATE_TEXT_CLASS,
-  CARD_VERDICT_LABEL,
-  cardRateGrade,
-  cardVerdict,
-  formatApproxLatency,
-  formatCardLatency,
-  formatCardRate,
-} from '@/features/pricing/lib/card-performance'
 import { getLobeIcon } from '@/lib/lobe-icon'
 import { cn } from '@/lib/utils'
 
@@ -48,13 +38,13 @@ import {
 type PricingKind = 'video' | 'image'
 
 const formatResolution = (option: string) => option.replace(/k$/i, 'K')
-const formatPrice = (row: SeriesPriceRow) =>
-  row.approximate ? `≈${row.price}` : row.price
+const formatPrice = (row: SeriesPriceRow, price = row.price) =>
+  row.approximate ? `≈${price}` : price
 const HEADER_CELL = cn(
   staticDataTableClassNames.compactHeaderCell,
   'whitespace-nowrap'
 )
-// Length, resolution and performance give way to the prices on phones.
+// Length and resolution give way to the prices on phones.
 const WIDE_ONLY = 'hidden md:table-cell'
 
 /** The deepest discount of any resolution, for the headline. */
@@ -68,81 +58,145 @@ function getBestDiscount(series: VideoSeriesPricing) {
   )
 }
 
+/** One line of the table: a video series, or a single image model. */
+type PricingTableRow = {
+  key: string
+  name: string
+  icon?: string
+  /** Sibling categories of a video series, such as Flash. */
+  variants: string[]
+  price: SeriesPriceRow
+  durationRange?: readonly [number, number]
+  /** Lowest and highest resolution, or the only one. */
+  resolutions: string[]
+}
+
 /**
- * Every video and image series of the model square in one table, video and
- * image apart behind a switch, in category order. Each row shows the series'
- * lowest price and links on to the studio.
+ * The image models that get a row: one from each series in turn, so a large
+ * series never crowds the others out, listed series by series.
+ */
+function pickImageRows(
+  series: VideoSeriesPricing[],
+  limit: number
+): SeriesPriceRow[] {
+  const taken = series.map(() => 0)
+  let left = limit
+  let added = true
+  while (left > 0 && added) {
+    added = false
+    for (const [index, item] of series.entries()) {
+      if (left > 0 && taken[index] < item.rows.length) {
+        taken[index] += 1
+        left -= 1
+        added = true
+      }
+    }
+  }
+  return series.flatMap((item, index) => item.rows.slice(0, taken[index]))
+}
+
+/**
+ * The video series billed per second and as many image models, apart behind a
+ * switch, in the category order of the model square. The models without a row
+ * (videos billed per video, the other image models) are named under the table,
+ * next to the link to every price in the model square.
  */
 export function ModelPricing() {
   const { t } = useTranslation()
   const allSeries = useVideoSeriesPricing()
   const [kind, setKind] = useState<PricingKind>('video')
 
-  // Rows keep the category order the admin set in the model square.
-  const byKind = useMemo(
-    () => ({
-      video: allSeries.filter((series) => series.unit === 'second'),
-      image: allSeries.filter((series) => series.unit === 'image'),
-    }),
-    [allSeries]
-  )
-  const shownKind = byKind[kind].length > 0 ? kind : 'video'
-  const seriesList = byKind[shownKind]
+  const byKind = useMemo(() => {
+    const video = allSeries.filter((series) => series.unit === 'second')
+    const image = allSeries.filter((series) => series.unit === 'image')
+    const videoRows = video.flatMap((series): PricingTableRow[] => {
+      if (series.billedPerVideo || !series.lowest) return []
+      return [
+        {
+          key: series.name,
+          name: series.name,
+          icon: series.icon,
+          variants: series.variants,
+          price: series.lowest,
+          durationRange: series.durationRange,
+          resolutions: series.rows.map((row) => row.option),
+        },
+      ]
+    })
+    const allImages = image.flatMap((series) => series.rows)
+    const pickedImages = pickImageRows(
+      image,
+      videoRows.length || allImages.length
+    )
+    const picked = new Set(pickedImages.map((row) => row.modelName))
+    return {
+      video: {
+        series: video,
+        rows: videoRows,
+        others: video.flatMap((series) => series.perVideoModels),
+      },
+      image: {
+        series: image,
+        rows: pickedImages.map((row): PricingTableRow => ({
+          key: row.modelName,
+          name: row.displayName,
+          icon: row.icon,
+          variants: [],
+          price: row,
+          resolutions: row.resolutions,
+        })),
+        others: allImages
+          .filter((row) => !picked.has(row.modelName))
+          .map((row) => row.displayName),
+      },
+    }
+  }, [allSeries])
+  const shown = byKind[kind]
+  const isImage = kind === 'image'
+  // Two lines of one model can share a display name.
+  const otherNames = [...new Set(shown.others)]
 
-  // One request covers the model each row quotes.
-  const headlineModels = useMemo(
-    () =>
-      allSeries.flatMap((series) => {
-        const name = series.lowest?.modelName
-        return name ? [name] : []
-      }),
-    [allSeries]
-  )
-  const performance = useCardPerformance(headlineModels)
-
-  const headlineDiscount = byKind.video.reduce<SeriesPriceRow['discount']>(
-    (best, series) => {
-      const discount = getBestDiscount(series)
-      return discount && (!best || discount.percentOff > best.percentOff)
-        ? discount
-        : best
-    },
-    null
-  )
+  const headlineDiscount = byKind.video.series.reduce<
+    SeriesPriceRow['discount']
+  >((best, series) => {
+    if (series.billedPerVideo) return best
+    const discount = getBestDiscount(series)
+    return discount && (!best || discount.percentOff > best.percentOff)
+      ? discount
+      : best
+  }, null)
   const modelCount = (list: VideoSeriesPricing[]) =>
     list.reduce((sum, series) => sum + series.modelNames.length, 0)
-  const isImage = shownKind === 'image'
-  const showVip = seriesList.some((series) => series.lowest?.vipPrice)
-  const showOfficial =
-    !isImage && seriesList.some((series) => series.lowest?.discount)
+  const showVip = shown.rows.some((row) => row.price.vipPrice)
+  const showOfficial = shown.rows.some((row) => row.price.discount)
 
-  const columns: StaticDataTableColumn<VideoSeriesPricing>[] = [
+  const columns: StaticDataTableColumn<PricingTableRow>[] = [
     {
       id: 'model',
       header: t('Model'),
       className: HEADER_CELL,
       cellClassName: 'py-3 pe-2',
-      cell: (series) => (
+      cell: (row) => (
         <div className='flex min-w-0 items-center gap-3'>
           <span
             aria-hidden='true'
             className='bg-muted flex size-9 shrink-0 items-center justify-center rounded-[10px]'
           >
-            {/* A series whose models have no logo shows its initial. */}
-            {series.icon ? (
-              getLobeIcon(series.icon, 22)
+            {/* A row whose model has no logo shows its initial. */}
+            {row.icon ? (
+              getLobeIcon(row.icon, 22)
             ) : (
               <span className='text-sm font-semibold'>
-                {series.name.charAt(0)}
+                {row.name.charAt(0)}
               </span>
             )}
           </span>
           <span className='min-w-0'>
-            <span className='block font-semibold'>{series.name}</span>
-            {series.variants.length > 0 && (
+            <span className='block font-semibold'>{row.name}</span>
+            {row.variants.length > 0 && (
               <span className='text-muted-foreground text-caption block truncate'>
                 {t('Also in the series: {{models}}', {
-                  models: series.variants.join(' · '),
+                  models: row.variants.join(' · '),
                 })}
               </span>
             )}
@@ -155,21 +209,16 @@ export function ModelPricing() {
       header: t('From'),
       className: HEADER_CELL,
       cellClassName: 'py-3 whitespace-nowrap',
-      cell: (series) => {
-        const headline = series.lowest
-        if (!headline) return '—'
-        let unit = t('/ second')
-        if (isImage) unit = t('/ image')
-        else if (series.billedPerVideo) unit = t('/ video')
-        return (
-          <>
-            <span className='font-display text-base font-bold tabular-nums'>
-              {formatPrice(headline)}
-            </span>{' '}
-            <span className='text-muted-foreground text-xs'>{unit}</span>
-          </>
-        )
-      },
+      cell: (row) => (
+        <>
+          <span className='font-display text-base font-bold tabular-nums'>
+            {formatPrice(row.price)}
+          </span>{' '}
+          <span className='text-muted-foreground text-xs'>
+            {isImage ? t('/ image') : t('/ second')}
+          </span>
+        </>
+      ),
     },
     {
       id: 'vip',
@@ -179,20 +228,16 @@ export function ModelPricing() {
       className: cn(HEADER_CELL, 'text-vip! hidden sm:table-cell'),
       cellClassName:
         'text-vip hidden py-3 font-semibold whitespace-nowrap tabular-nums sm:table-cell',
-      cell: (series) => {
-        const headline = series.lowest
-        return headline?.vipPrice
-          ? formatPrice({ ...headline, price: headline.vipPrice })
-          : '—'
-      },
+      cell: (row) =>
+        row.price.vipPrice ? formatPrice(row.price, row.price.vipPrice) : '—',
     },
     {
       id: 'official',
       header: t('List price'),
       className: HEADER_CELL,
       cellClassName: 'py-3 whitespace-nowrap',
-      cell: (series) => {
-        const discount = series.lowest?.discount
+      cell: (row) => {
+        const discount = row.price.discount
         if (!discount) return <span className='text-muted-foreground'>—</span>
         return (
           <span className='text-destructive font-semibold'>
@@ -206,98 +251,43 @@ export function ModelPricing() {
     },
     {
       id: 'length',
-      header: isImage ? t('Includes') : t('Clip length'),
+      header: t('Clip length'),
       className: cn(HEADER_CELL, WIDE_ONLY),
       cellClassName: cn('py-3 whitespace-nowrap', WIDE_ONLY),
-      cell: (series) => {
-        if (isImage) {
-          return t('{{count}} models', { count: series.modelNames.length })
-        }
-        return series.durationRange
+      cell: (row) =>
+        row.durationRange
           ? t('{{min}}–{{max}} seconds', {
-              min: series.durationRange[0],
-              max: series.durationRange[1],
+              min: row.durationRange[0],
+              max: row.durationRange[1],
             })
-          : '—'
-      },
+          : '—',
     },
     {
       id: 'resolution',
       header: t('Resolution'),
       className: cn(HEADER_CELL, WIDE_ONLY),
       cellClassName: cn('py-3 whitespace-nowrap', WIDE_ONLY),
-      cell: (series) => {
-        const first = series.rows[0]
-        const last = series.rows.at(-1)
+      cell: (row) => {
+        const first = row.resolutions[0]
+        const last = row.resolutions.at(-1)
         if (!first || !last) return '—'
         return first === last
-          ? formatResolution(first.option)
-          : `${formatResolution(first.option)}–${formatResolution(last.option)}`
+          ? formatResolution(first)
+          : `${formatResolution(first)}–${formatResolution(last)}`
       },
     },
     {
-      id: 'performance',
-      header: t('Success rate · time'),
+      id: 'ten',
+      header: t('Price of 10 seconds'),
       className: cn(HEADER_CELL, WIDE_ONLY),
-      cellClassName: cn('py-3 whitespace-nowrap', WIDE_ONLY),
-      cell: (series) => {
-        const name = series.lowest?.modelName
-        const item = name ? performance.get(name) : undefined
-        if (!item || !Number.isFinite(item.successRate)) {
-          return (
-            <span className='text-muted-foreground'>
-              {t('Collecting data')}
-            </span>
-          )
-        }
-        // Too few requests for a rate: a verdict and a rounded time, as on
-        // the model square cards.
-        if (item.sample === 'few') {
-          const verdict = cardVerdict(item.successRate)
-          return (
-            <>
-              <span
-                className={
-                  verdict === 'collecting'
-                    ? 'text-muted-foreground'
-                    : 'text-success'
-                }
-              >
-                {t(CARD_VERDICT_LABEL[verdict])}
-              </span>
-              {verdict !== 'collecting' && item.avgLatencyMs > 0 && (
-                <span className='text-muted-foreground'>
-                  {' · '}
-                  {formatApproxLatency(item.avgLatencyMs, t)}
-                </span>
-              )}
-            </>
-          )
-        }
-        const latency = formatCardLatency(item.avgLatencyMs, t)
-        const grade = cardRateGrade(item.successRate)
-        // The home page leaves a rate under 80% out and keeps the time; the
-        // model square still shows every rate.
-        if (grade === 'down') {
-          return <span className='text-muted-foreground'>{latency}</span>
-        }
-        return (
-          <>
-            <span
-              className={cn(
-                'font-semibold tabular-nums',
-                CARD_RATE_TEXT_CLASS[grade]
-              )}
-            >
-              {formatCardRate(item.successRate)}
-            </span>
-            <span className='text-muted-foreground'>
-              {' · '}
-              {latency}
-            </span>
-          </>
-        )
-      },
+      cellClassName: cn(
+        'py-3 font-semibold whitespace-nowrap tabular-nums',
+        WIDE_ONLY
+      ),
+      cell: (row) =>
+        row.price.tenSecondPrice
+          ? formatPrice(row.price, row.price.tenSecondPrice)
+          : '—',
     },
     {
       id: 'try',
@@ -311,11 +301,11 @@ export function ModelPricing() {
         'hidden py-3 sm:table-cell',
         staticDataTableClassNames.actionCell
       ),
-      cell: (series) => (
+      cell: (row) => (
         <Link
           to='/video-studio'
-          search={{ model: series.lowest?.modelName, kind: shownKind }}
-          aria-label={`${t('Generate')} · ${series.name}`}
+          search={{ model: row.price.modelName, kind }}
+          aria-label={`${t('Generate')} · ${row.name}`}
           className='text-brand dark:text-brand-on-dark text-sm font-semibold whitespace-nowrap hover:underline'
         >
           {t('Generate')} →
@@ -326,7 +316,7 @@ export function ModelPricing() {
   const shownColumns = columns.filter((column) => {
     if (column.id === 'vip') return showVip
     if (column.id === 'official') return showOfficial
-    if (column.id === 'resolution') return !isImage
+    if (column.id === 'length' || column.id === 'ten') return !isImage
     return true
   })
 
@@ -350,29 +340,33 @@ export function ModelPricing() {
                 : t('Video billed per second, images per image')}
             </h2>
             <p className='text-muted-foreground mt-3 max-w-2xl'>
-              {t(
-                'No monthly fee or minimum spend: pay only for what you generate. Prices come from the cheapest model in each series.'
-              )}
+              {isImage
+                ? t(
+                    'No monthly fee or minimum spend: pay only for what you generate.'
+                  )
+                : t(
+                    'No monthly fee or minimum spend: pay only for what you generate. Prices come from the cheapest model in each series.'
+                  )}
             </p>
           </div>
-          {byKind.video.length > 0 && byKind.image.length > 0 && (
+          {byKind.video.series.length > 0 && byKind.image.series.length > 0 && (
             <Tabs
-              value={shownKind}
+              value={kind}
               onValueChange={(value) => setKind(value as PricingKind)}
             >
               <TabsList aria-label={t('Models and pricing')}>
                 <TabsTrigger value='video'>
-                  {t('Video models')} · {modelCount(byKind.video)}
+                  {t('Video models')} · {modelCount(byKind.video.series)}
                 </TabsTrigger>
                 <TabsTrigger value='image'>
-                  {t('Image models')} · {modelCount(byKind.image)}
+                  {t('Image models')} · {modelCount(byKind.image.series)}
                 </TabsTrigger>
               </TabsList>
             </Tabs>
           )}
         </div>
 
-        {seriesList.length > 0 && (
+        {shown.rows.length > 0 && (
           <StaticDataTable
             className={cn(
               staticDataTableClassNames.sectionContainer,
@@ -382,10 +376,33 @@ export function ModelPricing() {
             headerRowClassName={staticDataTableClassNames.mutedHeaderRow}
             getRowClassName={() => 'h-auto!'}
             columns={shownColumns}
-            data={seriesList}
-            getRowKey={(series) => series.name}
+            data={shown.rows}
+            getRowKey={(row) => row.key}
             tableProps={{ 'aria-label': t('Models and pricing') }}
           />
+        )}
+
+        {otherNames.length > 0 && (
+          <div className='mt-5 flex flex-wrap items-center gap-2 text-sm'>
+            <span className='text-muted-foreground'>
+              {isImage ? t('More image models:') : t('Billed per video:')}
+            </span>
+            <ul
+              aria-label={
+                isImage ? t('More image models:') : t('Billed per video:')
+              }
+              className='contents'
+            >
+              {otherNames.map((name) => (
+                <li
+                  key={name}
+                  className='bg-muted rounded-full px-3 py-1 font-medium whitespace-nowrap'
+                >
+                  {name}
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
 
         <p className='text-muted-foreground mt-4 flex flex-wrap items-center justify-between gap-3 text-sm'>
@@ -396,9 +413,10 @@ export function ModelPricing() {
           </span>
           <Link
             to='/pricing'
+            search={{ modelType: kind }}
             className='text-brand dark:text-brand-on-dark font-semibold hover:underline'
           >
-            {t('See prices in the model square')} →
+            {t('See more model prices in the model square')} →
           </Link>
         </p>
       </div>

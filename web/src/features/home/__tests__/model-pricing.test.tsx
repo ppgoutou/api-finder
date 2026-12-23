@@ -142,12 +142,6 @@ const IMAGE_MODEL: PricingModel = {
   },
 }
 
-type PerfModel = {
-  model_name: string
-  success_rate: number
-  avg_latency_ms: number
-}
-
 function mockPricingApi(
   models: PricingModel[],
   categories: {
@@ -157,26 +151,11 @@ function mockPricingApi(
   }[],
   options: {
     membership?: Record<string, unknown>
-    performance?: PerfModel[]
   } = {}
 ) {
   vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
     if (url === '/api/membership' && options.membership) {
       return { data: { success: true, data: options.membership } }
-    }
-    if (url === '/api/perf-metrics/summary' && options.performance) {
-      return {
-        data: {
-          success: true,
-          data: {
-            models: options.performance.map((model) => ({
-              ...model,
-              sample: 'enough',
-              window_hours: 24,
-            })),
-          },
-        },
-      }
     }
     if (url === '/api/pricing') {
       return {
@@ -286,7 +265,7 @@ describe('home model pricing', () => {
       '75% off',
       '4–15 seconds',
       '480p–4K',
-      'Collecting data',
+      '$1',
       'Generate →',
     ])
     expect(seriesNames()).toHaveLength(1)
@@ -342,18 +321,22 @@ describe('home model pricing', () => {
     renderPricing()
 
     await seriesRow('Seedance 2.5')
-    expect(screen.queryByText('GPT Image')).not.toBeInTheDocument()
+    expect(screen.queryByText('gpt-image-x')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('tab', { name: 'Image models · 1' }))
 
     // The cheapest option, 1k at $0.04, at the half group ratio.
-    const row = await seriesRow('GPT Image')
-    expect(cellTexts(row).slice(1, 3)).toEqual(['$0.02 / image', '1 models'])
+    const row = await seriesRow('gpt-image-x')
+    expect(cellTexts(row).slice(1)).toEqual([
+      '$0.02 / image',
+      '1K–2K',
+      'Generate →',
+    ])
     expect(within(row).getByRole('link')).toHaveAttribute(
       'href',
       '/video-studio?model=gpt-image-x&kind=image'
     )
     expect(
-      screen.queryByRole('columnheader', { name: 'Resolution' })
+      screen.queryByRole('columnheader', { name: 'Clip length' })
     ).not.toBeInTheDocument()
   })
 
@@ -366,48 +349,6 @@ describe('home model pricing', () => {
 
     await seriesRow('Seedance 2.5')
     expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
-  })
-
-  it('shows the measured success rate and average time of the model whose price the row quotes', async () => {
-    mockPricingApi(
-      [secondModel('G-seedance-2.5', { '480p': 0.2 })],
-      [{ name: 'Seedance 2.5', models: ['G-seedance-2.5'] }],
-      {
-        performance: [
-          {
-            model_name: 'G-seedance-2.5',
-            success_rate: 98.81,
-            avg_latency_ms: 264_000,
-          },
-        ],
-      }
-    )
-    renderPricing()
-
-    const row = await seriesRow('Seedance 2.5')
-    await waitFor(() => expect(within(row).getByText('98.8%')).toBeVisible())
-    expect(row).toHaveTextContent('98.8% · 4m 24s')
-  })
-
-  it('leaves a success rate under 80% out and keeps the average time', async () => {
-    mockPricingApi(
-      [secondModel('G-seedance-2.5', { '480p': 0.2 })],
-      [{ name: 'Seedance 2.5', models: ['G-seedance-2.5'] }],
-      {
-        performance: [
-          {
-            model_name: 'G-seedance-2.5',
-            success_rate: 44.3,
-            avg_latency_ms: 264_000,
-          },
-        ],
-      }
-    )
-    renderPricing()
-
-    const row = await seriesRow('Seedance 2.5')
-    await waitFor(() => expect(within(row).getByText('4m 24s')).toBeVisible())
-    expect(row).not.toHaveTextContent('44.3%')
   })
 
   it('adds a VIP price column for a viewer who is not VIP yet', async () => {
@@ -449,18 +390,100 @@ describe('home model pricing', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('leads a series billed only per video with its per-video price', async () => {
+  it('names models billed per video under the table instead of giving them a row', async () => {
     mockPricingApi(
-      [{ ...PER_VIDEO, model_limits: { minDuration: 4, maxDuration: 10 } }],
-      [{ name: 'MAGI-2', models: ['D-sd2.5'] }]
+      [
+        secondModel('G-seedance-2.5', { '480p': 0.2 }),
+        { ...PER_VIDEO, model_name: 'seedance-flat', display_name: 'Flat' },
+        { ...PER_VIDEO, display_name: 'Gemini Omni' },
+      ],
+      [
+        { name: 'Seedance 2.5', models: ['G-seedance-2.5', 'seedance-flat'] },
+        { name: 'Omni', models: ['D-sd2.5'] },
+      ]
     )
     renderPricing()
 
-    expect(cellTexts(await seriesRow('MAGI-2')).slice(1, 4)).toEqual([
-      '$1 / video',
-      '4–10 seconds',
-      '480p–720p',
-    ])
+    await seriesRow('Seedance 2.5')
+    expect(seriesNames()).toEqual(['SSeedance 2.5'])
+    const others = screen.getByRole('list', { name: 'Billed per video:' })
+    expect(
+      within(others)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent)
+    ).toEqual(['Flat', 'Gemini Omni'])
+  })
+
+  it('leaves the 10-second price out when the model cannot make a 10-second clip', async () => {
+    mockPricingApi(
+      [
+        secondModel(
+          'short-clip',
+          { '480p': 0.2 },
+          { minDuration: 4, maxDuration: 8 }
+        ),
+      ],
+      [{ name: 'Short', models: ['short-clip'] }]
+    )
+    renderPricing()
+
+    expect(cellTexts(await seriesRow('Short')).at(-2)).toBe('—')
+  })
+
+  it('gives image models as many rows as videos, taking one from each series in turn, and names the rest', async () => {
+    const image = (name: string) => ({ ...IMAGE_MODEL, model_name: name })
+    mockPricingApi(
+      [
+        secondModel('video-a', { '480p': 0.2 }),
+        secondModel('video-b', { '480p': 0.2 }),
+        secondModel('video-c', { '480p': 0.2 }),
+        ...['banana-1', 'banana-2', 'banana-3', 'gpt-1'].map(image),
+      ],
+      [
+        { name: 'A', models: ['video-a'] },
+        { name: 'B', models: ['video-b'] },
+        { name: 'C', models: ['video-c'] },
+        { name: 'Banana', models: ['banana-1', 'banana-2', 'banana-3'] },
+        { name: 'GPT', models: ['gpt-1'] },
+      ]
+    )
+    renderPricing()
+
+    fireEvent.click(
+      await screen.findByRole('tab', { name: 'Image models · 4' })
+    )
+    await seriesRow('banana-1')
+    expect(seriesNames()).toEqual(['bbanana-1', 'bbanana-2', 'ggpt-1'])
+    expect(
+      screen.getByRole('list', { name: 'More image models:' })
+    ).toHaveTextContent('banana-3')
+  })
+
+  it('compares an image price with the official price of the same resolution', async () => {
+    mockPricingApi(
+      [
+        secondModel('video-a', { '480p': 0.2 }),
+        {
+          ...IMAGE_MODEL,
+          official_price_expr:
+            'u("resolution") == "1k" ? tier("1k", u("image_count") * 0.08) : ' +
+            'tier("2k", u("image_count") * 0.5)',
+        },
+      ],
+      [
+        { name: 'A', models: ['video-a'] },
+        { name: 'GPT', models: ['gpt-image-x'] },
+      ]
+    )
+    renderPricing()
+
+    fireEvent.click(
+      await screen.findByRole('tab', { name: 'Image models · 1' })
+    )
+    // $0.02 against $0.08 for the same 1k image.
+    expect(
+      within(await seriesRow('gpt-image-x')).getByText('75% off')
+    ).toBeVisible()
   })
 
   it('quotes a token-billed price as an estimate only when it is the cheapest', async () => {
@@ -502,9 +525,9 @@ describe('home model pricing', () => {
 
     expect(
       await screen.findByRole('link', {
-        name: /See prices in the model square/,
+        name: /See more model prices in the model square/,
       })
-    ).toHaveAttribute('href', '/pricing')
+    ).toHaveAttribute('href', '/pricing?modelType=video')
     expect(screen.queryByRole('table')).toBeNull()
   })
 })
