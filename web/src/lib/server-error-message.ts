@@ -86,6 +86,12 @@ const serverErrorMessageKeys = {
   TELEGRAM_BIND_INTERNAL_ERROR: 'Telegram binding failed. Please try again.',
 } as const
 
+const networkFailureCodes = new Set<unknown>([
+  'ECONNABORTED',
+  'ETIMEDOUT',
+  'ERR_NETWORK',
+])
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object'
 }
@@ -223,6 +229,15 @@ export function getServerErrorMessage(
   if (status === 304) return i18next.t('Content not modified!')
   if (status === 204) return i18next.t('Content not found.')
   for (const source of sources) {
+    // Axios only has raw English text ("timeout exceeded", "Network Error")
+    // when the request never got a response.
+    if (
+      source.isAxiosError &&
+      !source.response &&
+      networkFailureCodes.has(source.code)
+    ) {
+      return i18next.t('Network connection failed or server not responding')
+    }
     const message = messageText(source.message)
     if (message) return message
   }
