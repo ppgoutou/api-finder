@@ -365,6 +365,53 @@ func TestVideoCardPurchaseWithUSDT(t *testing.T) {
 	}
 }
 
+func TestVideoCardRedemptionCode(t *testing.T) {
+	setupVideoCardOrderTest(t)
+	t.Cleanup(func() { DB.Exec("DELETE FROM redemptions") })
+	setting := operation_setting.GetVideoCardSetting()
+	setting.Enabled = true
+	insertVideoCardUser(t, 940, 50)
+	key := "c0000000000000000000000000000001"
+	code := &Redemption{Name: "cards", Key: key, Status: common.RedemptionCodeStatusEnabled, Quota: usdQuota(20), VideoCards: 30}
+	require.NoError(t, code.Insert())
+
+	_, err := Redeem(key, 940, "")
+	require.ErrorIs(t, err, ErrRedeemFailed, "the account is outside the card pool")
+	require.NoError(t, DB.First(code, code.Id).Error)
+	assert.Equal(t, common.RedemptionCodeStatusEnabled, code.Status, "a refused code can still be used")
+
+	setting.TesterUserIds = []int{940}
+	redeemed, err := Redeem(key, 940, "")
+	require.NoError(t, err)
+	assert.Equal(t, Redeemed{Quota: usdQuota(20), VideoCards: 30}, redeemed)
+	_, err = Redeem(key, 940, "")
+	require.ErrorIs(t, err, ErrRedeemFailed)
+
+	batches, err := GetVideoCardBatches(940)
+	require.NoError(t, err)
+	require.Len(t, batches, 1)
+	assert.Equal(t, 30, batches[0].Remaining)
+	assert.Equal(t, usdQuota(20), batches[0].PaidQuota)
+	assert.False(t, batches[0].WebOnly)
+	assert.InDelta(t, common.GetTimestamp()+90*24*3600, batches[0].ExpiresAt, 5)
+
+	assert.Equal(t, 50, videoCardUserQuota(t, 940), "the price is not credited")
+	total, _, err := PaidTopUpQuota(940)
+	require.NoError(t, err)
+	assert.Zero(t, total, "nor is it VIP progress")
+	topUps, _, err := PaidTopUpHistory(940)
+	require.NoError(t, err)
+	assert.Zero(t, topUps)
+	packs, paid, err := PaidVideoCardHistory(940)
+	require.NoError(t, err)
+	assert.EqualValues(t, 1, packs)
+	assert.EqualValues(t, usdQuota(20), paid)
+	payments, err := opsLoadPayments(opsScope{})
+	require.NoError(t, err)
+	assert.Contains(t, payments, opsPayment{UserId: 940, Channel: OpsChannelRedemption, Time: payments[0].Time,
+		Quota: int64(usdQuota(20)), Cards: true}, "revenue, but no prepaid balance")
+}
+
 func TestVideoCardCostStatsCoverKeptCardsOnly(t *testing.T) {
 	setupVideoCardTest(t, operation_setting.VideoCardSetting{})
 	const userID = 7

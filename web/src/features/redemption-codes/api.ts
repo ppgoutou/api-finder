@@ -20,6 +20,7 @@ import { api } from '@/lib/api'
 
 import type {
   Redemption,
+  RedemptionCardPack,
   ApiResponse,
   GetRedemptionsParams,
   GetRedemptionsResponse,
@@ -59,6 +60,14 @@ export async function getRedemption(
   id: number
 ): Promise<ApiResponse<Redemption>> {
   const res = await api.get(`/api/redemption/${id}`)
+  return res.data
+}
+
+// Get the video card packs a code can be for
+export async function getRedemptionCardPacks(): Promise<
+  ApiResponse<RedemptionCardPack[]>
+> {
+  const res = await api.get('/api/redemption/video-card-packs')
   return res.data
 }
 

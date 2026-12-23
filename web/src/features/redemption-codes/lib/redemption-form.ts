@@ -20,10 +20,7 @@ import type { TFunction } from 'i18next'
 import { z } from 'zod'
 
 import { getCurrencyDisplay } from '@/lib/currency'
-import {
-  parseQuotaFromDollars,
-  quotaUnitsToEditableAmount,
-} from '@/lib/format'
+import { parseQuotaFromDollars, quotaUnitsToEditableAmount } from '@/lib/format'
 
 import {
   REDEMPTION_VALIDATION,
@@ -35,7 +32,11 @@ import type { RedemptionFormData, Redemption } from '../types'
 // Form Schema (use getRedemptionFormSchema(t) in components for i18n messages)
 // ============================================================================
 
-export function getRedemptionFormSchema(t: TFunction, nameRequired = true) {
+export function getRedemptionFormSchema(
+  t: TFunction,
+  nameRequired = true,
+  quotaRequired = true
+) {
   const msg = getRedemptionFormErrorMessages(t)
   return z.object({
     name: z
@@ -45,9 +46,9 @@ export function getRedemptionFormSchema(t: TFunction, nameRequired = true) {
         msg.NAME_LENGTH_INVALID
       )
       .max(REDEMPTION_VALIDATION.NAME_MAX_LENGTH, msg.NAME_LENGTH_INVALID),
-    quota_dollars: z
-      .number()
-      .positive(t('Quota must be a positive number')),
+    quota_dollars: quotaRequired
+      ? z.number().positive(t('Quota must be a positive number'))
+      : z.number(),
     expired_time: z.date().optional(),
     count: z
       .number()

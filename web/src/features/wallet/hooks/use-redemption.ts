@@ -16,10 +16,12 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { useQueryClient } from '@tanstack/react-query'
 import i18next from 'i18next'
 import { useState, useCallback } from 'react'
 import { toast } from 'sonner'
 
+import { VIDEO_CARDS_QUERY_KEY } from '@/features/video-cards/api'
 import { trackPurchase } from '@/lib/analytics'
 import { getSelf } from '@/lib/api'
 import { formatQuota } from '@/lib/format'
@@ -32,39 +34,56 @@ import { redeemTopupCode } from '../api'
 // ============================================================================
 
 export function useRedemption() {
+  const queryClient = useQueryClient()
   const [redeeming, setRedeeming] = useState(false)
 
-  const redeemCode = useCallback(async (code: string): Promise<boolean> => {
-    if (!code || code.trim() === '') {
-      toast.error(i18next.t('Please enter a redemption code'))
-      return false
-    }
-
-    try {
-      setRedeeming(true)
-      const response = await redeemTopupCode({ key: code })
-
-      if (response.success && response.data) {
-        const quotaAdded = response.data
-        trackPurchase(quotaAdded, 'redemption_code')
-        toast.success(
-          i18next.t('Redemption successful! Added: {{quota}}', {
-            quota: formatQuota(quotaAdded),
-          })
-        )
-        await getSelf()
-        return true
+  const redeemCode = useCallback(
+    async (code: string): Promise<boolean> => {
+      if (!code || code.trim() === '') {
+        toast.error(i18next.t('Please enter a redemption code'))
+        return false
       }
 
-      handleServerError(response, i18next.t('Redemption failed'))
-      return false
-    } catch (_error) {
-      handleServerError(_error, i18next.t('Redemption failed'))
-      return false
-    } finally {
-      setRedeeming(false)
-    }
-  }, [])
+      try {
+        setRedeeming(true)
+        const response = await redeemTopupCode({ key: code.trim() })
+
+        if (response.success && response.video_cards) {
+          trackPurchase(response.paid_quota ?? 0, 'redemption_code')
+          toast.success(
+            i18next.t('{{count}} video cards added to your account', {
+              count: response.video_cards,
+            })
+          )
+          void queryClient.invalidateQueries({
+            queryKey: VIDEO_CARDS_QUERY_KEY,
+          })
+          return true
+        }
+
+        if (response.success && response.data) {
+          const quotaAdded = response.data
+          trackPurchase(quotaAdded, 'redemption_code')
+          toast.success(
+            i18next.t('Redemption successful! Added: {{quota}}', {
+              quota: formatQuota(quotaAdded),
+            })
+          )
+          await getSelf()
+          return true
+        }
+
+        handleServerError(response, i18next.t('Redemption failed'))
+        return false
+      } catch (_error) {
+        handleServerError(_error, i18next.t('Redemption failed'))
+        return false
+      } finally {
+        setRedeeming(false)
+      }
+    },
+    [queryClient]
+  )
 
   return {
     redeeming,

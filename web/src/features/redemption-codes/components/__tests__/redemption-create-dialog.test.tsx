@@ -16,6 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   cleanup,
   fireEvent,
@@ -53,11 +54,11 @@ function captureDownloads() {
       revokeObjectURL: vi.fn(),
     })
   )
-  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(
-    function (this: HTMLAnchorElement) {
-      downloads.push({ filename: this.download, blob: currentBlob })
-    }
-  )
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+    this: HTMLAnchorElement
+  ) {
+    downloads.push({ filename: this.download, blob: currentBlob })
+  })
   return downloads
 }
 
@@ -74,14 +75,20 @@ function readDownload(download: Download): Promise<string> {
 
 function CreateDialog() {
   const [open, setOpen] = useState(true)
+  const [client] = useState(
+    () => new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  )
   return (
-    <RedemptionsProvider>
-      <RedemptionCreateDialog open={open} onOpenChange={setOpen} />
-    </RedemptionsProvider>
+    <QueryClientProvider client={client}>
+      <RedemptionsProvider>
+        <RedemptionCreateDialog open={open} onOpenChange={setOpen} />
+      </RedemptionsProvider>
+    </QueryClientProvider>
   )
 }
 
 beforeEach(() => {
+  vi.spyOn(api, 'get').mockResolvedValue({ data: { success: true, data: [] } })
   useSystemConfigStore.getState().setConfig({
     currency: {
       ...DEFAULT_CURRENCY_CONFIG,
@@ -166,6 +173,52 @@ test('a custom amount, a week of validity and a name reach the server', async ()
   const payload = post.mock.calls[0][1] as Record<string, number>
   expect(payload).toMatchObject({ name: 'Launch', quota: 500000, count: 1 })
   expect(payload.expired_time - Date.now() / 1000).toBeCloseTo(7 * 86400, -3)
+})
+
+test('a video card code carries its pack, not the amount left in the form', async () => {
+  vi.mocked(api.get).mockResolvedValue({
+    data: {
+      success: true,
+      data: [
+        { cards: 10, quota: 3_000_000 },
+        { cards: 30, quota: Math.round((100 / 7.2) * 500000) },
+      ],
+    },
+  })
+  const user = userEvent.setup()
+  const post = vi
+    .spyOn(api, 'post')
+    .mockResolvedValue({ data: { success: true, data: ['createdA'] } })
+  render(<CreateDialog />)
+  await user.click(
+    within(screen.getByRole('group', { name: 'Amount per code' })).getByRole(
+      'button',
+      { name: 'Custom' }
+    )
+  )
+  fireEvent.change(screen.getByLabelText('Quota (CNY)'), {
+    target: { value: '' },
+  })
+  await user.click(await screen.findByRole('button', { name: 'Video cards' }))
+  await user.click(screen.getByRole('button', { name: '30 cards · ¥100' }))
+  fireEvent.change(screen.getByLabelText('How many'), {
+    target: { value: '2' },
+  })
+  expect(screen.getByText('Codes: 2, worth ¥200 in all')).toBeVisible()
+  await user.click(screen.getByRole('button', { name: 'Never expires' }))
+  await user.click(screen.getByRole('button', { name: 'Create' }))
+
+  const done = await screen.findByRole('dialog', {
+    name: 'Redemption codes created: 1',
+  })
+  expect(done).toHaveTextContent('30 video cards each, never expires')
+  expect(post).toHaveBeenCalledWith('/api/redemption/', {
+    name: '30 video cards',
+    quota: Math.round((100 / 7.2) * 500000),
+    video_cards: 30,
+    expired_time: 0,
+    count: 2,
+  })
 })
 
 test('a missing amount or count is refused before anything is sent', async () => {

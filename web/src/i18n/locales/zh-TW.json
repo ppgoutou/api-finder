@@ -10574,6 +10574,12 @@
     "USDT paid above the price of the video cards was added to your balance: {{quota}}": "購買影片卡多付的 USDT 已充入餘額：{{quota}}",
     "+{{count}} cards_one": "+{{count}} 張",
     "Buy {{count}} video cards_one": "購買 {{count}} 張影片卡",
-    "{{count}} video cards added to your account, {{bonus}} of them extra_one": "{{count}} 張影片卡已到帳，其中加送 {{bonus}} 張"
+    "{{count}} video cards added to your account, {{bonus}} of them extra_one": "{{count}} 張影片卡已到帳，其中加送 {{bonus}} 張",
+    "What the code brings": "兌換後得到",
+    "While video cards are in internal testing, only testers can redeem these codes.": "影片卡內測期間，只有內測帳號能兌換這種兌換碼。",
+    "Only admins see it. Leave it empty to use the number of cards.": "只有管理員能看到，方便以後查找。不填就用張數當名稱。",
+    "This code brings {{cards}} video cards. That cannot be changed.": "這個兌換碼可兌換 {{cards}} 張影片卡，張數不能修改。",
+    "Buy a video card code in the shop, then redeem it here. A balance code only adds balance.": "去小店買「影片卡兌換碼」，再回到這裡兌換。餘額兌換碼只加餘額，不會發卡。",
+    "Got {{cards}} video cards with a redemption code, code ID {{id}}": "透過兌換碼獲得 {{cards}} 張影片卡，兌換碼ID {{id}}"
   }
 }

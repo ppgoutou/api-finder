@@ -48,6 +48,9 @@ export interface VideoCardsState {
   /** Unix seconds; 0 when the new-user cards are not for this user. */
   newUserEndsAt: number
   purchaseValidDays: number
+  /** Where redemption codes are sold; empty when nowhere. */
+  codeShopUrl: string
+  codeEnabled: boolean
   refresh: () => void
 }
 
@@ -82,6 +85,8 @@ export function useVideoCards(): VideoCardsState {
     payMethods: data?.pay_methods ?? EMPTY_METHODS,
     newUserEndsAt: data?.new_user_ends_at ?? 0,
     purchaseValidDays: data?.purchase_valid_days ?? 90,
+    codeShopUrl: data?.code_shop_url ?? '',
+    codeEnabled: data?.code_enabled === true,
     refresh: () => {
       void queryClient.invalidateQueries({ queryKey: VIDEO_CARDS_QUERY_KEY })
     },

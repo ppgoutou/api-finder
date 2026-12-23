@@ -450,8 +450,9 @@ func opsLoadPayments(scope opsScope) ([]opsPayment, error) {
 		UsedUserId   int
 		RedeemedTime int64
 		Quota        int64
+		VideoCards   int
 	}
-	err = opsUsedRedemptions(scope).Select("used_user_id, redeemed_time, quota").Scan(&codes).Error
+	err = opsUsedRedemptions(scope).Select("used_user_id, redeemed_time, quota, video_cards").Scan(&codes).Error
 	if err != nil {
 		return nil, err
 	}
@@ -467,7 +468,7 @@ func opsLoadPayments(scope opsScope) ([]opsPayment, error) {
 		})
 	}
 	for _, code := range codes {
-		payments = append(payments, opsPayment{UserId: code.UsedUserId, Channel: OpsChannelRedemption, Time: code.RedeemedTime, Quota: code.Quota})
+		payments = append(payments, opsPayment{UserId: code.UsedUserId, Channel: OpsChannelRedemption, Time: code.RedeemedTime, Quota: code.Quota, Cards: code.VideoCards > 0})
 	}
 	slices.SortStableFunc(payments, func(a, b opsPayment) int { return cmp.Compare(a.Time, b.Time) })
 	return payments, nil

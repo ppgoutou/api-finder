@@ -41,7 +41,12 @@ export interface TestCreditInfo {
   expires_at: number
 }
 export type TestCreditResponse = ApiResponse<TestCreditInfo>
-export type RedemptionResponse = ApiResponse<number>
+export type RedemptionResponse = ApiResponse<number> & {
+  /** Set, with data 0, when the code brought video cards instead of balance. */
+  video_cards?: number
+  /** What those cards cost, in quota. */
+  paid_quota?: number
+}
 export type AmountResponse = ApiResponse<string>
 export type USDTAmountResponse = AmountResponse & {
   /** The order paying now would open, while the gateway keeps it locked */

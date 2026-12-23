@@ -196,55 +196,59 @@ export function RedemptionsMutateDrawer({
   }
 
   return (
-      <Sheet
-        open={open}
-        onOpenChange={(v) => {
-          onOpenChange(v)
-          if (!v) {
-            form.reset()
-          }
-        }}
-      >
-        <SheetContent
-          className={sideDrawerContentClassName('sm:max-w-[600px]')}
-        >
-          <SheetHeader className={sideDrawerHeaderClassName()}>
-            <SheetTitle>
-              {t('Edit redemption code')}
-            </SheetTitle>
-            <SheetDescription>
-              {currentRow && `${currentRow.name} · ID ${currentRow.id}`}
-            </SheetDescription>
-          </SheetHeader>
-          <Form {...form}>
-            <form
-              id='redemption-form'
-              onSubmit={form.handleSubmit(onSubmit)}
-              className={sideDrawerFormClassName()}
-              aria-busy={isLoadingRedemption}
+    <Sheet
+      open={open}
+      onOpenChange={(v) => {
+        onOpenChange(v)
+        if (!v) {
+          form.reset()
+        }
+      }}
+    >
+      <SheetContent className={sideDrawerContentClassName('sm:max-w-[600px]')}>
+        <SheetHeader className={sideDrawerHeaderClassName()}>
+          <SheetTitle>{t('Edit redemption code')}</SheetTitle>
+          <SheetDescription>
+            {currentRow && `${currentRow.name} · ID ${currentRow.id}`}
+          </SheetDescription>
+        </SheetHeader>
+        <Form {...form}>
+          <form
+            id='redemption-form'
+            onSubmit={form.handleSubmit(onSubmit)}
+            className={sideDrawerFormClassName()}
+            aria-busy={isLoadingRedemption}
+          >
+            <fieldset
+              disabled={!isUpdateReady || isSubmitting}
+              className='contents'
             >
-              <fieldset
-                disabled={!isUpdateReady || isSubmitting}
-                className='contents'
-              >
-                <SideDrawerSection>
-                  <FormField
-                    control={form.control}
-                    name='name'
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>{t('Name')}</FormLabel>
-                        <FormControl>
-                          <Input {...field} placeholder={t('Enter a name')} />
-                        </FormControl>
-                        <FormDescription>
-                          {t('Name for this redemption code (1-20 characters)')}
-                        </FormDescription>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+              <SideDrawerSection>
+                <FormField
+                  control={form.control}
+                  name='name'
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t('Name')}</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder={t('Enter a name')} />
+                      </FormControl>
+                      <FormDescription>
+                        {t('Name for this redemption code (1-20 characters)')}
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
+                {loadedRedemption?.video_cards ? (
+                  <p className='bg-muted/50 rounded-control px-4 py-3 text-sm'>
+                    {t(
+                      'This code brings {{cards}} video cards. That cannot be changed.',
+                      { cards: loadedRedemption.video_cards }
+                    )}
+                  </p>
+                ) : (
                   <FormField
                     control={form.control}
                     name='quota_dollars'
@@ -275,80 +279,81 @@ export function RedemptionsMutateDrawer({
                       </FormItem>
                     )}
                   />
+                )}
 
-                  <FormField
-                    control={form.control}
-                    name='expired_time'
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>{t('Expiration Time')}</FormLabel>
-                        <div className='flex flex-col gap-2'>
-                          <FormControl>
-                            <DateTimePicker
-                              value={field.value}
-                              onChange={field.onChange}
-                              placeholder={t('Never expires')}
-                            />
-                          </FormControl>
-                          <div className='grid grid-cols-4 gap-1.5 sm:flex sm:gap-2'>
-                            <Button
-                              type='button'
-                              variant='outline'
-                              size='sm'
-                              onClick={() => handleSetExpiry(0, 0, 0)}
-                            >
-                              {t('Never')}
-                            </Button>
-                            <Button
-                              type='button'
-                              variant='outline'
-                              size='sm'
-                              onClick={() => handleSetExpiry(1, 0, 0)}
-                            >
-                              {t('1M')}
-                            </Button>
-                            <Button
-                              type='button'
-                              variant='outline'
-                              size='sm'
-                              onClick={() => handleSetExpiry(0, 7, 0)}
-                            >
-                              {t('1W')}
-                            </Button>
-                            <Button
-                              type='button'
-                              variant='outline'
-                              size='sm'
-                              onClick={() => handleSetExpiry(0, 1, 0)}
-                            >
-                              {t('1 Day')}
-                            </Button>
-                          </div>
+                <FormField
+                  control={form.control}
+                  name='expired_time'
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t('Expiration Time')}</FormLabel>
+                      <div className='flex flex-col gap-2'>
+                        <FormControl>
+                          <DateTimePicker
+                            value={field.value}
+                            onChange={field.onChange}
+                            placeholder={t('Never expires')}
+                          />
+                        </FormControl>
+                        <div className='grid grid-cols-4 gap-1.5 sm:flex sm:gap-2'>
+                          <Button
+                            type='button'
+                            variant='outline'
+                            size='sm'
+                            onClick={() => handleSetExpiry(0, 0, 0)}
+                          >
+                            {t('Never')}
+                          </Button>
+                          <Button
+                            type='button'
+                            variant='outline'
+                            size='sm'
+                            onClick={() => handleSetExpiry(1, 0, 0)}
+                          >
+                            {t('1M')}
+                          </Button>
+                          <Button
+                            type='button'
+                            variant='outline'
+                            size='sm'
+                            onClick={() => handleSetExpiry(0, 7, 0)}
+                          >
+                            {t('1W')}
+                          </Button>
+                          <Button
+                            type='button'
+                            variant='outline'
+                            size='sm'
+                            onClick={() => handleSetExpiry(0, 1, 0)}
+                          >
+                            {t('1 Day')}
+                          </Button>
                         </div>
-                        <FormDescription>
-                          {t('Leave empty for never expires')}
-                        </FormDescription>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </SideDrawerSection>
-              </fieldset>
-            </form>
-          </Form>
-          <SheetFooter className={sideDrawerFooterClassName()}>
-            <SheetClose render={<Button variant='outline' />}>
-              {t('Close')}
-            </SheetClose>
-            <Button
-              form='redemption-form'
-              type='submit'
-              disabled={isSubmitting || !isUpdateReady}
-            >
-              {submitButtonLabel}
-            </Button>
-          </SheetFooter>
-        </SheetContent>
-      </Sheet>
+                      </div>
+                      <FormDescription>
+                        {t('Leave empty for never expires')}
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </SideDrawerSection>
+            </fieldset>
+          </form>
+        </Form>
+        <SheetFooter className={sideDrawerFooterClassName()}>
+          <SheetClose render={<Button variant='outline' />}>
+            {t('Close')}
+          </SheetClose>
+          <Button
+            form='redemption-form'
+            type='submit'
+            disabled={isSubmitting || !isUpdateReady}
+          >
+            {submitButtonLabel}
+          </Button>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
   )
 }

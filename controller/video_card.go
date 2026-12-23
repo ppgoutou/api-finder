@@ -126,6 +126,9 @@ func GetVideoCards(c *gin.Context) {
 		"pay_methods":         videoCardPayMethods(),
 		"new_user_ends_at":    newUserEndsAt,
 		"purchase_valid_days": setting.ValidDays(false),
+		// Where codes are sold, for paying with what the checkout lacks.
+		"code_shop_url": common.TopUpLink,
+		"code_enabled":  operation_setting.IsPaymentComplianceConfirmed(),
 	})
 }
 

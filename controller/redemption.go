@@ -41,6 +41,19 @@ func SearchRedemptions(c *gin.Context) {
 	return
 }
 
+// GetRedemptionVideoCardPacks lists the packs a video card code can be for.
+func GetRedemptionVideoCardPacks(c *gin.Context) {
+	packs := []gin.H{}
+	for _, pack := range operation_setting.GetVideoCardSetting().Packs {
+		quota, err := model.VideoCardPackQuota(pack)
+		if err != nil || !pack.Valid() {
+			continue
+		}
+		packs = append(packs, gin.H{"cards": pack.Cards, "quota": quota})
+	}
+	common.ApiSuccess(c, packs)
+}
+
 func GetRedemption(c *gin.Context) {
 	id, err := strconv.Atoi(c.Param("id"))
 	if err != nil {
@@ -84,6 +97,18 @@ func AddRedemption(c *gin.Context) {
 		common.ApiErrorT(c, "Maximum 100 redemption codes can be generated at once")
 		return
 	}
+	if redemption.VideoCards != 0 {
+		// The code is for a pack on sale, at the price the form showed.
+		pack, ok := operation_setting.GetVideoCardSetting().Pack(redemption.VideoCards)
+		if !ok {
+			common.ApiErrorT(c, "This video card pack is no longer on offer")
+			return
+		}
+		if quota, err := model.VideoCardPackQuota(pack); err != nil || quota != redemption.Quota {
+			common.ApiErrorT(c, "The price of this video card pack has changed. Refresh the page and try again")
+			return
+		}
+	}
 	if redemption.Quota <= 0 {
 		common.ApiErrorT(c, "Redemption quota must be positive")
 		return
@@ -106,6 +131,7 @@ func AddRedemption(c *gin.Context) {
 			CreatedTime: common.GetTimestamp(),
 			Quota:       redemption.Quota,
 			ExpiredTime: redemption.ExpiredTime,
+			VideoCards:  redemption.VideoCards,
 		}
 		err = cleanRedemption.Insert()
 		if err != nil {
@@ -115,11 +141,15 @@ func AddRedemption(c *gin.Context) {
 		}
 		keys = append(keys, key)
 	}
-	recordManageAudit(c, "redemption.create", map[string]any{
+	audit := map[string]any{
 		"name":  redemption.Name,
 		"count": redemption.Count,
 		"quota": logger.FormatQuota(redemption.Quota),
-	})
+	}
+	if redemption.VideoCards > 0 {
+		audit["video_cards"] = redemption.VideoCards
+	}
+	recordManageAudit(c, "redemption.create", audit)
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
 		"message": "",
@@ -156,6 +186,10 @@ func UpdateRedemption(c *gin.Context) {
 		return
 	}
 	if statusOnly == "" {
+		// What a video card code brings is set by its pack and stays.
+		if cleanRedemption.VideoCards > 0 {
+			redemption.Quota = cleanRedemption.Quota
+		}
 		if redemption.Quota <= 0 {
 			common.ApiErrorT(c, "Redemption quota must be positive")
 			return

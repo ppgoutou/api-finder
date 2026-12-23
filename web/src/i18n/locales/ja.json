@@ -10574,6 +10574,12 @@
     "USDT paid above the price of the video cards was added to your balance: {{quota}}": "動画カードの価格を超えて支払われた USDT を残高に追加しました：{{quota}}",
     "+{{count}} cards_one": "+{{count}} 枚",
     "Buy {{count}} video cards_one": "動画カードを {{count}} 枚購入",
-    "{{count}} video cards added to your account, {{bonus}} of them extra_one": "動画カード {{count}} 枚が追加されました（うち追加分 {{bonus}} 枚）"
+    "{{count}} video cards added to your account, {{bonus}} of them extra_one": "動画カード {{count}} 枚が追加されました（うち追加分 {{bonus}} 枚）",
+    "What the code brings": "コードの内容",
+    "While video cards are in internal testing, only testers can redeem these codes.": "動画カードの社内テスト中は、テスターだけがこのコードを引き換えられます。",
+    "Only admins see it. Leave it empty to use the number of cards.": "管理者だけに表示されます。空欄の場合はカードの枚数が名前になります。",
+    "This code brings {{cards}} video cards. That cannot be changed.": "このコードで動画カード {{cards}} 枚が受け取れます。枚数は変更できません。",
+    "Buy a video card code in the shop, then redeem it here. A balance code only adds balance.": "ショップで動画カード用のコードを購入し、ここで引き換えてください。残高用のコードでは残高だけが増えます。",
+    "Got {{cards}} video cards with a redemption code, code ID {{id}}": "引き換えコードで動画カードを {{cards}} 枚獲得、コード ID {{id}}"
   }
 }
