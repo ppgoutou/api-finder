@@ -410,7 +410,8 @@ export function FeishuAlertsSection(props: {
 
       {(isDirty || updateOption.isPending) && (
         <PageFooterPortal>
-          <div className='flex max-w-4xl flex-wrap items-center justify-between gap-2'>
+          {/* The end padding keeps Save clear of the floating support button. */}
+          <div className='flex max-w-4xl flex-wrap items-center justify-between gap-2 pe-16 xl:pe-0'>
             <span className='text-muted-foreground text-sm'>
               {t('You have unsaved changes')}
             </span>
