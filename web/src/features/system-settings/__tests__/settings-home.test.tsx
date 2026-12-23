@@ -229,6 +229,20 @@ describe('settings home', () => {
   })
 })
 
+describe('settings home height', () => {
+  it('spare height is shared by the number of rows in each group', async () => {
+    await renderAt('/system-settings')
+    await screen.findByRole('searchbox')
+    const growOf = (title: string) =>
+      screen
+        .getByRole('heading', { name: title })
+        .closest<HTMLElement>('[data-slot=card]')?.style.flexGrow
+
+    expect(growOf('Alerts and email')).toBe('1')
+    expect(growOf('Website')).toBe('3')
+  })
+})
+
 describe('settings page', () => {
   it('joined sections share a title, switch by tab and link back home', async () => {
     const router = await renderAt('/system-settings/models/claude')

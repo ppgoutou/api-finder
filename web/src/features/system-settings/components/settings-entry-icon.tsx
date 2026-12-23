@@ -17,6 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { IconBadge, type IconBadgeSize } from '@/components/ui/icon-badge'
+import { cn } from '@/lib/utils'
 
 import {
   findSettingsEntry,
@@ -27,11 +28,12 @@ import {
 export function SettingsEntryIcon(props: {
   entry: SettingsEntry
   size?: IconBadgeSize
+  className?: string
 }) {
   const Icon = props.entry.icon
   return (
     <IconBadge
-      className='rounded-control'
+      className={cn('rounded-control', props.className)}
       size={props.size ?? 'title'}
       tone={props.entry.tone ?? findSettingsGroup(props.entry)?.tone}
     >
