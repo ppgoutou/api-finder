@@ -54,6 +54,7 @@ export const userSchema = z.object({
   inviter_id: z.number().optional(),
   inviter_username: z.string().optional(),
   linux_do_id: z.string().optional(),
+  discord_id: z.string().optional(),
   status: userStatusSchema,
   role: userRoleSchema,
   created_at: z.number().optional(),
@@ -62,6 +63,9 @@ export const userSchema = z.object({
   register_country: z.string().nullable().optional(),
   DeletedAt: z.any().nullable().optional(),
   remark: z.string().optional(),
+  // Filled only by the detail request.
+  two_fa_enabled: z.boolean().optional(),
+  passkey_enabled: z.boolean().optional(),
   admin_permissions: z
     .record(z.string(), z.record(z.string(), z.boolean()))
     .optional(),
@@ -85,6 +89,8 @@ export type UserSortBy =
   | 'id'
   | 'username'
   | 'quota'
+  | 'used_quota'
+  | 'request_count'
   | 'group'
   | 'created_at'
   | 'last_login_at'
@@ -153,4 +159,4 @@ export interface ManageUserQuotaPayload {
 // Dialog Types
 // ============================================================================
 
-export type UsersDialogType = 'create' | 'update' | 'delete'
+export type UsersDialogType = 'create' | 'update' | 'delete' | 'quota'

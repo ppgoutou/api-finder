@@ -204,6 +204,7 @@ func SetApiRouter(router *gin.Engine) {
 				adminRoute.GET("/topup/usdt/exceptions", controller.GetUSDTExceptionReceipts)
 				adminRoute.POST("/topup/usdt/exceptions/:id/resolve", controller.ResolveUSDTException)
 				adminRoute.GET("/search", controller.SearchUsers)
+				adminRoute.GET("/registrations", controller.GetUserRegistrationCount)
 				adminRoute.GET("/:id/oauth/bindings", controller.GetUserOAuthBindingsByAdmin)
 				adminRoute.DELETE("/:id/oauth/bindings/:provider_id", controller.UnbindCustomOAuthByAdmin)
 				adminRoute.DELETE("/:id/bindings/:binding_type", controller.AdminClearUserBinding)

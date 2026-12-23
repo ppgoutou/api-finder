@@ -111,14 +111,8 @@ async function renderUsers(initialEntry = '/users/') {
   return { get, router }
 }
 
-// The User Group column header is a sort menu with the same name; the
-// filter chip is the one that opens a dialog.
 function getGroupFilterTrigger() {
-  const trigger = screen
-    .getAllByRole('button', { name: /^User Group/ })
-    .find((button) => button.getAttribute('aria-haspopup') === 'dialog')
-  expect(trigger).toBeDefined()
-  return trigger as HTMLElement
+  return screen.getByRole('button', { name: /^User Group/ })
 }
 
 it('searches only the selected user group and lists all users again after the filter is cleared', async () => {

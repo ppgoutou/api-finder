@@ -136,6 +136,7 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"POST /api/aff_withdrawal/:id/pay":                 accessTokenScopeRule("billing:write"),
 	"POST /api/aff_withdrawal/:id/reject":              accessTokenScopeRule("billing:write"),
 	"GET /api/user/search":                             accessTokenScopeRule("user:read"),
+	"GET /api/user/registrations":                      accessTokenScopeRule("user:read"),
 	"GET /api/user/:id/oauth/bindings":                 accessTokenScopeRule("user:read"),
 	"DELETE /api/user/:id/oauth/bindings/:provider_id": accessTokenScopeRule("user:write"),
 	"DELETE /api/user/:id/bindings/:binding_type":      accessTokenScopeRule("user:write"),

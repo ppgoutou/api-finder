@@ -28,6 +28,14 @@ import {
   DataTablePage,
   useDataTable,
 } from '@/components/data-table'
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { useMediaQuery } from '@/hooks'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
 import {
@@ -37,13 +45,13 @@ import {
 
 import { getGroups, getUsers, searchUsers } from '../api'
 import {
+  USER_SORT_OPTIONS,
   USER_STATUS,
   getUserStatusOptions,
   getUserRoleOptions,
   isUserDeleted,
 } from '../constants'
 import type { User, UserSortBy } from '../types'
-import { DataTableBulkActions } from './data-table-bulk-actions'
 import { useUsersColumns } from './users-columns'
 import { useUsers } from './users-provider'
 
@@ -53,11 +61,16 @@ const USER_SORTABLE_COLUMNS = new Set<UserSortBy>([
   'id',
   'username',
   'quota',
+  'used_quota',
+  'request_count',
   'group',
   'created_at',
   'last_login_at',
   'invite_count',
 ])
+
+// These columns only carry the filters; the values show inside the user cell.
+const FILTER_ONLY_COLUMNS = { status: false, role: false, group: false }
 
 function isDisabledUserRow(user: User) {
   return isUserDeleted(user) || user.status === USER_STATUS.DISABLED
@@ -186,24 +199,13 @@ export function UsersTable() {
   const { table } = useDataTable({
     data: users,
     columns,
-    enableRowSelection: true,
+    columnVisibility: FILTER_ONLY_COLUMNS,
+    columnVisibilityStorageKey: false,
+    columnSizingStorageKey: false,
     columnFilters,
     globalFilter,
     pagination,
     sorting,
-    globalFilterFn: (row, _columnId, filterValue) => {
-      const searchValue = String(filterValue).toLowerCase()
-      const fields = [
-        row.getValue('username'),
-        row.original.display_name,
-        row.original.email,
-      ]
-      return fields.some((field) =>
-        String(field || '')
-          .toLowerCase()
-          .includes(searchValue)
-      )
-    },
     onPaginationChange,
     onGlobalFilterChange,
     onColumnFiltersChange,
@@ -214,6 +216,11 @@ export function UsersTable() {
     totalCount: data?.total || 0,
     ensurePageInRange,
   })
+
+  const sortOptions = USER_SORT_OPTIONS.map((option) => ({
+    value: option.value,
+    label: t(option.labelKey),
+  }))
 
   return (
     <DataTablePage
@@ -228,8 +235,36 @@ export function UsersTable() {
       skeletonKeyPrefix='users-skeleton'
       applyHeaderSize
       toolbarProps={{
-        searchPlaceholder: t('Filter by username, name or email...'),
+        searchPlaceholder: t('Search by username, email or ID'),
         searchDebounceMs: 500,
+        hideViewOptions: true,
+        additionalSearch: (
+          <Select
+            items={sortOptions}
+            value={sorting[0]?.id ?? USER_SORT_OPTIONS[0].value}
+            onValueChange={(value) =>
+              value !== null &&
+              handleSortingChange(
+                value === USER_SORT_OPTIONS[0].value
+                  ? []
+                  : [{ id: value, desc: true }]
+              )
+            }
+          >
+            <SelectTrigger aria-label={t('Sort by')} className='w-full sm:w-40'>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent alignItemWithTrigger={false}>
+              <SelectGroup>
+                {sortOptions.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        ),
         filters: [
           {
             columnId: 'status',
@@ -258,7 +293,6 @@ export function UsersTable() {
         if (!isDisabledUserRow(row.original)) return undefined
         return isMobile ? DISABLED_ROW_MOBILE : DISABLED_ROW_DESKTOP
       }}
-      bulkActions={<DataTableBulkActions table={table} />}
     />
   )
 }

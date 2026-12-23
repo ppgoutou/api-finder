@@ -107,3 +107,55 @@ func TestGetAllUsersSortsByInviteCount(t *testing.T) {
 	assert.Equal(t, inviter2.Username, inviterNames[3])
 	assert.Empty(t, inviterNames[2])
 }
+
+func TestCountUsersRegisteredSinceIncludesTheBoundaryAndDeletedUsers(t *testing.T) {
+	truncateTables(t)
+	insertUsersForPaginationTest(t, 4)
+	for id, createdAt := range map[int]int64{1: 99, 2: 100, 3: 101, 4: 102} {
+		require.NoError(t, DB.Model(&User{}).Where("id = ?", id).Update("created_at", createdAt).Error)
+	}
+	require.NoError(t, DB.Delete(&User{}, 4).Error)
+
+	count, err := CountUsersRegisteredSince(100)
+	require.NoError(t, err)
+	assert.Equal(t, int64(3), count)
+}
+
+func TestGetAllUsersSortsByCallsAndSpend(t *testing.T) {
+	truncateTables(t)
+	insertUsersForPaginationTest(t, 3)
+	require.NoError(t, DB.Model(&User{}).Where("id = ?", 2).Updates(map[string]any{"request_count": 9, "used_quota": 1}).Error)
+	require.NoError(t, DB.Model(&User{}).Where("id = ?", 1).Updates(map[string]any{"request_count": 5, "used_quota": 7}).Error)
+
+	byCalls, _, err := GetAllUsers(&common.PageInfo{Page: 1, PageSize: 20}, NewUserSortOptions("request_count", "desc"))
+	require.NoError(t, err)
+	assert.Equal(t, []int{2, 1, 3}, collectUserIDs(byCalls))
+
+	bySpend, _, err := GetAllUsers(&common.PageInfo{Page: 1, PageSize: 20}, NewUserSortOptions("used_quota", "desc"))
+	require.NoError(t, err)
+	assert.Equal(t, []int{1, 2, 3}, collectUserIDs(bySpend))
+}
+
+func TestAdminTopUpListCanBeLimitedToOneUser(t *testing.T) {
+	truncateTables(t)
+	for tradeNo, userId := range map[string]int{"order-a1": 1, "order-a2": 1, "order-b1": 2} {
+		require.NoError(t, DB.Create(&TopUp{UserId: userId, TradeNo: tradeNo, Money: 1}).Error)
+	}
+	page := &common.PageInfo{Page: 1, PageSize: 20}
+
+	everyone, total, err := GetAllTopUps(0, page)
+	require.NoError(t, err)
+	assert.Equal(t, int64(3), total)
+	assert.Len(t, everyone, 3)
+
+	// Created long ago (CreateTime 0): the admin view has no time window.
+	mine, total, err := GetAllTopUps(1, page)
+	require.NoError(t, err)
+	assert.Equal(t, int64(2), total)
+	assert.Len(t, mine, 2)
+
+	found, total, err := SearchAllTopUps(1, "order%", page)
+	require.NoError(t, err)
+	assert.Equal(t, int64(2), total)
+	assert.Len(t, found, 2)
+}
