@@ -73,6 +73,20 @@ describe('useSidebarData dashboard entry', () => {
     expect(entry.activeUrls).toContain('/dashboard/models')
   })
 
+  it('lists the live board right after the dashboard for administrators only', () => {
+    signInWithRole(ROLE.ADMIN)
+    const titles = () =>
+      renderSidebarData()
+        .result.current.navGroups.flatMap((group) => group.items)
+        .map((item) => item.title)
+    const admin = titles()
+    expect(admin[admin.indexOf('Dashboard') + 1]).toBe('Live board')
+    expect(dashboardEntry().activeUrls).not.toContain('/dashboard/realtime')
+
+    signInWithRole(ROLE.USER)
+    expect(titles()).not.toContain('Live board')
+  })
+
   it('opens model analytics for regular users', () => {
     signInWithRole(ROLE.USER)
     expect(dashboardEntry().url).toBe('/dashboard/models')

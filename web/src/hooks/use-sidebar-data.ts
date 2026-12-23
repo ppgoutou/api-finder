@@ -32,6 +32,7 @@ import {
   ListTree,
   MessageSquare,
   PlugZap,
+  Gauge,
   Radio,
   Receipt,
   Settings,
@@ -166,6 +167,17 @@ export function useSidebarData(): SidebarData {
               : undefined,
             icon: LayoutDashboard,
           },
+          // The live board is its own entry beside the dashboard, so the
+          // present moment is one click away.
+          ...(isAdmin
+            ? [
+                {
+                  title: t('Live board'),
+                  url: '/dashboard/realtime' as const,
+                  icon: Gauge,
+                },
+              ]
+            : []),
           {
             title: t('API Keys'),
             url: '/keys',
