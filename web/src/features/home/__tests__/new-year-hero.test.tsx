@@ -81,7 +81,7 @@ describe('home hero in the New Year theme', () => {
     expect(
       screen.getByRole('heading', {
         level: 1,
-        name: /^2027, AI video and images/,
+        name: /^2027, turn one sentence into/,
       })
     ).toBeVisible()
     expect(view.container.querySelector('video')).toHaveAttribute(
@@ -99,7 +99,7 @@ describe('home hero in the New Year theme', () => {
     expect(
       await screen.findByRole('heading', {
         level: 1,
-        name: /^AI video and images online or by API$/,
+        name: /^Turn one sentence into cinematic video$/,
       })
     ).toBeVisible()
     expect(screen.queryByRole('timer')).not.toBeInTheDocument()
