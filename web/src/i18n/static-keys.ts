@@ -44,6 +44,8 @@ export const STATIC_I18N_KEYS = [
   'Waiting to pay',
   // BONUS_LOG_TYPE_LABEL in usage-logs/constants
   'Bonus Credit',
+  // getLogTypeLabel in usage-logs/lib/billing-record
+  'Prepaid refund',
   // promptGuide hints in video-studio/lib/prompt-guide, and the limit the
   // studio gallery settings state next to them
   'Up to {{max}} characters.',

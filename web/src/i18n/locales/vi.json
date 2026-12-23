@@ -10435,6 +10435,12 @@
     "No video has been paid for with cards yet.": "Chưa có video nào được trả bằng thẻ.",
     "Average cost of a card over the last {{days}} days: {{cost}}": "Chi phí trung bình mỗi thẻ trong {{days}} ngày qua: {{cost}}",
     "{{count}} cards went to videos whose cost is not known": "{{count}} thẻ đã dùng cho video chưa rõ chi phí",
-    "Pack of {{cards}} for ¥{{price}}: {{perCard}} a card, gross margin about {{percent}}": "Gói {{cards}} thẻ giá ¥{{price}}: {{perCard}} mỗi thẻ, biên lợi nhuận gộp khoảng {{percent}}"
+    "Pack of {{cards}} for ¥{{price}}: {{perCard}} a card, gross margin about {{percent}}": "Gói {{cards}} thẻ giá ¥{{price}}: {{perCard}} mỗi thẻ, biên lợi nhuận gộp khoảng {{percent}}",
+    "Prepaid refund": "Hoàn tiền trả trước",
+    "Held": "Tạm giữ",
+    "Refund {{amount}}": "Hoàn tiền {{amount}}",
+    "Held amount": "Số tiền tạm giữ",
+    "Charged amount": "Số tiền tính phí",
+    "Refund amount": "Số tiền hoàn"
   }
 }

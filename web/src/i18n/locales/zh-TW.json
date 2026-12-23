@@ -10435,6 +10435,12 @@
     "No video has been paid for with cards yet.": "還沒有用卡生成的影片。",
     "Average cost of a card over the last {{days}} days: {{cost}}": "近 {{days}} 天平均每張卡成本：{{cost}}",
     "{{count}} cards went to videos whose cost is not known": "另有 {{count}} 張卡用在了成本未知的影片上",
-    "Pack of {{cards}} for ¥{{price}}: {{perCard}} a card, gross margin about {{percent}}": "{{cards}} 張 / ¥{{price}}：每張賣 {{perCard}}，預計毛利率 {{percent}}"
+    "Pack of {{cards}} for ¥{{price}}: {{perCard}} a card, gross margin about {{percent}}": "{{cards}} 張 / ¥{{price}}：每張賣 {{perCard}}，預計毛利率 {{percent}}",
+    "Prepaid refund": "預付退款",
+    "Held": "預扣",
+    "Refund {{amount}}": "退款 {{amount}}",
+    "Held amount": "預扣金額",
+    "Charged amount": "實扣金額",
+    "Refund amount": "退款金額"
   }
 }

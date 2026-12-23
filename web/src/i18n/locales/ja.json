@@ -10435,6 +10435,12 @@
     "No video has been paid for with cards yet.": "カードで支払われた動画はまだありません。",
     "Average cost of a card over the last {{days}} days: {{cost}}": "過去{{days}}日間のカード1枚あたりの平均原価：{{cost}}",
     "{{count}} cards went to videos whose cost is not known": "原価が不明な動画に{{count}}枚のカードが使われました",
-    "Pack of {{cards}} for ¥{{price}}: {{perCard}} a card, gross margin about {{percent}}": "{{cards}}枚 / ¥{{price}}：1枚{{perCard}}、粗利率は約{{percent}}"
+    "Pack of {{cards}} for ¥{{price}}: {{perCard}} a card, gross margin about {{percent}}": "{{cards}}枚 / ¥{{price}}：1枚{{perCard}}、粗利率は約{{percent}}",
+    "Prepaid refund": "前払い返金",
+    "Held": "仮押さえ",
+    "Refund {{amount}}": "返金 {{amount}}",
+    "Held amount": "仮押さえ額",
+    "Charged amount": "請求額",
+    "Refund amount": "返金額"
   }
 }

@@ -20,7 +20,11 @@ import { describe, expect, test } from 'vitest'
 
 import { formatLogQuota } from '@/lib/format'
 
-import { getBillingAmount, getBillingDescription } from '../billing-record'
+import {
+  getBillingAmount,
+  getBillingDescription,
+  getBillingTypeLabel,
+} from '../billing-record'
 
 const t = (key: string) => key
 
@@ -97,6 +101,21 @@ describe('billing record amount', () => {
       ],
     }
     expect(getBillingAmount({ type: 1, quota: 0 }, other)).toBeNull()
+  })
+})
+
+describe('billing record type', () => {
+  test('the refund of an unused hold has its own label', () => {
+    expect(
+      getBillingTypeLabel(6, { pre_consumed_quota: 10, actual_quota: 4 })
+    ).toBe('Prepaid refund')
+  })
+
+  test('a failed task refund and a later charge keep their labels', () => {
+    expect(getBillingTypeLabel(6, { reason: 'Timed out' })).toBe('Refund')
+    expect(
+      getBillingTypeLabel(2, { pre_consumed_quota: 10, actual_quota: 14 })
+    ).toBe('Consume')
   })
 })
 

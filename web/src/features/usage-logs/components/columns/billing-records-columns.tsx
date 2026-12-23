@@ -26,6 +26,7 @@ import { useSystemConfigStore } from '@/stores/system-config-store'
 
 import type { UsageLog } from '../../data/schema'
 import { getBillingTypeLabel } from '../../lib/billing-record'
+import { parseLogOther } from '../../lib/format'
 import { getLogTypeConfig } from '../../lib/utils'
 import {
   BillingNoteCell,
@@ -71,7 +72,12 @@ export function useBillingRecordsColumns(
         accessorFn: (row) => row.type,
         cell: ({ row }) => (
           <StatusBadge
-            label={t(getBillingTypeLabel(row.original.type))}
+            label={t(
+              getBillingTypeLabel(
+                row.original.type,
+                parseLogOther(row.original.other)
+              )
+            )}
             variant={
               getLogTypeConfig(row.original.type)
                 .color as StatusBadgeProps['variant']

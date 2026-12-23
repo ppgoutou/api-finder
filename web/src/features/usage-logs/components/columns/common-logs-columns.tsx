@@ -77,7 +77,11 @@ import {
   balanceRefusalCount,
   isBalanceRefusalLog,
 } from '../../lib/balance-refusal'
-import { getSettlementRefundText } from '../../lib/billing-record'
+import {
+  getHoldRefund,
+  getLogTypeLabel,
+  getSettlementRefundText,
+} from '../../lib/billing-record'
 import {
   formatModelName,
   decodeBillingExprB64,
@@ -217,7 +221,10 @@ function buildTypeDetailSegments(
 
   if (log.type === 6) {
     return [
-      { text: getSettlementRefundText(other, t) ?? t('Async task refund') },
+      {
+        text:
+          getSettlementRefundText(log.type, other, t) ?? t('Async task refund'),
+      },
     ]
   }
 
@@ -452,7 +459,7 @@ export function useCommonLogsColumns(
                 {formatTimestampToDate(timestamp)}
               </span>
               <StatusBadge
-                label={t(config.label)}
+                label={t(getLogTypeLabel(log.type, parseLogOther(log.other)))}
                 variant={config.color as StatusBadgeProps['variant']}
                 size='sm'
                 copyable={false}
@@ -907,6 +914,24 @@ export function useCommonLogsColumns(
 
           const quota = row.getValue('quota') as number
           const other = parseLogOther(log.other)
+          // The row gives back part of a hold: the hold says what the refund
+          // is measured against, and the order's margin is on its charge row.
+          const hold = getHoldRefund(log.type, other)
+          if (hold) {
+            return (
+              <div className='flex flex-col items-start gap-0.5'>
+                <LogCostDisplay
+                  quota={hold.held}
+                  other={other}
+                  showBillingSource={showBillingSource}
+                  label={t('Held')}
+                />
+                <span className='text-success text-xs tabular-nums'>
+                  {t('Refund {{amount}}', { amount: formatLogQuota(quota) })}
+                </span>
+              </div>
+            )
+          }
           // The backend strips admin_info for log owners; gating on isAdmin
           // keeps the supplier margin hidden even if that ever changes.
           const margin = isAdmin ? getGrossMargin(other) : null

@@ -10435,6 +10435,12 @@
     "No video has been paid for with cards yet.": "Aucune vidéo n'a encore été payée avec des cartes.",
     "Average cost of a card over the last {{days}} days: {{cost}}": "Coût moyen d'une carte sur les {{days}} derniers jours : {{cost}}",
     "{{count}} cards went to videos whose cost is not known": "{{count}} cartes ont payé des vidéos dont le coût est inconnu",
-    "Pack of {{cards}} for ¥{{price}}: {{perCard}} a card, gross margin about {{percent}}": "Lot de {{cards}} à {{price}} ¥ : {{perCard}} la carte, marge brute d'environ {{percent}}"
+    "Pack of {{cards}} for ¥{{price}}: {{perCard}} a card, gross margin about {{percent}}": "Lot de {{cards}} à {{price}} ¥ : {{perCard}} la carte, marge brute d'environ {{percent}}",
+    "Prepaid refund": "Remboursement de prépaiement",
+    "Held": "Retenu",
+    "Refund {{amount}}": "Remboursement {{amount}}",
+    "Held amount": "Montant retenu",
+    "Charged amount": "Montant facturé",
+    "Refund amount": "Montant remboursé"
   }
 }

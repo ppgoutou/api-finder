@@ -10435,6 +10435,12 @@
     "No video has been paid for with cards yet.": "Пока ни одно видео не оплачено картами.",
     "Average cost of a card over the last {{days}} days: {{cost}}": "Средняя стоимость карты за последние {{days}} дн.: {{cost}}",
     "{{count}} cards went to videos whose cost is not known": "Карт потрачено на видео с неизвестной стоимостью: {{count}}",
-    "Pack of {{cards}} for ¥{{price}}: {{perCard}} a card, gross margin about {{percent}}": "Набор из {{cards}} за ¥{{price}}: {{perCard}} за карту, валовая маржа около {{percent}}"
+    "Pack of {{cards}} for ¥{{price}}: {{perCard}} a card, gross margin about {{percent}}": "Набор из {{cards}} за ¥{{price}}: {{perCard}} за карту, валовая маржа около {{percent}}",
+    "Prepaid refund": "Возврат предоплаты",
+    "Held": "Удержано",
+    "Refund {{amount}}": "Возврат {{amount}}",
+    "Held amount": "Удержанная сумма",
+    "Charged amount": "Списанная сумма",
+    "Refund amount": "Сумма возврата"
   }
 }
