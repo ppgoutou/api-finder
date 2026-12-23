@@ -32,6 +32,9 @@ import { VideoCardPacks } from './video-card-packs'
 export function VideoCardShortfallDialog(props: {
   /** Cards the request takes. */
   needed: number
+  /** Moves the request to a model paid from the balance; left out when the
+   * page cannot. */
+  onUseStandard?: () => void
   onClose: () => void
 }) {
   const { t } = useTranslation()
@@ -43,9 +46,9 @@ export function VideoCardShortfallDialog(props: {
       onOpenChange={(open) => {
         if (!open) props.onClose()
       }}
-      title={t('Not enough video cards')}
+      title={t('Video cards pay here, not your balance')}
       description={t(
-        'This takes {{count}} video cards and you have {{held}}.',
+        'This takes {{count}} cards and you have {{held}}. Nothing was taken from your balance, and your prompt and files are kept.',
         {
           count: props.needed,
           held: cards.cards,
@@ -64,6 +67,11 @@ export function VideoCardShortfallDialog(props: {
             {t('No pack is on offer right now.')}
           </p>
         )}
+        {props.onUseStandard && (
+          <Button variant='outline' size='lg' onClick={props.onUseStandard}>
+            {t('Use a standard model and pay from balance')}
+          </Button>
+        )}
         <Button
           variant='link'
           size='sm'
@@ -71,7 +79,7 @@ export function VideoCardShortfallDialog(props: {
           nativeButton={false}
           render={<Link to='/video-cards' />}
         >
-          {t('Open the card plaza')}
+          {t('See all fun video card models')}
         </Button>
       </div>
     </Dialog>

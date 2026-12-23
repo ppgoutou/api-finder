@@ -56,7 +56,7 @@ function PackTile(props: {
     <div
       className={cn(
         'bg-card rounded-card flex flex-col gap-3 border p-4',
-        pack.recommended && 'border-brand border-2'
+        pack.recommended && 'holo-edge [--holo-fill:var(--card)]'
       )}
     >
       <div className='flex items-center justify-between gap-2'>

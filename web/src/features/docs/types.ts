@@ -41,4 +41,12 @@ export interface DocContent {
   intro: string
   groups: DocGroup[]
   sections: DocSection[]
+  /** How the two products are paid for; only for accounts in the card pool. */
+  productsChapter: {
+    section: DocSection
+    /** Shown in the table of names where a model has none. */
+    none: string
+    /** What the menu calls the model square, and its name beside video cards. */
+    square: readonly [string, string]
+  }
 }

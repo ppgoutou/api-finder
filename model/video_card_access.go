@@ -1,7 +1,6 @@
 package model
 
 import (
-	"slices"
 	"strings"
 
 	"github.com/QuantumNous/new-api/common"
@@ -38,16 +37,17 @@ type VideoCardOffer struct {
 }
 
 // SoldForVideoCards marks the models a user of the video card pool gets for
-// cards alone: those in the pool and every other model priced per video. Such a
-// model shows no price, and is left out when the pool does not offer it, unless
-// withPrices keeps the list whole for administrators. The entries are changed
-// in place, so pass copies of the cached ones.
+// cards alone: those in the pool. A model priced per video that the pool leaves
+// out is a standard one, paid from the wallet at its listed price. A pool model
+// shows no price, and is left out when the pool offers none of its resolutions,
+// unless withPrices keeps the list whole for administrators. The entries are
+// changed in place, so pass copies of the cached ones.
 func SoldForVideoCards(pricings []Pricing, withPrices bool) []Pricing {
 	setting := operation_setting.GetVideoCardSetting()
 	listed := make([]Pricing, 0, len(pricings))
 	for _, pricing := range pricings {
 		poolModel, inPool := setting.Pool[pricing.ModelName]
-		if !inPool && !pricing.PerVideo() {
+		if !inPool {
 			listed = append(listed, pricing)
 			continue
 		}
@@ -71,14 +71,6 @@ func SoldForVideoCards(pricings []Pricing, withPrices bool) []Pricing {
 		listed = append(listed, pricing)
 	}
 	return listed
-}
-
-// ModelPerVideo reports whether the model on sale is charged by its number of
-// videos alone.
-func ModelPerVideo(modelName string) bool {
-	pricings := GetPricing()
-	index := slices.IndexFunc(pricings, func(pricing Pricing) bool { return pricing.ModelName == modelName })
-	return index >= 0 && pricings[index].PerVideo()
 }
 
 // VideoCardValue is what one card is sold for in quota, by the pack that sells

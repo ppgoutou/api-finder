@@ -16,17 +16,18 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { createFileRoute } from '@tanstack/react-router'
-import z from 'zod'
+import { cn } from '@/lib/utils'
 
-import { VideoCards } from '@/features/video-cards'
-
-const videoCardsSearchSchema = z.object({
-  /** Set by the payment page on the way back. */
-  cards: z.enum(['success', 'cancelled']).optional().catch(undefined),
-})
-
-export const Route = createFileRoute('/_authenticated/video-cards/')({
-  validateSearch: videoCardsSearchSchema,
-  component: VideoCards,
-})
+/** The video card drawn small, standing for the product beside its name. */
+export function CardGlyph(props: { className?: string }) {
+  return (
+    <span
+      aria-hidden
+      className={cn('card-glyph holo-edge', props.className)}
+    >
+      <svg viewBox='0 0 10 10' fill='currentColor'>
+        <path d='M3 1.8v6.4a.5.5 0 0 0 .77.42l5-3.2a.5.5 0 0 0 0-.84l-5-3.2A.5.5 0 0 0 3 1.8Z' />
+      </svg>
+    </span>
+  )
+}

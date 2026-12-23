@@ -185,6 +185,18 @@ export const DOC_SAMPLES = {
     2
   ),
 
+  cardsErrorResponse: JSON.stringify(
+    {
+      error: {
+        code: 'video_cards_insufficient',
+        message:
+          'This model is paid with video cards, not balance. This request takes 2 cards and you have 0 to use. Get video cards: {{BASE_URL}}/video-cards',
+      },
+    },
+    null,
+    2
+  ),
+
   imageCreate: [
     'curl {{BASE_URL}}/v1/images/generations \\',
     '  -H "Authorization: Bearer $API_KEY" \\',

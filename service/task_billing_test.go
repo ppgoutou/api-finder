@@ -2038,9 +2038,9 @@ func TestPayWithVideoCardsRefusesWhatThePoolDoesNotSell(t *testing.T) {
 	wallet := request(77, "flat", "720p")
 	require.Nil(t, PayWithVideoCards(c, wallet))
 	assert.Nil(t, wallet.Billing, "a listed customer goes on to wallet billing")
-	perSecond := request(76, "per-second", "720p")
-	require.Nil(t, PayWithVideoCards(c, perSecond))
-	assert.Nil(t, perSecond.Billing)
+	standard := request(76, "flat-outside-the-pool", "720p")
+	require.Nil(t, PayWithVideoCards(c, standard))
+	assert.Nil(t, standard.Billing, "a model outside the pool is paid from the wallet")
 
 	// A card sells for $1. One card for a video costing $0.9 earns 10%, under
 	// the 15% floor; two cards earn 55%.
@@ -2111,6 +2111,7 @@ func TestVideoCardBillingTakesKeepsAndReturnsCards(t *testing.T) {
 	assert.Equal(t, http.StatusForbidden, taskErr.StatusCode)
 	assert.True(t, taskErr.LocalError)
 	assert.Nil(t, apiInfo.Billing)
+	assert.Contains(t, taskErr.Message, "2 needed, 0 held", "site-only cards do not count for an API request")
 	assert.Equal(t, 5, videoCardsLeft(t, userID))
 
 	// An accepted task keeps its cards whatever its wallet price would be.

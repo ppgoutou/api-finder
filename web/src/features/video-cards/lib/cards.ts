@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import type { VideoCardBatch, VideoCardPack, VideoCardPoolItem } from '../api'
+import type { VideoCardBatch, VideoCardPoolItem } from '../api'
 
 /** Most cards one video may cost; the server refuses a larger setting. */
 const MAX_CARDS_PER_VIDEO = 20
@@ -51,15 +51,6 @@ export function lowestCardsForModel(
     .filter((cards): cards is number => cards !== null)
   if (costs.length === 0) return cardsForVideo([item], item.model, '')
   return Math.min(...costs)
-}
-
-/**
- * What one card is worth in wallet quota, going by the pack that sells it for
- * the least; null when no pack is on offer.
- */
-export function cardValueQuota(packs: readonly VideoCardPack[]): number | null {
-  if (packs.length === 0) return null
-  return Math.min(...packs.map((pack) => pack.quota / pack.cards))
 }
 
 /**

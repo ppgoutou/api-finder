@@ -431,6 +431,42 @@ func TestListModelsTokenLimitIncludesTieredBillingModel(t *testing.T) {
 	require.NotContains(t, ids, "zz-token-unpriced-model")
 }
 
+func TestListModelsLeavesOutCardModelsWithoutCards(t *testing.T) {
+	withSelfUseModeEnabled(t)
+	db := setupModelListControllerTestDB(t)
+	require.NoError(t, db.AutoMigrate(&model.VideoCardBatch{}, &model.VideoCardLog{}))
+	require.NoError(t, db.Create(&model.User{Id: 961, Username: "cards961", Group: "default"}).Error)
+	require.NoError(t, db.Create(&[]model.Ability{
+		{Group: "default", Model: "zz-for-cards", ChannelId: 1, Enabled: true},
+		{Group: "default", Model: "zz-standard", ChannelId: 1, Enabled: true},
+	}).Error)
+	cards := operation_setting.GetVideoCardSetting()
+	previous := *cards
+	t.Cleanup(func() { *cards = previous })
+	*cards = operation_setting.VideoCardSetting{Enabled: true, TesterUserIds: []int{961}, GiftValidDays: 7, PurchaseValidDays: 90,
+		Pool: map[string]operation_setting.VideoCardPoolModel{"zz-for-cards": {Cards: 1}}}
+	list := func(userId int) map[string]struct{} {
+		recorder := httptest.NewRecorder()
+		ctx, _ := gin.CreateTestContext(recorder)
+		ctx.Request = httptest.NewRequest(http.MethodGet, "/v1/models", nil)
+		ctx.Set("id", userId)
+		common.SetContextKey(ctx, constant.ContextKeyUserGroup, "default")
+		ListModels(ctx, constant.ChannelTypeOpenAI)
+		return decodeListModelsResponse(t, recorder)
+	}
+
+	assert.Contains(t, list(962), "zz-for-cards", "a user outside the card pool pays for it from the balance")
+	assert.NotContains(t, list(961), "zz-for-cards")
+	assert.Contains(t, list(961), "zz-standard")
+
+	_, err := model.GrantVideoCards(961, 1, true, 1, "")
+	require.NoError(t, err)
+	assert.NotContains(t, list(961), "zz-for-cards", "a site-only card does not work through the API")
+	_, err = model.GrantVideoCards(961, 1, false, 1, "")
+	require.NoError(t, err)
+	assert.Contains(t, list(961), "zz-for-cards")
+}
+
 func TestListModelsTokenLimitUsesResolvedCustomAutoGroups(t *testing.T) {
 	withSelfUseModeEnabled(t)
 	originalMax := setting.GetMaxTokenAutoGroups()

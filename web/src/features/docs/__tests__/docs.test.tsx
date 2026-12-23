@@ -43,7 +43,23 @@ vi.mock('@/hooks/use-status', () => ({
   useStatus: () => ({ status: { server_address: 'https://api.example.com/' } }),
 }))
 
+const videoCards = vi.hoisted(() => ({ open: false, pool: [] as unknown[] }))
+vi.mock('@/features/video-cards/hooks/use-video-cards', () => ({
+  useVideoCards: () => videoCards,
+}))
+vi.mock('@/features/pricing/hooks/use-pricing-data', () => ({
+  usePricingData: () => ({
+    allModels: [
+      { model_name: 'magi-2-or-MF', display_name: 'MAGI-2' },
+      { model_name: 'magi-2-MF', display_name: 'MAGI-2 Flat' },
+      { model_name: 'gem-MF', display_name: 'Gemini Omni 1.2 Flash' },
+    ],
+  }),
+}))
+
 afterEach(async () => {
+  videoCards.open = false
+
   vi.restoreAllMocks()
   await i18next.changeLanguage('en')
 })
@@ -83,6 +99,25 @@ describe('Docs', () => {
     expect(JSON.stringify(docs)).not.toMatch(
       /doubao-seedance-2-0|happywan-AM|gpt-image-2\.5-flare-02|gpt-image-2\.6-01/
     )
+  })
+
+  it('explains the two products only to accounts in the card pool', () => {
+    const { unmount } = render(<Docs />)
+    expect(
+      screen.queryByText('How the two products are paid for')
+    ).not.toBeInTheDocument()
+    unmount()
+
+    videoCards.open = true
+    videoCards.pool = [{ model: 'magi-2-MF' }, { model: 'gem-MF' }]
+    render(<Docs />)
+    const row = screen
+      .getByText('magi-2-or-MF')
+      .closest('tr') as HTMLElement
+    expect(within(row).getByText('MAGI-2')).toBeInTheDocument()
+    expect(within(row).getByText('magi-2-MF')).toBeInTheDocument()
+    const cardsOnly = screen.getByText('gem-MF').closest('tr') as HTMLElement
+    expect(within(cardsOnly).getByText('None')).toBeInTheDocument()
   })
 
   it('shows the English docs with the site address for non-Chinese interfaces', () => {

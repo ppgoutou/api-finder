@@ -48,6 +48,8 @@ interface VideoCardProps {
   /** Unix seconds the next cards run out; left out when there are none. */
   expiresAt?: number
   models: readonly VideoCardModel[]
+  /** The fewest cards a video takes; 1 when the pool is not known. */
+  fewestCards?: number
   /** Lets a click turn the card over to its back. */
   flippable?: boolean
   className?: string
@@ -97,8 +99,8 @@ export function VideoCard(props: VideoCardProps) {
       : t('{{count}} cards', { count: props.count })
   const withLogo = props.models.filter((model) => model.icon)
   const rules = [
-    t('One card makes one video'),
-    t('Higher resolutions take the number of cards shown on the page'),
+    t('Each video takes the cards shown for its resolution'),
+    t('The length of the video does not change the number'),
     t('A failed video returns its cards automatically'),
     t('Cards cannot be turned back into balance'),
   ]
@@ -119,9 +121,11 @@ export function VideoCard(props: VideoCardProps) {
               <span className='video-card-meta'>{validUntil}</span>
             </div>
             <div>
-              <div className='video-card-title'>{t('Video card')}</div>
+              <div className='video-card-title'>{t('Fun video card')}</div>
               <div className='video-card-tagline'>
-                {t('One card · one video · any model')}
+                {t('One card for every model · from {{count}} per video', {
+                  count: props.fewestCards ?? 1,
+                })}
               </div>
             </div>
             <div className='video-card-row video-card-foot'>

@@ -19,6 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useVideoCards } from '@/features/video-cards/hooks/use-video-cards'
 import { useStatus } from '@/hooks/use-status'
 import { parseHeaderNavModulesFromStatus } from '@/lib/nav-modules'
 import { useAuthStore } from '@/stores/auth-store'
@@ -52,6 +53,7 @@ export function useTopNavLinks(options?: TopNavLinkOptions): TopNavLink[] {
   const { t } = useTranslation()
   const { status } = useStatus()
   const { auth } = useAuthStore()
+  const videoCards = useVideoCards()
 
   // Parse HeaderNavModules
   const modules = useMemo(() => {
@@ -86,7 +88,16 @@ export function useTopNavLinks(options?: TopNavLinkOptions): TopNavLink[] {
   const pricing = modules?.pricing
   if (pricing && typeof pricing === 'object' && pricing.enabled) {
     const requiresAuth = pricing.requireAuth && !isAuthed
-    links.push({ title: t('Model Square'), href: '/pricing', requiresAuth })
+    // An account in the card pool chooses between two products; everyone else
+    // has the one list of models.
+    links.push({
+      title: videoCards.open ? t('Standard models') : t('Model Square'),
+      href: '/pricing',
+      requiresAuth,
+    })
+    if (videoCards.open) {
+      links.push({ title: t('Fun video cards'), href: '/video-cards' })
+    }
   }
 
   // Rankings

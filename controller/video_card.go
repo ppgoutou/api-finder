@@ -447,21 +447,12 @@ type videoCardAPICaller struct {
 	Username string `json:"username"`
 }
 
-// GetVideoCardAPICallers lists the customers who lately called the per-video
+// GetVideoCardAPICallers lists the customers who lately called the pool's
 // models through an API key, to keep them on wallet billing when the pool opens
 // to all. Testers and partners are left out: neither needs to be listed.
 func GetVideoCardAPICallers(c *gin.Context) {
 	setting := operation_setting.GetVideoCardSetting()
-	names := []string{}
-	for _, offered := range model.PerVideoModels(model.GetPricing()) {
-		names = append(names, offered.Model)
-	}
-	for name := range setting.Pool {
-		if !slices.Contains(names, name) {
-			names = append(names, name)
-		}
-	}
-	found, err := model.GetModelAPICallers(names, common.GetTimestamp()-videoCardCallerDays*24*3600, maxVideoCardWalletIds)
+	found, err := model.GetModelAPICallers(slices.Collect(maps.Keys(setting.Pool)), common.GetTimestamp()-videoCardCallerDays*24*3600, maxVideoCardWalletIds)
 	if err != nil {
 		common.ApiError(c, err)
 		return

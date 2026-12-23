@@ -33,6 +33,7 @@ import { ProfileDropdown } from '@/components/profile-dropdown'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { VipHeaderChip } from '@/features/membership'
+import { VideoCardHeaderChip } from '@/features/video-cards/components/video-card-header-chip'
 import { SystemUpdateAction } from '@/features/system-update/system-update-action'
 import { useHolidayTheme } from '@/hooks/use-holiday-theme'
 import { useNotifications } from '@/hooks/use-notifications'
@@ -333,6 +334,7 @@ export function PublicHeader(props: PublicHeaderProps) {
               {showAuthButtons && (
                 <>
                   <div className='bg-border/40 mx-1 h-4 w-px' />
+                  {!loading && <VideoCardHeaderChip className='me-1' />}
                   {!loading && <VipHeaderChip className='me-1' />}
                   {authContent}
                 </>
@@ -341,6 +343,7 @@ export function PublicHeader(props: PublicHeaderProps) {
 
             {/* Mobile: compact actions + hamburger */}
             <div className='flex shrink-0 items-center gap-2 lg:hidden'>
+              {showAuthButtons && !loading && <VideoCardHeaderChip compact />}
               {showAuthButtons && !loading && <VipHeaderChip compact />}
               {showAuthButtons && !loading && isAuthenticated && (
                 <ProfileDropdown />

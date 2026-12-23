@@ -517,7 +517,8 @@ func TestSoldForVideoCardsHidesPrices(t *testing.T) {
 	}
 
 	public := SoldForVideoCards(list, false)
-	require.Len(t, public, 2, "a per-video model the pool does not offer is not on sale at all")
+	require.Len(t, public, 3)
+	assert.Equal(t, list[2], public[2], "a per-video model outside the pool stays on sale for balance")
 	assert.Equal(t, list[0], public[0], "a model priced by the second is untouched")
 	assert.Equal(t, &VideoCardOffer{Resolutions: []string{"720P"}}, public[1].VideoCard)
 	encoded, err := common.Marshal(public[1])
@@ -529,8 +530,14 @@ func TestSoldForVideoCardsHidesPrices(t *testing.T) {
 	admin := SoldForVideoCards(list, true)
 	require.Len(t, admin, 3)
 	assert.Equal(t, list[1].BillingExpr, admin[1].BillingExpr)
-	assert.Equal(t, &VideoCardOffer{Resolutions: []string{}}, admin[2].VideoCard)
+	assert.Nil(t, admin[2].VideoCard)
 	assert.Nil(t, list[1].VideoCard, "the cached list is not changed")
+
+	operation_setting.GetVideoCardSetting().Pool["flat"] = operation_setting.VideoCardPoolModel{ResolutionCards: map[string]int{"720p": 0}}
+	assert.Len(t, SoldForVideoCards(list, false), 2, "a pool model with nothing on offer is not on sale at all")
+	admin = SoldForVideoCards(list, true)
+	require.Len(t, admin, 3)
+	assert.Equal(t, &VideoCardOffer{Resolutions: []string{}}, admin[1].VideoCard)
 }
 
 func TestGetModelAPICallers(t *testing.T) {

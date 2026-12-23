@@ -663,9 +663,38 @@ describe('Composer video cards', () => {
     await user.click(screen.getByRole('button', { name: 'Generate video' }))
 
     expect(
-      await screen.findByRole('dialog', { name: 'Not enough video cards' })
+      await screen.findByRole('dialog', {
+        name: 'Video cards pay here, not your balance',
+      })
     ).toBeVisible()
     expect(createMock).not.toHaveBeenCalled()
+
+    // The way out that keeps the prompt: a model paid from the balance.
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Use a standard model and pay from balance',
+      })
+    )
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: /Paid from your balance/ })
+    ).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('textbox', { name: 'Video prompt' })).toHaveValue(
+      'a cat runs'
+    )
+    expect(screen.getByText('¥0.75')).toBeVisible()
+  })
+
+  it('lists only the models of the product on screen', async () => {
+    Object.assign(videoCards, { open: true, cards: 9 })
+    const user = userEvent.setup()
+    render(<Composer onSubmitted={vi.fn()} initialModel='seedance-2.0' />)
+    await user.click(
+      screen.getByRole('button', { name: /^Fun video card models:/ })
+    )
+    const listed = await screen.findAllByRole('menuitemradio')
+    expect(listed).toHaveLength(1)
+    expect(listed[0]).toHaveTextContent('seedance-2.0')
   })
 
   it('lists the cards each resolution takes', async () => {

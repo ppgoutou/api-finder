@@ -43,6 +43,44 @@ export const EN_DOCS: DocContent = {
     { title: 'Images and chat', sections: ['images', 'chat'] },
     { title: 'Reference', sections: ['billing', 'errors', 'faq', 'support'] },
   ],
+  productsChapter: {
+    none: 'None',
+    square: ['Model square', 'Standard models page'],
+    section: {
+      id: 'products',
+      title: 'How the two products are paid for',
+      blocks: [
+        {
+          type: 'markdown',
+          text: `One API key covers both. The \`model\` in the request decides whether your balance or your video cards pay; everything else in the request is the same.
+
+| Product | What pays | When there is not enough |
+| --- | --- | --- |
+| [Standard models](/pricing) | Your balance, by usage | The request is rejected, video cards are never used instead |
+| [Fun video cards](/video-cards) | Video cards, by resolution whatever the length | The request is rejected, your balance is never used instead |
+
+### Names of models sold both ways
+
+The same model may be sold both ways; \`model\` tells them apart. The models for fun video cards change, these are on offer now:
+
+| Model | Standard model (balance) | Fun video cards (cards) |
+| --- | --- | --- |
+{{CARD_MODEL_NAMES}}`,
+        },
+        {
+          type: 'code',
+          label: 'Response without enough video cards (HTTP 403)',
+          code: DOC_SAMPLES.cardsErrorResponse,
+        },
+        {
+          type: 'markdown',
+          text: `- Cards you bought, got as a bonus or redeemed work through the API; gifted cards marked for the site only do not;
+- While you hold no card that works through the API, \`GET /v1/models\` leaves out the models for fun video cards;
+- A failed task gives its video cards back.`,
+        },
+      ],
+    },
+  },
   sections: [
     {
       id: 'overview',

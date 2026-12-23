@@ -30,6 +30,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { cn } from '@/lib/utils'
 
 import { STUDIO_MAX_COUNT, type StudioModel } from '../constants'
+import { useComposerMenuClass } from '../lib/composer-night'
 import type { StudioDraft, StudioRatio } from '../types'
 import { DurationSlider } from './duration-picker'
 import { RatioIcon, RatioTiles } from './ratio-picker'
@@ -100,6 +101,7 @@ interface ParamsPopoverProps {
 /** Ratio, resolution, duration and count behind one summary button. */
 export function ParamsPopover(props: ParamsPopoverProps) {
   const { t } = useTranslation()
+  const menuClass = useComposerMenuClass()
   const draft = props.draft
   const model = props.model
   const ratioLabel = (ratio: StudioRatio) =>
@@ -127,7 +129,10 @@ export function ParamsPopover(props: ParamsPopoverProps) {
         <span className='text-muted-foreground'>·</span>
         {t('{{count}} video(s)', { count: draft.count })}
       </PopoverTrigger>
-      <PopoverContent align='start' className='flex w-80 flex-col gap-4'>
+      <PopoverContent
+        align='start'
+        className={cn('flex w-80 flex-col gap-4', menuClass)}
+      >
         <div className='flex flex-col gap-1.5'>
           <span className='text-muted-foreground text-xs font-medium'>
             {t('Aspect ratio')}
