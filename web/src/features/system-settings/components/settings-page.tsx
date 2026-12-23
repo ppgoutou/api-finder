@@ -28,6 +28,7 @@ import { findSettingsEntry } from '../catalog'
 import { useSystemOptions, getOptionValue } from '../hooks/use-system-options'
 import type { SystemOption } from '../types'
 import { SettingsBackLink } from './settings-back-link'
+import { SettingsPageIcon } from './settings-entry-icon'
 import { SettingsPageProvider } from './settings-page-context'
 
 type SettingsPageProps<
@@ -86,6 +87,16 @@ function SettingsPageFrame(props: SettingsPageFrameProps) {
             />
           </span>
         </SectionPageLayout.Title>
+        {entry && (
+          <SectionPageLayout.Icon>
+            <SettingsPageIcon path={props.path} />
+          </SectionPageLayout.Icon>
+        )}
+        {entry && (
+          <SectionPageLayout.Description>
+            {t(entry.descriptionKey)}
+          </SectionPageLayout.Description>
+        )}
         <SectionPageLayout.Actions>
           <div
             ref={setActionsContainer}
@@ -179,9 +190,5 @@ export function SettingsPage<
     ...((extraArgs ?? []) as TExtraArgs)
   )
 
-  return (
-    <SettingsPageFrame path={path}>
-      {sectionContent}
-    </SettingsPageFrame>
-  )
+  return <SettingsPageFrame path={path}>{sectionContent}</SettingsPageFrame>
 }

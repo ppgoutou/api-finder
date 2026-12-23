@@ -22,6 +22,7 @@ import { useTranslation } from 'react-i18next'
 import { SectionPageLayout } from '@/components/layout'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { SettingsBackLink } from '@/features/system-settings/components/settings-back-link'
+import { SettingsPageIcon } from '@/features/system-settings/components/settings-entry-icon'
 
 import { SubscriptionsDialogs } from './components/subscriptions-dialogs'
 import { SubscriptionsPrimaryButtons } from './components/subscriptions-primary-buttons'
@@ -41,6 +42,9 @@ function SubscriptionsContent() {
         <SectionPageLayout.Breadcrumb>
           <SettingsBackLink />
         </SectionPageLayout.Breadcrumb>
+        <SectionPageLayout.Icon>
+          <SettingsPageIcon path='/subscriptions' />
+        </SectionPageLayout.Icon>
         <SectionPageLayout.Title>
           {t('Subscription plans')}
         </SectionPageLayout.Title>
