@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { Link } from '@tanstack/react-router'
+import { getRouteApi, Link } from '@tanstack/react-router'
 import { FlaskConical, Layers, Sparkles } from 'lucide-react'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -35,23 +35,25 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { TitledCard } from '@/components/ui/titled-card'
 import { usePricingData } from '@/features/pricing/hooks/use-pricing-data'
 import { modelCoversByName } from '@/features/pricing/lib/card-covers'
-import { useStudioBalance } from '@/features/video-studio/hooks/use-studio-balance'
 import { useStudioModels } from '@/features/video-studio/hooks/use-studio-models'
-import { formatWorkCost } from '@/features/video-studio/lib/work-cost'
 
 import type { VideoCardBatch } from './api'
 import { PoolModelCard } from './components/pool-model-card'
 import { VideoCard, type VideoCardModel } from './components/video-card'
 import { VideoCardHistory } from './components/video-card-history'
 import { VideoCardPacks } from './components/video-card-packs'
+import { VideoCardReturnNotice } from './components/video-card-return-notice'
 import { useVideoCards } from './hooks/use-video-cards'
 import { formatCardDate, nextExpiringBatch } from './lib/cards'
 import { officialModelName } from './lib/model-card-art'
+
+const route = getRouteApi('/_authenticated/video-cards/')
 
 function BatchRow(props: { batch: VideoCardBatch }) {
   const { t } = useTranslation()
   const { batch } = props
   const sources: Record<VideoCardBatch['source'], string> = {
+    purchase: t('Bought'),
     exchange: t('Exchanged with balance'),
     gift: t('Gift'),
     admin: t('Granted by the site'),
@@ -66,6 +68,11 @@ function BatchRow(props: { batch: VideoCardBatch }) {
           })}
         </span>
         <Badge variant='outline'>{sources[batch.source]}</Badge>
+        {!!batch.bonus && (
+          <Badge variant='secondary'>
+            {t('{{count}} extra', { count: batch.bonus })}
+          </Badge>
+        )}
         {batch.web_only && (
           <Badge variant='secondary'>{t('Site only, not for API')}</Badge>
         )}
@@ -79,14 +86,14 @@ function BatchRow(props: { batch: VideoCardBatch }) {
 
 /**
  * The video card plaza: the user's card, the models it pays for and the packs
- * that can be exchanged with wallet balance. Shown only to accounts that take
- * part in the card pool.
+ * on offer. Shown only to accounts that take part in the card pool.
  */
 export function VideoCards() {
   const { t } = useTranslation()
+  const { cards: returned } = route.useSearch()
+  const navigate = route.useNavigate()
   const cards = useVideoCards()
   const studioModels = useStudioModels()
-  const balance = useStudioBalance(null)
   const { categories } = usePricingData(true, true)
   const covers = useMemo(() => modelCoversByName(categories), [categories])
 
@@ -141,6 +148,17 @@ export function VideoCards() {
       <SectionPageLayout.Title>{t('Video cards')}</SectionPageLayout.Title>
       <SectionPageLayout.Content>
         <div className='mx-auto flex w-full max-w-7xl flex-col gap-4 sm:gap-5'>
+          {returned && (
+            <VideoCardReturnNotice
+              status={returned}
+              onRetry={() =>
+                document
+                  .getElementById('video-card-packs')
+                  ?.scrollIntoView({ behavior: 'smooth' })
+              }
+              onDismiss={() => void navigate({ search: {}, replace: true })}
+            />
+          )}
           <section className='bg-night rounded-panel dark grid items-center gap-8 overflow-hidden p-6 text-white sm:p-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]'>
             <div className='flex flex-col items-start gap-4'>
               <Badge variant='outline' className='border-white/30 text-white'>
@@ -246,10 +264,7 @@ export function VideoCards() {
             <TitledCard
               title={t('Get video cards')}
               description={t(
-                'Pay with your wallet balance {{balance}}. Cards work on the site and through the API.',
-                {
-                  balance: formatWorkCost(balance.quota ?? 0),
-                }
+                'Packs are paid for directly, not from your wallet balance. Cards work on the site and through the API.'
               )}
               icon={<Sparkles aria-hidden />}
               disableHoverEffect

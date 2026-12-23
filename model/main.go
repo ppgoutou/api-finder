@@ -360,6 +360,7 @@ func migrateDB() error {
 		&WelcomeGiftDraw{},
 		&VideoCardBatch{},
 		&VideoCardLog{},
+		&VideoCardOrder{},
 		&NewUserTopupBonus{},
 		&BalanceReminder{},
 		&USDTOrder{},

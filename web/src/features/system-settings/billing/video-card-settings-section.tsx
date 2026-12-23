@@ -279,7 +279,7 @@ function SettingsEditor(props: {
         <SubHeading
           title={t('Card packs')}
           hint={t(
-            'What testers can exchange with wallet balance. Leave empty to offer no pack.'
+            'What testers can buy with Stripe or USDT. Wallet balance cannot pay for packs. Extra cards for new users go to a first payment made within the new-user bonus window; a first payment in USDT brings both extras. Leave empty to offer no pack.'
           )}
         />
         {draft.packs.map((row, index) => (
@@ -287,7 +287,7 @@ function SettingsEditor(props: {
             // Rows have no identity of their own until they are saved.
             // eslint-disable-next-line react/no-array-index-key
             key={index}
-            className='grid items-end gap-2 sm:grid-cols-[8rem_8rem_minmax(0,1fr)_auto]'
+            className='grid grid-cols-2 items-end gap-2 lg:grid-cols-[repeat(4,minmax(0,9rem))_minmax(0,1fr)_auto]'
           >
             <div className='flex flex-col gap-1.5'>
               <Label htmlFor={`video-card-pack-cards-${index}`}>
@@ -312,6 +312,32 @@ function SettingsEditor(props: {
                 value={row.price}
                 onChange={(event) =>
                   updatePack(index, { price: event.target.value })
+                }
+              />
+            </div>
+            <div className='flex flex-col gap-1.5'>
+              <Label htmlFor={`video-card-pack-new-user-${index}`}>
+                {t('Extra for new users')}
+              </Label>
+              <Input
+                id={`video-card-pack-new-user-${index}`}
+                inputMode='numeric'
+                value={row.newUserBonus}
+                onChange={(event) =>
+                  updatePack(index, { newUserBonus: event.target.value })
+                }
+              />
+            </div>
+            <div className='flex flex-col gap-1.5'>
+              <Label htmlFor={`video-card-pack-usdt-${index}`}>
+                {t('Extra for USDT')}
+              </Label>
+              <Input
+                id={`video-card-pack-usdt-${index}`}
+                inputMode='numeric'
+                value={row.usdtBonus}
+                onChange={(event) =>
+                  updatePack(index, { usdtBonus: event.target.value })
                 }
               />
             </div>
@@ -349,7 +375,13 @@ function SettingsEditor(props: {
             update({
               packs: [
                 ...draft.packs,
-                { cards: '', price: '', recommended: false },
+                {
+                  cards: '',
+                  price: '',
+                  newUserBonus: '0',
+                  usdtBonus: '0',
+                  recommended: false,
+                },
               ],
             })
           }

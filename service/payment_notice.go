@@ -45,6 +45,10 @@ func paymentNoticeText(userId int, quota int, now time.Time) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	packs, packQuota, err := model.PaidVideoCardHistory(userId)
+	if err != nil {
+		return "", err
+	}
 	// Accounts created before the registration time was stored have none.
 	registered := i18n.Translate(paymentNoticeLanguage, i18n.MsgPaymentNoticeUnknown, nil)
 	if user.CreatedAt > 0 {
@@ -55,8 +59,8 @@ func paymentNoticeText(userId int, quota int, now time.Time) (string, error) {
 		"System": common.SystemName,
 		"Name":   user.Username,
 		"Amount": logger.FormatQuotaCents(quota),
-		"Count":  count,
-		"Total":  logger.FormatQuotaCents(int(total)),
+		"Count":  count + packs,
+		"Total":  logger.FormatQuotaCents(int(total + packQuota)),
 		"Days":   registered,
 	}), nil
 }

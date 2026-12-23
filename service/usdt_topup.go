@@ -118,11 +118,14 @@ func ValidateUSDTTopUpAmount(amount int64) error {
 // StartUSDTTopUp sends the user to a checkout page. The gateway allows one
 // open intent per payer until it expires, so an unfinished order is reused.
 func StartUSDTTopUp(ctx context.Context, userId int, amount int64, group string, returnUrl string) (*USDTPayResult, error) {
-	active, err := model.GetActiveUSDTOrder(userId, time.Now().Unix())
+	active, activeCards, err := activeUSDTOrder(userId)
 	if err != nil {
 		return nil, err
 	}
 	if active != nil {
+		if activeCards != nil {
+			return nil, errUSDTOrderUnfinished()
+		}
 		return &USDTPayResult{PayLink: active.CheckoutUrl, Reused: true}, nil
 	}
 
@@ -131,8 +134,7 @@ func StartUSDTTopUp(ctx context.Context, userId int, amount int64, group string,
 		return nil, common.NewMessage("Payment amount is too low")
 	}
 
-	reference := fmt.Sprintf("new-api-usdt-%d-%d-%s", userId, time.Now().UnixMilli(), randstr.String(4))
-	tradeNo := "usdt_" + common.Sha1([]byte(reference))
+	tradeNo := newUSDTTradeNo(userId)
 	now := time.Now().Unix()
 	expectedAmount := quote.ExpectedAmount.StringFixed(usdtAmountDecimals)
 	topUp := &model.TopUp{
@@ -155,14 +157,71 @@ func StartUSDTTopUp(ctx context.Context, userId int, amount int64, group string,
 		ExpiresAt:      now + usdtIntentExpiresInSeconds,
 		SyncStatus:     model.USDTOrderSyncOpen,
 	}
-	if err := model.CreateUSDTOrder(topUp, order); err != nil {
+	return openUSDTCheckout(ctx, topUp, order, nil, returnUrl)
+}
+
+func newUSDTTradeNo(userId int) string {
+	reference := fmt.Sprintf("new-api-usdt-%d-%d-%s", userId, time.Now().UnixMilli(), randstr.String(4))
+	return "usdt_" + common.Sha1([]byte(reference))
+}
+
+func errUSDTOrderUnfinished() error {
+	return common.NewMessage("You have an unfinished USDT order. Please try again after it expires")
+}
+
+// activeUSDTOrder returns the user's unfinished order and, when it buys video
+// cards, the pack it buys.
+func activeUSDTOrder(userId int) (*model.USDTOrder, *model.VideoCardOrder, error) {
+	active, err := model.GetActiveUSDTOrder(userId, time.Now().Unix())
+	if err != nil || active == nil {
+		return nil, nil, err
+	}
+	cards, err := model.GetVideoCardOrder(active.TradeNo)
+	return active, cards, err
+}
+
+// StartUSDTVideoCards sends the user to a checkout page for a video card pack.
+// An unfinished order is reused only for the same pack at the same price: the
+// payment of any other order would not buy what the user asked for.
+func StartUSDTVideoCards(ctx context.Context, userId int, pack operation_setting.VideoCardPack, returnUrl string) (*USDTPayResult, error) {
+	active, activeCards, err := activeUSDTOrder(userId)
+	if err != nil {
+		return nil, err
+	}
+	topUp, cardOrder, err := model.NewVideoCardOrder(userId, pack, model.PaymentMethodUSDT, newUSDTTradeNo(userId))
+	if err != nil {
+		return nil, err
+	}
+	expectedAmount := decimal.NewFromFloat(topUp.Money).StringFixed(usdtAmountDecimals)
+	if active != nil {
+		if activeCards == nil || activeCards.Cards != cardOrder.Cards || active.ExpectedAmount != expectedAmount {
+			return nil, errUSDTOrderUnfinished()
+		}
+		return &USDTPayResult{PayLink: active.CheckoutUrl, Reused: true}, nil
+	}
+	order := &model.USDTOrder{
+		TradeNo:        topUp.TradeNo,
+		UserId:         userId,
+		ExpectedAmount: expectedAmount,
+		ReceivedTotal:  "0",
+		DiscountRate:   "1",
+		ExpiresAt:      topUp.CreateTime + usdtIntentExpiresInSeconds,
+		SyncStatus:     model.USDTOrderSyncOpen,
+	}
+	return openUSDTCheckout(ctx, topUp, order, cardOrder, returnUrl)
+}
+
+// openUSDTCheckout stores an order and creates its intent at the gateway.
+func openUSDTCheckout(ctx context.Context, topUp *model.TopUp, order *model.USDTOrder, cardOrder *model.VideoCardOrder, returnUrl string) (*USDTPayResult, error) {
+	tradeNo := order.TradeNo
+	if err := model.CreateUSDTOrder(topUp, order, cardOrder); err != nil {
 		return nil, err
 	}
 
 	request := &usdtCreateIntentRequest{
 		ExternalOrderId: tradeNo,
-		PayerRef:        model.USDTPayerRef(userId),
-		ExpectedAmount:  expectedAmount,
+		PayerRef:        model.USDTPayerRef(order.UserId),
+		ExpectedAmount:  order.ExpectedAmount,
 		ExpiresIn:       usdtIntentExpiresInSeconds,
 	}
 	if strings.HasPrefix(returnUrl, "https://") {
@@ -198,7 +257,7 @@ func closeRefusedUSDTOrder(tradeNo string, createErr error) error {
 	}
 	var gatewayErr *usdtGatewayError
 	if errors.As(createErr, &gatewayErr) && gatewayErr.Code == usdtGatewayErrPayerLock {
-		return common.NewMessage("You have an unfinished USDT order. Please try again after it expires")
+		return errUSDTOrderUnfinished()
 	}
 	return createErr
 }

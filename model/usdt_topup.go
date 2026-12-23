@@ -24,6 +24,9 @@ const (
 	USDTReceiptStatusCreditFailed = "credit_failed"
 	USDTReceiptStatusUnmatched    = "unmatched"
 	USDTReceiptStatusResolved     = "resolved"
+	// USDTReceiptStatusHeld is a transfer towards a video card pack that has
+	// not reached the pack's price yet.
+	USDTReceiptStatusHeld = "held"
 
 	USDTIntentStatusExpired   = "expired"
 	USDTIntentStatusCancelled = "cancelled"
@@ -108,10 +111,16 @@ func USDTPayerRef(userId int) string {
 
 // CreateUSDTOrder stores the wallet order and its gateway row together, before
 // the gateway is called, so an answer lost in a timeout can still be matched.
-func CreateUSDTOrder(topUp *TopUp, order *USDTOrder) error {
+// cardOrder is the video card pack the payment buys, nil for a top-up.
+func CreateUSDTOrder(topUp *TopUp, order *USDTOrder, cardOrder *VideoCardOrder) error {
 	return DB.Transaction(func(tx *gorm.DB) error {
 		if err := tx.Create(topUp).Error; err != nil {
 			return err
+		}
+		if cardOrder != nil {
+			if err := tx.Create(cardOrder).Error; err != nil {
+				return err
+			}
 		}
 		return tx.Create(order).Error
 	})
@@ -186,7 +195,8 @@ type usdtBonus struct {
 // SettleUSDTIntent credits every transfer of the intent not yet credited. The
 // wallet is paid per transfer by the amount that actually arrived, so
 // underpaid, overpaid and repeated transfers all follow the same rule. It can
-// be called any number of times with any snapshot of the same intent.
+// be called any number of times with any snapshot of the same intent. An order
+// that buys video cards hands them over once its price has arrived in full.
 func SettleUSDTIntent(snapshot *USDTIntentSnapshot, callerIp string) error {
 	topUp := &TopUp{}
 	var credits []usdtCredit
@@ -194,6 +204,9 @@ func SettleUSDTIntent(snapshot *USDTIntentSnapshot, callerIp string) error {
 	var newUserBonus *NewUserTopupBonus
 	completedNow := false
 	var membership *MembershipChange
+	var cardOrder *VideoCardOrder
+	cardsGranted := false
+	cardExtraQuota := 0
 
 	err := DB.Transaction(func(tx *gorm.DB) error {
 		if err := lockForUpdate(tx).Where("trade_no = ?", snapshot.TradeNo).First(topUp).Error; err != nil {
@@ -212,6 +225,33 @@ func SettleUSDTIntent(snapshot *USDTIntentSnapshot, callerIp string) error {
 		discount, err := decimal.NewFromString(order.DiscountRate)
 		if err != nil || !discount.IsPositive() {
 			return fmt.Errorf("invalid usdt order discount rate: %q", order.DiscountRate)
+		}
+
+		ended := snapshot.Status == USDTIntentStatusExpired || snapshot.Status == USDTIntentStatusCancelled
+		order.IntentId = snapshot.IntentId
+		order.DepositAddress = snapshot.DepositAddress
+		order.ReceivedTotal = snapshot.ReceivedTotal
+		if ended || time.Now().Unix() > order.ExpiresAt+usdtOrderSyncGraceSeconds {
+			order.SyncStatus = USDTOrderSyncClosed
+		}
+
+		if topUp.VideoCards > 0 {
+			if cardOrder, err = lockVideoCardOrder(tx, topUp.TradeNo); err != nil {
+				return err
+			}
+			if cardOrder.Status == VideoCardOrderPending {
+				var done bool
+				cardsGranted, cardExtraQuota, done, err = settleUSDTVideoCardOrder(tx, topUp, order, cardOrder, snapshot.Receipts, order.SyncStatus == USDTOrderSyncClosed)
+				if err != nil {
+					return err
+				}
+				if done {
+					if err := tx.Save(topUp).Error; err != nil {
+						return err
+					}
+					return tx.Save(order).Error
+				}
+			}
 		}
 
 		creditFailed := false
@@ -243,7 +283,6 @@ func SettleUSDTIntent(snapshot *USDTIntentSnapshot, callerIp string) error {
 			}
 		}
 
-		ended := snapshot.Status == USDTIntentStatusExpired || snapshot.Status == USDTIntentStatusCancelled
 		if ended && !creditFailed && topUp.Status == common.TopUpStatusPending {
 			topUp.Status = common.TopUpStatusExpired
 		}
@@ -274,16 +313,18 @@ func SettleUSDTIntent(snapshot *USDTIntentSnapshot, callerIp string) error {
 			}
 		}
 
-		order.IntentId = snapshot.IntentId
-		order.DepositAddress = snapshot.DepositAddress
-		order.ReceivedTotal = snapshot.ReceivedTotal
-		if ended || time.Now().Unix() > order.ExpiresAt+usdtOrderSyncGraceSeconds {
-			order.SyncStatus = USDTOrderSyncClosed
-		}
 		return tx.Save(order).Error
 	})
 	if err != nil {
 		return err
+	}
+	if cardsGranted {
+		if cardExtraQuota > 0 {
+			syncCreditUserQuotaCache(topUp.UserId, cardExtraQuota, common.LogText("usdt topup"))
+			RecordTopupLog(topUp.UserId, common.NewMessage("USDT paid above the price of the video cards was added to your balance: {{quota}}", map[string]any{"quota": logger.FormatQuota(cardExtraQuota)}), callerIp, topUp.PaymentMethod, PaymentProviderUSDT)
+		}
+		announceVideoCardOrder(topUp, cardOrder, callerIp, PaymentProviderUSDT)
+		return nil
 	}
 
 	creditedQuota := 0

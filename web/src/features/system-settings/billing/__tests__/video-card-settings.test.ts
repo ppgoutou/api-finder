@@ -41,7 +41,15 @@ const draft = (
       ],
     },
   ],
-  packs: [{ cards: '30', price: '100', recommended: true }],
+  packs: [
+    {
+      cards: '30',
+      price: '100',
+      newUserBonus: '3',
+      usdtBonus: '0',
+      recommended: true,
+    },
+  ],
   purchaseDays: '90',
   giftDays: '30',
   ...patch,
@@ -66,7 +74,9 @@ describe('video card settings form', () => {
           resolution_cards: { '1080p': 2, '4k': 0 },
         },
       ],
-      packs: [{ cards: 30, price_cny: 100, recommended: true }],
+      packs: [
+        { cards: 30, price_cny: 100, new_user_bonus: 3, recommended: true },
+      ],
       purchase_valid_days: 90,
       gift_valid_days: 30,
     })
@@ -97,18 +107,64 @@ describe('video card settings form', () => {
     ],
     [
       'a pack without cards',
-      { packs: [{ cards: '', price: '10', recommended: false }] },
+      {
+        packs: [
+          {
+            cards: '',
+            price: '10',
+            newUserBonus: '0',
+            usdtBonus: '0',
+            recommended: false,
+          },
+        ],
+      },
     ],
     [
       'a pack without a price',
-      { packs: [{ cards: '10', price: '0', recommended: false }] },
+      {
+        packs: [
+          {
+            cards: '10',
+            price: '0',
+            newUserBonus: '0',
+            usdtBonus: '0',
+            recommended: false,
+          },
+        ],
+      },
     ],
     [
       'two packs of the same size',
       {
         packs: [
-          { cards: '10', price: '30', recommended: false },
-          { cards: '10', price: '35', recommended: false },
+          {
+            cards: '10',
+            price: '30',
+            newUserBonus: '0',
+            usdtBonus: '0',
+            recommended: false,
+          },
+          {
+            cards: '10',
+            price: '35',
+            newUserBonus: '0',
+            usdtBonus: '0',
+            recommended: false,
+          },
+        ],
+      },
+    ],
+    [
+      'extra cards that are not a whole number',
+      {
+        packs: [
+          {
+            cards: '10',
+            price: '30',
+            newUserBonus: '1.5',
+            usdtBonus: '',
+            recommended: false,
+          },
         ],
       },
     ],

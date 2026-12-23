@@ -25,10 +25,13 @@ export const VIDEO_CARD_COSTS_QUERY_KEY = ['video-card-costs'] as const
 /** Cards a user got at one time; they expire together. */
 export type VideoCardBatch = {
   id: number
-  source: 'exchange' | 'gift' | 'admin'
+  /** `exchange` is from when packs were paid from the wallet balance. */
+  source: 'purchase' | 'exchange' | 'gift' | 'admin'
   /** Pays for videos made on the site only, not for API requests. */
   web_only: boolean
   total: number
+  /** How many of `total` came on top of a bought pack. */
+  bonus?: number
   remaining: number
   /** Unix seconds. */
   expires_at: number
@@ -44,12 +47,18 @@ export type VideoCardPoolItem = {
   resolution_cards?: Record<string, number>
 }
 
-/** A pack the user can pay for from the wallet balance. */
+/** A pack on offer, with the extra cards this user gets on top. */
 export type VideoCardPack = {
   cards: number
   price_cny: number
-  /** The price in wallet quota. */
+  /** What the checkout charges. */
+  price_usd: number
+  /** The price as wallet quota, to show it in the site's currency. */
   quota: number
+  /** Extra cards when this is the user's first payment. */
+  new_user_bonus?: number
+  /** Extra cards for paying in USDT. */
+  usdt_bonus?: number
   recommended?: boolean
 }
 
@@ -65,6 +74,8 @@ export type VideoCardLog = {
   created_at: number
 }
 
+export type VideoCardPayMethod = 'stripe' | 'usdt'
+
 /** `open: false` comes alone: the account is outside the card pool. */
 export type VideoCardsData = {
   open: boolean
@@ -73,6 +84,9 @@ export type VideoCardsData = {
   batches?: VideoCardBatch[]
   pool?: VideoCardPoolItem[]
   packs?: VideoCardPack[]
+  pay_methods?: VideoCardPayMethod[]
+  /** Unix seconds; 0 when the new-user cards are not for this user. */
+  new_user_ends_at?: number
   purchase_valid_days?: number
 }
 
@@ -95,12 +109,19 @@ export async function getVideoCardLogs(
   return res.data
 }
 
-/** Pays the pack from the wallet; `quota` is the price the user was shown. */
-export async function exchangeVideoCards(
-  cards: number,
+/** Opens a checkout for a pack; `quota` is the price the user was shown. */
+export async function purchaseVideoCards(request: {
+  cards: number
   quota: number
-): Promise<ApiResponse<VideoCardBatch>> {
-  const res = await api.post('/api/user/video-cards/exchange', { cards, quota })
+  payment_method: VideoCardPayMethod
+  return_page: 'video-cards' | 'studio'
+}): Promise<{
+  message?: string
+  data?: { pay_link?: string; reused?: boolean }
+}> {
+  const res = await api.post('/api/user/video-cards/purchase', request, {
+    skipBusinessError: true,
+  })
   return res.data
 }
 
@@ -120,7 +141,13 @@ export type VideoCardSettings = {
   enabled: boolean
   tester_user_ids: number[]
   pool: VideoCardPoolItem[]
-  packs: Array<{ cards: number; price_cny: number; recommended?: boolean }>
+  packs: Array<{
+    cards: number
+    price_cny: number
+    new_user_bonus?: number
+    usdt_bonus?: number
+    recommended?: boolean
+  }>
   purchase_valid_days: number
   gift_valid_days: number
   testers?: VideoCardTester[]

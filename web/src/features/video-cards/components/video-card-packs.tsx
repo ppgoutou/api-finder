@@ -16,36 +16,41 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { toast } from 'sonner'
 
-import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { STUDIO_BALANCE_QUERY_KEY } from '@/features/video-studio/constants'
-import { useStudioBalance } from '@/features/video-studio/hooks/use-studio-balance'
 import { formatWorkCost } from '@/features/video-studio/lib/work-cost'
-import { QuickTopupDialog } from '@/features/wallet/components/quick-topup-dialog'
-import { getCurrencyDisplay } from '@/lib/currency'
-import { getServerErrorMessage } from '@/lib/server-error-message'
 import { cn } from '@/lib/utils'
 
-import { exchangeVideoCards, type VideoCardPack } from '../api'
+import type { VideoCardPack } from '../api'
 import { useVideoCards } from '../hooks/use-video-cards'
+import { VideoCardPurchaseDialog } from './video-card-purchase-dialog'
+
+function BonusLine(props: { label: string; count: number }) {
+  const { t } = useTranslation()
+  return (
+    <li className='flex items-center justify-between gap-2'>
+      <span>{props.label}</span>
+      <span className='text-success font-semibold tabular-nums'>
+        {t('+{{count}} cards', { count: props.count })}
+      </span>
+    </li>
+  )
+}
 
 function PackTile(props: {
   pack: VideoCardPack
   validDays: number
-  /** What the wallet lacks for the pack, in quota; 0 when it pays for it. */
-  shortQuota: number
-  onExchange: () => void
-  onTopUp: () => void
+  usdt: boolean
+  disabled: boolean
+  onBuy: () => void
 }) {
   const { t } = useTranslation()
   const { pack } = props
-  const short = props.shortQuota > 0
+  const newUserBonus = pack.new_user_bonus ?? 0
+  const usdtBonus = props.usdt ? (pack.usdt_bonus ?? 0) : 0
   return (
     <div
       className={cn(
@@ -65,121 +70,99 @@ function PackTile(props: {
           days: props.validDays,
         })}
       </p>
-      {short && (
-        <p className='text-destructive text-body-sm'>
-          {t('{{price}} for the pack, your balance is {{amount}} short', {
-            price: formatWorkCost(pack.quota),
-            amount: formatWorkCost(props.shortQuota),
-          })}
-        </p>
+      {newUserBonus + usdtBonus > 0 && (
+        <ul className='border-success/30 bg-success/10 rounded-control text-body-sm flex flex-col gap-1 border px-3 py-2'>
+          {newUserBonus > 0 && (
+            <BonusLine label={t('First payment')} count={newUserBonus} />
+          )}
+          {usdtBonus > 0 && (
+            <BonusLine label={t('Pay with USDT')} count={usdtBonus} />
+          )}
+        </ul>
       )}
       <Button
         className='mt-auto'
         variant={pack.recommended ? 'default' : 'outline'}
-        onClick={short ? props.onTopUp : props.onExchange}
+        disabled={props.disabled}
+        onClick={props.onBuy}
       >
-        {short
-          ? t('Top up')
-          : t('Exchange for {{price}}', { price: formatWorkCost(pack.quota) })}
+        {t('Buy for {{price}}', { price: formatWorkCost(pack.quota) })}
       </Button>
     </div>
   )
 }
 
-/**
- * The packs on offer, exchanged with wallet balance after a confirmation. A
- * pack the wallet cannot pay for leads to a top-up instead.
- */
+/** The new-user cards and how long they are still on offer. */
+function NewUserCardOffer(props: { endsAt: number }) {
+  const { t } = useTranslation()
+  const [now, setNow] = useState(() => Math.floor(Date.now() / 1000))
+  useEffect(() => {
+    const timer = window.setInterval(
+      () => setNow(Math.floor(Date.now() / 1000)),
+      30 * 1000
+    )
+    return () => window.clearInterval(timer)
+  }, [])
+  const minutesLeft = Math.ceil((props.endsAt - now) / 60)
+  if (minutesLeft <= 0) return null
+  return (
+    <p className='border-success/30 bg-success/10 rounded-control flex flex-wrap items-center gap-x-2 gap-y-1 border px-3 py-2 text-sm'>
+      <span className='text-success font-semibold'>{t('New-user bonus')}</span>
+      <span>
+        {t(
+          'Your first payment on the site brings extra cards when it buys a pack.'
+        )}
+      </span>
+      <span className='text-muted-foreground text-xs'>
+        {t('{{hours}} h {{minutes}} min left', {
+          hours: Math.floor(minutesLeft / 60),
+          minutes: minutesLeft % 60,
+        })}
+      </span>
+    </p>
+  )
+}
+
+/** The packs on offer, each bought with a payment of its own. */
 export function VideoCardPacks(props: {
   className?: string
-  /** Where a top-up started here comes back to. */
-  returnPage?: 'wallet' | 'studio'
-  onExchanged?: () => void
+  /** Where the checkout comes back to. */
+  returnPage?: 'video-cards' | 'studio'
 }) {
   const { t } = useTranslation()
-  const queryClient = useQueryClient()
   const cards = useVideoCards()
-  const balance = useStudioBalance(null)
   const [pending, setPending] = useState<VideoCardPack | null>(null)
-  const [exchanging, setExchanging] = useState(false)
-  const [topupFor, setTopupFor] = useState<VideoCardPack | null>(null)
-  // An unknown balance blocks nothing: the server checks it again.
-  const shortQuotaOf = (pack: VideoCardPack) =>
-    balance.quota === null ? 0 : Math.max(0, pack.quota - balance.quota)
-
-  const exchange = async () => {
-    if (!pending) return
-    setExchanging(true)
-    try {
-      const response = await exchangeVideoCards(pending.cards, pending.quota)
-      if (!response.success) {
-        toast.error(t(response.message || 'Exchange failed'))
-        return
-      }
-      toast.success(
-        t('{{count}} video cards added to your account', {
-          count: pending.cards,
-        })
-      )
-      setPending(null)
-      props.onExchanged?.()
-    } catch (error) {
-      toast.error(getServerErrorMessage(error, t('Exchange failed')))
-    } finally {
-      setExchanging(false)
-      cards.refresh()
-      void queryClient.invalidateQueries({ queryKey: STUDIO_BALANCE_QUERY_KEY })
-    }
-  }
+  const payable = cards.payMethods.length > 0
 
   return (
-    <>
+    <div className='flex flex-col gap-3'>
+      {payable && cards.packs.some((pack) => pack.new_user_bonus) && (
+        <NewUserCardOffer endsAt={cards.newUserEndsAt} />
+      )}
       <div className={cn('grid gap-3', props.className)}>
         {cards.packs.map((pack) => (
           <PackTile
             key={pack.cards}
             pack={pack}
             validDays={cards.purchaseValidDays}
-            shortQuota={shortQuotaOf(pack)}
-            onExchange={() => setPending(pack)}
-            onTopUp={() => setTopupFor(pack)}
+            usdt={cards.payMethods.includes('usdt')}
+            disabled={!payable}
+            onBuy={() => setPending(pack)}
           />
         ))}
       </div>
-      <ConfirmDialog
-        open={pending !== null}
-        onOpenChange={(open) => {
-          if (!open) setPending(null)
-        }}
-        title={t('Exchange balance for video cards')}
-        desc={
-          pending
-            ? t(
-                '{{price}} will be taken from your wallet balance for {{count}} video cards, valid for {{days}} days. Cards cannot be turned back into balance.',
-                {
-                  price: formatWorkCost(pending.quota),
-                  count: pending.cards,
-                  days: cards.purchaseValidDays,
-                }
-              )
-            : ''
-        }
-        confirmText={t('Exchange')}
-        handleConfirm={exchange}
-        isLoading={exchanging}
-      />
-      {topupFor && (
-        <QuickTopupDialog
-          open
-          onOpenChange={(open) => {
-            if (!open) setTopupFor(null)
-          }}
-          shortfallUSD={
-            shortQuotaOf(topupFor) / getCurrencyDisplay().config.quotaPerUnit
-          }
-          returnPage={props.returnPage ?? 'wallet'}
+      {!payable && (
+        <p className='text-muted-foreground text-body-sm'>
+          {t('Online payment is not available right now.')}
+        </p>
+      )}
+      {pending && (
+        <VideoCardPurchaseDialog
+          pack={pending}
+          returnPage={props.returnPage ?? 'video-cards'}
+          onClose={() => setPending(null)}
         />
       )}
-    </>
+    </div>
   )
 }

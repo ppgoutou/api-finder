@@ -25,6 +25,7 @@ import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Main } from '@/components/layout'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { VideoCardReturnNotice } from '@/features/video-cards/components/video-card-return-notice'
 import { QuickTopupDialog } from '@/features/wallet/components/quick-topup-dialog'
 import { TopupReturnNotice } from '@/features/wallet/components/topup-return-notice'
 import { FirstVideoCard } from '@/features/welcome-gift'
@@ -188,6 +189,21 @@ export function VideoStudio() {
                   onDismiss={() =>
                     navigate({
                       search: (previous) => ({ ...previous, topup: undefined }),
+                      replace: true,
+                    })
+                  }
+                />
+              </div>
+            )}
+            {search.cards && (
+              <div className='w-full max-w-5xl'>
+                <VideoCardReturnNotice
+                  status={search.cards}
+                  keptNote={t('Your draft is still here.')}
+                  onRetry={() => void navigate({ to: '/video-cards' })}
+                  onDismiss={() =>
+                    navigate({
+                      search: (previous) => ({ ...previous, cards: undefined }),
                       replace: true,
                     })
                   }

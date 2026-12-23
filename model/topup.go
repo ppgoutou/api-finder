@@ -26,6 +26,9 @@ type TopUp struct {
 	// CreditedQuota is the wallet quota this order has credited; it feeds
 	// the VIP membership thresholds.
 	CreditedQuota int `json:"credited_quota" gorm:"default:0"`
+	// VideoCards is how many video cards the order buys, 0 for a top-up. Such
+	// an order credits no quota; see VideoCardOrder.
+	VideoCards int `json:"video_cards" gorm:"not null;default:0"`
 }
 
 const (
@@ -297,6 +300,7 @@ func Recharge(referenceId string, customerId string, callerIp string) (err error
 		refCol = `"trade_no"`
 	}
 
+	var cardOrder *VideoCardOrder
 	var rebate *AffRebate
 	var newUserBonus *NewUserTopupBonus
 	var membership *MembershipChange
@@ -319,6 +323,16 @@ func Recharge(referenceId string, customerId string, callerIp string) (err error
 		err = tx.Save(topUp).Error
 		if err != nil {
 			return err
+		}
+
+		if topUp.VideoCards > 0 {
+			if cardOrder, err = lockVideoCardOrder(tx, topUp.TradeNo); err != nil {
+				return err
+			}
+			if err := grantVideoCardOrder(tx, topUp, cardOrder); err != nil {
+				return err
+			}
+			return tx.Model(&User{}).Where("id = ?", topUp.UserId).Update("stripe_customer", customerId).Error
 		}
 
 		quota, err = common.WalletQuotaFromDecimalStrict(
@@ -351,6 +365,10 @@ func Recharge(referenceId string, customerId string, callerIp string) (err error
 	if err != nil {
 		common.SysError(common.LogText("topup failed: %s", err.Error()))
 		return errors.New("top-up failed")
+	}
+	if cardOrder != nil {
+		announceVideoCardOrder(topUp, cardOrder, callerIp, PaymentMethodStripe)
+		return nil
 	}
 	syncCreditUserQuotaCache(topUp.UserId, quota, common.LogText("stripe topup"))
 
@@ -401,6 +419,7 @@ func ReverseStripeTopUp(tradeNo string, targetStatus string, callerIp string) (a
 
 	var quota int
 	topUp := &TopUp{}
+	var cardOrder *VideoCardOrder
 	var reversedRebate *AffRebate
 	var rebateFromWallet int
 	var reversedBonus *NewUserTopupBonus
@@ -418,6 +437,17 @@ func ReverseStripeTopUp(tradeNo string, targetStatus string, callerIp string) (a
 		}
 		if topUp.Status != common.TopUpStatusSuccess {
 			return ErrTopUpStatusInvalid
+		}
+		if topUp.VideoCards > 0 {
+			var orderErr error
+			if cardOrder, orderErr = lockVideoCardOrder(tx, topUp.TradeNo); orderErr != nil {
+				return orderErr
+			}
+			topUp.Status = targetStatus
+			if err := tx.Save(topUp).Error; err != nil {
+				return err
+			}
+			return reverseVideoCardOrder(tx, cardOrder)
 		}
 		var quotaErr error
 		quota, quotaErr = stripeTopUpQuota(topUp)
@@ -450,6 +480,10 @@ func ReverseStripeTopUp(tradeNo string, targetStatus string, callerIp string) (a
 	})
 	if err != nil || alreadyDone {
 		return alreadyDone, err
+	}
+	if cardOrder != nil {
+		announceVideoCardReversal(topUp, cardOrder, callerIp)
+		return false, nil
 	}
 	if err := cacheDecrUserQuota(topUp.UserId, int64(quota)); err != nil {
 		common.SysLog(common.LogText("failed to sync %s debit to user quota cache: %s", common.LogText("stripe top-up reversal"), err.Error()))
@@ -486,6 +520,7 @@ func RestoreDisputedStripeTopUp(tradeNo string, callerIp string) (alreadyDone bo
 
 	var quota int
 	topUp := &TopUp{}
+	var cardOrder *VideoCardOrder
 	var rebate *AffRebate
 	var newUserBonus *NewUserTopupBonus
 	var membership *MembershipChange
@@ -502,6 +537,17 @@ func RestoreDisputedStripeTopUp(tradeNo string, callerIp string) (alreadyDone bo
 		}
 		if topUp.Status != common.TopUpStatusDisputed {
 			return ErrTopUpStatusInvalid
+		}
+		if topUp.VideoCards > 0 {
+			var orderErr error
+			if cardOrder, orderErr = lockVideoCardOrder(tx, topUp.TradeNo); orderErr != nil {
+				return orderErr
+			}
+			topUp.Status = common.TopUpStatusSuccess
+			if err := tx.Save(topUp).Error; err != nil {
+				return err
+			}
+			return restoreVideoCardOrder(tx, cardOrder)
 		}
 		var quotaErr error
 		quota, quotaErr = stripeTopUpQuota(topUp)
@@ -530,6 +576,10 @@ func RestoreDisputedStripeTopUp(tradeNo string, callerIp string) (alreadyDone bo
 	})
 	if err != nil || alreadyDone {
 		return alreadyDone, err
+	}
+	if cardOrder != nil {
+		announceVideoCardReversal(topUp, cardOrder, callerIp)
+		return false, nil
 	}
 	syncCreditUserQuotaCache(topUp.UserId, quota, common.LogText("stripe dispute restore"))
 
@@ -720,6 +770,8 @@ func ManualCompleteTopUp(tradeNo string, callerIp string) error {
 	var quotaToAdd int
 	var payMoney float64
 	var paymentMethod string
+	var cardTopUp *TopUp
+	var cardOrder *VideoCardOrder
 
 	var rebate *AffRebate
 	var newUserBonus *NewUserTopupBonus
@@ -744,6 +796,20 @@ func ManualCompleteTopUp(tradeNo string, callerIp string) error {
 		// a yuan figure the fallback below would credit as USD.
 		if topUp.PaymentProvider == PaymentProviderUSDT {
 			return common.NewMessage("USDT orders are credited from on-chain transfers and cannot be completed manually")
+		}
+
+		if topUp.VideoCards > 0 {
+			topUp.CompleteTime = common.GetTimestamp()
+			topUp.Status = common.TopUpStatusSuccess
+			if err := tx.Save(topUp).Error; err != nil {
+				return err
+			}
+			cardTopUp = topUp
+			var orderErr error
+			if cardOrder, orderErr = lockVideoCardOrder(tx, topUp.TradeNo); orderErr != nil {
+				return orderErr
+			}
+			return grantVideoCardOrder(tx, topUp, cardOrder)
 		}
 
 		// 计算应充值额度：
@@ -799,6 +865,11 @@ func ManualCompleteTopUp(tradeNo string, callerIp string) error {
 
 	if err != nil {
 		return err
+	}
+
+	if cardOrder != nil {
+		announceVideoCardOrder(cardTopUp, cardOrder, callerIp, "admin")
+		return nil
 	}
 
 	// 事务外记录日志，避免阻塞

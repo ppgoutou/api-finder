@@ -172,6 +172,22 @@ describe('billing record note', () => {
     ).toBe('gpt-4o · Timed out')
   })
 
+  test('a card pack paid for directly shows all the cards it brought', () => {
+    const other = {
+      content_parts: [
+        {
+          key: 'Bought {{cards}} video cards, {{bonus}} extra cards added, payment amount: {{amount}}',
+          params: { cards: 30, bonus: 5, amount: '$14.71' },
+        },
+      ],
+    }
+    const counted = (key: string, options?: Record<string, unknown>) =>
+      key.replace('{{count}}', String(options?.count))
+    expect(getBillingAmount({ type: 1, quota: 0 }, other, counted)).toBe(
+      '+35 video cards'
+    )
+  })
+
   test('a card pack bought with balance shows the price as an exchange', () => {
     const other = (params: Record<string, string | number>) => ({
       content_parts: [

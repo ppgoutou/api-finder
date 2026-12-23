@@ -327,6 +327,8 @@ export interface TopupRecord {
   complete_time?: number
   /** Payment status */
   status: TopupStatus
+  /** Video cards the order buys instead of balance; 0 for a top-up. */
+  video_cards?: number
 }
 
 /**

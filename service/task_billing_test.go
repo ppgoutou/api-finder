@@ -61,6 +61,7 @@ func TestMain(m *testing.M) {
 		&model.TopUp{},
 		&model.USDTOrder{},
 		&model.USDTReceipt{},
+		&model.VideoCardOrder{},
 		&model.Redemption{},
 		&model.Option{},
 		&model.UserSubscription{},

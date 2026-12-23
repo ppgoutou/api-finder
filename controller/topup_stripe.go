@@ -50,6 +50,12 @@ var stripeReturnPaths = map[string][2]string{
 	"studio": {"/video-studio?topup=success", "/video-studio?topup=cancelled"},
 }
 
+// videoCardReturnPaths are the same for a payment that buys video cards.
+var videoCardReturnPaths = map[string][2]string{
+	"video-cards": {"/video-cards?cards=success", "/video-cards?cards=cancelled"},
+	"studio":      {"/video-studio?cards=success", "/video-studio?cards=cancelled"},
+}
+
 // stripeReturnURLs are the success and cancel addresses of a payment: the
 // custom ones when given, else those of the page it was started from.
 func stripeReturnURLs(req *StripePayRequest) (string, string) {
@@ -157,8 +163,7 @@ func (*StripeAdaptor) RequestPay(c *gin.Context, req *StripePayRequest) {
 		}
 	}
 
-	reference := fmt.Sprintf("new-api-ref-%d-%d-%s", user.Id, time.Now().UnixMilli(), randstr.String(4))
-	referenceId := "ref_" + common.Sha1([]byte(reference))
+	referenceId := newStripeReference(user.Id)
 
 	successURL, cancelURL := stripeReturnURLs(req)
 	payLink, err := genStripeLink(referenceId, user.StripeCustomer, user.Email, lineItem, successURL, cancelURL)
@@ -191,6 +196,40 @@ func (*StripeAdaptor) RequestPay(c *gin.Context, req *StripePayRequest) {
 			"pay_link": payLink,
 		},
 	})
+}
+
+func newStripeReference(userId int) string {
+	reference := fmt.Sprintf("new-api-ref-%d-%d-%s", userId, time.Now().UnixMilli(), randstr.String(4))
+	return "ref_" + common.Sha1([]byte(reference))
+}
+
+// startStripeVideoCards opens a Stripe checkout for a video card pack.
+func startStripeVideoCards(userId int, pack operation_setting.VideoCardPack, successURL string, cancelURL string) (string, error) {
+	user, err := model.GetUserById(userId, false)
+	if err != nil {
+		return "", err
+	}
+	topUp, order, err := model.NewVideoCardOrder(userId, pack, model.PaymentMethodStripe, newStripeReference(userId))
+	if err != nil {
+		return "", err
+	}
+	if topUp.Money < stripeMinChargeUSD {
+		return "", common.NewMessage("Payment amount is too low")
+	}
+	payLink, err := genStripeLink(topUp.TradeNo, user.StripeCustomer, user.Email, &stripe.CheckoutSessionLineItemParams{
+		PriceData: &stripe.CheckoutSessionLineItemPriceDataParams{
+			Currency:   stripe.String(string(stripe.CurrencyUSD)),
+			UnitAmount: stripe.Int64(decimal.NewFromFloat(topUp.Money).Shift(2).Round(0).IntPart()),
+			ProductData: &stripe.CheckoutSessionLineItemPriceDataProductDataParams{
+				Name: stripe.String(fmt.Sprintf("视频卡 Video cards × %d", pack.Cards)),
+			},
+		},
+		Quantity: stripe.Int64(1),
+	}, successURL, cancelURL)
+	if err != nil {
+		return "", err
+	}
+	return payLink, model.CreateVideoCardOrder(topUp, order)
 }
 
 func RequestStripeAmount(c *gin.Context) {

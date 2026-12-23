@@ -8,7 +8,9 @@ import (
 	"strings"
 
 	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/logger"
 	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
 
 	"github.com/gin-gonic/gin"
@@ -30,10 +32,13 @@ type videoCardPoolItem struct {
 }
 
 type videoCardPackItem struct {
-	Cards       int     `json:"cards"`
-	PriceCNY    float64 `json:"price_cny"`
-	Quota       int     `json:"quota"`
-	Recommended bool    `json:"recommended,omitempty"`
+	Cards        int     `json:"cards"`
+	PriceCNY     float64 `json:"price_cny"`
+	PriceUSD     float64 `json:"price_usd"`
+	Quota        int     `json:"quota"`
+	NewUserBonus int     `json:"new_user_bonus,omitempty"`
+	USDTBonus    int     `json:"usdt_bonus,omitempty"`
+	Recommended  bool    `json:"recommended,omitempty"`
 }
 
 func videoCardPoolItems(setting *operation_setting.VideoCardSetting) []videoCardPoolItem {
@@ -45,7 +50,8 @@ func videoCardPoolItems(setting *operation_setting.VideoCardSetting) []videoCard
 	return items
 }
 
-func videoCardPackItems(setting *operation_setting.VideoCardSetting) []videoCardPackItem {
+// videoCardPackItems lists the packs with the extra cards this user would get.
+func videoCardPackItems(setting *operation_setting.VideoCardSetting, partner bool, newUser bool) []videoCardPackItem {
 	items := make([]videoCardPackItem, 0, len(setting.Packs))
 	for _, listed := range setting.Packs {
 		pack, ok := setting.Pack(listed.Cards)
@@ -56,9 +62,32 @@ func videoCardPackItems(setting *operation_setting.VideoCardSetting) []videoCard
 		if err != nil {
 			continue
 		}
-		items = append(items, videoCardPackItem{Cards: pack.Cards, PriceCNY: pack.PriceCNY, Quota: quota, Recommended: pack.Recommended})
+		price, err := model.VideoCardPackUSD(pack)
+		if err != nil {
+			continue
+		}
+		item := videoCardPackItem{Cards: pack.Cards, PriceCNY: pack.PriceCNY, PriceUSD: price.InexactFloat64(), Quota: quota, Recommended: pack.Recommended}
+		if !partner {
+			item.USDTBonus = pack.USDTBonus
+		}
+		if newUser {
+			item.NewUserBonus = pack.NewUserBonus
+		}
+		items = append(items, item)
 	}
 	return items
+}
+
+// videoCardPayMethods lists how a pack can be paid for now.
+func videoCardPayMethods() []string {
+	methods := []string{}
+	if isStripeTopUpEnabled() {
+		methods = append(methods, model.PaymentMethodStripe)
+	}
+	if service.CanStartUSDTTopUp() {
+		methods = append(methods, model.PaymentMethodUSDT)
+	}
+	return methods
 }
 
 // GetVideoCards returns the signed-in user's video cards, the pool they pay
@@ -82,13 +111,20 @@ func GetVideoCards(c *gin.Context) {
 			apiCards += batch.Remaining
 		}
 	}
+	// A failed lookup only hides the new-user cards; the payment checks again.
+	newUserEndsAt, err := model.VideoCardNewUserOfferEndsAt(userId)
+	if err != nil || newUserEndsAt <= common.GetTimestamp() {
+		newUserEndsAt = 0
+	}
 	common.ApiSuccess(c, gin.H{
 		"open":                true,
 		"cards":               cards,
 		"api_cards":           apiCards,
 		"batches":             batches,
 		"pool":                videoCardPoolItems(setting),
-		"packs":               videoCardPackItems(setting),
+		"packs":               videoCardPackItems(setting, isPartnerUser(c), newUserEndsAt > 0),
+		"pay_methods":         videoCardPayMethods(),
+		"new_user_ends_at":    newUserEndsAt,
 		"purchase_valid_days": setting.ValidDays(false),
 	})
 }
@@ -111,45 +147,65 @@ func GetVideoCardLogs(c *gin.Context) {
 	common.ApiSuccess(c, pageInfo)
 }
 
-type videoCardExchangeRequest struct {
+type videoCardPurchaseRequest struct {
 	Cards int `json:"cards"`
 	// Quota is the price the user was shown; a pack repriced since is refused.
-	Quota int `json:"quota"`
+	Quota         int    `json:"quota"`
+	PaymentMethod string `json:"payment_method"`
+	// ReturnPage names the console page the payment was started from.
+	ReturnPage string `json:"return_page"`
 }
 
-// ExchangeVideoCards pays a pack from the signed-in user's wallet balance.
-func ExchangeVideoCards(c *gin.Context) {
+// PurchaseVideoCards opens a checkout for a pack. Packs are paid for with
+// money only, never from the wallet balance.
+func PurchaseVideoCards(c *gin.Context) {
 	userId := c.GetInt("id")
 	setting := operation_setting.GetVideoCardSetting()
 	if !setting.OpenTo(userId) {
-		common.ApiErrorT(c, "Video cards are not available for your account")
+		paymentError(c, common.NewMessage("Video cards are not available for your account"))
 		return
 	}
-	var request videoCardExchangeRequest
+	var request videoCardPurchaseRequest
 	if err := common.DecodeJson(c.Request.Body, &request); err != nil {
-		common.ApiErrorT(c, "Invalid parameters")
+		paymentError(c, common.NewMessage("Invalid parameters"))
 		return
 	}
 	pack, ok := setting.Pack(request.Cards)
 	if !ok {
-		common.ApiErrorT(c, "This video card pack is no longer on offer")
+		paymentError(c, common.NewMessage("This video card pack is no longer on offer"))
 		return
 	}
 	if quota, err := model.VideoCardPackQuota(pack); err != nil || quota != request.Quota {
-		common.ApiErrorT(c, "The price of this video card pack has changed. Refresh the page and try again")
+		paymentError(c, common.NewMessage("The price of this video card pack has changed. Refresh the page and try again"))
 		return
 	}
-	batch, err := model.ExchangeVideoCards(userId, request.Cards)
-	switch {
-	case errors.Is(err, model.ErrVideoCardBalanceInsufficient):
-		common.ApiErrorT(c, "Your balance is not enough for this video card pack")
-	case errors.Is(err, model.ErrVideoCardPackUnavailable):
-		common.ApiErrorT(c, "This video card pack is no longer on offer")
-	case err != nil:
-		common.ApiError(c, err)
-	default:
-		common.ApiSuccess(c, batch)
+	paths, ok := videoCardReturnPaths[request.ReturnPage]
+	if !ok {
+		paths = videoCardReturnPaths["video-cards"]
 	}
+	successURL, cancelURL := paymentReturnPath(paths[0]), paymentReturnPath(paths[1])
+
+	result := &service.USDTPayResult{}
+	var err error
+	switch {
+	case request.PaymentMethod == model.PaymentMethodStripe && isStripeTopUpEnabled():
+		result.PayLink, err = startStripeVideoCards(userId, pack, successURL, cancelURL)
+	case request.PaymentMethod == model.PaymentMethodUSDT && service.CanStartUSDTTopUp():
+		result, err = service.StartUSDTVideoCards(c.Request.Context(), userId, pack, successURL)
+	default:
+		err = common.NewMessage("Unsupported payment channel")
+	}
+	if err != nil {
+		var message *common.Message
+		if errors.As(err, &message) {
+			paymentError(c, err)
+			return
+		}
+		logger.LogError(c.Request.Context(), common.LogText("failed to start video card payment user_id=%d cards=%d method=%s error=%q", userId, pack.Cards, request.PaymentMethod, err.Error()))
+		paymentError(c, common.NewMessage("Failed to start payment"))
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"message": "success", "data": gin.H{"pay_link": result.PayLink, "reused": result.Reused}})
 }
 
 type videoCardTester struct {
@@ -227,7 +283,7 @@ func (s videoCardSettings) valid() bool {
 	}
 	packs := map[int]bool{}
 	for _, pack := range s.Packs {
-		if pack.Cards < 1 || pack.Cards > operation_setting.MaxVideoCardPackCards || packs[pack.Cards] ||
+		if !pack.Valid() || packs[pack.Cards] ||
 			pack.PriceCNY < 0.01 || pack.PriceCNY > maxVideoCardPackCNY {
 			return false
 		}

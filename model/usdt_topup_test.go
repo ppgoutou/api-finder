@@ -28,7 +28,7 @@ func setupUSDTBonusOrder(t *testing.T, userId int, tradeNo string, bonusTiers st
 	}, &USDTOrder{
 		TradeNo: tradeNo, UserId: userId, ExpectedAmount: "500", ReceivedTotal: "0",
 		DiscountRate: "1", BonusTiers: bonusTiers, SyncStatus: USDTOrderSyncOpen,
-	}))
+	}, nil))
 }
 
 func usdtSnapshot(tradeNo string, userId int, amounts ...string) *USDTIntentSnapshot {

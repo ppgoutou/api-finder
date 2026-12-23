@@ -54,6 +54,12 @@ const CREDITED_BONUS_KEYS = new Set([
 const CARD_EXCHANGE_KEY =
   'Exchanged {{amount}} yuan of balance for {{cards}} video cards'
 
+/** The top-up logs of a video card pack bought with a payment. */
+const CARD_PURCHASE_KEYS = new Set([
+  'Bought {{cards}} video cards, payment amount: {{amount}}',
+  'Bought {{cards}} video cards, {{bonus}} extra cards added, payment amount: {{amount}}',
+])
+
 function getCardExchangeAmount(params?: Record<string, unknown>): string {
   // Records written before the quota was kept only have the yuan price.
   return `-${formatRecordedQuota(params?.quota ?? `¥${String(params?.amount)}`)}`
@@ -120,8 +126,15 @@ export function getBillingAmount(
       return quota > 0 ? `-${formatLogQuota(quota)}` : formatLogQuota(quota)
     case LOG_TYPE_ENUM.REFUND:
       return withPlusSign(formatLogQuota(quota))
-    case LOG_TYPE_ENUM.TOPUP:
+    case LOG_TYPE_ENUM.TOPUP: {
+      const part = other?.content_parts?.[0]
+      if (part && CARD_PURCHASE_KEYS.has(part.key)) {
+        const count =
+          Number(part.params?.cards ?? 0) + Number(part.params?.bonus ?? 0)
+        return `+${t('{{count}} video cards', { count })}`
+      }
       return withPlusSign(getTopupAmount(other))
+    }
     case LOG_TYPE_ENUM.SYSTEM: {
       const part = other?.content_parts?.[0]
       if (part?.key === CARD_EXCHANGE_KEY) {

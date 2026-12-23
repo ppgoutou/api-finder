@@ -17,18 +17,16 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { CheckCircle2, Loader2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { Button } from '@/components/ui/button'
 import { STUDIO_BALANCE_QUERY_KEY } from '@/features/video-studio/constants'
 import { trackPurchase } from '@/lib/analytics'
 import { getSelf } from '@/lib/api'
 import { formatQuotaWithCurrency } from '@/lib/currency'
 
 import { clearTopupStart, readTopupStart } from '../lib/topup-return'
+import { PaymentReturnAlert } from './payment-return-alert'
 
 const POLL_MS = 3000
 /** After this the notice stops asking and says the credit can take longer. */
@@ -101,83 +99,28 @@ export function TopupReturnNotice(props: {
     return () => window.clearTimeout(timer)
   }, [openedAt])
 
-  const dismiss = (
-    <Button
-      variant='ghost'
-      size='icon-sm'
-      className='absolute top-2 right-2'
-      aria-label={t('Close')}
-      onClick={props.onDismiss}
-    >
-      <X aria-hidden />
-    </Button>
-  )
-
-  if (props.status === 'cancelled') {
-    return (
-      <Alert variant='warning' className='relative pr-12'>
-        <AlertTitle>{t('Nothing was charged this time')}</AlertTitle>
-        <AlertDescription className='text-current/80'>
-          {[t('The payment was cancelled.'), props.keptNote]
-            .filter(Boolean)
-            .join(' ')}
-          {props.onRetry && (
-            <Button
-              size='sm'
-              variant='outline'
-              className='mt-2'
-              onClick={props.onRetry}
-            >
-              {t('Pay again')}
-            </Button>
-          )}
-        </AlertDescription>
-        {dismiss}
-      </Alert>
-    )
-  }
-
-  if (arrived && quota !== null) {
-    return (
-      <Alert variant='success' role='status' className='relative pr-12'>
-        <CheckCircle2 aria-hidden />
-        <AlertTitle>
-          {start
-            ? t('{{amount}} arrived. Balance {{balance}}', {
-                amount: money(quota - start.quota),
-                balance: money(quota),
-              })
-            : t('Balance {{balance}}', { balance: money(quota) })}
-        </AlertTitle>
-        {props.keptNote && (
-          <AlertDescription className='text-current/80'>
-            {props.keptNote}
-          </AlertDescription>
-        )}
-        {dismiss}
-      </Alert>
-    )
-  }
+  let phase: 'cancelled' | 'arrived' | 'waiting' | 'late' = 'waiting'
+  if (props.status === 'cancelled') phase = 'cancelled'
+  else if (arrived) phase = 'arrived'
+  else if (waitedOut) phase = 'late'
 
   return (
-    <Alert variant='info' role='status' className='relative pr-12'>
-      <Loader2
-        className='animate-spin motion-reduce:animate-none'
-        aria-hidden
-      />
-      <AlertTitle>
-        {waitedOut
-          ? t('The payment is not credited yet')
-          : t('Payment received, confirming the credit')}
-      </AlertTitle>
-      <AlertDescription className='text-current/80'>
-        {waitedOut
-          ? t(
-              'It can take a few more minutes. Your balance updates by itself; if it does not, contact support with your order.'
-            )
-          : t('This usually takes a few seconds.')}
-      </AlertDescription>
-      {dismiss}
-    </Alert>
+    <PaymentReturnAlert
+      phase={phase}
+      arrivedTitle={
+        start
+          ? t('{{amount}} arrived. Balance {{balance}}', {
+              amount: money((quota ?? 0) - start.quota),
+              balance: money(quota ?? 0),
+            })
+          : t('Balance {{balance}}', { balance: money(quota ?? 0) })
+      }
+      lateNote={t(
+        'It can take a few more minutes. Your balance updates by itself; if it does not, contact support with your order.'
+      )}
+      keptNote={props.keptNote}
+      onRetry={props.onRetry}
+      onDismiss={props.onDismiss}
+    />
   )
 }

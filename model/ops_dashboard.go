@@ -424,6 +424,8 @@ type opsPayment struct {
 	Channel string
 	Time    int64
 	Quota   int64
+	// Cards says the payment bought video cards, not wallet balance.
+	Cards bool
 }
 
 // opsLoadPayments reads every paid top-up on every channel, oldest first.
@@ -435,9 +437,10 @@ func opsLoadPayments(scope opsScope) ([]opsPayment, error) {
 		CompleteTime    int64
 		Amount          int64
 		Money           float64
+		VideoCards      int
 	}
 	err := opsOrders(scope).
-		Select("user_id, payment_provider, payment_method, complete_time, amount, money").
+		Select("user_id, payment_provider, payment_method, complete_time, amount, money, video_cards").
 		Where("status = ?", common.TopUpStatusSuccess).
 		Scan(&orders).Error
 	if err != nil {
@@ -460,6 +463,7 @@ func opsLoadPayments(scope opsScope) ([]opsPayment, error) {
 			Channel: channel,
 			Time:    order.CompleteTime,
 			Quota:   opsCreditedQuota(channel, order.Amount, order.Money),
+			Cards:   order.VideoCards > 0,
 		})
 	}
 	for _, code := range codes {
@@ -809,7 +813,10 @@ func opsLoadUsersAndWallet(scope opsScope, query OpsDashboardQuery, result *OpsD
 	}
 	prepaid := make(map[int]int64)
 	for _, payment := range payments {
-		prepaid[payment.UserId] += payment.Quota
+		// Cards are not in the balance.
+		if !payment.Cards {
+			prepaid[payment.UserId] += payment.Quota
+		}
 	}
 	var grants []struct {
 		UserId int

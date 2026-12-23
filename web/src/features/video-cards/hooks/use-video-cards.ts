@@ -25,6 +25,7 @@ import {
   VIDEO_CARDS_QUERY_KEY,
   type VideoCardBatch,
   type VideoCardPack,
+  type VideoCardPayMethod,
   type VideoCardPoolItem,
 } from '../api'
 
@@ -43,6 +44,9 @@ export interface VideoCardsState {
   batches: VideoCardBatch[]
   pool: VideoCardPoolItem[]
   packs: VideoCardPack[]
+  payMethods: VideoCardPayMethod[]
+  /** Unix seconds; 0 when the new-user cards are not for this user. */
+  newUserEndsAt: number
   purchaseValidDays: number
   refresh: () => void
 }
@@ -50,6 +54,7 @@ export interface VideoCardsState {
 const EMPTY_BATCHES: VideoCardBatch[] = []
 const EMPTY_POOL: VideoCardPoolItem[] = []
 const EMPTY_PACKS: VideoCardPack[] = []
+const EMPTY_METHODS: VideoCardPayMethod[] = []
 
 /** The signed-in user's video cards, the pool and the packs on offer. */
 export function useVideoCards(): VideoCardsState {
@@ -74,6 +79,8 @@ export function useVideoCards(): VideoCardsState {
     batches: data?.batches ?? EMPTY_BATCHES,
     pool: data?.pool ?? EMPTY_POOL,
     packs: data?.packs ?? EMPTY_PACKS,
+    payMethods: data?.pay_methods ?? EMPTY_METHODS,
+    newUserEndsAt: data?.new_user_ends_at ?? 0,
     purchaseValidDays: data?.purchase_valid_days ?? 90,
     refresh: () => {
       void queryClient.invalidateQueries({ queryKey: VIDEO_CARDS_QUERY_KEY })

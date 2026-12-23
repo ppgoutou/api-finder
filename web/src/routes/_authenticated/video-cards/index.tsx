@@ -17,9 +17,16 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { createFileRoute } from '@tanstack/react-router'
+import z from 'zod'
 
 import { VideoCards } from '@/features/video-cards'
 
+const videoCardsSearchSchema = z.object({
+  /** Set by the payment page on the way back. */
+  cards: z.enum(['success', 'cancelled']).optional().catch(undefined),
+})
+
 export const Route = createFileRoute('/_authenticated/video-cards/')({
+  validateSearch: videoCardsSearchSchema,
   component: VideoCards,
 })

@@ -61,7 +61,7 @@ describe('cardsForVideo', () => {
 })
 
 test('cardValueQuota goes by the pack with the lowest price per card', () => {
-  const pack = { price_cny: 1 }
+  const pack = { price_cny: 1, price_usd: 1 }
   expect(
     cardValueQuota([
       { ...pack, cards: 10, quota: 1000 },
