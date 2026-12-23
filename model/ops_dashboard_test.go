@@ -552,3 +552,40 @@ func TestOpsCreditedQuotaMirrorsProviderSettlement(t *testing.T) {
 		})
 	}
 }
+
+func TestGetOpsDashboardExcludesEveryPartnerGroup(t *testing.T) {
+	seedOpsDashboard(t)
+	membership := operation_setting.GetMembershipSetting()
+	pricing := operation_setting.GetPartnerPricingSetting()
+	previousListed, previousPriced := membership.PartnerGroups, pricing.Groups
+	t.Cleanup(func() {
+		membership.PartnerGroups, pricing.Groups = previousListed, previousPriced
+	})
+	require.NoError(t, DB.Model(&User{}).Where("id = ?", 3).Update("group", "bigco").Error)
+
+	everyone, err := GetOpsDashboard(opsTestQuery(OpsChannelAll))
+	require.NoError(t, err)
+
+	priced := map[string]operation_setting.PartnerPricing{"bigco": {Margin: 0.2, ChannelGroup: "default"}}
+	for _, tc := range []struct {
+		name   string
+		listed string
+		priced map[string]operation_setting.PartnerPricing
+	}{
+		{name: "listed in the VIP settings", listed: "bigco"},
+		{name: "priced under partner prices only", priced: priced},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			membership.PartnerGroups, pricing.Groups = tc.listed, tc.priced
+			query := opsTestQuery(OpsChannelAll)
+			query.ExcludePartners = true
+			got, err := GetOpsDashboard(query)
+			require.NoError(t, err)
+			assert.Equal(t, everyone.Users.Registered-1, got.Users.Registered)
+			assert.Equal(t, everyone.Current.TopupQuota-3*opsTestUnit, got.Current.TopupQuota)
+			for _, user := range got.TopUsers {
+				assert.NotEqual(t, 3, user.UserId)
+			}
+		})
+	}
+}

@@ -17,12 +17,14 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useQuery } from '@tanstack/react-query'
 import { useForm, type Resolver } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { z } from 'zod'
 
 import { JsonEditor } from '@/components/json-editor'
+import { MultiSelect } from '@/components/multi-select'
 import {
   Form,
   FormControl,
@@ -34,6 +36,9 @@ import {
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
+import { getPartnerPricing } from '@/features/models/api'
+import { modelsQueryKeys } from '@/features/models/lib/query-keys'
+import { requireServerSuccess } from '@/lib/server-error-message'
 
 import {
   SettingsForm,
@@ -97,6 +102,29 @@ function isGroupPairsJson(value: string): boolean {
   }
 }
 
+function splitGroups(value: string): string[] {
+  return value
+    .split(',')
+    .map((group) => group.trim())
+    .filter(Boolean)
+}
+
+/** Every group of the VIP pairs in the form, standard and VIP. */
+function pairedGroups(values: Values): Set<string> {
+  const paired = new Set([values.baseGroup.trim(), values.vipGroup.trim()])
+  if (
+    values.extraGroupPairs.trim() &&
+    isGroupPairsJson(values.extraGroupPairs)
+  ) {
+    const pairs = JSON.parse(values.extraGroupPairs) as Record<string, string>
+    for (const [base, vip] of Object.entries(pairs)) {
+      paired.add(base.trim())
+      paired.add(vip.trim())
+    }
+  }
+  return paired
+}
+
 /**
  * The saved extra group pairs as the form edits them: empty when there are
  * none, so an untouched form compares equal.
@@ -123,6 +151,22 @@ export function MembershipSettingsSection(props: { defaultValues: Values }) {
   const { isDirty, isSubmitting } = form.formState
   const enabled = form.watch('enabled')
   const busy = updateOption.isPending || isSubmitting
+
+  const partnerPricing = useQuery({
+    queryKey: modelsQueryKeys.partnerPricing(),
+    queryFn: async () => requireServerSuccess(await getPartnerPricing()).data,
+  })
+  // Groups priced under Partner prices are partner groups without being
+  // chosen here.
+  const pricedGroups = Object.keys(partnerPricing.data?.groups ?? {}).sort()
+  const paired = pairedGroups(form.watch())
+  const partnerGroupOptions = (partnerPricing.data?.group_names ?? [])
+    .filter((group) => !paired.has(group))
+    .map((group) => ({
+      label: group,
+      value: group,
+      hint: pricedGroups.includes(group) ? t('Already included') : undefined,
+    }))
 
   async function onSubmit(values: Values) {
     const changed = (Object.keys(OPTION_KEYS) as Array<keyof Values>).filter(
@@ -177,8 +221,7 @@ export function MembershipSettingsSection(props: { defaultValues: Values }) {
       | 'singleTopUpUsd'
       | 'vipSupportTelegram'
       | 'standardConcurrency'
-      | 'vipConcurrency'
-      | 'partnerGroups',
+      | 'vipConcurrency',
     label: string,
     description: string,
     numeric?: boolean
@@ -314,13 +357,38 @@ export function MembershipSettingsSection(props: { defaultValues: Values }) {
             </>
           )}
 
-          {renderInput(
-            'partnerGroups',
-            t('Partner groups'),
-            t(
-              'Comma-separated groups of large customers on a negotiated price. Users in them get no invitation rebate, top-up bonus or discount, welcome gift or check-in reward, and do not see the VIP program. Keep these groups out of the VIP pairs.'
-            )
-          )}
+          <FormField
+            control={form.control}
+            name='partnerGroups'
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>{t('Partner groups')}</FormLabel>
+                <FormControl>
+                  <MultiSelect
+                    options={partnerGroupOptions}
+                    selected={splitGroups(field.value)}
+                    onChange={(groups) => field.onChange(groups.join(','))}
+                    placeholder={t('Select partner groups')}
+                    disabled={busy || partnerPricing.isLoading}
+                  />
+                </FormControl>
+                {pricedGroups.length > 0 && (
+                  <p className='text-body-sm'>
+                    {t(
+                      'Included automatically from Partner prices: {{groups}}',
+                      { groups: pricedGroups.join(', ') }
+                    )}
+                  </p>
+                )}
+                <FormDescription>
+                  {t(
+                    'Groups of large customers on a negotiated price. Users in them get no invitation rebate, top-up bonus or discount, welcome gift or check-in reward, and do not see the VIP program. Groups in a VIP pair cannot be chosen and are not listed.'
+                  )}
+                </FormDescription>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
         </SettingsForm>
       </Form>
     </SettingsSection>
