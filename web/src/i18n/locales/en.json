@@ -10159,6 +10159,7 @@
     "Edit user": "Edit user",
     "The user signs in with this username and password.": "The user signs in with this username and password.",
     "Change password": "Change password",
-    "Payment records": "Payment records"
+    "Payment records": "Payment records",
+    "Settled on actual usage: held {{held}}, charged {{charged}}, difference returned": "Settled on actual usage: held {{held}}, charged {{charged}}, difference returned"
   }
 }

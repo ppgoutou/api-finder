@@ -10159,6 +10159,7 @@
     "Edit user": "ユーザーを編集",
     "The user signs in with this username and password.": "このユーザー名とパスワードでログインします。",
     "Change password": "パスワードを変更",
-    "Payment records": "支払い履歴"
+    "Payment records": "支払い履歴",
+    "Settled on actual usage: held {{held}}, charged {{charged}}, difference returned": "実際の使用量で精算：仮押さえ {{held}}、請求 {{charged}}、差額は返金済み"
   }
 }

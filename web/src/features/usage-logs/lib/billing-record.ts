@@ -88,6 +88,24 @@ export function getBillingAmount(
   }
 }
 
+/**
+ * A finished task is charged for what it used, and the rest of the hold taken
+ * at submission comes back as a refund row. Names both amounts for that row;
+ * null for any other refund, which returns a failed task's charge.
+ */
+export function getSettlementRefundText(
+  other: LogOtherData | null,
+  t: Translate
+): string | null {
+  const held = other?.pre_consumed_quota
+  const charged = other?.actual_quota
+  if (typeof held !== 'number' || typeof charged !== 'number') return null
+  return t(
+    'Settled on actual usage: held {{held}}, charged {{charged}}, difference returned',
+    { held: formatLogQuota(held), charged: formatLogQuota(charged) }
+  )
+}
+
 /** What a record was for: the model charged, the top-up method, or the log text. */
 export function getBillingDescription(
   log: Pick<UsageLog, 'type' | 'model_name' | 'content'>,
@@ -105,7 +123,7 @@ export function getBillingDescription(
         log.model_name,
         other?.reason
           ? translateServerText(t, other.reason)
-          : t('Async task refund'),
+          : (getSettlementRefundText(other, t) ?? t('Async task refund')),
       ]
         .filter(Boolean)
         .join(' · ')

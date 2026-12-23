@@ -10159,6 +10159,7 @@
     "Edit user": "Изменить пользователя",
     "The user signs in with this username and password.": "Пользователь входит с этим именем и паролем.",
     "Change password": "Изменить пароль",
-    "Payment records": "Платежи"
+    "Payment records": "Платежи",
+    "Settled on actual usage: held {{held}}, charged {{charged}}, difference returned": "Расчёт по фактическому использованию: удержано {{held}}, списано {{charged}}, разница возвращена"
   }
 }

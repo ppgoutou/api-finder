@@ -10159,6 +10159,7 @@
     "Edit user": "Sửa người dùng",
     "The user signs in with this username and password.": "Người dùng đăng nhập bằng tên và mật khẩu này.",
     "Change password": "Đổi mật khẩu",
-    "Payment records": "Lịch sử thanh toán"
+    "Payment records": "Lịch sử thanh toán",
+    "Settled on actual usage: held {{held}}, charged {{charged}}, difference returned": "Quyết toán theo mức dùng thực tế: tạm giữ {{held}}, tính phí {{charged}}, đã hoàn phần chênh lệch"
   }
 }

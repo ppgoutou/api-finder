@@ -10159,6 +10159,7 @@
     "Edit user": "修改使用者",
     "The user signs in with this username and password.": "使用者用這組使用者名稱和密碼登入。",
     "Change password": "修改密碼",
-    "Payment records": "付款紀錄"
+    "Payment records": "付款紀錄",
+    "Settled on actual usage: held {{held}}, charged {{charged}}, difference returned": "按實際用量結算：預扣 {{held}}，實扣 {{charged}}，差額已退回"
   }
 }

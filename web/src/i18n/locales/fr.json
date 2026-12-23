@@ -10159,6 +10159,7 @@
     "Edit user": "Modifier l'utilisateur",
     "The user signs in with this username and password.": "L'utilisateur se connecte avec ce nom et ce mot de passe.",
     "Change password": "Changer le mot de passe",
-    "Payment records": "Historique des paiements"
+    "Payment records": "Historique des paiements",
+    "Settled on actual usage: held {{held}}, charged {{charged}}, difference returned": "Réglé selon l'utilisation réelle : retenu {{held}}, facturé {{charged}}, différence remboursée"
   }
 }
