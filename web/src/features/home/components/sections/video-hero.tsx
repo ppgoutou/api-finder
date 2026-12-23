@@ -52,25 +52,22 @@ interface VideoHeroProps {
 export function VideoHero(props: VideoHeroProps) {
   const { t, i18n } = useTranslation()
   const language = i18n.resolvedLanguage || i18n.language || ''
-  // Chinese and Japanese headlines are short enough to sit on one line on
-  // wide screens; other languages wrap onto two lines.
-  const isCjk = /^(zh|ja)/i.test(language)
-  // Per language: the headline size, how many em the copy is tall
-  // (--hero-fill) and the largest base size whose headline still fits the
-  // container (--hero-max).
-  let copySize = '[--hero-fill:17] [--hero-max:1.5rem]'
-  let headlineSize = 'text-[min(5vw,2.75em)] leading-[1.02] font-bold'
+  const isChinese = /^zh/i.test(language)
+  const isJapanese = /^ja/i.test(language)
+  // The headline takes two lines at most, and Chinese always one: there the
+  // size also follows the width, as the longest headline is 13.3em wide.
+  let headlineSize =
+    'text-[min(5vw,max(1.5rem,4.8svh),3.5rem)] leading-[1.04] font-bold'
   if (/^(fr|ru)/i.test(language)) {
-    copySize = '[--hero-fill:19] [--hero-max:1.25rem]'
-    headlineSize = 'text-[min(3.8vw,2.2em)] leading-[1.02] font-bold'
+    headlineSize =
+      'text-[min(3.8vw,max(1.375rem,3.9svh),2.75rem)] leading-[1.04] font-bold'
   }
-  if (isCjk) {
-    copySize = '[--hero-fill:14.7] [--hero-max:1.875rem]'
-    headlineSize = 'text-[min(7vw,3em)] leading-[1.1]'
+  if (isChinese) {
+    headlineSize =
+      'text-[min((100vw-4rem)/13.6,max(1.75rem,5.4svh),4rem)] leading-[1.1] whitespace-nowrap'
   }
-  if (/^ja/i.test(language)) {
-    copySize = '[--hero-fill:15.5] [--hero-max:1.625rem]'
-    headlineSize = 'text-[min(7vw,2.3em)] leading-[1.1]'
+  if (isJapanese) {
+    headlineSize = 'text-[min(7vw,max(1.5rem,4.6svh),3.25rem)] leading-[1.1]'
   }
   const { bestDiscount } = useSeedancePricing()
   const pricing = usePricingData()
@@ -158,19 +155,18 @@ export function VideoHero(props: VideoHeroProps) {
       {newYear && <NewYearFireworks className='z-[2]' />}
 
       {/*
-        The copy always takes the bottom third of the first screen. Every size
-        inside is in em of one base size worked out from that height, and what
-        is left over is spread between the rows. The block is not positioned:
-        the phone countdown is placed against the section, under the header.
+        The copy always takes the bottom third of the first screen. Text and
+        buttons keep an ordinary size; the space between the rows fills the
+        height. Below lg the block is not positioned, so the countdown is
+        placed against the section, under the header.
       */}
       <div
         className={cn(
-          'z-[3] mx-auto flex h-[calc(100svh/3)] w-full max-w-7xl shrink-0 flex-col items-start justify-between px-6 pb-(--hero-pad) text-[length:clamp(0.8125rem,(100svh/3-var(--hero-pad))/18,1rem)] md:px-8 md:text-[length:clamp(0.6875rem,min(2.2vw,(100svh/3-var(--hero-pad))/var(--hero-fill)),var(--hero-max))]',
+          'z-[3] mx-auto flex h-[calc(100svh/3)] w-full max-w-7xl shrink-0 flex-col items-start justify-between px-6 pb-(--hero-pad) text-[length:clamp(0.8125rem,1.7svh,1rem)] md:px-8 lg:relative',
           // The string of lights hangs along the bottom edge; stay above it.
           christmas
-            ? '[--hero-pad:2.5rem] md:[@media(max-height:720px)]:[--hero-pad:0.5rem]'
-            : '[--hero-pad:0.75rem] md:[--hero-pad:1.4svh]',
-          copySize
+            ? '[--hero-pad:max(2.5rem,4.5svh)] md:[@media(max-height:720px)]:[--hero-pad:0.5rem]'
+            : '[--hero-pad:0.75rem] md:[--hero-pad:3svh]'
         )}
       >
         {/*
@@ -224,26 +220,33 @@ export function VideoHero(props: VideoHeroProps) {
           )}
           style={{ animationDelay: '60ms' }}
         >
-          <span className={cn('block', isCjk && 'md:inline')}>
+          <span
+            className={cn(
+              'block',
+              isChinese && 'inline',
+              isJapanese && 'lg:inline'
+            )}
+          >
             {newYear
-              ? t('{{year}}, AI video and images', {
+              ? t('{{year}}, turn one sentence into', {
                   year: newYearCountdown(new Date()).year,
                 })
-              : t('AI video and images')}
+              : t('Turn one sentence into')}
           </span>{' '}
           <span
             className={cn(
               'cinema-shimmer block',
               christmas && 'holiday-shimmer',
               newYear && 'newyear-shimmer',
-              isCjk && 'md:inline'
+              isChinese && 'inline',
+              isJapanese && 'lg:inline'
             )}
           >
-            {t('online or by API')}
+            {t('cinematic video')}
           </span>
         </h1>
         <p
-          className='landing-animate-fade-up text-[max(0.75rem,0.875em)] leading-snug text-white/55 opacity-0 md:leading-normal [@media(max-height:600px)]:hidden'
+          className='landing-animate-fade-up text-[max(0.75rem,0.9375em)] leading-snug text-white/55 opacity-0 md:leading-normal [@media(max-height:600px)]:hidden'
           style={{ animationDelay: '120ms' }}
         >
           <span className='max-md:[@media(max-height:650px)]:hidden'>
@@ -272,93 +275,89 @@ export function VideoHero(props: VideoHeroProps) {
             </>
           )}
         </p>
-        <div className='flex w-full items-end justify-between gap-[2em]'>
-          <div className='flex min-w-0 flex-col items-start gap-[0.7em]'>
-            <div
-              className='landing-animate-fade-up flex flex-wrap items-center gap-[0.75em] opacity-0'
-              style={{ animationDelay: '180ms' }}
-            >
-              <Button
-                className={cn(
-                  'cinema-glow group h-[2.75em] rounded-[0.75em] px-[1.5em] text-[1em] font-semibold',
-                  christmas && 'holiday-glow',
-                  newYear && 'newyear-cta'
-                )}
-                render={
-                  <Link
-                    to={startTarget}
-                    search={startSearch}
-                    onClick={() =>
-                      trackEvent('home_cta_click', {
-                        placement: 'hero',
-                        signed_in: !!props.isAuthenticated,
-                      })
-                    }
-                  />
-                }
-              >
-                {ctaLabel}
-                <ArrowRight
-                  className='ml-[0.375em] size-[1em] transition-transform duration-200 group-hover:translate-x-0.5'
-                  aria-hidden
-                />
-              </Button>
-              {/* Phones keep one row of buttons so the copy stays in the first screen. */}
-              <Button
-                variant='outline'
-                className='h-[2.75em] rounded-[0.75em] border-white/30 bg-white/5 px-[1.25em] text-[1em] font-semibold text-white hover:bg-white/15 hover:text-white max-md:hidden'
-                render={
-                  <Link
-                    to={keyTarget}
-                    search={keySearch}
-                    onClick={() =>
-                      trackEvent('home_cta_click', {
-                        placement: 'hero_api',
-                        signed_in: !!props.isAuthenticated,
-                      })
-                    }
-                  />
-                }
-              >
-                {t('Get API key')}
-              </Button>
-              <Button
-                variant='ghost'
-                className='h-[2.75em] rounded-[0.75em] px-[1em] text-[0.875em] text-white/65 hover:bg-white/5 hover:text-white max-md:[@media(max-height:720px)]:hidden'
-                render={<a href='#pricing' />}
-              >
-                {t('View Pricing')}
-              </Button>
-            </div>
-            {/* Narrow and short screens drop the fact line to stay in a third. */}
-            <ul className='hidden flex-wrap gap-x-[1.4em] gap-y-[0.3em] font-mono text-[max(0.6875rem,0.6875em)] leading-[1.3] font-medium text-white/35 uppercase lg:flex [@media(max-height:720px)]:hidden'>
-              {facts.map((fact) => (
-                <li key={fact}>{fact}</li>
-              ))}
-            </ul>
-          </div>
-          {newYear && (
-            <NewYearCountdown className='landing-animate-fade-up shrink-0 opacity-0 max-md:absolute max-md:top-24 max-md:left-6 [@media(max-height:500px)]:hidden' />
-          )}
-          {!newYear && hero.prompt && (
-            <div className='hidden w-[24em] shrink-0 flex-col gap-[0.4em] border-l border-white/10 pl-[1.2em] text-[max(0.6875rem,0.75em)] md:flex'>
-              <span className='font-mono font-medium tracking-wide text-white/40 uppercase'>
-                {t('Prompt used')}
-              </span>
-              <span className='truncate text-white/50'>{hero.prompt}</span>
+        <div
+          className='landing-animate-fade-up flex flex-wrap items-center gap-[0.75em] opacity-0'
+          style={{ animationDelay: '180ms' }}
+        >
+          <Button
+            className={cn(
+              'cinema-glow group h-[2.75em] rounded-[0.75em] px-[1.5em] text-[0.9375em] font-semibold',
+              christmas && 'holiday-glow',
+              newYear && 'newyear-cta'
+            )}
+            render={
               <Link
                 to={startTarget}
                 search={startSearch}
                 onClick={() =>
-                  setHandoff(handoffFromPrompt(hero.prompt, hero.spec))
+                  trackEvent('home_cta_click', {
+                    placement: 'hero',
+                    signed_in: !!props.isAuthenticated,
+                  })
                 }
-                className='hover:text-brand-on-dark font-medium text-white/75'
-              >
-                {t('Try this prompt')} →
-              </Link>
-            </div>
-          )}
+              />
+            }
+          >
+            {ctaLabel}
+            <ArrowRight
+              className='ml-[0.375em] size-[1em] transition-transform duration-200 group-hover:translate-x-0.5'
+              aria-hidden
+            />
+          </Button>
+          {/* Phones keep one row of buttons so the copy stays in the first screen. */}
+          <Button
+            variant='outline'
+            className='h-[2.75em] rounded-[0.75em] border-white/30 bg-white/5 px-[1.25em] text-[0.9375em] font-semibold text-white hover:bg-white/15 hover:text-white max-md:hidden'
+            render={
+              <Link
+                to={keyTarget}
+                search={keySearch}
+                onClick={() =>
+                  trackEvent('home_cta_click', {
+                    placement: 'hero_api',
+                    signed_in: !!props.isAuthenticated,
+                  })
+                }
+              />
+            }
+          >
+            {t('Get API key')}
+          </Button>
+          <Button
+            variant='ghost'
+            className='h-[2.75em] rounded-[0.75em] px-[1em] text-[0.875em] text-white/65 hover:bg-white/5 hover:text-white max-md:[@media(max-height:720px)]:hidden'
+            render={<a href='#pricing' />}
+          >
+            {t('View Pricing')}
+          </Button>
         </div>
+        {/* Narrow and short screens drop the fact line to stay in a third. */}
+        <ul className='hidden flex-wrap gap-x-[1.4em] gap-y-[0.3em] font-mono text-[max(0.6875rem,0.75em)] leading-[1.3] font-medium text-white/35 uppercase lg:flex lg:pr-[24em] [@media(max-height:720px)]:hidden'>
+          {facts.map((fact) => (
+            <li key={fact}>{fact}</li>
+          ))}
+        </ul>
+        {newYear && (
+          <NewYearCountdown className='landing-animate-fade-up absolute opacity-0 max-lg:top-24 max-lg:left-6 md:max-lg:left-8 lg:right-8 lg:bottom-(--hero-pad) [@media(max-height:500px)]:hidden' />
+        )}
+        {!newYear && hero.prompt && (
+          <div className='absolute right-8 bottom-(--hero-pad) hidden w-[24em] flex-col gap-[0.4em] border-l border-white/10 pl-[1.2em] text-[max(0.6875rem,0.75em)] xl:flex'>
+            <span className='font-mono font-medium tracking-wide text-white/40 uppercase'>
+              {t('Prompt used')}
+            </span>
+            <span className='truncate text-white/50'>{hero.prompt}</span>
+            <Link
+              to={startTarget}
+              search={startSearch}
+              onClick={() =>
+                setHandoff(handoffFromPrompt(hero.prompt, hero.spec))
+              }
+              className='hover:text-brand-on-dark font-medium text-white/75'
+            >
+              {t('Try this prompt')} →
+            </Link>
+          </div>
+        )}
       </div>
       {christmas && (
         <HolidayLights className='bottom-1 z-[3] md:[@media(max-height:720px)]:hidden' />

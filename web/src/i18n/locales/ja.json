@@ -10448,7 +10448,6 @@
     "{{count}} settings": "{{count}}項目",
     "Rarely used": "あまり使わない設定",
     "AI video and images": "AI 動画と画像を",
-    "{{year}}, AI video and images": "{{year}}、AI 動画と画像を",
     "online or by API": "ブラウザでも API でも",
     "Video, image and chat models with one API key. Pay as you go, no subscription.": "動画・画像・チャットモデルを 1 つの API キーで。従量課金、サブスクリプション不要。",
     "Get API key": "API キーを取得",

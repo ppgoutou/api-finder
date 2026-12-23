@@ -10448,7 +10448,6 @@
     "{{count}} settings": "{{count}} 項",
     "Rarely used": "不常用",
     "AI video and images": "AI 影片和圖片，",
-    "{{year}}, AI video and images": "{{year}}，AI 影片和圖片，",
     "online or by API": "線上生成或 API 接入",
     "Video, image and chat models with one API key. Pay as you go, no subscription.": "一組 API 金鑰，呼叫影片、圖片和對話模型。按量付費，無需訂閱。",
     "Get API key": "取得 API 金鑰",

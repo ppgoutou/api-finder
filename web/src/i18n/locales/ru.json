@@ -10448,7 +10448,6 @@
     "{{count}} settings": "Настроек: {{count}}",
     "Rarely used": "Редко используемые",
     "AI video and images": "ИИ-видео и изображения",
-    "{{year}}, AI video and images": "{{year}}: ИИ-видео и изображения",
     "online or by API": "онлайн или через API",
     "Video, image and chat models with one API key. Pay as you go, no subscription.": "Модели для видео, изображений и чата с одним API-ключом. Оплата по факту, без подписки.",
     "Get API key": "Получить API-ключ",

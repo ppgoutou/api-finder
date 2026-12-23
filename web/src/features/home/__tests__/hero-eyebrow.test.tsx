@@ -105,7 +105,7 @@ describe('home hero eyebrow', () => {
       expect(
         screen.getByRole('heading', {
           level: 1,
-          name: 'AI video and images online or by API',
+          name: 'Turn one sentence into cinematic video',
         })
       ).toBeInTheDocument()
       expect(screen.getByRole('link', { name: 'Get API key' })).toHaveAttribute(
@@ -116,10 +116,10 @@ describe('home hero eyebrow', () => {
   )
 
   it.each([
-    ['en', 'text-[min(5vw,2.75em)]'],
-    ['ru', 'text-[min(3.8vw,2.2em)]'],
-    ['zhCN', 'text-[min(7vw,3em)]'],
-    ['ja', 'text-[min(7vw,2.3em)]'],
+    ['en', 'text-[min(5vw,max(1.5rem,4.8svh),3.5rem)]'],
+    ['ru', 'text-[min(3.8vw,max(1.375rem,3.9svh),2.75rem)]'],
+    ['zhCN', 'whitespace-nowrap'],
+    ['ja', 'text-[min(7vw,max(1.5rem,4.6svh),3.25rem)]'],
   ])('sizes the %s headline to fit two lines or fewer', async (code, size) => {
     vi.spyOn(api, 'get').mockResolvedValue({
       data: { success: true, data: [] },
