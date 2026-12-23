@@ -18,12 +18,11 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { SystemBehaviorSection } from '../general/system-behavior-section'
 import { parseBalanceAlertMonitors } from '../integrations/balance-alert-api'
-import { BalanceAlertSettingsSection } from '../integrations/balance-alert-settings-section'
 import { EmailSettingsSection } from '../integrations/email-settings-section'
+import { FeishuAlertsSection } from '../integrations/feishu-alerts-section'
 import { MediaStorageSettingsSection } from '../integrations/media-storage-settings-section'
 import { ModelBreakerSettingsSection } from '../integrations/model-breaker-settings-section'
 import { MonitoringSettingsSection } from '../integrations/monitoring-settings-section'
-import { TaskErrorAlertSettingsSection } from '../integrations/task-error-alert-settings-section'
 import { parseTaskSubmitGuardMode } from '../integrations/task-submit-guard-mode'
 import { TaskSubmitGuardSettingsSection } from '../integrations/task-submit-guard-settings-section'
 import { WorkerSettingsSection } from '../integrations/worker-settings-section'
@@ -88,38 +87,38 @@ const OPERATIONS_SECTIONS = [
   {
     id: 'balance-alert',
     build: (settings: OperationsSettings) => (
-      <BalanceAlertSettingsSection
+      <FeishuAlertsSection
         defaultValues={{
-          enabled: settings['balance_alert_setting.enabled'] ?? false,
-          feishu_webhook_url:
-            settings['balance_alert_setting.feishu_webhook_url'] ?? '',
-          feishu_sign_secret: '',
-          interval_minutes:
-            settings['balance_alert_setting.interval_minutes'] || 10,
-          // Older saves only have repeat_hours.
-          repeat_minutes:
-            settings['balance_alert_setting.repeat_minutes'] ||
-            (settings['balance_alert_setting.repeat_hours'] || 6) * 60,
-          payment_notice_enabled:
-            settings['balance_alert_setting.payment_notice_enabled'] ?? true,
-          monitors: parseBalanceAlertMonitors(
-            settings['balance_alert_setting.monitors']
-          ),
-        }}
-      />
-    ),
-  },
-  {
-    id: 'task-error-alert',
-    build: (settings: OperationsSettings) => (
-      <TaskErrorAlertSettingsSection
-        defaultValues={{
-          enabled: settings['task_error_alert_setting.enabled'] ?? false,
-          merge_minutes:
-            settings['task_error_alert_setting.merge_minutes'] || 10,
-          hourly_stats_enabled:
-            settings['task_error_alert_setting.hourly_stats_enabled'] ?? true,
-          digest_hours: settings['task_error_alert_setting.digest_hours'] || 4,
+          balance_alert_setting: {
+            enabled: settings['balance_alert_setting.enabled'] ?? false,
+            payment_notice_enabled:
+              settings['balance_alert_setting.payment_notice_enabled'] ?? true,
+            feishu_webhook_url:
+              settings['balance_alert_setting.feishu_webhook_url'] ?? '',
+            feishu_sign_secret: '',
+            interval_minutes:
+              settings['balance_alert_setting.interval_minutes'] || 10,
+            // Older saves only have repeat_hours.
+            repeat_minutes:
+              settings['balance_alert_setting.repeat_minutes'] ||
+              (settings['balance_alert_setting.repeat_hours'] || 6) * 60,
+            monitors: parseBalanceAlertMonitors(
+              settings['balance_alert_setting.monitors']
+            ),
+          },
+          task_error_alert_setting: {
+            enabled: settings['task_error_alert_setting.enabled'] ?? false,
+            hourly_stats_enabled:
+              settings['task_error_alert_setting.hourly_stats_enabled'] ?? true,
+            digest_hours:
+              settings['task_error_alert_setting.digest_hours'] || 4,
+            merge_minutes:
+              settings['task_error_alert_setting.merge_minutes'] || 10,
+          },
+          model_breaker_setting: {
+            notify_enabled:
+              settings['model_breaker_setting.notify_enabled'] ?? true,
+          },
         }}
       />
     ),

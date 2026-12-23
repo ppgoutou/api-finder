@@ -36,6 +36,15 @@ export const Route = createFileRoute(
       })
     }
 
+    // Joined into the Feishu alerts page.
+    if (params.section === 'task-error-alert') {
+      throw redirect({
+        to: '/system-settings/operations/$section',
+        params: { section: 'balance-alert' },
+        replace: true,
+      })
+    }
+
     const validSections = OPERATIONS_SECTION_IDS as unknown as string[]
     if (!validSections.includes(params.section)) {
       throw redirect({
