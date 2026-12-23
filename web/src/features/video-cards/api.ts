@@ -20,6 +20,7 @@ import { api } from '@/lib/api'
 
 export const VIDEO_CARDS_QUERY_KEY = ['video-cards'] as const
 export const VIDEO_CARD_SETTINGS_QUERY_KEY = ['video-card-settings'] as const
+export const VIDEO_CARD_COSTS_QUERY_KEY = ['video-card-costs'] as const
 
 /** Cards a user got at one time; they expire together. */
 export type VideoCardBatch = {
@@ -126,6 +127,33 @@ export async function updateVideoCardSettings(
   settings: VideoCardSettings
 ): Promise<ApiResponse<VideoCardSettings>> {
   const res = await api.put('/api/video-card/settings', settings)
+  return res.data
+}
+
+/** What the videos paid with cards cost at the supplier, for one resolution. */
+export type VideoCardModelCost = {
+  model_name: string
+  resolution: string
+  tasks: number
+  cards: number
+  /** What the cards were bought for, in quota; 0 for free ones. */
+  paid_quota: number
+  /** Cards of the tasks whose supply cost is known; supply_quota covers them. */
+  costed_cards: number
+  supply_quota: number
+}
+
+export type VideoCardCosts = {
+  /** How many days back the figures reach. */
+  days: number
+  models: VideoCardModelCost[]
+  packs: Array<{ cards: number; price_cny: number; quota: number }>
+}
+
+export async function getVideoCardCosts(): Promise<
+  ApiResponse<VideoCardCosts>
+> {
+  const res = await api.get('/api/video-card/costs')
   return res.data
 }
 

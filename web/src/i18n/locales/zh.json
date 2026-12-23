@@ -10424,6 +10424,16 @@
     "Public URLs of reference audio clips": "参考音频的公网地址",
     "The sample creates the task, checks it every 5 seconds, then downloads the video. Put your API key in the {{variable}} environment variable first.": "示例会创建任务、每 5 秒查询一次，完成后下载视频。请先把 API 密钥写入环境变量 {{variable}}。",
     "Full video API docs": "查看完整视频接口文档",
-    "Testers, card pool, packs and handing out cards": "内测名单、卡池、礼包和发卡"
+    "Testers, card pool, packs and handing out cards": "内测名单、卡池、礼包和发卡",
+    "Card cost": "卡成本",
+    "What suppliers charged for videos paid with cards. Videos whose cards were returned are left out.": "用卡生成的视频，供应商收了多少钱。已退卡的视频不计入。",
+    "Videos": "视频数",
+    "Cards used": "用卡数",
+    "Cost per card": "每张卡成本",
+    "Supply cost {{supply}}": "供货成本 {{supply}}",
+    "No video has been paid for with cards yet.": "还没有用卡生成的视频。",
+    "Average cost of a card over the last {{days}} days: {{cost}}": "近 {{days}} 天平均每张卡成本：{{cost}}",
+    "{{count}} cards went to videos whose cost is not known": "另有 {{count}} 张卡用在了成本未知的视频上",
+    "Pack of {{cards}} for ¥{{price}}: {{perCard}} a card, gross margin about {{percent}}": "{{cards}} 张 / ¥{{price}}：每张卖 {{perCard}}，预计毛利率 {{percent}}"
   }
 }

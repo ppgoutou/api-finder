@@ -10,8 +10,9 @@ import (
 const opsTaskStatusChunk = 500
 
 type opsSupplyLogOther struct {
-	TaskId    string `json:"task_id"`
-	AdminInfo struct {
+	TaskId        string `json:"task_id"`
+	BillingSource string `json:"billing_source"`
+	AdminInfo     struct {
 		GrossMargin *struct {
 			RevenueQuota int64 `json:"revenue_quota"`
 			SupplyQuota  int64 `json:"supply_quota"`
@@ -19,11 +20,18 @@ type opsSupplyLogOther struct {
 	} `json:"admin_info"`
 }
 
+// opsSupplyEntry keeps calls paid with video cards apart: their logs charge no
+// quota, so they must not set the ratio other revenue is estimated at.
 type opsSupplyEntry struct {
-	channelId int
-	revenue   int64
-	supply    int64
+	channelId   int
+	revenue     int64
+	supply      int64
+	cardRevenue int64
+	cardSupply  int64
 }
+
+// opsVideoCardBillingSource is the billing source of a log paid with cards.
+const opsVideoCardBillingSource = "card"
 
 // costFor is the supply cost of a channel's revenue: what the logs recorded, plus
 // an estimate at the same ratio for the revenue they do not cover.
@@ -31,7 +39,7 @@ func (entry opsSupplyEntry) costFor(revenue int64) (cost int64, estimated int64)
 	if uncovered := revenue - entry.revenue; uncovered > 0 && entry.revenue > 0 {
 		estimated = int64(common.QuotaRound(float64(uncovered) * float64(entry.supply) / float64(entry.revenue)))
 	}
-	return entry.supply + estimated, estimated
+	return entry.supply + entry.cardSupply + estimated, estimated
 }
 
 // GetSupplyCost returns the supply price, in quota, of everything the channels
@@ -52,6 +60,10 @@ func GetSupplyCost(channelIds []int, start, end int64) (cost int64, known bool, 
 		if !ok || total.revenue <= 0 {
 			if revenue[channelId] > 0 {
 				return 0, false, nil
+			}
+			if ok && total.cardSupply > 0 {
+				cost += total.cardSupply
+				known = true
 			}
 			continue
 		}
@@ -92,6 +104,9 @@ func opsSupplyByChannel(scope opsScope, start, end int64) (map[int]*opsSupplyEnt
 		}
 		margin := other.AdminInfo.GrossMargin
 		entry := opsSupplyEntry{channelId: log.ChannelId, revenue: margin.RevenueQuota, supply: margin.SupplyQuota}
+		if other.BillingSource == opsVideoCardBillingSource {
+			entry = opsSupplyEntry{channelId: log.ChannelId, cardRevenue: margin.RevenueQuota, cardSupply: margin.SupplyQuota}
+		}
 		if other.TaskId != "" {
 			latestByTask[other.TaskId] = entry
 			continue
@@ -134,13 +149,17 @@ func opsSupplyByChannel(scope opsScope, start, end int64) (map[int]*opsSupplyEnt
 		}
 		total.revenue += max(entry.revenue, 0)
 		total.supply += max(entry.supply, 0)
+		total.cardRevenue += max(entry.cardRevenue, 0)
+		total.cardSupply += max(entry.cardSupply, 0)
 	}
 	return covered, nil
 }
 
 // opsLoadSupplyCosts fills what each upstream channel cost at the supply
 // price. Revenue that no billing log covers, from before the logs carried a
-// supply price, is priced at the channel's own ratio.
+// supply price, is priced at the channel's own ratio. The price users paid for
+// the video cards spent on a channel joins its revenue here, since suppliers
+// charge for those videos too and the logs bill them no quota.
 func opsLoadSupplyCosts(scope opsScope, query OpsDashboardQuery, result *OpsDashboard) error {
 	covered, err := opsSupplyByChannel(scope, query.Start, query.End)
 	if err != nil {
@@ -149,11 +168,14 @@ func opsLoadSupplyCosts(scope opsScope, query OpsDashboardQuery, result *OpsDash
 	for i := range result.Upstream {
 		row := &result.Upstream[i]
 		total, ok := covered[row.ChannelId]
-		if !ok || total.revenue <= 0 {
+		if !ok {
 			continue
 		}
-		row.SupplyCoveredQuota = total.revenue
-		row.SupplyCostQuota, row.SupplyEstimatedQuota = total.costFor(row.Quota)
+		if total.revenue > 0 || (total.cardSupply > 0 && row.Quota <= 0) {
+			row.SupplyCoveredQuota = total.revenue + total.cardRevenue
+			row.SupplyCostQuota, row.SupplyEstimatedQuota = total.costFor(row.Quota)
+		}
+		row.Quota += total.cardRevenue
 	}
 	return nil
 }

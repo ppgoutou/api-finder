@@ -60,14 +60,23 @@ func fixedSupplyRatio(modelName string, modelPrice float64) (float64, bool) {
 // the supplier price of it, both in quota. revenue is the whole charge: for a
 // task settlement log, the task's settled total rather than the difference.
 func attachGrossMargin(other *model.LogOther, revenue int, groupRatio float64, supplyRatio float64) {
-	if other == nil || revenue <= 0 || groupRatio <= 0 || supplyRatio < 0 ||
-		math.IsNaN(groupRatio) || math.IsInf(groupRatio, 0) || math.IsNaN(supplyRatio) || math.IsInf(supplyRatio, 0) {
+	supply, ok := supplyQuotaOfCharge(revenue, groupRatio, supplyRatio)
+	if other == nil || !ok {
 		return
 	}
 	other.SetAdmin(logOtherGrossMarginKey, map[string]any{
 		"revenue_quota": revenue,
-		"supply_quota":  common.QuotaRound(float64(revenue) / groupRatio * supplyRatio),
+		"supply_quota":  supply,
 	})
+}
+
+// supplyQuotaOfCharge is the supplier's part of a charge, in quota.
+func supplyQuotaOfCharge(charge int, groupRatio float64, supplyRatio float64) (int, bool) {
+	if charge <= 0 || groupRatio <= 0 || supplyRatio < 0 ||
+		math.IsNaN(groupRatio) || math.IsInf(groupRatio, 0) || math.IsNaN(supplyRatio) || math.IsInf(supplyRatio, 0) {
+		return 0, false
+	}
+	return common.QuotaRound(float64(charge) / groupRatio * supplyRatio), true
 }
 
 // attachRelayGrossMargin records the gross margin of a relay consume log that

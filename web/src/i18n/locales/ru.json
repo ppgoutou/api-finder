@@ -10424,6 +10424,16 @@
     "Public URLs of reference audio clips": "Публичные URL референсных аудио",
     "The sample creates the task, checks it every 5 seconds, then downloads the video. Put your API key in the {{variable}} environment variable first.": "Пример создаёт задачу, проверяет её каждые 5 секунд и затем скачивает видео. Сначала запишите API-ключ в переменную окружения {{variable}}.",
     "Full video API docs": "Полная документация по видео API",
-    "Testers, card pool, packs and handing out cards": "Тестировщики, пул карт, наборы и выдача карт"
+    "Testers, card pool, packs and handing out cards": "Тестировщики, пул карт, наборы и выдача карт",
+    "Card cost": "Себестоимость карт",
+    "What suppliers charged for videos paid with cards. Videos whose cards were returned are left out.": "Сколько поставщики взяли за видео, оплаченные картами. Видео, за которые карты возвращены, не учитываются.",
+    "Videos": "Видео",
+    "Cards used": "Использовано карт",
+    "Cost per card": "Стоимость на карту",
+    "Supply cost {{supply}}": "Закупочная стоимость {{supply}}",
+    "No video has been paid for with cards yet.": "Пока ни одно видео не оплачено картами.",
+    "Average cost of a card over the last {{days}} days: {{cost}}": "Средняя стоимость карты за последние {{days}} дн.: {{cost}}",
+    "{{count}} cards went to videos whose cost is not known": "Карт потрачено на видео с неизвестной стоимостью: {{count}}",
+    "Pack of {{cards}} for ¥{{price}}: {{perCard}} a card, gross margin about {{percent}}": "Набор из {{cards}} за ¥{{price}}: {{perCard}} за карту, валовая маржа около {{percent}}"
   }
 }

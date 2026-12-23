@@ -19,13 +19,16 @@ For commercial licensing, please contact support@quantumnous.com
 import type { LogOtherData } from '../types'
 
 export type GrossMargin = {
-  /** The whole charge the log stands for; a task's total, not a difference. */
+  /**
+   * The whole charge the log stands for; a task's total, not a difference. For
+   * a task paid with video cards, what those cards were bought for.
+   */
   revenueQuota: number
   /** The supplier price of that charge. */
   supplyQuota: number
   profitQuota: number
-  /** Profit over revenue, in percent. */
-  percent: number
+  /** Profit over revenue, in percent; null when gifted video cards paid. */
+  percent: number | null
 }
 
 /**
@@ -42,7 +45,8 @@ export function getGrossMargin(
   if (
     !Number.isFinite(revenueQuota) ||
     !Number.isFinite(supplyQuota) ||
-    revenueQuota <= 0 ||
+    revenueQuota < 0 ||
+    (revenueQuota === 0 && other?.billing_source !== 'card') ||
     supplyQuota < 0
   ) {
     return null
@@ -52,6 +56,6 @@ export function getGrossMargin(
     revenueQuota,
     supplyQuota,
     profitQuota,
-    percent: (profitQuota / revenueQuota) * 100,
+    percent: revenueQuota > 0 ? (profitQuota / revenueQuota) * 100 : null,
   }
 }

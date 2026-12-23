@@ -10424,6 +10424,16 @@
     "Public URLs of reference audio clips": "URL công khai của âm thanh tham chiếu",
     "The sample creates the task, checks it every 5 seconds, then downloads the video. Put your API key in the {{variable}} environment variable first.": "Ví dụ tạo tác vụ, kiểm tra mỗi 5 giây rồi tải video về. Trước tiên hãy đặt khóa API vào biến môi trường {{variable}}.",
     "Full video API docs": "Tài liệu đầy đủ về API video",
-    "Testers, card pool, packs and handing out cards": "Người thử nghiệm, nhóm mô hình, gói thẻ và cấp thẻ"
+    "Testers, card pool, packs and handing out cards": "Người thử nghiệm, nhóm mô hình, gói thẻ và cấp thẻ",
+    "Card cost": "Chi phí thẻ",
+    "What suppliers charged for videos paid with cards. Videos whose cards were returned are left out.": "Số tiền nhà cung cấp tính cho các video trả bằng thẻ. Không tính các video đã hoàn thẻ.",
+    "Videos": "Số video",
+    "Cards used": "Số thẻ đã dùng",
+    "Cost per card": "Chi phí mỗi thẻ",
+    "Supply cost {{supply}}": "Chi phí nhập {{supply}}",
+    "No video has been paid for with cards yet.": "Chưa có video nào được trả bằng thẻ.",
+    "Average cost of a card over the last {{days}} days: {{cost}}": "Chi phí trung bình mỗi thẻ trong {{days}} ngày qua: {{cost}}",
+    "{{count}} cards went to videos whose cost is not known": "{{count}} thẻ đã dùng cho video chưa rõ chi phí",
+    "Pack of {{cards}} for ¥{{price}}: {{perCard}} a card, gross margin about {{percent}}": "Gói {{cards}} thẻ giá ¥{{price}}: {{perCard}} mỗi thẻ, biên lợi nhuận gộp khoảng {{percent}}"
   }
 }

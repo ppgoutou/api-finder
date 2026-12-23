@@ -928,9 +928,13 @@ export function useCommonLogsColumns(
                     profit: formatLogQuota(margin.profitQuota),
                   })}
                 >
-                  {t('Gross margin {{percent}}', {
-                    percent: formatPercent(margin.percent),
-                  })}
+                  {margin.percent == null
+                    ? t('Supply cost {{supply}}', {
+                        supply: formatLogQuota(margin.supplyQuota),
+                      })
+                    : t('Gross margin {{percent}}', {
+                        percent: formatPercent(margin.percent),
+                      })}
                 </span>
               )}
             </div>
