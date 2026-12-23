@@ -145,11 +145,6 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
         path: `${BASE}/billing/membership`,
       },
       {
-        titleKey: 'Video cards',
-        descriptionKey: 'Card packs, included models and who can use them',
-        path: `${BASE}/billing/video-cards`,
-      },
-      {
         titleKey: 'First top-up bonus',
         descriptionKey: 'What new users get on their first top-up',
         path: `${BASE}/billing/new-user-bonus`,
@@ -160,6 +155,13 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
         descriptionKey: 'Prizes, odds and abuse protection',
         path: `${BASE}/billing/welcome-gift`,
         enabledBy: ['welcome_gift_setting.enabled'],
+      },
+      {
+        titleKey: 'Video cards',
+        descriptionKey: 'Testers, card pool, packs and handing out cards',
+        path: `${BASE}/billing/video-cards`,
+        aliases: ['Card pool', 'Card packs'],
+        enabledBy: ['video_card_setting.enabled'],
       },
       {
         titleKey: 'Credit and referral rewards',

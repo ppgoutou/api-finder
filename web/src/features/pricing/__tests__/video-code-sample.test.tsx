@@ -95,6 +95,14 @@ describe('video model code samples', () => {
     )
   })
 
+  it('shows no rate limit table, since the site publishes no per-group limits', () => {
+    render(<ModelDetailsApi model={flash} endpointMap={ENDPOINTS} />)
+
+    expect(screen.getByText('Supported parameters')).toBeInTheDocument()
+    expect(screen.queryByText('Rate limits')).not.toBeInTheDocument()
+    expect(screen.queryByText('RPM')).not.toBeInTheDocument()
+  })
+
   it('sends the same request body in every language', () => {
     const body = {
       model: 'seedance-2.6-flash',

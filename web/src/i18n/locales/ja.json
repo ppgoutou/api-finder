@@ -10425,6 +10425,6 @@
     "Remind below": "この金額を下回ったら通知",
     "Enter an amount of 0 or more": "0以上の金額を入力してください",
     "Users who have topped up get one email when their balance drops below this amount, and another only after topping up past it. The email names no amount. 0 turns it off; users can set their own amount in account settings.": "チャージしたことのあるユーザーに、残高がこの金額を下回ったとき1通だけメールを送ります。チャージでこの金額以上に戻ると、次回また通知します。メールに金額は記載しません。0でオフになります。ユーザーはアカウント設定で自分の金額を決められます。",
-    "Card packs, included models and who can use them": "カードパック、対象モデル、利用できるユーザー"
+    "Testers, card pool, packs and handing out cards": "テスター、カードプール、パック、カードの付与"
   }
 }

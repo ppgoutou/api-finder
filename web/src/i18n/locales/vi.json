@@ -10425,6 +10425,6 @@
     "Remind below": "Nhắc khi dưới",
     "Enter an amount of 0 or more": "Nhập số tiền từ 0 trở lên",
     "Users who have topped up get one email when their balance drops below this amount, and another only after topping up past it. The email names no amount. 0 turns it off; users can set their own amount in account settings.": "Người dùng đã từng nạp tiền nhận một email khi số dư xuống dưới mức này, và chỉ nhận lại sau khi nạp vượt mức. Email không ghi số tiền. 0 là tắt; người dùng có thể tự đặt mức trong cài đặt tài khoản.",
-    "Card packs, included models and who can use them": "Gói thẻ, mô hình áp dụng và ai được dùng"
+    "Testers, card pool, packs and handing out cards": "Người thử nghiệm, nhóm mô hình, gói thẻ và cấp thẻ"
   }
 }
