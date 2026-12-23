@@ -34,6 +34,7 @@ import {
   VIDEO_CARDS_QUERY_KEY,
   type VideoCardLog,
 } from '../api'
+import { officialModelName } from '../lib/model-card-art'
 
 const HISTORY_PAGE_SIZE = 10
 
@@ -49,7 +50,7 @@ function HistoryRow(props: { log: VideoCardLog }) {
   }
   const gained = log.kind === 'grant' || log.kind === 'refund'
   const video = [
-    log.model_name ? displayName(log.model_name) : '',
+    log.model_name ? officialModelName(displayName(log.model_name)) : '',
     log.resolution.toUpperCase(),
   ]
     .filter(Boolean)
