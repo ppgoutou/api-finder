@@ -10447,6 +10447,8 @@
     "Clear all expired videos?": "Clear all expired videos?",
     "All expired works here, including ones not loaded yet, are removed from your works in this browser. This cannot be undone. Works that have not expired are not affected. Usage records, and any prompts kept on our servers, stay.": "All expired works here, including ones not loaded yet, are removed from your works in this browser. This cannot be undone. Works that have not expired are not affected. Usage records, and any prompts kept on our servers, stay.",
     "Expired works cleared": "Expired works cleared",
+    "{{count}} settings": "{{count}} settings",
+    "Rarely used": "Rarely used",
     "AI video and images": "AI video and images",
     "{{year}}, AI video and images": "{{year}}, AI video and images",
     "online or by API": "online or by API",
