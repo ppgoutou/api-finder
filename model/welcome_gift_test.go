@@ -91,9 +91,11 @@ func TestWelcomeGiftCreditPrizeIsGrantedOnce(t *testing.T) {
 	var user User
 	require.NoError(t, DB.First(&user, 530).Error)
 	assert.Equal(t, int(common.QuotaPerUnit), user.Quota)
-	var credits int64
-	require.NoError(t, DB.Model(&TestCredit{}).Where("user_id = ?", 530).Count(&credits).Error)
-	assert.Equal(t, int64(1), credits)
+	var credits []TestCredit
+	require.NoError(t, DB.Where("user_id = ?", 530).Find(&credits).Error)
+	require.Len(t, credits, 1)
+	assert.Equal(t, draw.CreatedAt+7*24*3600, draw.CreditExpiresAt)
+	assert.Equal(t, draw.CreditExpiresAt, credits[0].ExpiresAt)
 
 	_, err = DrawWelcomeGift(530, "")
 	assert.ErrorIs(t, err, ErrWelcomeGiftDrawn)
@@ -269,4 +271,83 @@ func TestWelcomeGiftCreditOnlyForHardToMassRegisterAccounts(t *testing.T) {
 			assert.Equal(t, tc.ip, draw.IP)
 		})
 	}
+}
+
+func TestTestCreditExpiryTakesBackOnlyWhatIsLeft(t *testing.T) {
+	setupWelcomeGiftTest(t)
+	now := common.GetTimestamp()
+
+	cases := []struct {
+		name        string
+		balance     int
+		used        int
+		usedAtGrant int
+		expiresAt   int64
+		wantBalance int
+		wantTaken   int
+		wantSettled bool
+	}{
+		{name: "nothing spent", balance: 100, expiresAt: now - 1, wantBalance: 0, wantTaken: 100, wantSettled: true},
+		{name: "partly spent beside a top-up", balance: 170, used: 80, usedAtGrant: 50, expiresAt: now - 1, wantBalance: 100, wantTaken: 70, wantSettled: true},
+		{name: "spent in full before a top-up", balance: 500, used: 150, expiresAt: now - 1, wantBalance: 500, wantSettled: true},
+		{name: "wallet holds less than what is left", balance: 40, expiresAt: now - 1, wantBalance: 0, wantTaken: 40, wantSettled: true},
+		{name: "negative wallet", balance: -20, expiresAt: now - 1, wantBalance: -20, wantSettled: true},
+		{name: "not due yet", balance: 100, expiresAt: now + 3600, wantBalance: 100},
+	}
+	for i, tc := range cases {
+		user := insertWelcomeGiftUser(t, 700+i, "default", welcomeGiftStart)
+		require.NoError(t, DB.Model(user).Updates(map[string]any{"quota": tc.balance, "used_quota": tc.used}).Error)
+		require.NoError(t, DB.Create(&TestCredit{UserId: user.Id, Quota: 100, UsedQuotaAtGrant: tc.usedAtGrant, ExpiresAt: tc.expiresAt}).Error)
+	}
+
+	handled, err := ExpireDueTestCredits(100)
+	require.NoError(t, err)
+	assert.Equal(t, 5, handled)
+	// A second run finds nothing left to take.
+	handled, err = ExpireDueTestCredits(100)
+	require.NoError(t, err)
+	assert.Equal(t, 0, handled)
+
+	for i, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var user User
+			require.NoError(t, DB.First(&user, 700+i).Error)
+			assert.Equal(t, tc.wantBalance, user.Quota)
+			var credit TestCredit
+			require.NoError(t, DB.Where("user_id = ?", user.Id).First(&credit).Error)
+			assert.Equal(t, tc.wantTaken, credit.ReclaimedQuota)
+			assert.Equal(t, tc.wantSettled, credit.SettledAt > 0)
+		})
+	}
+}
+
+func TestTestCreditGrantedBeforeExpiryGetsFullValidity(t *testing.T) {
+	setupWelcomeGiftTest(t)
+	user := insertWelcomeGiftUser(t, 720, "default", welcomeGiftStart)
+	require.NoError(t, DB.Model(user).Updates(map[string]any{"quota": 130, "used_quota": 30}).Error)
+	require.NoError(t, DB.Create(&TestCredit{UserId: user.Id, Quota: 100, CreatedAt: welcomeGiftStart}).Error)
+
+	before := common.GetTimestamp()
+	require.NoError(t, StartTestCreditExpiry())
+	var credit TestCredit
+	require.NoError(t, DB.Where("user_id = ?", user.Id).First(&credit).Error)
+	assert.GreaterOrEqual(t, credit.ExpiresAt, before+7*24*3600)
+
+	// A later start leaves the date alone.
+	moved := credit.ExpiresAt - 5
+	require.NoError(t, DB.Model(&TestCredit{}).Where("id = ?", credit.Id).Update("expires_at", moved).Error)
+	require.NoError(t, StartTestCreditExpiry())
+	var again TestCredit
+	require.NoError(t, DB.First(&again, credit.Id).Error)
+	assert.Equal(t, moved, again.ExpiresAt)
+
+	handled, err := ExpireDueTestCredits(100)
+	require.NoError(t, err)
+	assert.Equal(t, 0, handled)
+
+	require.NoError(t, DB.First(user, user.Id).Error)
+	quota, expiresAt, err := ActiveTestCredit(user)
+	require.NoError(t, err)
+	assert.Equal(t, 70, quota)
+	assert.Equal(t, again.ExpiresAt, expiresAt)
 }

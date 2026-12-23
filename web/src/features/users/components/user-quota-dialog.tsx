@@ -34,6 +34,8 @@ import type { QuotaAdjustMode } from '../types'
 
 // Matches model.TestCreditCNY; the server applies the amount.
 const TEST_CREDIT_CNY = 10
+/** Mirrors the server's validity of a test credit grant. */
+const TEST_CREDIT_VALID_DAYS = 7
 
 const MODES: QuotaAdjustMode[] = ['add', 'subtract', 'override', 'test_credit']
 
@@ -177,6 +179,10 @@ export function UserQuotaDialog(props: UserQuotaDialogProps) {
             {t(
               'Adds a fixed ¥{{amount}} of promotional money. It is not a top-up: the business dashboard counts it as cost with no revenue.',
               { amount: TEST_CREDIT_CNY }
+            )}{' '}
+            {t(
+              'It expires after {{days}} days, and what is left of it then leaves the wallet.',
+              { days: TEST_CREDIT_VALID_DAYS }
             )}
           </p>
         ) : (

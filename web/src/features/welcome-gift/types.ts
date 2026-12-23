@@ -20,8 +20,11 @@ For commercial licensing, please contact support@quantumnous.com
 /** What the one welcome-gift draw of a new account gave out. */
 export type WelcomeGiftPrize =
   | { kind: 'vip'; days: number }
-  /** Test credit; `amount` is already formatted in the visitor's currency. */
-  | { kind: 'credit'; amount: string }
+  /**
+   * Test credit; `amount` is already formatted in the visitor's currency and
+   * `validDays` is how long it stays in the wallet.
+   */
+  | { kind: 'credit'; amount: string; validDays?: number }
   /** The draw won nothing. */
   | { kind: 'none' }
 

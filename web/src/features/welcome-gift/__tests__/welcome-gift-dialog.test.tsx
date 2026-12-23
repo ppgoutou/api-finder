@@ -79,6 +79,20 @@ describe('WelcomeGiftDialog', () => {
     expect(screen.getByText('¥5 test credit')).toBeInTheDocument()
   })
 
+  it('tells the winner how long a credit prize lasts', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    renderDialog(
+      vi.fn().mockResolvedValue({ kind: 'credit', amount: '¥5', validDays: 7 })
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Open the gift box' }))
+    await act(() => vi.advanceTimersByTimeAsync(GIFT_SHAKE_MS))
+
+    expect(
+      screen.getByText('The credit is in your wallet. Use it within 7 days.')
+    ).toBeInTheDocument()
+  })
+
   it('lets the box be tapped again when the draw fails', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     const onDraw = vi.fn().mockRejectedValue(new Error('network'))
