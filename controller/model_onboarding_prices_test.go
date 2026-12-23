@@ -34,7 +34,7 @@ func TestParseUpstreamPricingKeepsOnlyPriceFields(t *testing.T) {
 		{"model_name":"  ","model_ratio":1}
 	]}`)
 
-	models, group, descriptions, err := parseUpstreamPricing(body)
+	models, group, descriptions, _, err := parseUpstreamPricing(body)
 
 	require.NoError(t, err)
 	assert.Equal(t, map[string]any{"vip": 1.2}, group)
@@ -49,7 +49,7 @@ func TestParseUpstreamPricingKeepsOnlyPriceFields(t *testing.T) {
 }
 
 func TestParseUpstreamPricingRejectsFailedResponse(t *testing.T) {
-	_, _, _, err := parseUpstreamPricing([]byte(`{"success":false,"message":"denied"}`))
+	_, _, _, _, err := parseUpstreamPricing([]byte(`{"success":false,"message":"denied"}`))
 
 	assert.ErrorContains(t, err, "denied")
 }
@@ -904,6 +904,58 @@ func TestUpstreamPriceCheckRepricesModelsWhenTheKeyGroupRatioChanges(t *testing.
 	require.NoError(t, err)
 	assert.Equal(t, "error", result.Rows[0].Status, "with no known group the lookup failure is reported")
 	assert.Equal(t, "supplier /api/token/search returned HTTP 429", result.Rows[0].Error, "the error never shows the channel key")
+}
+
+func TestUpstreamPriceCheckPricesAnAutoGroupKeyByEachModelsOwnRatio(t *testing.T) {
+	modelManagementDB(t, "sqlite", "")
+	service.InitHttpClient()
+	keyGroup, list := "minimax", `"group_ratio":{"minimax":0.8,"other":1},"data":[
+		{"model_name":"chat","quota_type":1,"model_price":2},
+		{"model_name":"fast","quota_type":1,"model_price":2}]`
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/status":
+			_, _ = w.Write([]byte(`{"success":true,"data":{"quota_display_type":"USD","usd_exchange_rate":7.3}}`))
+		case "/api/token/search":
+			_, _ = w.Write([]byte(`{"success":true,"data":{"items":[{"group":"` + keyGroup + `"}]}}`))
+		default:
+			_, _ = w.Write([]byte(`{"success":true,` + list + `}`))
+		}
+	}))
+	t.Cleanup(upstream.Close)
+	baseURL := upstream.URL
+	require.NoError(t, model.DB.Create(&model.Channel{
+		Id: 1, Type: 1, Key: "key-1", Status: common.ChannelStatusEnabled, Name: "supplier",
+		Group: "default", Models: "chat,fast", BaseURL: &baseURL,
+	}).Error)
+	require.NoError(t, writeOnboardingOption(onboardingPricingTokenOption, map[string]string{"1": "supplier-token"}))
+	_, err := checkUpstreamPrices(context.Background())
+	require.NoError(t, err)
+
+	// The supplier drops its groups: every key is auto, ratios move to the models.
+	keyGroup, list = "auto", `"auto_groups":["default"],"group_ratio":{"default":1},"data":[
+		{"model_name":"chat","quota_type":1,"model_price":2,"group_ratio":{"default":0.8}},
+		{"model_name":"fast","quota_type":1,"model_price":2,"group_ratio":{"default":0.9}}]`
+	result, err := checkUpstreamPrices(context.Background())
+	require.NoError(t, err)
+	require.Equal(t, "ok", result.Rows[0].Status, result.Rows[0].Error)
+	snapshots := readOnboardingOption[map[string]upstreamPriceSnapshot](onboardingPriceSnapshotOption)
+	lines := upstreamModelLines(result.Rows, snapshots, snapshotChanges(result.Rows[0], snapshots["1"]))
+	require.Len(t, lines["chat"], 1)
+	require.Len(t, lines["fast"], 1)
+	assert.Equal(t, model.PricingValues{"ModelPrice": 1.6}, lines["chat"][0].Latest)
+	assert.False(t, lines["chat"][0].Changed, "the same cost under a new group is no price change")
+	assert.Equal(t, model.PricingValues{"ModelPrice": 1.8}, lines["fast"][0].Latest)
+	assert.True(t, lines["fast"][0].Changed)
+
+	list = `"auto_groups":["default","backup"],"group_ratio":{"default":1,"backup":2},"data":[]`
+	result, err = checkUpstreamPrices(context.Background())
+	require.NoError(t, err)
+	assert.Equal(t, "ok", result.Rows[0].Status, "an undecidable group keeps the last known one")
+	require.NoError(t, writeOnboardingOption(onboardingPriceSnapshotOption, map[string]upstreamPriceSnapshot{}))
+	result, err = checkUpstreamPrices(context.Background())
+	require.NoError(t, err)
+	assert.Equal(t, "the channel key picks its group automatically among 2 supplier groups", result.Rows[0].Error)
 }
 
 func TestStampKeyGroupRatioBackfillsBaselinesFromTheGroupList(t *testing.T) {

@@ -231,7 +231,7 @@ func FetchOnboardingSupplierDescription(c *gin.Context) {
 	tokens := readOnboardingOption[map[string]string](onboardingPricingTokenOption)
 	var firstErr error
 	for _, row := range rows {
-		_, _, descriptions, err := fetchUpstreamPricing(c.Request.Context(), row.BaseURL, strings.TrimSpace(tokens[strconv.Itoa(row.ID)]))
+		_, _, descriptions, _, err := fetchUpstreamPricing(c.Request.Context(), row.BaseURL, strings.TrimSpace(tokens[strconv.Itoa(row.ID)]))
 		if err != nil {
 			if firstErr == nil {
 				firstErr = err
