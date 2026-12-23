@@ -23,10 +23,12 @@ import { formatTaskUsageUnitPrice } from '@/features/pricing/lib/dynamic-price'
 import {
   getDisplayGroupRatio,
   isImagePricingModel,
+  modelDisplayName,
 } from '@/features/pricing/lib/model-helpers'
 import {
   getModelDurationRange,
   getImageStartingPricing,
+  getOfficialImagePricing,
   getOfficialVideoPricing,
   getPerVideoPricing,
   getTokenVideoPricing,
@@ -49,6 +51,17 @@ export type SeriesPriceRow = {
   price: string
   /** Model that offers the price. */
   modelName: string
+  /** The name visitors see for that model. */
+  displayName: string
+  /** Icon of that model, when it has one. */
+  icon?: string
+  /**
+   * Price of ten seconds of video, or of ten images; null for a per-video
+   * price and for a model that cannot make a 10-second clip.
+   */
+  tenUnitPrice: string | null
+  /** Resolutions of a per-image model, in the order its schema lists them. */
+  resolutions: string[]
   /** The price is converted from video tokens, so it is an estimate. */
   approximate: boolean
   /**
@@ -92,6 +105,8 @@ export type VideoSeriesPricing = {
   lowest: SeriesPriceRow | null
   /** Cheapest option among models billed per video. */
   perVideo: SeriesPriceRow | null
+  /** Names visitors see for the models billed per video, in category order. */
+  perVideoModels: string[]
   /**
    * No model of the series is billed per second, so the per-video price is
    * the headline and the rows list per-video prices.
@@ -101,11 +116,16 @@ export type VideoSeriesPricing = {
   aspectRatioCount: number
 }
 
-type PriceCandidate = Omit<
+type PriceCandidate = Pick<
   SeriesPriceRow,
-  'officialPrice' | 'discount' | 'vipPrice'
+  'option' | 'price' | 'modelName' | 'approximate'
 > & {
   value: number
+  /** The model makes 10-second clips. */
+  tenSeconds?: boolean
+  /** Official price of the quoted option of a per-image model. */
+  official?: number
+  resolutions?: string[]
   /** Decimals of an image price, as the model square shows it. */
   fractionDigits?: number
   /**
@@ -223,17 +243,42 @@ export function useVideoSeriesPricing(): VideoSeriesPricing[] {
       modelNames: ordered.map((model) => model.model_name),
     }
 
+    const modelsByName = new Map(
+      ordered.map((model) => [model.model_name, model])
+    )
+    const modelInfo = (name: string) => {
+      const model = modelsByName.get(name)
+      return {
+        displayName: model ? modelDisplayName(model) : name,
+        icon: model?.icon,
+      }
+    }
+
     const imageRows: PriceCandidate[] = []
     for (const model of models) {
       if (!isImagePricingModel(model)) continue
       // A fixed price per request, or the cheapest option of a model priced
       // per image by its billing expression.
       let base: number | undefined
+      let official: number | undefined
+      let resolutions: string[] = []
       if (model.quota_type === QUOTA_TYPE_VALUES.REQUEST) {
         base = model.model_price
       } else {
-        const rows = getImageStartingPricing(model)?.rows ?? []
-        if (rows.length > 0) base = Math.min(...rows.map((row) => row.price))
+        const starting = getImageStartingPricing(model)
+        const rows = starting?.rows ?? []
+        if (rows.length > 0) {
+          const cheapest = rows.reduce((low, row) =>
+            row.price < low.price ? row : low
+          )
+          base = cheapest.price
+          official = getOfficialImagePricing(model)?.rows.find(
+            (row) => row.option === cheapest.option
+          )?.price
+        }
+        if (starting?.optionField === 'resolution') {
+          resolutions = rows.flatMap((row) => row.option ?? [])
+        }
       }
       if (!(base && base > 0)) continue
       const value = base * getDisplayGroupRatio(model)
@@ -245,6 +290,8 @@ export function useVideoSeriesPricing(): VideoSeriesPricing[] {
         approximate: false,
         value,
         fractionDigits: digits,
+        official,
+        resolutions,
       })
     }
     // Image rows list models in the order the admin set for the category.
@@ -263,10 +310,14 @@ export function useVideoSeriesPricing(): VideoSeriesPricing[] {
     let minDuration = Infinity
     let maxDuration = 0
     const aspectRatios = new Set<string>()
+    const perVideoModels = ordered
+      .filter((model) => getPerVideoPricing(model)?.rows.length)
+      .map(modelDisplayName)
     for (const model of models) {
       const ratio = getDisplayGroupRatio(model)
       const exact = getVideoPricing(model)
       const secondPricing = exact ?? getTokenVideoPricing(model)
+      const range = getModelDurationRange(model)
       for (const row of secondPricing?.rows ?? []) {
         // Plugins spell options differently (768p, 768P); one row per option.
         const option = row.option.toLowerCase()
@@ -277,6 +328,7 @@ export function useVideoSeriesPricing(): VideoSeriesPricing[] {
           modelName: model.model_name,
           approximate: !exact,
           value,
+          tenSeconds: !range || (range[0] <= 10 && range[1] >= 10),
         }
         if (isBetterPrice(candidate, bestByOption.get(option))) {
           bestByOption.set(option, candidate)
@@ -294,7 +346,7 @@ export function useVideoSeriesPricing(): VideoSeriesPricing[] {
         if (isBetterPrice(candidate, perVideo)) perVideo = candidate
         const optionCandidate = {
           ...candidate,
-          seconds: getModelDurationRange(model)?.[1],
+          seconds: range?.[1],
         }
         if (
           isBetterPrice(optionCandidate, perVideoByOption.get(candidate.option))
@@ -310,7 +362,6 @@ export function useVideoSeriesPricing(): VideoSeriesPricing[] {
         officials.set(model.model_name, row.secondPrice)
         officialsByOption.set(option, officials)
       }
-      const range = getModelDurationRange(model)
       if (range) {
         minDuration = Math.min(minDuration, range[0])
         maxDuration = Math.max(maxDuration, range[1])
@@ -329,8 +380,15 @@ export function useVideoSeriesPricing(): VideoSeriesPricing[] {
         price: candidate.price,
         modelName: candidate.modelName,
         approximate: false,
-        officialPrice: null,
-        discount: null,
+        ...modelInfo(candidate.modelName),
+        tenUnitPrice: formatPrice(candidate.value * 10),
+        resolutions: candidate.resolutions ?? [],
+        officialPrice: candidate.official
+          ? formatPrice(candidate.official, candidate.fractionDigits)
+          : null,
+        discount: candidate.official
+          ? getPriceDiscount(candidate.value / candidate.official)
+          : null,
         vipPrice: vipRate
           ? formatPrice(candidate.value * vipRate, candidate.fractionDigits)
           : null,
@@ -342,6 +400,7 @@ export function useVideoSeriesPricing(): VideoSeriesPricing[] {
           rows: imageRows.map(toImageRow),
           lowest: toImageRow(cheapest),
           perVideo: null,
+          perVideoModels: [],
           billedPerVideo: false,
           aspectRatioCount: 0,
         },
@@ -365,6 +424,11 @@ export function useVideoSeriesPricing(): VideoSeriesPricing[] {
         price: candidate.price,
         modelName: candidate.modelName,
         approximate: candidate.approximate,
+        ...modelInfo(candidate.modelName),
+        tenUnitPrice: candidate.tenSeconds
+          ? formatPrice(candidate.value * 10)
+          : null,
+        resolutions: [],
         officialPrice: official ? formatPrice(official) : null,
         discount: official
           ? getPriceDiscount(candidate.value / official)
@@ -390,6 +454,7 @@ export function useVideoSeriesPricing(): VideoSeriesPricing[] {
         perVideo: perVideo
           ? { ...toRow(perVideo), officialPrice: null, discount: null }
           : null,
+        perVideoModels,
         billedPerVideo,
         durationRange:
           maxDuration > 0 ? ([minDuration, maxDuration] as const) : undefined,
