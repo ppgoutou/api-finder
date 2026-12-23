@@ -448,6 +448,8 @@ export const STATIC_I18N_KEYS = [
   'Encourages new topics',
   'Caps the response length',
   'Keeps compatible responses more repeatable',
+  '1 week',
+  '1 month',
   'All Status',
   'Needs action',
   'All Sync Status',

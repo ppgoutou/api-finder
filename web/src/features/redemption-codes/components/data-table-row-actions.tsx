@@ -17,22 +17,20 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import type { Row } from '@tanstack/react-table'
-import { Trash2, Edit, Power, PowerOff } from 'lucide-react'
+import { Trash2, Power, PowerOff } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
-import { DataTableRowActionMenu } from '@/components/data-table/core/row-action-menu'
 import { Button } from '@/components/ui/button'
 import {
+  DropdownMenu,
+  DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuShortcut,
+  DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '@/components/ui/tooltip'
+import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard'
 import { handleServerError } from '@/lib/handle-server-error'
 
 import { updateRedemptionStatus } from '../api'
@@ -51,6 +49,7 @@ export function DataTableRowActions<TData>({
   const { t } = useTranslation()
   const redemption = redemptionSchema.parse(row.original)
   const { setOpen, setCurrentRow, triggerRefresh } = useRedemptions()
+  const { copyToClipboard } = useCopyToClipboard()
   const isEnabled = redemption.status === REDEMPTION_STATUS.ENABLED
   const isUsed = redemption.status === REDEMPTION_STATUS.USED
   const isExpired = isRedemptionExpired(
@@ -83,28 +82,35 @@ export function DataTableRowActions<TData>({
   const canToggle = !isUsed && !isExpired
 
   return (
-    <div className='-ml-1.5 flex items-center gap-1'>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <Button
-              variant='ghost'
-              size='icon-sm'
-              onClick={() => {
-                setCurrentRow(redemption)
-                setOpen('update')
-              }}
-              disabled={!canEdit}
-              aria-label={t('Edit')}
-            />
-          }
+    <div className='flex items-center gap-1'>
+      <Button
+        variant='link'
+        size='sm'
+        className='px-1.5'
+        aria-label={t('Copy redemption code')}
+        onClick={() => void copyToClipboard(redemption.key)}
+      >
+        {t('Copy')}
+      </Button>
+      <Button
+        variant='link'
+        size='sm'
+        className='px-1.5'
+        disabled={!canEdit}
+        onClick={() => {
+          setCurrentRow(redemption)
+          setOpen('update')
+        }}
+      >
+        {t('Edit')}
+      </Button>
+      <DropdownMenu modal={false}>
+        <DropdownMenuTrigger
+          render={<Button variant='link' size='sm' className='px-1.5' />}
         >
-          <Edit />
-        </TooltipTrigger>
-        <TooltipContent>{t('Edit')}</TooltipContent>
-      </Tooltip>
-
-      <DataTableRowActionMenu ariaLabel={t('Open menu')} modal={false}>
+          {t('More')}
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align='end'>
         {canToggle && (
           <DropdownMenuItem onClick={handleToggleStatus}>
             {isEnabled ? (
@@ -137,7 +143,8 @@ export function DataTableRowActions<TData>({
             <Trash2 size={16} />
           </DropdownMenuShortcut>
         </DropdownMenuItem>
-      </DataTableRowActionMenu>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   )
 }

@@ -27,6 +27,10 @@ func TestSearchRedemptionsFiltersAndPaginates(t *testing.T) {
 		{Id: 6, Name: "beta-used-earlier", Key: "00000000000000000000000000000006", Status: common.RedemptionCodeStatusUsed, ExpiredTime: 0, RedeemedTime: now - 3600},
 	}
 	require.NoError(t, DB.Create(&redemptions).Error)
+	redeemer := User{Username: "gamma-buyer", Email: "buyer@example.com", AffCode: "redemption-search"}
+	require.NoError(t, DB.Create(&redeemer).Error)
+	t.Cleanup(func() { require.NoError(t, DB.Unscoped().Delete(&redeemer).Error) })
+	require.NoError(t, DB.Model(&Redemption{}).Where("id = ?", 5).Update("used_user_id", redeemer.Id).Error)
 
 	tests := []struct {
 		name      string
@@ -49,6 +53,28 @@ func TestSearchRedemptionsFiltersAndPaginates(t *testing.T) {
 			num:       10,
 			wantTotal: 3,
 			wantIds:   []int{3, 2, 1},
+		},
+		{
+			name:      "keyword finds a code",
+			keyword:   "00000000000000000000000000000004",
+			num:       10,
+			wantTotal: 1,
+			wantIds:   []int{4},
+		},
+		{
+			name:      "keyword finds what a user redeemed",
+			keyword:   "gamma",
+			num:       10,
+			wantTotal: 1,
+			wantIds:   []int{5},
+		},
+		{
+			name:      "keyword and status both apply",
+			keyword:   "buyer@example.com",
+			status:    "1",
+			num:       10,
+			wantTotal: 0,
+			wantIds:   []int{},
 		},
 		{
 			name:      "enabled status excludes expired rows",
@@ -95,6 +121,9 @@ func TestSearchRedemptionsFiltersAndPaginates(t *testing.T) {
 			gotIds := make([]int, 0, len(rows))
 			for _, row := range rows {
 				gotIds = append(gotIds, row.Id)
+				if row.Id == 5 {
+					assert.Equal(t, "gamma-buyer", row.UsedUsername)
+				}
 			}
 			assert.Equal(t, tt.wantIds, gotIds)
 		})
@@ -172,7 +201,7 @@ func TestRedeemRejectsWalletOverflow(t *testing.T) {
 	assert.Equal(t, common.MaxWalletQuota-10, user.Quota)
 
 	var redemption Redemption
-	require.NoError(t, DB.First(&redemption, "key = ?", key).Error)
+	require.NoError(t, DB.Where(&Redemption{Key: key}).First(&redemption).Error)
 	assert.Equal(t, common.RedemptionCodeStatusEnabled, redemption.Status)
 }
 

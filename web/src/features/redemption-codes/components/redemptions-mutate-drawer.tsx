@@ -17,7 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { zodResolver } from '@hookform/resolvers/zod'
-import { type FormEvent, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -50,20 +50,12 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet'
-import {
-  formatQuotaWithCurrency,
-  getCurrencyDisplay,
-  getCurrencyLabel,
-} from '@/lib/currency'
-import {
-  formatQuota,
-  getEditableQuotaStep,
-  parseQuotaFromDollars,
-} from '@/lib/format'
+import { getCurrencyDisplay, getCurrencyLabel } from '@/lib/currency'
+import { getEditableQuotaStep } from '@/lib/format'
 import { handleServerError } from '@/lib/handle-server-error'
 import { addTimeToDate } from '@/lib/time'
 
-import { createRedemption, updateRedemption, getRedemption } from '../api'
+import { updateRedemption, getRedemption } from '../api'
 import { SUCCESS_MESSAGES } from '../constants'
 import {
   getRedemptionFormSchema,
@@ -73,10 +65,6 @@ import {
   transformRedemptionToFormDefaults,
 } from '../lib'
 import type { Redemption } from '../types'
-import {
-  RedemptionsExportDialog,
-  type RedemptionExportData,
-} from './redemptions-export-dialog'
 import { useRedemptions } from './redemptions-provider'
 
 type RedemptionsMutateDrawerProps = {
@@ -91,13 +79,9 @@ export function RedemptionsMutateDrawer({
   currentRow,
 }: RedemptionsMutateDrawerProps) {
   const { t } = useTranslation()
-  const isUpdate = !!currentRow
   const redemptionId = currentRow?.id
   const { triggerRefresh } = useRedemptions()
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [createdCodes, setCreatedCodes] = useState<RedemptionExportData | null>(
-    null
-  )
   const [redemptionLoadState, setRedemptionLoadState] = useState<
     'idle' | 'loading' | 'ready' | 'error'
   >('idle')
@@ -118,12 +102,7 @@ export function RedemptionsMutateDrawer({
       return
     }
 
-    if (!isUpdate || redemptionId === undefined) {
-      form.reset(REDEMPTION_FORM_DEFAULT_VALUES)
-      setRedemptionLoadState('ready')
-      setLoadedRedemption(null)
-      return
-    }
+    if (redemptionId === undefined) return
 
     let ignoreResult = false
 
@@ -159,15 +138,14 @@ export function RedemptionsMutateDrawer({
     return () => {
       ignoreResult = true
     }
-  }, [open, isUpdate, redemptionId, form, t])
+  }, [open, redemptionId, form, t])
 
   const isUpdateReady =
-    !isUpdate ||
-    (redemptionLoadState === 'ready' && loadedRedemption?.id === redemptionId)
+    redemptionLoadState === 'ready' && loadedRedemption?.id === redemptionId
   const isLoadingRedemption = redemptionLoadState === 'loading'
 
   const onSubmit = async (data: RedemptionFormValues) => {
-    if (isUpdate && (!currentRow || !loadedRedemption || !isUpdateReady)) {
+    if (!currentRow || !loadedRedemption || !isUpdateReady) {
       return
     }
 
@@ -175,66 +153,26 @@ export function RedemptionsMutateDrawer({
     try {
       const basePayload = transformFormDataToPayload(data)
 
-      if (isUpdate && currentRow && loadedRedemption) {
-        const quota = form.getFieldState('quota_dollars').isDirty
-          ? basePayload.quota
-          : loadedRedemption.quota
-        const result = await updateRedemption({
-          ...basePayload,
-          quota,
-          id: currentRow.id,
-        })
-        if (result.success) {
-          toast.success(t(SUCCESS_MESSAGES.REDEMPTION_UPDATED))
-          onOpenChange(false)
-          triggerRefresh()
-        } else {
-          handleServerError(result)
-        }
+      const quota = form.getFieldState('quota_dollars').isDirty
+        ? basePayload.quota
+        : loadedRedemption.quota
+      const result = await updateRedemption({
+        ...basePayload,
+        quota,
+        id: currentRow.id,
+      })
+      if (result.success) {
+        toast.success(t(SUCCESS_MESSAGES.REDEMPTION_UPDATED))
+        onOpenChange(false)
+        triggerRefresh()
       } else {
-        // Create mode
-        const result = await createRedemption(basePayload)
-        if (result.success) {
-          const count = result.data?.length || 0
-          toast.success(
-            count > 1
-              ? t('Successfully created {{count}} redemption codes', {
-                  count,
-                })
-              : t(SUCCESS_MESSAGES.REDEMPTION_CREATED)
-          )
-          if (result.data?.length) {
-            setCreatedCodes({
-              keys: result.data,
-              name: basePayload.name,
-              quota: formatQuotaWithCurrency(basePayload.quota, {
-                abbreviate: false,
-              }),
-            })
-          }
-          onOpenChange(false)
-          triggerRefresh()
-        } else {
-          handleServerError(result)
-        }
+        handleServerError(result)
       }
     } catch (error) {
       handleServerError(error)
     } finally {
       setIsSubmitting(false)
     }
-  }
-
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    if (!isUpdate) {
-      const name = form.getValues('name')
-      if (!name?.trim()) {
-        const quota = parseQuotaFromDollars(form.getValues('quota_dollars'))
-        form.setValue('name', formatQuota(quota), { shouldValidate: true })
-      }
-    }
-
-    void form.handleSubmit(onSubmit)(event)
   }
 
   const handleSetExpiry = (months: number, days: number, hours: number) => {
@@ -258,7 +196,6 @@ export function RedemptionsMutateDrawer({
   }
 
   return (
-    <>
       <Sheet
         open={open}
         onOpenChange={(v) => {
@@ -273,23 +210,16 @@ export function RedemptionsMutateDrawer({
         >
           <SheetHeader className={sideDrawerHeaderClassName()}>
             <SheetTitle>
-              {isUpdate
-                ? t('Update Redemption Code')
-                : t('Create Redemption Code')}
+              {t('Edit redemption code')}
             </SheetTitle>
             <SheetDescription>
-              {isUpdate
-                ? t('Update the redemption code by providing necessary info.')
-                : t(
-                    'Add new redemption code(s) by providing necessary info.'
-                  )}{' '}
-              {t('Click save when you&apos;re done.')}
+              {currentRow && `${currentRow.name} · ID ${currentRow.id}`}
             </SheetDescription>
           </SheetHeader>
           <Form {...form}>
             <form
               id='redemption-form'
-              onSubmit={handleSubmit}
+              onSubmit={form.handleSubmit(onSubmit)}
               className={sideDrawerFormClassName()}
               aria-busy={isLoadingRedemption}
             >
@@ -402,38 +332,6 @@ export function RedemptionsMutateDrawer({
                       </FormItem>
                     )}
                   />
-
-                  {!isUpdate && (
-                    <FormField
-                      control={form.control}
-                      name='count'
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>{t('Quantity')}</FormLabel>
-                          <FormControl>
-                            <Input
-                              {...field}
-                              type='number'
-                              min='1'
-                              max='100'
-                              placeholder={t('Number of codes to create')}
-                              onChange={(e) =>
-                                field.onChange(
-                                  Number.parseInt(e.target.value, 10) || 1
-                                )
-                              }
-                            />
-                          </FormControl>
-                          <FormDescription>
-                            {t(
-                              'Create multiple redemption codes at once (1-100)'
-                            )}
-                          </FormDescription>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  )}
                 </SideDrawerSection>
               </fieldset>
             </form>
@@ -452,12 +350,5 @@ export function RedemptionsMutateDrawer({
           </SheetFooter>
         </SheetContent>
       </Sheet>
-      {createdCodes && (
-        <RedemptionsExportDialog
-          data={createdCodes}
-          onClose={() => setCreatedCodes(null)}
-        />
-      )}
-    </>
   )
 }

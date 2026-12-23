@@ -16,17 +16,24 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { Plus, Trash2 } from 'lucide-react'
+import { ChevronDown, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { handleServerError } from '@/lib/handle-server-error'
 
 import { deleteInvalidRedemptions } from '../api'
 import { ERROR_MESSAGES } from '../constants'
+import { RedemptionsExport } from './redemptions-export'
 import { useRedemptions } from './redemptions-provider'
 
 export function RedemptionsPrimaryButtons() {
@@ -60,17 +67,25 @@ export function RedemptionsPrimaryButtons() {
   return (
     <>
       <div className='flex flex-wrap gap-2'>
-        <Button
-          size='sm'
-          variant='outline'
-          onClick={() => setShowDeleteInvalidConfirm(true)}
-        >
-          <Trash2 className='text-destructive h-4 w-4' />
-          {t('Delete Invalid')}
-        </Button>
-        <Button size='sm' onClick={() => setOpen('create')}>
-          <Plus className='h-4 w-4' />
-          {t('Create Code')}
+        <DropdownMenu>
+          <DropdownMenuTrigger render={<Button variant='outline' />}>
+            {t('More')}
+            <ChevronDown />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align='end' className='w-auto'>
+            <DropdownMenuItem
+              className='text-destructive focus:text-destructive'
+              onClick={() => setShowDeleteInvalidConfirm(true)}
+            >
+              <Trash2 />
+              {t('Delete used, disabled and expired codes')}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <RedemptionsExport />
+        <Button onClick={() => setOpen('create')}>
+          <Plus />
+          {t('Create Redemption Code')}
         </Button>
       </div>
 
