@@ -144,6 +144,7 @@ describe('settings catalog', () => {
     ['汇率', 'Currency display'],
     ['飞书', 'Feishu alerts'],
     ['水印', 'Media storage'],
+    ['卡池', 'Video cards'],
     // Names the pages had before.
     ['系统信息', 'Site information'],
     ['支付网关', 'Payment channels'],

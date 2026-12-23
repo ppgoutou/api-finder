@@ -10423,6 +10423,7 @@
     "Public URLs of reference videos": "URL publiques des vidéos de référence",
     "Public URLs of reference audio clips": "URL publiques des audios de référence",
     "The sample creates the task, checks it every 5 seconds, then downloads the video. Put your API key in the {{variable}} environment variable first.": "L’exemple crée la tâche, la vérifie toutes les 5 secondes, puis télécharge la vidéo. Placez d’abord votre clé API dans la variable d’environnement {{variable}}.",
-    "Full video API docs": "Documentation complète de l’API vidéo"
+    "Full video API docs": "Documentation complète de l’API vidéo",
+    "Testers, card pool, packs and handing out cards": "Testeurs, pool de cartes, packs et distribution de cartes"
   }
 }

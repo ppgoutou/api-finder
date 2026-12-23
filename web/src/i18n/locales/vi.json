@@ -10423,6 +10423,7 @@
     "Public URLs of reference videos": "URL công khai của video tham chiếu",
     "Public URLs of reference audio clips": "URL công khai của âm thanh tham chiếu",
     "The sample creates the task, checks it every 5 seconds, then downloads the video. Put your API key in the {{variable}} environment variable first.": "Ví dụ tạo tác vụ, kiểm tra mỗi 5 giây rồi tải video về. Trước tiên hãy đặt khóa API vào biến môi trường {{variable}}.",
-    "Full video API docs": "Tài liệu đầy đủ về API video"
+    "Full video API docs": "Tài liệu đầy đủ về API video",
+    "Testers, card pool, packs and handing out cards": "Người thử nghiệm, nhóm mô hình, gói thẻ và cấp thẻ"
   }
 }
