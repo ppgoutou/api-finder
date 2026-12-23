@@ -10174,6 +10174,12 @@
     "Failed to export the redemption codes": "Не удалось экспортировать коды",
     "Edit redemption code": "Изменить код",
     "Delete used, disabled and expired codes": "Удалить использованные, отключённые и истёкшие коды",
-    "Search by code, name or user": "Поиск по коду, названию или пользователю"
+    "Search by code, name or user": "Поиск по коду, названию или пользователю",
+    "Output video resolution": "Разрешение выходного видео",
+    "Public URLs of reference images": "Публичные URL референсных изображений",
+    "Public URLs of reference videos": "Публичные URL референсных видео",
+    "Public URLs of reference audio clips": "Публичные URL референсных аудио",
+    "The sample creates the task, checks it every 5 seconds, then downloads the video. Put your API key in the {{variable}} environment variable first.": "Пример создаёт задачу, проверяет её каждые 5 секунд и затем скачивает видео. Сначала запишите API-ключ в переменную окружения {{variable}}.",
+    "Full video API docs": "Полная документация по видео API"
   }
 }

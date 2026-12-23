@@ -10174,6 +10174,12 @@
     "Failed to export the redemption codes": "Không xuất được mã đổi",
     "Edit redemption code": "Sửa mã đổi",
     "Delete used, disabled and expired codes": "Xóa mã đã dùng, đã tắt và hết hạn",
-    "Search by code, name or user": "Tìm theo mã, tên hoặc người dùng"
+    "Search by code, name or user": "Tìm theo mã, tên hoặc người dùng",
+    "Output video resolution": "Độ phân giải video đầu ra",
+    "Public URLs of reference images": "URL công khai của ảnh tham chiếu",
+    "Public URLs of reference videos": "URL công khai của video tham chiếu",
+    "Public URLs of reference audio clips": "URL công khai của âm thanh tham chiếu",
+    "The sample creates the task, checks it every 5 seconds, then downloads the video. Put your API key in the {{variable}} environment variable first.": "Ví dụ tạo tác vụ, kiểm tra mỗi 5 giây rồi tải video về. Trước tiên hãy đặt khóa API vào biến môi trường {{variable}}.",
+    "Full video API docs": "Tài liệu đầy đủ về API video"
   }
 }

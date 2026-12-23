@@ -10174,6 +10174,12 @@
     "Failed to export the redemption codes": "兌換碼匯出失敗",
     "Edit redemption code": "編輯兌換碼",
     "Delete used, disabled and expired codes": "刪除已使用、已停用和已過期的兌換碼",
-    "Search by code, name or user": "搜尋兌換碼、名稱或使用者"
+    "Search by code, name or user": "搜尋兌換碼、名稱或使用者",
+    "Output video resolution": "輸出影片解析度",
+    "Public URLs of reference images": "參考圖片的公網網址",
+    "Public URLs of reference videos": "參考影片的公網網址",
+    "Public URLs of reference audio clips": "參考音訊的公網網址",
+    "The sample creates the task, checks it every 5 seconds, then downloads the video. Put your API key in the {{variable}} environment variable first.": "範例會建立任務、每 5 秒查詢一次，完成後下載影片。請先把 API 金鑰寫入環境變數 {{variable}}。",
+    "Full video API docs": "查看完整影片介面文件"
   }
 }

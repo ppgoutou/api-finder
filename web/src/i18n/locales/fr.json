@@ -10174,6 +10174,12 @@
     "Failed to export the redemption codes": "Échec de l'export des codes",
     "Edit redemption code": "Modifier le code",
     "Delete used, disabled and expired codes": "Supprimer les codes utilisés, désactivés et expirés",
-    "Search by code, name or user": "Rechercher par code, nom ou utilisateur"
+    "Search by code, name or user": "Rechercher par code, nom ou utilisateur",
+    "Output video resolution": "Résolution de la vidéo générée",
+    "Public URLs of reference images": "URL publiques des images de référence",
+    "Public URLs of reference videos": "URL publiques des vidéos de référence",
+    "Public URLs of reference audio clips": "URL publiques des audios de référence",
+    "The sample creates the task, checks it every 5 seconds, then downloads the video. Put your API key in the {{variable}} environment variable first.": "L’exemple crée la tâche, la vérifie toutes les 5 secondes, puis télécharge la vidéo. Placez d’abord votre clé API dans la variable d’environnement {{variable}}.",
+    "Full video API docs": "Documentation complète de l’API vidéo"
   }
 }

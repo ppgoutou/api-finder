@@ -10174,6 +10174,12 @@
     "Failed to export the redemption codes": "引き換えコードをエクスポートできませんでした",
     "Edit redemption code": "引き換えコードを編集",
     "Delete used, disabled and expired codes": "使用済み・無効・期限切れのコードを削除",
-    "Search by code, name or user": "コード、名前、ユーザーで検索"
+    "Search by code, name or user": "コード、名前、ユーザーで検索",
+    "Output video resolution": "出力動画の解像度",
+    "Public URLs of reference images": "参照画像の公開 URL",
+    "Public URLs of reference videos": "参照動画の公開 URL",
+    "Public URLs of reference audio clips": "参照音声の公開 URL",
+    "The sample creates the task, checks it every 5 seconds, then downloads the video. Put your API key in the {{variable}} environment variable first.": "このサンプルはタスクを作成し、5 秒ごとに状態を確認して、完了後に動画をダウンロードします。先に API キーを環境変数 {{variable}} に設定してください。",
+    "Full video API docs": "動画 API ドキュメントを見る"
   }
 }

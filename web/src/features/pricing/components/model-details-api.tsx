@@ -25,6 +25,7 @@ import {
   Zap,
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import type { BundledLanguage } from 'shiki/bundle/web'
 
@@ -46,7 +47,11 @@ import {
   formatRateLimit,
   type SupportedParameter,
 } from '../lib/mock-stats'
-import { replaceModelInPath } from '../lib/model-helpers'
+import { isVideoModel, replaceModelInPath } from '../lib/model-helpers'
+import {
+  buildVideoSample,
+  type VideoSampleLang,
+} from '../lib/video-code-sample'
 import type { PricingModel } from '../types'
 
 // ---------------------------------------------------------------------------
@@ -441,14 +446,10 @@ function buildSample(
 // Code samples section
 // ---------------------------------------------------------------------------
 
-function CodeSamplesSection(props: {
-  model: PricingModel
-  endpointMap: Record<string, { path?: string; method?: string }>
-}) {
-  const { t } = useTranslation()
+/** The address API requests go to: the configured server address, or this site. */
+function useApiBaseUrl(): string {
   const { status } = useStatus()
-
-  const baseUrl = useMemo(() => {
+  return useMemo(() => {
     const candidate =
       (status as Record<string, unknown> | null)?.server_address ??
       (status as Record<string, unknown> | null)?.serverAddress ??
@@ -460,6 +461,75 @@ function CodeSamplesSection(props: {
     if (typeof window !== 'undefined') return window.location.origin
     return 'https://api.example.com'
   }, [status])
+}
+
+const VIDEO_LANG_LABELS: Record<VideoSampleLang, string> = {
+  curl: 'cURL',
+  python: 'Python',
+  javascript: 'Node.js',
+}
+
+const VIDEO_API_KEY_ENV = 'API_KEY'
+
+/**
+ * Video models are created through the task API, so their sample is the
+ * create, poll and download flow instead of a chat request.
+ */
+function VideoCodeSamplesSection(props: { model: PricingModel }) {
+  const { t } = useTranslation()
+  const baseUrl = useApiBaseUrl()
+  const [lang, setLang] = useState<VideoSampleLang>('curl')
+
+  const code = buildVideoSample(lang, props.model, {
+    baseUrl,
+    apiKeyEnv: VIDEO_API_KEY_ENV,
+  })
+
+  return (
+    <section>
+      <SectionTitle icon={ScrollText}>{t('Code samples')}</SectionTitle>
+
+      <div className='flex flex-wrap items-center gap-2'>
+        <Tabs
+          value={lang}
+          onValueChange={(v) => setLang(v as VideoSampleLang)}
+          className='ml-auto'
+        >
+          <TabsList className='bg-muted/40 h-8 p-0.5'>
+            {(Object.keys(VIDEO_LANG_LABELS) as VideoSampleLang[]).map((l) => (
+              <TabsTrigger key={l} value={l} className='h-7 px-2.5 text-xs'>
+                {VIDEO_LANG_LABELS[l]}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+      </div>
+
+      <div className='mt-3'>
+        <CodeBlock code={code} language={LANG_HIGHLIGHT[lang]}>
+          <CodeBlockCopyButton />
+        </CodeBlock>
+      </div>
+
+      <p className='text-muted-foreground mt-2 text-xs'>
+        {t(
+          'The sample creates the task, checks it every 5 seconds, then downloads the video. Put your API key in the {{variable}} environment variable first.',
+          { variable: VIDEO_API_KEY_ENV }
+        )}{' '}
+        <Link to='/docs' className='text-foreground underline'>
+          {t('Full video API docs')}
+        </Link>
+      </p>
+    </section>
+  )
+}
+
+function CodeSamplesSection(props: {
+  model: PricingModel
+  endpointMap: Record<string, { path?: string; method?: string }>
+}) {
+  const { t } = useTranslation()
+  const baseUrl = useApiBaseUrl()
 
   const endpoints = useMemo(() => {
     const types = props.model.supported_endpoint_types || []
@@ -765,7 +835,14 @@ export function ModelDetailsApi(props: {
 }) {
   return (
     <div className='space-y-6'>
-      <CodeSamplesSection model={props.model} endpointMap={props.endpointMap} />
+      {isVideoModel(props.model) ? (
+        <VideoCodeSamplesSection model={props.model} />
+      ) : (
+        <CodeSamplesSection
+          model={props.model}
+          endpointMap={props.endpointMap}
+        />
+      )}
       <AuthSection />
       <SupportedParametersSection model={props.model} />
       <RateLimitsSection model={props.model} />
