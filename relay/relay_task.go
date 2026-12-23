@@ -360,10 +360,8 @@ func RelayTaskSubmit(c *gin.Context, info *relaycommon.RelayInfo) (*TaskSubmitRe
 	// A user in the video card pool pays a pool model with cards, never with
 	// quota: too few cards refuse the request.
 	if info.Billing == nil && !info.PriceData.FreeModel {
-		if cards, resolution, ok := service.VideoCardCost(info); ok {
-			if taskErr := service.PreConsumeVideoCards(c, info, cards, resolution); taskErr != nil {
-				return nil, taskErr
-			}
+		if taskErr := service.PayWithVideoCards(c, info); taskErr != nil {
+			return nil, taskErr
 		}
 	}
 	if info.Billing == nil && !info.PriceData.FreeModel {

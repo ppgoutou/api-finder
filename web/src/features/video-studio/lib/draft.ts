@@ -75,10 +75,13 @@ export function studioModelsFromPricing(
       getVideoPricing(model) ??
       getPerVideoPricing(model) ??
       getTokenVideoPricing(model)
-    const resolutions =
-      pricing?.optionField === 'resolution'
-        ? pricing.rows.map((row) => row.option)
-        : expressionPricedResolutions(model)
+    let resolutions = model.video_card?.resolutions
+    if (!resolutions) {
+      resolutions =
+        pricing?.optionField === 'resolution'
+          ? pricing.rows.map((row) => row.option)
+          : expressionPricedResolutions(model)
+    }
     if (resolutions.length === 0) return []
     const declaredRatios = model.model_limits?.ratios ?? []
     const limits = model.model_limits

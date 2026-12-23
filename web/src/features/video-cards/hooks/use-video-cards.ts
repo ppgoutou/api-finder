@@ -36,6 +36,8 @@ export interface VideoCardsState {
    * and nothing about cards is shown to them.
    */
   open: boolean
+  /** The pool is not open to everyone yet. */
+  testing: boolean
   loading: boolean
   /** Cards the user can spend on the site. */
   cards: number
@@ -76,6 +78,7 @@ export function useVideoCards(): VideoCardsState {
   const data = query.data
   return {
     open: data?.open === true,
+    testing: data?.testing !== false,
     loading: query.isLoading,
     cards: data?.cards ?? 0,
     apiCards: data?.api_cards ?? 0,

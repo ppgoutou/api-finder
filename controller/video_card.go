@@ -2,6 +2,7 @@ package controller
 
 import (
 	"errors"
+	"maps"
 	"net/http"
 	"slices"
 	"strconv"
@@ -18,11 +19,14 @@ import (
 
 const (
 	maxVideoCardTesters    = 500
+	maxVideoCardWalletIds  = 5000
 	maxVideoCardPoolModels = 200
 	maxVideoCardPacks      = 12
 	maxVideoCardValidDays  = 3650
 	maxVideoCardPackCNY    = 100000
 	maxVideoCardNoteLength = 200
+
+	videoCardOpenToAllKey = "video_card_setting.open_to_all"
 )
 
 type videoCardPoolItem struct {
@@ -95,8 +99,8 @@ func videoCardPayMethods() []string {
 func GetVideoCards(c *gin.Context) {
 	userId := c.GetInt("id")
 	setting := operation_setting.GetVideoCardSetting()
-	if !setting.OpenTo(userId) {
-		common.ApiSuccess(c, gin.H{"open": false})
+	if !model.VideoCardsOpenTo(userId) {
+		common.ApiSuccess(c, gin.H{"open": false, "testing": !setting.OpenToEveryone()})
 		return
 	}
 	batches, err := model.GetVideoCardBatches(userId)
@@ -118,6 +122,7 @@ func GetVideoCards(c *gin.Context) {
 	}
 	common.ApiSuccess(c, gin.H{
 		"open":                true,
+		"testing":             !setting.OpenToEveryone(),
 		"cards":               cards,
 		"api_cards":           apiCards,
 		"batches":             batches,
@@ -135,7 +140,7 @@ func GetVideoCards(c *gin.Context) {
 // GetVideoCardLogs returns a page of the signed-in user's card movements.
 func GetVideoCardLogs(c *gin.Context) {
 	userId := c.GetInt("id")
-	if !operation_setting.GetVideoCardSetting().OpenTo(userId) {
+	if !model.VideoCardsOpenTo(userId) {
 		common.ApiErrorT(c, "Video cards are not available for your account")
 		return
 	}
@@ -164,7 +169,7 @@ type videoCardPurchaseRequest struct {
 func PurchaseVideoCards(c *gin.Context) {
 	userId := c.GetInt("id")
 	setting := operation_setting.GetVideoCardSetting()
-	if !setting.OpenTo(userId) {
+	if !model.VideoCardsOpenTo(userId) {
 		paymentError(c, common.NewMessage("Video cards are not available for your account"))
 		return
 	}
@@ -219,7 +224,10 @@ type videoCardTester struct {
 
 type videoCardSettings struct {
 	Enabled           bool                              `json:"enabled"`
+	OpenToAll         bool                              `json:"open_to_all"`
 	TesterUserIds     []int                             `json:"tester_user_ids"`
+	WalletUserIds     []int                             `json:"wallet_user_ids"`
+	StopAtLoss        bool                              `json:"stop_at_loss"`
 	Pool              []videoCardPoolItem               `json:"pool"`
 	Packs             []operation_setting.VideoCardPack `json:"packs"`
 	PurchaseValidDays int                               `json:"purchase_valid_days"`
@@ -228,23 +236,70 @@ type videoCardSettings struct {
 	Testers []videoCardTester `json:"testers,omitempty"`
 	// Models are the per-video models on sale, which the pool is picked from;
 	// they are not saved either.
-	Models []model.PerVideoModel `json:"models,omitempty"`
+	Models []videoCardPoolCandidate `json:"models,omitempty"`
+}
+
+// videoCardPoolCandidate is a model the pool may take in, with what it costs.
+type videoCardPoolCandidate struct {
+	model.PerVideoModel
+	// Costs are per resolution, one entry without a name for a model that has
+	// no choice of resolution; a resolution whose cost is unknown is left out.
+	Costs            []videoCardSupplyCost `json:"costs"`
+	MinMarginPercent float64               `json:"min_margin_percent"`
+}
+
+// videoCardSupplyCost is what one video costs in yuan on the cheapest and the
+// dearest supply line.
+type videoCardSupplyCost struct {
+	Resolution string  `json:"resolution"`
+	LowCNY     float64 `json:"low_cny"`
+	HighCNY    float64 `json:"high_cny"`
+}
+
+func videoCardPoolCandidates() []videoCardPoolCandidate {
+	candidates := []videoCardPoolCandidate{}
+	// Costs are turned into yuan at the rate packs are priced at.
+	perYuan, rateErr := model.VideoCardPackQuota(operation_setting.VideoCardPack{Cards: 1, PriceCNY: 1})
+	for _, offered := range model.PerVideoModels(model.GetPricing()) {
+		candidate := videoCardPoolCandidate{PerVideoModel: offered, Costs: []videoCardSupplyCost{},
+			MinMarginPercent: model.VideoCardMinMargin(offered.Model) * 100}
+		resolutions := offered.Resolutions
+		if len(resolutions) == 0 {
+			resolutions = []string{""}
+		}
+		for _, resolution := range resolutions {
+			low, high, ok := model.VideoCardSupplyCosts(offered.Model, resolution)
+			if !ok || rateErr != nil {
+				continue
+			}
+			rate := common.QuotaPerUnit / float64(perYuan)
+			candidate.Costs = append(candidate.Costs, videoCardSupplyCost{Resolution: resolution, LowCNY: low * rate, HighCNY: high * rate})
+		}
+		candidates = append(candidates, candidate)
+	}
+	return candidates
 }
 
 func currentVideoCardSettings() videoCardSettings {
 	setting := operation_setting.GetVideoCardSetting()
 	settings := videoCardSettings{
 		Enabled:           setting.Enabled,
+		OpenToAll:         setting.OpenToAll,
 		TesterUserIds:     slices.Clone(setting.TesterUserIds),
+		WalletUserIds:     slices.Clone(setting.WalletUserIds),
+		StopAtLoss:        setting.StopAtLoss,
 		Pool:              videoCardPoolItems(setting),
 		Packs:             slices.Clone(setting.Packs),
 		PurchaseValidDays: setting.ValidDays(false),
 		GiftValidDays:     setting.ValidDays(true),
 		Testers:           make([]videoCardTester, 0, len(setting.TesterUserIds)),
-		Models:            model.PerVideoModels(model.GetPricing()),
+		Models:            videoCardPoolCandidates(),
 	}
 	if settings.TesterUserIds == nil {
 		settings.TesterUserIds = []int{}
+	}
+	if settings.WalletUserIds == nil {
+		settings.WalletUserIds = []int{}
 	}
 	if settings.Packs == nil {
 		settings.Packs = []operation_setting.VideoCardPack{}
@@ -263,12 +318,12 @@ func validVideoCardCount(cards int) bool {
 }
 
 func (s videoCardSettings) valid() bool {
-	if len(s.TesterUserIds) > maxVideoCardTesters || len(s.Pool) > maxVideoCardPoolModels || len(s.Packs) > maxVideoCardPacks ||
+	if len(s.TesterUserIds) > maxVideoCardTesters || len(s.WalletUserIds) > maxVideoCardWalletIds || len(s.Pool) > maxVideoCardPoolModels || len(s.Packs) > maxVideoCardPacks ||
 		s.PurchaseValidDays < 1 || s.PurchaseValidDays > maxVideoCardValidDays ||
 		s.GiftValidDays < 1 || s.GiftValidDays > maxVideoCardValidDays {
 		return false
 	}
-	if slices.ContainsFunc(s.TesterUserIds, func(id int) bool { return id <= 0 }) {
+	if slices.ContainsFunc(slices.Concat(s.TesterUserIds, s.WalletUserIds), func(id int) bool { return id <= 0 }) {
 		return false
 	}
 	models := map[string]bool{}
@@ -295,13 +350,30 @@ func (s videoCardSettings) valid() bool {
 	return true
 }
 
+// sellsCards reports whether customers can get cards and spend them: opening the
+// pool to all takes the per-video prices away, so it needs both.
+func (s videoCardSettings) sellsCards() bool {
+	return len(s.Packs) > 0 && slices.ContainsFunc(s.Pool, func(item videoCardPoolItem) bool {
+		if item.Cards > 0 {
+			return true
+		}
+		for _, cards := range item.ResolutionCards {
+			if cards > 0 {
+				return true
+			}
+		}
+		return false
+	})
+}
+
+// sortedUserIds is the IDs in order, each once.
+func sortedUserIds(ids []int) []int {
+	sorted := append([]int{}, ids...)
+	slices.Sort(sorted)
+	return slices.Compact(sorted)
+}
+
 func (s videoCardSettings) options() (map[string]string, error) {
-	testers := slices.Clone(s.TesterUserIds)
-	slices.Sort(testers)
-	testers = slices.Compact(testers)
-	if testers == nil {
-		testers = []int{}
-	}
 	pool := make(map[string]operation_setting.VideoCardPoolModel, len(s.Pool))
 	for _, item := range s.Pool {
 		pool[item.Model] = operation_setting.VideoCardPoolModel{Cards: item.Cards, ResolutionCards: item.ResolutionCards}
@@ -313,11 +385,14 @@ func (s videoCardSettings) options() (map[string]string, error) {
 	slices.SortFunc(packs, func(a, b operation_setting.VideoCardPack) int { return a.Cards - b.Cards })
 	options := map[string]string{
 		"video_card_setting.enabled":             strconv.FormatBool(s.Enabled),
+		videoCardOpenToAllKey:                    strconv.FormatBool(s.OpenToAll),
+		"video_card_setting.stop_at_loss":        strconv.FormatBool(s.StopAtLoss),
 		"video_card_setting.purchase_valid_days": strconv.Itoa(s.PurchaseValidDays),
 		"video_card_setting.gift_valid_days":     strconv.Itoa(s.GiftValidDays),
 	}
 	for key, value := range map[string]any{
-		"video_card_setting.tester_user_ids": testers,
+		"video_card_setting.tester_user_ids": sortedUserIds(s.TesterUserIds),
+		"video_card_setting.wallet_user_ids": sortedUserIds(s.WalletUserIds),
 		"video_card_setting.pool":            pool,
 		"video_card_setting.packs":           packs,
 	} {
@@ -342,19 +417,71 @@ func UpdateVideoCardSettings(c *gin.Context) {
 		common.ApiErrorStatus(c, http.StatusBadRequest, common.NewMessage("Invalid video card settings"))
 		return
 	}
+	if request.OpenToAll && (!request.Enabled || !request.sellsCards()) {
+		common.ApiErrorStatus(c, http.StatusBadRequest, common.NewMessage("Before opening video cards to everyone, turn them on, put a model in the pool and add a pack"))
+		return
+	}
 	options, err := request.options()
 	if err != nil {
 		common.ApiError(c, err)
 		return
 	}
-	for key, value := range options {
-		if err := model.UpdateOption(key, value); err != nil {
+	// The pool opens last: the customers listed to keep wallet billing, the
+	// models and the packs must be in place by then.
+	keys := slices.DeleteFunc(slices.Sorted(maps.Keys(options)), func(key string) bool { return key == videoCardOpenToAllKey })
+	for _, key := range append(keys, videoCardOpenToAllKey) {
+		if err := model.UpdateOption(key, options[key]); err != nil {
 			common.ApiError(c, err)
 			return
 		}
 	}
-	recordManageAudit(c, "video_card.settings", map[string]any{"enabled": request.Enabled, "testers": len(request.TesterUserIds)})
+	recordManageAudit(c, "video_card.settings", map[string]any{"enabled": request.Enabled, "open_to_all": request.OpenToAll, "testers": len(request.TesterUserIds)})
 	common.ApiSuccess(c, currentVideoCardSettings())
+}
+
+// videoCardCallerDays is how far back the search for API customers looks.
+const videoCardCallerDays = 30
+
+type videoCardAPICaller struct {
+	model.ModelAPICaller
+	Username string `json:"username"`
+}
+
+// GetVideoCardAPICallers lists the customers who lately called the per-video
+// models through an API key, to keep them on wallet billing when the pool opens
+// to all. Testers and partners are left out: neither needs to be listed.
+func GetVideoCardAPICallers(c *gin.Context) {
+	setting := operation_setting.GetVideoCardSetting()
+	names := []string{}
+	for _, offered := range model.PerVideoModels(model.GetPricing()) {
+		names = append(names, offered.Model)
+	}
+	for name := range setting.Pool {
+		if !slices.Contains(names, name) {
+			names = append(names, name)
+		}
+	}
+	found, err := model.GetModelAPICallers(names, common.GetTimestamp()-videoCardCallerDays*24*3600, maxVideoCardWalletIds)
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	callers := []videoCardAPICaller{}
+	for _, caller := range found {
+		if slices.Contains(setting.TesterUserIds, caller.UserId) {
+			continue
+		}
+		user, err := model.GetUserCache(caller.UserId)
+		if err != nil {
+			// A deleted account calls nothing any more.
+			continue
+		}
+		if _, partner := operation_setting.GetPartnerPricing(user.Group); partner {
+			continue
+		}
+		callers = append(callers, videoCardAPICaller{ModelAPICaller: caller, Username: user.Username})
+	}
+	common.ApiSuccess(c, gin.H{"days": videoCardCallerDays, "callers": callers})
 }
 
 // videoCardCostDays is how far back the cost overview looks.

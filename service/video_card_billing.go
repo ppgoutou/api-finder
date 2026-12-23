@@ -28,6 +28,9 @@ const (
 	// VideoCardsInsufficientCode refuses a pool model's request from a user
 	// who has too few cards for it.
 	VideoCardsInsufficientCode = "video_cards_insufficient"
+	// VideoCardNotOfferedCode refuses a request the user could only pay with
+	// cards when the pool does not offer it, or not at what it costs now.
+	VideoCardNotOfferedCode = "video_card_not_offered"
 )
 
 // VideoCardBilling is the billing session of a task paid with video cards.
@@ -96,12 +99,8 @@ func (b *VideoCardBilling) Reserve(int) error { return nil }
 
 // videoCardUsage reads the resolution and the number of videos a request
 // asks for from its usage facts; a request without them is one video.
-func videoCardUsage(info *relaycommon.RelayInfo) (resolution string, videos int) {
+func videoCardUsage(facts map[string]any) (resolution string, videos int) {
 	videos = 1
-	if info.TieredBillingSnapshot == nil {
-		return "", videos
-	}
-	facts := info.TieredBillingSnapshot.UsageFacts
 	if value, ok := facts["resolution"].(string); ok {
 		resolution = strings.ToLower(strings.TrimSpace(value))
 	}
@@ -122,16 +121,65 @@ func videoCardUsage(info *relaycommon.RelayInfo) (resolution string, videos int)
 // paid with cards at all: the user must take part in the card pool and the
 // pool must offer the model at this resolution.
 func VideoCardCost(info *relaycommon.RelayInfo) (cards int, resolution string, ok bool) {
-	setting := operation_setting.GetVideoCardSetting()
-	if info == nil || !setting.OpenTo(info.UserId) {
+	if info == nil {
 		return 0, "", false
 	}
-	resolution, videos := videoCardUsage(info)
-	perVideo, offered := setting.CardsFor(info.OriginModelName, resolution)
-	if !offered {
+	var facts map[string]any
+	if info.TieredBillingSnapshot != nil {
+		facts = info.TieredBillingSnapshot.UsageFacts
+	}
+	resolution, videos := videoCardUsage(facts)
+	perVideo, offered := operation_setting.GetVideoCardSetting().CardsFor(info.OriginModelName, resolution)
+	if !offered || !model.VideoCardsOpenTo(info.UserId) {
 		return 0, resolution, false
 	}
 	return perVideo * videos, resolution, true
+}
+
+// PayWithVideoCards takes the cards of a request that costs cards. It leaves
+// info.Billing nil for a request paid from the wallet: any model not priced per
+// video, and every model for a user outside the card pool. A model of the pool,
+// or priced per video, is never sold to the others for balance, so what the pool
+// does not offer is refused.
+func PayWithVideoCards(c *gin.Context, info *relaycommon.RelayInfo) *taskdto.TaskError {
+	if cards, resolution, ok := VideoCardCost(info); ok {
+		if operation_setting.GetVideoCardSetting().StopAtLoss {
+			if margin, known := videoCardMargin(info, cards); known && margin < model.VideoCardMinMargin(info.OriginModelName) {
+				logger.LogWarn(c, common.LogText("video cards refused %s at %q on channel %d: margin %.1f%%", info.OriginModelName, resolution, info.ChannelId, margin*100))
+				return videoCardNotOffered("the cards of this request are worth less than it costs")
+			}
+		}
+		return PreConsumeVideoCards(c, info, cards, resolution)
+	}
+	if !model.VideoCardsOpenTo(info.UserId) {
+		return nil
+	}
+	_, inPool := operation_setting.GetVideoCardSetting().Pool[info.OriginModelName]
+	if inPool || model.ModelPerVideo(info.OriginModelName) {
+		return videoCardNotOffered("this model or resolution is not on offer for video cards")
+	}
+	return nil
+}
+
+func videoCardNotOffered(reason string) *taskdto.TaskError {
+	taskErr := TaskErrorWrapperLocal(errors.New(reason), VideoCardNotOfferedCode, http.StatusBadRequest)
+	taskErr.NoRetry = true
+	return taskErr
+}
+
+// videoCardMargin is the gross margin of a request on the line about to serve
+// it, taking its cards at what they sell for; unknown without a pack on sale or
+// without the line's price.
+func videoCardMargin(info *relaycommon.RelayInfo, cards int) (float64, bool) {
+	value, ok := model.VideoCardValue()
+	if !ok || info.ChannelMeta == nil {
+		return 0, false
+	}
+	supply, ok := videoCardSupplyQuota(info)
+	if !ok {
+		return 0, false
+	}
+	return 1 - float64(supply)/(value*float64(cards)), true
 }
 
 // PreConsumeVideoCards takes the request's cards and makes them its billing
@@ -171,7 +219,7 @@ func videoCardSupplyQuota(info *relaycommon.RelayInfo) (int, bool) {
 	}
 	if cost, perVideo, ok := model.RouteLineRequestCost(info.OriginModelName, info.ChannelId, facts); ok {
 		if perVideo {
-			_, videos := videoCardUsage(info)
+			_, videos := videoCardUsage(facts)
 			cost = info.PriceData.ApplyOtherRatiosToFloat(cost * float64(videos))
 		}
 		return common.QuotaRound(cost * common.QuotaPerUnit), true

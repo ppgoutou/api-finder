@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/pkg/jsplugin"
+	"github.com/QuantumNous/new-api/setting/billing_setting"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -59,10 +61,10 @@ func TestVideoCardSettingOpenAndCost(t *testing.T) {
 			"closed": {Cards: 0, ResolutionCards: map[string]int{"720p": 1}},
 		},
 	}
-	assert.True(t, setting.OpenTo(7))
-	assert.False(t, setting.OpenTo(8), "a user off the tester list stays outside the pool")
+	assert.True(t, setting.IsTester(7))
+	assert.False(t, setting.IsTester(8), "a user off the tester list stays outside the pool")
 	setting.Enabled = false
-	assert.False(t, setting.OpenTo(7), "the switch closes the pool to testers too")
+	assert.False(t, setting.IsTester(7), "the switch closes the pool to testers too")
 
 	cases := []struct {
 		model, resolution string
@@ -464,4 +466,92 @@ func TestVideoCardCostStatsCoverKeptCardsOnly(t *testing.T) {
 	var returned VideoCardBatch
 	require.NoError(t, DB.Order("id desc").First(&returned).Error)
 	assert.Equal(t, 333, returned.PaidQuota)
+}
+
+func TestVideoCardsOpenTo(t *testing.T) {
+	setupVideoCardTest(t, operation_setting.VideoCardSetting{Enabled: true, TesterUserIds: []int{941, 944}, WalletUserIds: []int{943, 944}})
+	partners := operation_setting.GetPartnerPricingSetting()
+	previous := partners.Groups
+	partners.Groups = map[string]operation_setting.PartnerPricing{"bigco": {Margin: 0.28, ChannelGroup: "default"}}
+	t.Cleanup(func() { partners.Groups = previous })
+	for id := 941; id <= 945; id++ {
+		insertVideoCardUser(t, id, 0)
+	}
+	require.NoError(t, DB.Model(&User{}).Where("id = ?", 945).Update("group", "bigco").Error)
+	setting := operation_setting.GetVideoCardSetting()
+
+	cases := []struct {
+		name            string
+		userId          int
+		testing, opened bool
+	}{
+		{"a tester", 941, true, true},
+		{"any other user", 942, false, true},
+		{"a customer listed to keep wallet billing", 943, false, false},
+		{"a tester also on that list", 944, true, true},
+		{"a margin-priced partner", 945, false, false},
+		{"nobody signed in", 0, false, false},
+	}
+	for _, tc := range cases {
+		setting.Enabled, setting.OpenToAll = true, false
+		assert.Equal(t, tc.testing, VideoCardsOpenTo(tc.userId), "%s, in testing", tc.name)
+		setting.OpenToAll = true
+		assert.Equal(t, tc.opened, VideoCardsOpenTo(tc.userId), "%s, open to all", tc.name)
+		setting.Enabled = false
+		assert.False(t, VideoCardsOpenTo(tc.userId), "%s, switched off", tc.name)
+	}
+}
+
+func TestSoldForVideoCardsHidesPrices(t *testing.T) {
+	setupVideoCardTest(t, operation_setting.VideoCardSetting{Pool: map[string]operation_setting.VideoCardPoolModel{
+		"flat": {ResolutionCards: map[string]int{"720p": 1, "4k": 0}},
+	}})
+	perVideo := func(name string) Pricing {
+		return Pricing{ModelName: name, BillingMode: billing_setting.BillingModeTieredExpr, BillingExpr: `u("videos") * 0.6`, OfficialPriceExpr: "1",
+			BillingUsageSchema: map[string]jsplugin.UsageFieldSchema{"resolution": {Type: "string", Enum: []string{"720P", "4K"}}}}
+	}
+	list := []Pricing{
+		{ModelName: "per-second", BillingMode: billing_setting.BillingModeTieredExpr, BillingExpr: `u("seconds") * 0.1`},
+		perVideo("flat"),
+		perVideo("flat-not-in-pool"),
+	}
+
+	public := SoldForVideoCards(list, false)
+	require.Len(t, public, 2, "a per-video model the pool does not offer is not on sale at all")
+	assert.Equal(t, list[0], public[0], "a model priced by the second is untouched")
+	assert.Equal(t, &VideoCardOffer{Resolutions: []string{"720P"}}, public[1].VideoCard)
+	encoded, err := common.Marshal(public[1])
+	require.NoError(t, err)
+	assert.NotContains(t, string(encoded), "0.6")
+	assert.Empty(t, public[1].OfficialPriceExpr)
+	assert.NotEmpty(t, public[1].BillingUsageSchema, "the creation page still reads the model's options")
+
+	admin := SoldForVideoCards(list, true)
+	require.Len(t, admin, 3)
+	assert.Equal(t, list[1].BillingExpr, admin[1].BillingExpr)
+	assert.Equal(t, &VideoCardOffer{Resolutions: []string{}}, admin[2].VideoCard)
+	assert.Nil(t, list[1].VideoCard, "the cached list is not changed")
+}
+
+func TestGetModelAPICallers(t *testing.T) {
+	setupVideoCardTest(t, operation_setting.VideoCardSetting{})
+	add := func(userId, logType int, modelName string, tokenId int, createdAt int64) {
+		require.NoError(t, LOG_DB.Create(&Log{UserId: userId, Type: logType, ModelName: modelName, TokenId: tokenId, CreatedAt: createdAt}).Error)
+	}
+	add(951, LogTypeConsume, "flat", 3, 1100)
+	add(952, LogTypeConsume, "flat", 4, 1100)
+	add(952, LogTypeConsume, "flat-2", 4, 1300)
+	add(953, LogTypeConsume, "flat", 0, 1100)
+	add(954, LogTypeConsume, "flat", 5, 900)
+	add(955, LogTypeConsume, "per-second", 6, 1100)
+	add(956, LogTypeError, "flat", 7, 1100)
+
+	callers, err := GetModelAPICallers([]string{"flat", "flat-2"}, 1000, 10)
+	require.NoError(t, err)
+	assert.Equal(t, []ModelAPICaller{{UserId: 952, Requests: 2, LastAt: 1300}, {UserId: 951, Requests: 1, LastAt: 1100}}, callers,
+		"only charged requests of these models, with a key, in the period")
+
+	callers, err = GetModelAPICallers(nil, 0, 10)
+	require.NoError(t, err)
+	assert.Empty(t, callers)
 }

@@ -62,7 +62,7 @@ export function usePricingData(enabled = true, live = false, quiet = false) {
     [status?.usd_exchange_rate, priceRate]
   )
 
-  const models = useMemo(() => {
+  const allModels = useMemo(() => {
     if (!data?.data || !data?.vendors) return []
 
     const vendorMap = new Map(data.vendors.map((v) => [v.id, v]))
@@ -87,6 +87,15 @@ export function usePricingData(enabled = true, live = false, quiet = false) {
       }
     })
   }, [data, language])
+  // Every page that shows a price leaves out the models sold for video cards.
+  const models = useMemo(
+    () => allModels.filter((model) => !model.video_card),
+    [allModels]
+  )
+  const cardModels = useMemo(
+    () => allModels.filter((model) => model.video_card),
+    [allModels]
+  )
 
   const categories = useMemo(() => {
     if (!data?.categories) return EMPTY_CATEGORIES
@@ -100,6 +109,10 @@ export function usePricingData(enabled = true, live = false, quiet = false) {
 
   return {
     models,
+    /** The models sold for video cards, which have no price to show. */
+    cardModels,
+    /** Both of the above, in the server's order. */
+    allModels,
     vendors: data?.vendors ?? [],
     categories,
     groupRatio: data?.group_ratio ?? {},

@@ -36,8 +36,11 @@ type Pricing struct {
 	Tags                  string                 `json:"tags,omitempty"`
 	VendorID              int                    `json:"vendor_id,omitempty"`
 	// Unavailable marks a listed model that refuses new requests for now.
-	Unavailable            bool                    `json:"unavailable,omitempty"`
-	UnavailableReason      string                  `json:"unavailable_reason,omitempty"`
+	Unavailable       bool   `json:"unavailable,omitempty"`
+	UnavailableReason string `json:"unavailable_reason,omitempty"`
+	// VideoCard is set on a model the viewer gets for video cards alone; filled
+	// per request, never cached.
+	VideoCard              *VideoCardOffer         `json:"video_card,omitempty"`
 	QuotaType              int                     `json:"quota_type"`
 	ModelRatio             float64                 `json:"model_ratio"`
 	ModelPrice             float64                 `json:"model_price"`
@@ -559,22 +562,26 @@ type PerVideoModel struct {
 	Unavailable bool `json:"unavailable,omitempty"`
 }
 
+// PerVideo reports whether the model is charged by its number of videos alone.
+// One whose price also counts anything else, such as seconds, is not.
+func (p Pricing) PerVideo() bool {
+	if p.BillingMode != billing_setting.BillingModeTieredExpr {
+		return false
+	}
+	used := billingexpr.UsedUsageKeys(p.BillingExpr)
+	for key := range used {
+		if key != "videos" && len(p.BillingUsageSchema[key].Enum) == 0 {
+			return false
+		}
+	}
+	return used["videos"]
+}
+
 // PerVideoModels picks the models charged by their number of videos alone.
-// One whose price also counts anything else, such as seconds, is left out.
 func PerVideoModels(pricings []Pricing) []PerVideoModel {
 	models := []PerVideoModel{}
 	for _, pricing := range pricings {
-		if pricing.BillingMode != billing_setting.BillingModeTieredExpr {
-			continue
-		}
-		used := billingexpr.UsedUsageKeys(pricing.BillingExpr)
-		perVideo := used["videos"]
-		for key := range used {
-			if key != "videos" && len(pricing.BillingUsageSchema[key].Enum) == 0 {
-				perVideo = false
-			}
-		}
-		if !perVideo {
+		if !pricing.PerVideo() {
 			continue
 		}
 		resolutions := make([]string, 0, len(pricing.BillingUsageSchema["resolution"].Enum))

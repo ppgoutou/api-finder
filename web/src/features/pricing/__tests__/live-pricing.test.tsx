@@ -24,6 +24,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { api } from '@/lib/api'
 
 import { usePricingData } from '../hooks/use-pricing-data'
+import type { PricingModel } from '../types'
 
 function pricingResponse(names: string[]) {
   return {
@@ -88,4 +89,31 @@ describe('usePricingData live mode', () => {
       )
     }
   )
+
+  it('keeps the models sold for video cards out of the priced list', async () => {
+    const response = pricingResponse(['seedance-2.5', 'magi-2'])
+    const rows: PricingModel[] = response.data.data
+    rows[1].video_card = { resolutions: ['1080p'] }
+    vi.spyOn(api, 'get').mockImplementation(async (url: string) =>
+      url === '/api/pricing' ? response : { data: { success: true } }
+    )
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+    const { result } = renderHook(() => usePricingData(true, true), {
+      wrapper: (props: { children: ReactNode }) => (
+        <QueryClientProvider client={queryClient}>
+          {props.children}
+        </QueryClientProvider>
+      ),
+    })
+
+    await waitFor(() => expect(result.current.allModels).toHaveLength(2))
+    expect(result.current.models.map((m) => m.model_name)).toEqual([
+      'seedance-2.5',
+    ])
+    expect(result.current.cardModels.map((m) => m.model_name)).toEqual([
+      'magi-2',
+    ])
+  })
 })

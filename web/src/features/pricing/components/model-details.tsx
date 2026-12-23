@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
+import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import {
   ArrowLeft,
   CalendarClock,
@@ -1394,6 +1394,7 @@ export function ModelDetails() {
 
   const {
     models,
+    cardModels,
     groupRatio,
     usableGroup,
     endpointMap,
@@ -1436,6 +1437,30 @@ export function ModelDetails() {
               <Skeleton key={`section-${key}`} className='h-24 w-full' />
             ))}
           </div>
+        </div>
+      </PublicLayout>
+    )
+  }
+
+  if (cardModels.some((item) => item.model_name === modelId)) {
+    return (
+      <PublicLayout>
+        <div className='mx-auto max-w-2xl px-4 text-center sm:px-6'>
+          <h2 className='mb-1 text-base font-semibold'>
+            {t('This model is paid for with video cards')}
+          </h2>
+          <p className='text-muted-foreground mb-4 text-sm'>
+            {t(
+              'The video card page lists its resolutions and how many cards each takes.'
+            )}
+          </p>
+          <Button
+            size='sm'
+            nativeButton={false}
+            render={<Link to='/video-cards' />}
+          >
+            {t('See video cards')}
+          </Button>
         </div>
       </PublicLayout>
     )

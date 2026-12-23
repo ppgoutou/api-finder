@@ -15,6 +15,7 @@ import (
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/setting/config"
+	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"github.com/QuantumNous/new-api/setting/ratio_setting"
 	"github.com/QuantumNous/new-api/setting/system_setting"
 
@@ -355,6 +356,34 @@ func TestRouteMarginFloorKeepsLossMakingLinesOff(t *testing.T) {
 	partnerShort := partnerRequest(`{"model":"clip","seconds":3}`)
 	assert.Equal(t, []int{1, 1}, attempts("default", partnerShort), "when no line earns the partner's margin, the site's floor alone applies")
 	require.NoError(t, config.GlobalConfig.LoadFromDB(partnerSaved))
+
+	// Two cards sold for $0.28 each bring $0.56: enough for 3 seconds on line 1
+	// at $0.30, too little for the $0.50 of line 2 at the 15% floor.
+	cardSetting, previousRate := operation_setting.GetVideoCardSetting(), operation_setting.USDExchangeRate
+	previousCards := *cardSetting
+	t.Cleanup(func() { *cardSetting, operation_setting.USDExchangeRate = previousCards, previousRate })
+	operation_setting.USDExchangeRate = 5
+	*cardSetting = operation_setting.VideoCardSetting{Enabled: true, TesterUserIds: []int{31}, StopAtLoss: true,
+		Pool:  map[string]operation_setting.VideoCardPoolModel{"clip": {Cards: 2}},
+		Packs: []operation_setting.VideoCardPack{{Cards: 10, PriceCNY: 14}}}
+	cardRequest := func(body string) *gin.Context {
+		t.Helper()
+		context, _ := gin.CreateTestContext(httptest.NewRecorder())
+		context.Request = httptest.NewRequest(http.MethodPost, "/v1/videos", strings.NewReader(body))
+		context.Request.Header.Set("Content-Type", "application/json")
+		context.Set("id", 31)
+		common.SetContextKey(context, constant.ContextKeyUserGroup, "cheap")
+		common.SetContextKey(context, constant.ContextKeyUsingGroup, "cheap")
+		service.AddRouteUsageFilter(context, "clip")
+		service.AddRouteMarginFilter(context, "clip")
+		return context
+	}
+	assert.Equal(t, &service.RouteMarginDecision{Floor: 0.15, Lines: []service.RouteMarginLine{
+		{ChannelID: 1, Margin: 0.4643}, {ChannelID: 2, Margin: 0.1071, Excluded: true},
+	}}, service.RouteMarginDecisionOf(cardRequest(`{"model":"clip","seconds":3}`)), "a card request is judged on its cards, not on the group's price")
+	cardSetting.StopAtLoss = false
+	assert.False(t, service.RouteMarginExcluded(cardRequest(`{"model":"clip","seconds":30}`)), "with the stop off a card request may go to any line")
+	*cardSetting = previousCards
 
 	cheap := request("cheap", `{"model":"clip","seconds":3}`)
 	assert.Empty(t, attempts("cheap", cheap), "at a group price no line can serve above the floor, the request gets no line")

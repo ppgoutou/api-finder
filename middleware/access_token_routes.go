@@ -409,12 +409,13 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 
 	// Video cards are worth money and their settings decide who pays with
 	// them: a signed-in session only.
-	"GET /api/video-card/settings":  accessTokenSessionRule,
-	"PUT /api/video-card/settings":  accessTokenSessionRule,
-	"GET /api/video-card/costs":     accessTokenSessionRule,
-	"POST /api/video-card/grant":    accessTokenSessionRule,
-	"POST /api/video-card/deduct":   accessTokenSessionRule,
-	"GET /api/video-card/users/:id": accessTokenSessionRule,
+	"GET /api/video-card/settings":    accessTokenSessionRule,
+	"PUT /api/video-card/settings":    accessTokenSessionRule,
+	"GET /api/video-card/costs":       accessTokenSessionRule,
+	"GET /api/video-card/api-callers": accessTokenSessionRule,
+	"POST /api/video-card/grant":      accessTokenSessionRule,
+	"POST /api/video-card/deduct":     accessTokenSessionRule,
+	"GET /api/video-card/users/:id":   accessTokenSessionRule,
 }
 
 var (

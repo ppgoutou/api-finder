@@ -48,7 +48,9 @@ type RouteMarginLine struct {
 // than run at a loss, retries and backups included. A margin-priced partner's
 // request also keeps off lines under the partner's margin while at least one
 // line earns it; when none does, the partner's price is raised to it by the
-// partner price task, and the site's floor alone applies meanwhile.
+// partner price task, and the site's floor alone applies meanwhile. A request
+// paid with video cards is judged on what its cards sell for, and only while
+// the card pool is set to stop at a loss.
 func AddRouteMarginFilter(c *gin.Context, modelName string) {
 	if c == nil {
 		return
@@ -65,6 +67,17 @@ func AddRouteMarginFilter(c *gin.Context, modelName string) {
 	if usage == nil {
 		return
 	}
+	cardSetting := operation_setting.GetVideoCardSetting()
+	_, cardModel := cardSetting.Pool[modelName]
+	paidWithCards := cardModel && model.VideoCardsOpenTo(c.GetInt("id"))
+	cardValue := 0.0
+	if paidWithCards {
+		value, onSale := model.VideoCardValue()
+		if !onSale || !cardSetting.StopAtLoss {
+			return
+		}
+		cardValue = value / common.QuotaPerUnit
+	}
 	// A request that leaves an option such as the resolution out is served at
 	// the plugin's default, which it does not show, so a line must earn the
 	// floor at every value: its margin here is its lowest one.
@@ -76,7 +89,18 @@ func AddRouteMarginFilter(c *gin.Context, modelName string) {
 		if len(costs) == 0 {
 			return
 		}
-		charge, ok := routeRequestCharge(c, modelName, variant)
+		charge, ok := 0.0, false
+		if paidWithCards {
+			resolution, videos := videoCardUsage(variant)
+			cards, offered := cardSetting.CardsFor(modelName, resolution)
+			if !offered {
+				// The request is refused at this option, on any line.
+				continue
+			}
+			charge, ok = cardValue*float64(cards*videos), true
+		} else {
+			charge, ok = routeRequestCharge(c, modelName, variant)
+		}
 		if !ok || charge <= 0 {
 			return
 		}

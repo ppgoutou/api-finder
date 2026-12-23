@@ -22,20 +22,24 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
+import { Textarea } from '@/components/ui/textarea'
 import {
   deductVideoCards,
+  getVideoCardApiCallers,
   getVideoCardSettings,
   grantVideoCards,
   updateVideoCardSettings,
   VIDEO_CARD_COSTS_QUERY_KEY,
   VIDEO_CARD_SETTINGS_QUERY_KEY,
   VIDEO_CARDS_QUERY_KEY,
+  type VideoCardApiCallers,
   type VideoCardSettings,
 } from '@/features/video-cards/api'
 
@@ -45,7 +49,9 @@ import { SettingsSection } from '../components/settings-section'
 import { VideoCardCostOverview } from './video-card-costs'
 import { VideoCardPoolEditor } from './video-card-pool-editor'
 import {
+  cheapestCardPrice,
   draftFromVideoCardSettings,
+  parseUserIds,
   videoCardSettingsFromDraft,
   type VideoCardSettingsDraft,
 } from './video-card-settings'
@@ -175,6 +181,99 @@ function GrantCardsForm(props: { onDone: () => void }) {
   )
 }
 
+/** The customers who go on paying from the balance once the pool is open. */
+function WalletCustomersField(props: {
+  value: string
+  onChange: (value: string) => void
+}) {
+  const { t } = useTranslation()
+  const [busy, setBusy] = useState(false)
+  const [found, setFound] = useState<VideoCardApiCallers | null>(null)
+
+  const search = async () => {
+    const listed = parseUserIds(props.value)
+    if (!listed) {
+      toast.error(t('Customer IDs must be user IDs separated by commas'))
+      return
+    }
+    setBusy(true)
+    try {
+      const response = await getVideoCardApiCallers()
+      if (!response.success || !response.data) {
+        toast.error(t(response.message || 'Operation failed'))
+        return
+      }
+      setFound(response.data)
+      const ids = response.data.callers.map((caller) => caller.user_id)
+      if (ids.length > 0) {
+        props.onChange(
+          [...new Set([...listed, ...ids])].sort((a, b) => a - b).join(', ')
+        )
+      }
+    } catch {
+      toast.error(t('Operation failed'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className='flex flex-col gap-1.5'>
+      <Label htmlFor='video-card-wallet-customers'>
+        {t('Customers who keep paying from the balance')}
+      </Label>
+      <Textarea
+        id='video-card-wallet-customers'
+        rows={2}
+        value={props.value}
+        placeholder='1, 25, 308'
+        onChange={(event) => props.onChange(event.target.value)}
+      />
+      <p className='text-muted-foreground text-xs'>
+        {t(
+          "User IDs separated by commas. Once video cards are open to everyone, these customers see no card and keep today's per-video prices. Partner customers keep theirs without being listed."
+        )}
+      </p>
+      <Button
+        type='button'
+        variant='outline'
+        size='sm'
+        className='self-start'
+        disabled={busy}
+        onClick={search}
+      >
+        {t('Add recent API customers')}
+      </Button>
+      {found && (
+        <div className='text-muted-foreground flex flex-col gap-1 text-xs'>
+          <p role='status'>
+            {found.callers.length > 0
+              ? t(
+                  'Added {{count}} customers who called a per-video model by API in the last {{days}} days. Save to apply.',
+                  { count: found.callers.length, days: found.days }
+                )
+              : t(
+                  'Nobody called a per-video model by API in the last {{days}} days.',
+                  { days: found.days }
+                )}
+          </p>
+          <ul className='flex flex-wrap gap-x-5 gap-y-1'>
+            {found.callers.map((caller) => (
+              <li key={caller.user_id} className='tabular-nums'>
+                {t('#{{id}} {{name}} · {{count}} requests', {
+                  id: caller.user_id,
+                  name: caller.username || t('Unknown user'),
+                  count: caller.requests,
+                })}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  )
+}
+
 function SettingsEditor(props: {
   settings: VideoCardSettings
   onSaved: () => void
@@ -184,20 +283,18 @@ function SettingsEditor(props: {
     draftFromVideoCardSettings(props.settings)
   )
   const [saving, setSaving] = useState(false)
+  /** The checked settings waiting for a yes to open the pool to everyone. */
+  const [opening, setOpening] = useState<VideoCardSettings | null>(null)
   const update = (patch: Partial<VideoCardSettingsDraft>) =>
     setDraft((current) => ({ ...current, ...patch }))
   const updatePack = (index: number, patch: Partial<PackRow>) =>
     update({ packs: replaceAt(draft.packs, index, patch) })
 
-  const save = async () => {
-    const result = videoCardSettingsFromDraft(draft)
-    if (!result.settings) {
-      toast.error(t(result.error))
-      return
-    }
+  const store = async (settings: VideoCardSettings) => {
+    setOpening(null)
     setSaving(true)
     try {
-      const response = await updateVideoCardSettings(result.settings)
+      const response = await updateVideoCardSettings(settings)
       if (!response.success) {
         toast.error(t(response.message || 'Operation failed'))
         return
@@ -211,16 +308,37 @@ function SettingsEditor(props: {
     }
   }
 
+  const save = () => {
+    const result = videoCardSettingsFromDraft(draft)
+    if (!result.settings) {
+      toast.error(t(result.error))
+      return
+    }
+    if (result.settings.open_to_all && !props.settings.open_to_all) {
+      setOpening(result.settings)
+      return
+    }
+    void store(result.settings)
+  }
+
   const testers = props.settings.testers ?? []
 
   return (
     <div className='flex flex-col gap-8'>
       <Alert>
-        <AlertTitle>{t('Internal testing only')}</AlertTitle>
+        <AlertTitle>
+          {props.settings.open_to_all
+            ? t('Open to everyone')
+            : t('Internal testing only')}
+        </AlertTitle>
         <AlertDescription>
-          {t(
-            "Only the accounts listed below see video cards, and only they pay for pool models with cards. Everyone else keeps today's prices and wallet billing, and sees no card anywhere."
-          )}
+          {props.settings.open_to_all
+            ? t(
+                'Per-video models show no price and can only be paid for with video cards, on the site and by API. The customers listed below and partner customers keep paying from the balance.'
+              )
+            : t(
+                "Testers see what everyone will see after opening: per-video models without prices, paid for with cards alone. Everyone else keeps today's prices and wallet billing, and sees no card anywhere."
+              )}
         </AlertDescription>
       </Alert>
 
@@ -229,9 +347,27 @@ function SettingsEditor(props: {
           controlId='video-card-enabled'
           checked={draft.enabled}
           onCheckedChange={(enabled) => update({ enabled })}
-          label={t('Video cards for testers')}
+          label={t('Turn on video cards')}
           description={t(
             'Off: nobody sees or uses video cards, testers included. Cards already held are kept.'
+          )}
+        />
+        <SettingsSwitchField
+          controlId='video-card-open-to-all'
+          checked={draft.openToAll}
+          onCheckedChange={(openToAll) => update({ openToAll })}
+          label={t('Open to everyone')}
+          description={t(
+            'Off: only the testers below take part. On: every customer does, and per-video prices disappear from the site.'
+          )}
+        />
+        <SettingsSwitchField
+          controlId='video-card-stop-at-loss'
+          checked={draft.stopAtLoss}
+          onCheckedChange={(stopAtLoss) => update({ stopAtLoss })}
+          label={t('Refuse videos that lose money')}
+          description={t(
+            "On: a video whose cards are worth less than its cost plus the model's lowest margin is refused, and no card is taken. Once open to everyone, such videos are reported to Feishu either way."
           )}
         />
         <div className='flex flex-col gap-1.5'>
@@ -259,18 +395,23 @@ function SettingsEditor(props: {
             ))}
           </ul>
         )}
+        <WalletCustomersField
+          value={draft.walletCustomers}
+          onChange={(walletCustomers) => update({ walletCustomers })}
+        />
       </div>
 
       <div className='flex flex-col gap-3'>
         <SubHeading
           title={t('Card pool')}
           hint={t(
-            'Pick from the models charged per video, then choose how many cards a video takes at each resolution.'
+            "Pick from the models charged per video, then choose how many cards a video takes at each resolution. Margins use the cheapest pack below and the dearest supply line; red is under the model's lowest margin."
           )}
         />
         <VideoCardPoolEditor
           rows={draft.pool}
           models={props.settings.models ?? []}
+          cardPrice={cheapestCardPrice(draft.packs)}
           onChange={(pool) => update({ pool })}
         />
       </div>
@@ -279,7 +420,7 @@ function SettingsEditor(props: {
         <SubHeading
           title={t('Card packs')}
           hint={t(
-            'What testers can buy with Stripe or USDT. Wallet balance cannot pay for packs. Extra cards for new users go to a first payment made within the new-user bonus window; a first payment in USDT brings both extras. Leave empty to offer no pack.'
+            'What customers can buy with Stripe or USDT. Wallet balance cannot pay for packs. Extra cards for new users go to a first payment made within the new-user bonus window; a first payment in USDT brings both extras. Leave empty to offer no pack.'
           )}
         />
         {draft.packs.map((row, index) => (
@@ -445,6 +586,21 @@ function SettingsEditor(props: {
       </div>
 
       <SettingsPageFormActions onSave={save} isSaving={saving} />
+      <ConfirmDialog
+        open={opening !== null}
+        onOpenChange={(open) => {
+          if (!open) setOpening(null)
+        }}
+        title={t('Open video cards to everyone?')}
+        desc={t(
+          'Per-video prices disappear from the site, and API requests for these models are refused without video cards. {{count}} customers are listed to keep paying from the balance.',
+          { count: opening?.wallet_user_ids.length ?? 0 }
+        )}
+        confirmText={t('Open to everyone')}
+        handleConfirm={() => {
+          if (opening) void store(opening)
+        }}
+      />
     </div>
   )
 }

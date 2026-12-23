@@ -85,6 +85,7 @@ var alertClasses = map[string]alertClass{
 	CodeBalanceInsufficient:       {SeverityUser, AlertCategoryBalance},
 	CodeBalanceInsufficientDetail: {SeverityUser, AlertCategoryBalance},
 	CodeVideoCardsInsufficient:    {SeverityUser, AlertCategoryBalance},
+	CodeVideoCardNotOffered:       {SeverityUser, AlertCategoryParameter},
 	CodePromptRequired:            {SeverityUser, AlertCategoryParameter},
 	CodePromptTooLong:             {SeverityUser, AlertCategoryParameter},
 	CodeModelRequired:             {SeverityUser, AlertCategoryParameter},

@@ -1004,7 +1004,7 @@ export function useCommonLogsColumns(
               other.billing_mode === 'tiered_expr'
           )
           const usageSchema = pluginUsageSchema(
-            pricingData.models.find(
+            pricingData.allModels.find(
               (model) => model.model_name === log.model_name
             ),
             other?.admin_info?.task_plugin?.key

@@ -29,8 +29,11 @@ export function useModelDisplayName(): (modelName: string) => string {
   const pricing = usePricingData(true, false, true)
   return useMemo(() => {
     const names = new Map(
-      pricing.models.map((model) => [model.model_name, modelDisplayName(model)])
+      pricing.allModels.map((model) => [
+        model.model_name,
+        modelDisplayName(model),
+      ])
     )
     return (modelName: string) => names.get(modelName) ?? modelName
-  }, [pricing.models])
+  }, [pricing.allModels])
 }

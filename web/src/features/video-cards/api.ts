@@ -79,6 +79,8 @@ export type VideoCardPayMethod = 'stripe' | 'usdt'
 /** `open: false` comes alone: the account is outside the card pool. */
 export type VideoCardsData = {
   open: boolean
+  /** Only the accounts on the tester list take part for now. */
+  testing?: boolean
   cards?: number
   api_cards?: number
   batches?: VideoCardBatch[]
@@ -138,11 +140,24 @@ export type PerVideoModel = {
   resolutions: string[]
   /** Refuses new requests for now. */
   unavailable?: boolean
+  /**
+   * What one video costs in yuan on the cheapest and the dearest supply line,
+   * by resolution; one whose cost is not known is left out.
+   */
+  costs?: Array<{ resolution: string; low_cny: number; high_cny: number }>
+  /** The least gross margin the model's orders may earn. */
+  min_margin_percent?: number
 }
 
 export type VideoCardSettings = {
   enabled: boolean
+  /** Every account takes part, not only the testers. */
+  open_to_all: boolean
   tester_user_ids: number[]
+  /** Customers who keep paying from the balance once the pool is open to all. */
+  wallet_user_ids: number[]
+  /** Refuse a request whose cards are worth too little for what it costs. */
+  stop_at_loss: boolean
   pool: VideoCardPoolItem[]
   packs: Array<{
     cards: number
@@ -169,6 +184,26 @@ export async function updateVideoCardSettings(
   settings: VideoCardSettings
 ): Promise<ApiResponse<VideoCardSettings>> {
   const res = await api.put('/api/video-card/settings', settings)
+  return res.data
+}
+
+export type VideoCardApiCallers = {
+  /** How many days back the search reaches. */
+  days: number
+  /** Customers charged for a per-video model through an API key. */
+  callers: Array<{
+    user_id: number
+    username: string
+    requests: number
+    /** Unix seconds. */
+    last_at: number
+  }>
+}
+
+export async function getVideoCardApiCallers(): Promise<
+  ApiResponse<VideoCardApiCallers>
+> {
+  const res = await api.get('/api/video-card/api-callers')
   return res.data
 }
 

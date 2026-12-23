@@ -65,7 +65,11 @@ func filterPricingByUsableGroups(pricing []model.Pricing, usableGroup map[string
 // VisitorPricing is the model list the pricing page shows a visitor who is
 // not signed in.
 func VisitorPricing() []model.Pricing {
-	return filterPricingByUsableGroups(model.GetPublicPricing(), service.GetUserUsableGroups(""))
+	pricing := filterPricingByUsableGroups(model.GetPublicPricing(), service.GetUserUsableGroups(""))
+	if operation_setting.GetVideoCardSetting().OpenToEveryone() {
+		pricing = model.SoldForVideoCards(pricing, false)
+	}
+	return pricing
 }
 
 func GetPricing(c *gin.Context) {
@@ -111,6 +115,13 @@ func GetPricing(c *gin.Context) {
 	}
 	categories := savedPricingCategories()
 	inheritCategoryOfficialPrices(pricing, categories)
+	forCards := operation_setting.GetVideoCardSetting().OpenToEveryone()
+	if exists {
+		forCards = model.VideoCardsOpenTo(c.GetInt("id"))
+	}
+	if forCards {
+		pricing = model.SoldForVideoCards(pricing, seesBasePrices)
+	}
 	// check groupRatio contains usableGroup
 	for group := range ratio_setting.GetGroupRatioCopy() {
 		if _, ok := usableGroup[group]; !ok {

@@ -196,6 +196,7 @@ func Redeem(key string, userId int, callerIp string) (redeemed Redeemed, err err
 		keyCol = `"key"`
 	}
 	common.RandomSleep()
+	cardsOpen := VideoCardsOpenTo(userId)
 	var rebate *AffRebate
 	var membership *MembershipChange
 	err = DB.Transaction(func(tx *gorm.DB) error {
@@ -211,7 +212,7 @@ func Redeem(key string, userId int, callerIp string) (redeemed Redeemed, err err
 		}
 		// Cards of an account outside the card pool would be out of its sight,
 		// so the code stays unused.
-		if redemption.VideoCards > 0 && !operation_setting.GetVideoCardSetting().OpenTo(userId) {
+		if redemption.VideoCards > 0 && !cardsOpen {
 			return errors.New("video cards are not open to this account")
 		}
 		// Compare-and-swap on status: only the transaction that flips

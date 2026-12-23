@@ -156,6 +156,11 @@ export type PricingModel = {
   unavailable?: boolean
   /** Administrator note shown while the model is unavailable. */
   unavailable_reason?: string
+  /**
+   * The viewer gets this model for video cards alone, at the resolutions
+   * listed. Its price is withheld, except from administrators.
+   */
+  video_card?: { resolutions: string[] }
   /** Pricing version returned by backend, useful for cache busting */
   pricing_version?: string
   /**
