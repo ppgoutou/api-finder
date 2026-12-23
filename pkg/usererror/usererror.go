@@ -502,9 +502,11 @@ var failReasonRules = []rule{
 	{CodeTaskServiceUnavailable, upstreamModelRejectedPatterns},
 	{CodeTaskServiceUnavailable, queueFullPatterns},
 	// A supplier's gateway HTML error page stored as the fail reason, and
-	// AiMasker's "生成失败，冻结积分已退回" and MaxForAI's "本次生成未成功", which
-	// name no cause.
-	{CodeTaskServiceUnavailable, []string{"502 bad gateway", "504 gateway time-out", "冻结积分已退回", "本次生成未成功"}},
+	// AiMasker's "生成失败，冻结积分已退回", MaxForAI's "本次生成未成功" and
+	// "任务生成失败，请稍后重试" and Fenglang's "生成失败，请重试", which name no
+	// cause.
+	{CodeTaskServiceUnavailable, []string{"502 bad gateway", "504 gateway time-out", "冻结积分已退回", "本次生成未成功",
+		"生成失败，请重试", "生成失败，请稍后重试"}},
 }
 
 // A supplier that stops tasks after 30 minutes reported the stop with the text
