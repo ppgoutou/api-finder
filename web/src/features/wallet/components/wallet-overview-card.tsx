@@ -52,7 +52,7 @@ import { useSystemConfigStore } from '@/stores/system-config-store'
 
 import { WALLET_SURFACE_CLASS } from '../constants'
 import type { DailySpend, VipSavings } from '../lib/spend'
-import type { NewUserBonusInfo, UserWalletData } from '../types'
+import type { NewUserBonusInfo, TestCreditInfo, UserWalletData } from '../types'
 import { GettingStartedChecklist } from './getting-started-checklist'
 import { SpendChart } from './spend-chart'
 
@@ -61,6 +61,8 @@ interface WalletOverviewCardProps {
   loading?: boolean
   /** Shown only while the VIP program is on and the viewer is signed in. */
   membership?: MembershipInfo
+  /** Test credit still in the balance, shown with its expiry date. */
+  testCredit?: TestCreditInfo
   spendDays: DailySpend[] | null
   spendTotalQuota: number
   spendAverageQuota: number
@@ -188,6 +190,19 @@ function BalanceBlock(props: WalletOverviewCardProps & { night?: boolean }) {
       <p className={cn('mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm', muted)}>
         {summary}
       </p>
+      {props.testCredit && props.testCredit.quota > 0 && (
+        <p className={cn('mt-1.5 text-sm', muted)}>
+          {t('Includes {{amount}} of test credit that expires on {{date}}', {
+            amount: formatQuota(props.testCredit.quota),
+            date: new Date(
+              props.testCredit.expires_at * 1000
+            ).toLocaleDateString(toIntlLocale(i18n.language), {
+              month: 'short',
+              day: 'numeric',
+            }),
+          })}
+        </p>
+      )}
       <div className='mt-5 flex flex-wrap items-center gap-2.5'>
         {props.onTopUp && (
           <Button

@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -25,8 +25,10 @@ import { CardStaggerContainer } from '@/components/page-transition'
 import { MEMBERSHIP_QUERY_KEY, useMembership } from '@/features/membership'
 import { getSelf } from '@/lib/api'
 import { formatLocalCurrencyAmount, getCurrencyDisplay } from '@/lib/currency'
+import { requireServerSuccess } from '@/lib/server-error-message'
 import { cn } from '@/lib/utils'
 
+import { getTestCredit } from './api'
 import { AffiliateActivityTabs } from './components/affiliate-activity-tabs'
 import { AffiliateRewardsCard } from './components/affiliate-rewards-card'
 import { BillingHistoryDialog } from './components/dialogs/billing-history-dialog'
@@ -105,6 +107,11 @@ export function Wallet(props: WalletProps) {
   const queryClient = useQueryClient()
   const { data: membership } = useMembership()
   const spend = useSpendHistory(membership)
+  const testCredit = useQuery({
+    queryKey: ['wallet', 'test-credit'],
+    queryFn: async () => requireServerSuccess(await getTestCredit()).data,
+    meta: { errorToast: false },
+  })
   const { topupInfo, presetAmounts, loading: topupLoading } = useTopupInfo()
   const usdtBonusTiers = useMemo(
     () => getUsdtBonusTiers(topupInfo),
@@ -358,6 +365,7 @@ export function Wallet(props: WalletProps) {
                   ? membership
                   : undefined
               }
+              testCredit={testCredit.data}
               spendDays={spend.days}
               spendTotalQuota={spend.totalQuota}
               spendAverageQuota={spend.averageQuota}

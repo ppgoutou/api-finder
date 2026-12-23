@@ -127,6 +127,8 @@ type OpsWallet struct {
 type OpsTestCredit struct {
 	GrantedQuota int64 `json:"granted_quota"`
 	UsedQuota    int64 `json:"used_quota"`
+	// ExpiredQuota was taken back from wallets when grants expired unspent.
+	ExpiredQuota int64 `json:"expired_quota"`
 	Users        int64 `json:"users"`
 	// UsedUpUsers spent at least what they were granted.
 	UsedUpUsers int64 `json:"used_up_users"`
@@ -696,11 +698,12 @@ func opsLoadTestCredit(scope opsScope, result *OpsDashboard, payments []opsPayme
 	var grants []struct {
 		UserId      int
 		Quota       int64
+		Expired     int64
 		UsedAtFirst int64
 		FirstGrant  int64
 	}
 	err := scope.excludeUsers(DB.Model(&TestCredit{}), "user_id").
-		Select("user_id, coalesce(sum(quota), 0) as quota, min(used_quota_at_grant) as used_at_first, min(created_at) as first_grant").
+		Select("user_id, coalesce(sum(quota), 0) as quota, coalesce(sum(reclaimed_quota), 0) as expired, min(used_quota_at_grant) as used_at_first, min(created_at) as first_grant").
 		Group("user_id").
 		Scan(&grants).Error
 	if err != nil || len(grants) == 0 {
@@ -729,9 +732,11 @@ func opsLoadTestCredit(scope opsScope, result *OpsDashboard, payments []opsPayme
 	credit := &result.Wallet.TestCredit
 	credit.Users = int64(len(grants))
 	for _, grant := range grants {
-		used := min(grant.Quota, max(usedByUser[grant.UserId]-grant.UsedAtFirst, 0))
+		// Credit that expired was never spent, whatever the user spent later.
+		used := min(grant.Quota-grant.Expired, max(usedByUser[grant.UserId]-grant.UsedAtFirst, 0))
 		credit.GrantedQuota += grant.Quota
 		credit.UsedQuota += used
+		credit.ExpiredQuota += grant.Expired
 		if used >= grant.Quota {
 			credit.UsedUpUsers++
 		}
@@ -811,7 +816,7 @@ func opsLoadUsersAndWallet(scope opsScope, query OpsDashboardQuery, result *OpsD
 		Quota  int64
 	}
 	err = scope.excludeUsers(DB.Model(&TestCredit{}), "user_id").
-		Select("user_id, coalesce(sum(quota), 0) as quota").Group("user_id").Scan(&grants).Error
+		Select("user_id, coalesce(sum(quota - reclaimed_quota), 0) as quota").Group("user_id").Scan(&grants).Error
 	if err != nil {
 		return err
 	}

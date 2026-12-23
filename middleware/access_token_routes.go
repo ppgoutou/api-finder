@@ -122,6 +122,7 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"GET /api/user/checkin":                        accessTokenScopeRule("wallet:read"),
 	"POST /api/user/checkin":                       accessTokenScopeRule("wallet:write"),
 	"GET /api/user/welcome-gift":                   accessTokenScopeRule("wallet:read"),
+	"GET /api/user/test-credit":                    accessTokenScopeRule("wallet:read"),
 	"POST /api/user/welcome-gift/draw":             accessTokenScopeRule("wallet:write"),
 	"GET /api/user/oauth/bindings":                 accessTokenScopeRule("account_security:read"),
 	"DELETE /api/user/oauth/bindings/:provider_id": accessTokenScopeRule("account_security:write"),

@@ -45,3 +45,19 @@ func DrawWelcomeGift(c *gin.Context) {
 		common.ApiSuccess(c, draw)
 	}
 }
+
+// GetTestCredit tells the signed-in user how much unexpired test credit their
+// balance still holds and when the first of it expires.
+func GetTestCredit(c *gin.Context) {
+	user, err := model.GetUserById(c.GetInt("id"), false)
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	quota, expiresAt, err := model.ActiveTestCredit(user)
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	common.ApiSuccess(c, gin.H{"quota": quota, "expires_at": expiresAt})
+}
