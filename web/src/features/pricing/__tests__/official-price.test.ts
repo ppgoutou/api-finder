@@ -285,11 +285,51 @@ describe('official price expressions', () => {
     expect(officialDraftFromExpr(layout, expression)).toEqual(draft)
   })
 
+  test('an image model priced by several options takes one official price per resolution', () => {
+    const schema: BillingUsageSchema = {
+      image_count: { type: 'number', unit: 'count' },
+      quality: { enum: ['standard', 'premium'] },
+      resolution: { enum: ['web', '1k', '2k'] },
+      series: { enum: ['flare', 'sunburst'] },
+    }
+    const layout = layoutOf({ billing_usage_schema: schema })
+    const draft = {
+      kind: 'image' as const,
+      rows: { web: '0.02', '1k': '0.04', '2k': '0.09' },
+    }
+    const expression = officialExprFromDraft(layout, draft)
+
+    expect(
+      getOfficialImagePricing(
+        model({ billing_usage_schema: schema, official_price_expr: expression })
+      )?.rows
+    ).toEqual([
+      { option: 'web', price: 0.02 },
+      { option: '1k', price: 0.04 },
+      { option: '2k', price: 0.09 },
+    ])
+    expect(officialDraftFromExpr(layout, expression)).toEqual(draft)
+  })
+
   test('a one-price image draft round-trips through its expression', () => {
     const layout = layoutOf({
       billing_usage_schema: { image_count: { type: 'number', unit: 'count' } },
     })
     const draft = { kind: 'image' as const, rows: { '': '0.04' } }
+
+    expect(
+      officialDraftFromExpr(layout, officialExprFromDraft(layout, draft))
+    ).toEqual(draft)
+  })
+
+  test('the official price of a model with a single resolution reads back into its form', () => {
+    const layout = layoutOf({
+      billing_usage_schema: {
+        image_count: { type: 'number', unit: 'count' },
+        resolution: { enum: ['1K'] },
+      },
+    })
+    const draft = { kind: 'image' as const, rows: { '1K': '0.0247' } }
 
     expect(
       officialDraftFromExpr(layout, officialExprFromDraft(layout, draft))

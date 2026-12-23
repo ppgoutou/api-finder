@@ -44,8 +44,8 @@ const HEADER_CELL = cn(
   staticDataTableClassNames.compactHeaderCell,
   'whitespace-nowrap'
 )
-// Length and resolution give way to the prices on phones.
-const WIDE_ONLY = 'hidden md:table-cell'
+// Length and resolution give way to the prices on phones and tablets.
+const WIDE_ONLY = 'hidden lg:table-cell'
 
 /** The deepest discount of any resolution, for the headline. */
 function getBestDiscount(series: VideoSeriesPricing) {
@@ -177,16 +177,18 @@ export function ModelPricing() {
   const modelCount = (list: VideoSeriesPricing[]) =>
     list.reduce((sum, series) => sum + series.modelNames.length, 0)
   const showVip = shown.rows.some((row) => row.price.vipPrice)
-  const showOfficial = shown.rows.some((row) => row.price.discount)
+  const showOfficial = shown.rows.some((row) => row.price.officialPrice)
+  const showDiscount = shown.rows.some((row) => row.price.discount)
 
   const columns: StaticDataTableColumn<PricingTableRow>[] = [
     {
       id: 'model',
       header: t('Model'),
       className: HEADER_CELL,
-      cellClassName: 'py-3 pe-2',
+      // Long names wrap on phones, so the discount stays on screen.
+      cellClassName: 'py-3 pe-2 max-sm:whitespace-normal',
       cell: (row) => (
-        <div className='flex min-w-0 items-center gap-3'>
+        <div className='flex min-w-0 items-center gap-2 sm:gap-3'>
           <span
             aria-hidden='true'
             className='bg-muted flex size-9 shrink-0 items-center justify-center rounded-[10px]'
@@ -203,7 +205,7 @@ export function ModelPricing() {
           <span className='min-w-0'>
             <span className='block font-semibold'>{row.name}</span>
             {row.variants.length > 0 && (
-              <span className='text-muted-foreground text-caption block truncate'>
+              <span className='text-muted-foreground text-caption block sm:truncate'>
                 {t('Also in the series: {{models}}', {
                   models: row.variants.join(' · '),
                 })}
@@ -226,6 +228,12 @@ export function ModelPricing() {
           <span className='text-muted-foreground text-xs'>
             {isImage ? t('/ image') : t('/ second')}
           </span>
+          {/* Phones have no room for the official price column. */}
+          {row.price.officialPrice && (
+            <span className='text-muted-foreground text-caption block tabular-nums sm:hidden'>
+              {t('List price')} {row.price.officialPrice}
+            </span>
+          )}
         </>
       ),
     },
@@ -243,18 +251,36 @@ export function ModelPricing() {
     {
       id: 'official',
       header: t('List price'),
-      className: HEADER_CELL,
+      className: cn(HEADER_CELL, 'hidden sm:table-cell'),
+      cellClassName:
+        'text-muted-foreground hidden py-3 whitespace-nowrap tabular-nums sm:table-cell',
+      cell: (row) => row.price.officialPrice ?? '—',
+    },
+    {
+      id: 'discount',
+      header: t('Official discount'),
+      className: cn(HEADER_CELL, 'max-sm:whitespace-normal'),
       cellClassName: 'py-3 whitespace-nowrap',
       cell: (row) => {
         const discount = row.price.discount
         if (!discount) return <span className='text-muted-foreground'>—</span>
+        const label = t('{{percentOff}}% off', {
+          percentOff: discount.percentOff,
+          zhe: discount.zhe,
+        })
         return (
-          <span className='text-destructive font-semibold'>
-            {t('{{percentOff}}% off', {
-              percentOff: discount.percentOff,
-              zhe: discount.zhe,
-            })}
-          </span>
+          <>
+            <span className='text-destructive block font-semibold'>
+              {label}
+            </span>
+            {/* Chinese states the discount in tenths (折), so the percentage
+                goes under it; other languages already show the percentage. */}
+            {!label.includes('%') && (
+              <span className='text-muted-foreground text-caption block tabular-nums'>
+                -{discount.percentOff}%
+              </span>
+            )}
+          </>
         )
       },
     },
@@ -325,6 +351,7 @@ export function ModelPricing() {
   const shownColumns = columns.filter((column) => {
     if (column.id === 'vip') return showVip
     if (column.id === 'official') return showOfficial
+    if (column.id === 'discount') return showDiscount
     if (column.id === 'length' || column.id === 'ten') return !isImage
     return true
   })
@@ -391,37 +418,40 @@ export function ModelPricing() {
           />
         )}
 
-        <div className='mt-5 flex flex-col gap-4 text-sm md:flex-row md:items-center md:justify-between'>
+        <div className='mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm'>
           {others.length > 0 && (
-            <div className='flex min-w-0 flex-wrap items-center gap-2'>
-              <span id={othersLabelId} className='text-muted-foreground'>
-                {t('More models:')}
-              </span>
-              <ul aria-labelledby={othersLabelId} className='contents'>
-                {others.map((model) => (
-                  <li
-                    key={model.name}
-                    className='bg-muted flex items-center gap-1.5 rounded-full px-3 py-1 font-medium whitespace-nowrap'
-                  >
-                    {model.icon && (
-                      <span aria-hidden='true' className='flex shrink-0'>
-                        {getLobeIcon(model.icon, 16)}
-                      </span>
-                    )}
-                    {model.name}
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <span id={othersLabelId} className='text-muted-foreground'>
+              {t('More models:')}
+            </span>
           )}
           <Link
             to='/pricing'
             search={{ modelType: kind }}
-            className='text-brand dark:text-brand-on-dark shrink-0 font-semibold hover:underline md:ms-auto'
+            className='text-brand dark:text-brand-on-dark ms-auto font-semibold hover:underline'
           >
             {t('See more model prices in the model square')} →
           </Link>
         </div>
+        {others.length > 0 && (
+          <ul
+            aria-labelledby={othersLabelId}
+            className='mt-3 grid grid-cols-2 gap-2 text-sm md:grid-cols-3 lg:grid-cols-4'
+          >
+            {others.map((model) => (
+              <li
+                key={model.name}
+                className='bg-card flex min-w-0 items-center gap-2 rounded-[10px] border px-3 py-2.5 font-medium'
+              >
+                {model.icon && (
+                  <span aria-hidden='true' className='flex shrink-0'>
+                    {getLobeIcon(model.icon, 18)}
+                  </span>
+                )}
+                <span className='min-w-0'>{model.name}</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </section>
   )

@@ -25,6 +25,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react'
+import i18next from 'i18next'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -200,7 +201,12 @@ async function seriesRow(name: string): Promise<HTMLElement> {
 function cellTexts(row: HTMLElement): (string | null)[] {
   return within(row)
     .getAllByRole('cell')
-    .map((cell) => cell.textContent)
+    .map((cell) => {
+      // The phone-only copy of the official price repeats its column.
+      const copy = cell.cloneNode(true) as HTMLElement
+      copy.querySelector('.sm\\:hidden')?.remove()
+      return copy.textContent
+    })
 }
 
 function seriesNames(): (string | undefined)[] {
@@ -217,8 +223,9 @@ beforeEach(() => {
   })
 })
 
-afterEach(() => {
+afterEach(async () => {
   cleanup()
+  await i18next.changeLanguage('en')
   vi.restoreAllMocks()
   useSystemConfigStore
     .getState()
@@ -262,6 +269,7 @@ describe('home model pricing', () => {
     expect(cellTexts(await seriesRow('Seedance 2.0'))).toEqual([
       'SSeedance 2.0Also in the series: fast · Mini',
       '$0.1 / second',
+      '$0.4',
       '75% off',
       '4–15 seconds',
       '480p–4K',
@@ -488,9 +496,98 @@ describe('home model pricing', () => {
       await screen.findByRole('tab', { name: 'Image models · 1' })
     )
     // $0.02 against $0.08 for the same 1k image.
-    expect(
-      within(await seriesRow('gpt-image-x')).getByText('75% off')
-    ).toBeVisible()
+    expect(cellTexts(await seriesRow('gpt-image-x')).slice(1, 4)).toEqual([
+      '$0.02 / image',
+      '$0.08',
+      '75% off',
+    ])
+  })
+
+  it('compares an image model priced by several options with the lowest official price of its cheapest resolution', async () => {
+    const byQuality = (prices: number[]) =>
+      'u("resolution") == "1k" && u("quality") == "standard" ? ' +
+      `tier("1k-standard", u("image_count") * ${prices[0]}) : ` +
+      'u("resolution") == "1k" && u("quality") == "premium" ? ' +
+      `tier("1k-premium", u("image_count") * ${prices[1]}) : ` +
+      'u("resolution") == "2k" && u("quality") == "standard" ? ' +
+      `tier("2k-standard", u("image_count") * ${prices[2]}) : ` +
+      `tier("2k-premium", u("image_count") * ${prices[3]})`
+    mockPricingApi(
+      [
+        secondModel('video-a', { '480p': 0.2 }),
+        {
+          ...IMAGE_MODEL,
+          billing_expr: byQuality([0.04, 0.08, 0.06, 0.12]),
+          official_price_expr: byQuality([0.05, 0.1, 0.09, 0.2]),
+          billing_usage_schema: {
+            image_count: { type: 'number', unit: 'count' },
+            quality: { enum: ['standard', 'premium'] },
+            resolution: { enum: ['1k', '2k'] },
+          },
+        },
+      ],
+      [
+        { name: 'A', models: ['video-a'] },
+        { name: 'GPT', models: ['gpt-image-x'] },
+      ]
+    )
+    renderPricing()
+
+    fireEvent.click(
+      await screen.findByRole('tab', { name: 'Image models · 1' })
+    )
+    // $0.02 against $0.05, both the standard 1k image.
+    expect(cellTexts(await seriesRow('gpt-image-x')).slice(1, 4)).toEqual([
+      '$0.02 / image',
+      '$0.05',
+      '60% off',
+    ])
+  })
+
+  it('shows an official price that is not above ours without a discount', async () => {
+    mockPricingApi(
+      [
+        {
+          ...secondModel('video-a', { '480p': 0.2 }),
+          official_price_expr: 'tier("480p", u("seconds") * 0.4)',
+        },
+        {
+          ...secondModel('video-b', { '480p': 0.2 }),
+          official_price_expr: 'tier("480p", u("seconds") * 0.1)',
+        },
+      ],
+      [
+        { name: 'A', models: ['video-a'] },
+        { name: 'Beta', models: ['video-b'] },
+      ]
+    )
+    renderPricing()
+
+    expect(cellTexts(await seriesRow('Beta')).slice(1, 4)).toEqual([
+      '$0.1 / second',
+      '$0.1',
+      '—',
+    ])
+  })
+
+  it('puts the percentage under a discount stated in tenths', async () => {
+    i18next.addResourceBundle('zhCN', 'translation', {
+      '{{percentOff}}% off': '{{zhe}} 折',
+    })
+    await i18next.changeLanguage('zhCN')
+    mockPricingApi(
+      [
+        {
+          ...secondModel('video-a', { '480p': 0.2 }),
+          official_price_expr: 'tier("480p", u("seconds") * 0.4)',
+        },
+      ],
+      [{ name: 'A', models: ['video-a'] }]
+    )
+    renderPricing()
+
+    const cell = (await screen.findByText('2.5 折')).closest('td')
+    expect(cell).toHaveTextContent('2.5 折-75%')
   })
 
   it('quotes a token-billed price as an estimate only when it is the cheapest', async () => {

@@ -153,14 +153,16 @@ function imageLayout(
   if (!schema) return null
   const numberFields = getTaskNumberFields(schema)
   const enumFields = getTaskEnumFields(schema)
-  if (
-    numberFields.length !== 1 ||
-    numberFields[0][0] !== IMAGE_COUNT_FIELD ||
-    enumFields.length > 1
-  ) {
+  if (numberFields.length !== 1 || numberFields[0][0] !== IMAGE_COUNT_FIELD) {
     return null
   }
-  const option = enumFields[0]
+  // A price set by several enums, such as quality and resolution, takes one
+  // official price per resolution, like the starting prices the site shows.
+  const option =
+    enumFields.length > 1
+      ? enumFields.find((entry) => entry[0] === 'resolution')
+      : enumFields[0]
+  if (enumFields.length > 1 && !option) return null
   if (!option) return { kind: 'image', schema, options: [''] }
   return {
     kind: 'image',
@@ -343,9 +345,13 @@ export function officialDraftFromExpr(
     if (!image) return null
     const draft = emptyOfficialDraft(layout) as ImageOfficialDraft
     for (const row of image.rows) {
-      const option = row.option ?? ''
-      if (!(option in draft.rows)) return null
-      draft.rows[option] = amountText(row.price)
+      // One price for every order fills every option.
+      const options =
+        row.option === undefined ? layout.options : [row.option]
+      for (const option of options) {
+        if (!(option in draft.rows)) return null
+        draft.rows[option] = amountText(row.price)
+      }
     }
     return draft
   }
