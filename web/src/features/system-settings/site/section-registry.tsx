@@ -45,7 +45,6 @@ import { StudioGallerySection } from './studio-gallery/section'
 const SITE_SECTIONS = [
   {
     id: 'system-info',
-    titleKey: 'System Information',
     build: (settings: SiteSettings) => (
       <SystemInfoSection
         defaultValues={{
@@ -72,7 +71,6 @@ const SITE_SECTIONS = [
   },
   {
     id: 'home-videos',
-    titleKey: 'Homepage videos',
     build: (settings: SiteSettings) => (
       <HomeShowcaseSection
         defaultValue={settings.HomeShowcase ?? ''}
@@ -84,7 +82,6 @@ const SITE_SECTIONS = [
   },
   {
     id: 'studio-gallery',
-    titleKey: 'Studio gallery',
     build: (settings: SiteSettings) => (
       <StudioGallerySection
         defaultValue={settings.StudioGallery ?? ''}
@@ -96,28 +93,24 @@ const SITE_SECTIONS = [
   },
   {
     id: 'promo-popup',
-    titleKey: 'Promotion popup',
     build: (settings: SiteSettings) => (
       <PromoPopupSection defaultValue={settings.PromoPopup ?? ''} />
     ),
   },
   {
     id: 'holiday-theme',
-    titleKey: 'Holiday theme',
     build: (settings: SiteSettings) => (
       <HolidayThemeSection defaultValue={settings.HolidayTheme ?? ''} />
     ),
   },
   {
     id: 'notice',
-    titleKey: 'System Notice',
     build: (settings: SiteSettings) => (
       <NoticeSection defaultValue={settings.Notice ?? ''} />
     ),
   },
   {
     id: 'header-navigation',
-    titleKey: 'Header navigation',
     build: (settings: SiteSettings) => {
       const headerNavConfig = parseHeaderNavModules(settings.HeaderNavModules)
       const headerNavSerialized = serializeHeaderNavModules(headerNavConfig)
@@ -131,7 +124,6 @@ const SITE_SECTIONS = [
   },
   {
     id: 'sidebar-modules',
-    titleKey: 'Sidebar modules',
     build: (settings: SiteSettings) => {
       const sidebarConfig = parseSidebarModulesAdmin(
         settings.SidebarModulesAdmin
@@ -152,12 +144,8 @@ export type SiteSectionId = (typeof SITE_SECTIONS)[number]['id']
 const siteRegistry = createSectionRegistry<SiteSectionId, SiteSettings>({
   sections: SITE_SECTIONS,
   defaultSection: 'system-info',
-  basePath: '/system-settings/site',
-  urlStyle: 'path',
 })
 
 export const SITE_SECTION_IDS = siteRegistry.sectionIds
 export const SITE_DEFAULT_SECTION = siteRegistry.defaultSection
-export const getSiteSectionNavItems = siteRegistry.getSectionNavItems
 export const getSiteSectionContent = siteRegistry.getSectionContent
-export const getSiteSectionMeta = siteRegistry.getSectionMeta

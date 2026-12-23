@@ -21,6 +21,7 @@ import { useTranslation } from 'react-i18next'
 
 import { SectionPageLayout } from '@/components/layout'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import { SettingsBackLink } from '@/features/system-settings/components/settings-back-link'
 
 import { SubscriptionsDialogs } from './components/subscriptions-dialogs'
 import { SubscriptionsPrimaryButtons } from './components/subscriptions-primary-buttons'
@@ -37,8 +38,11 @@ function SubscriptionsContent() {
   return (
     <>
       <SectionPageLayout fixedContent>
+        <SectionPageLayout.Breadcrumb>
+          <SettingsBackLink />
+        </SectionPageLayout.Breadcrumb>
         <SectionPageLayout.Title>
-          {t('Subscription Management')}
+          {t('Subscription plans')}
         </SectionPageLayout.Title>
         <SectionPageLayout.Actions>
           <div className='flex items-center gap-2'>
