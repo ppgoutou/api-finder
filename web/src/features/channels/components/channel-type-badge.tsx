@@ -36,7 +36,7 @@ import { useAuthStore } from '@/stores/auth-store'
 
 import { getTaskPluginOptions } from '../api'
 import { CHANNEL_TYPE_OPTIONS, CHANNEL_TYPE_TASK_PLUGIN } from '../constants'
-import { getChannelTypeIcon } from '../lib/channel-utils'
+import { getChannelTypeIcon, getChannelTypeLabel } from '../lib/channel-utils'
 
 export function ChannelTypeLogo(props: {
   type: number
@@ -68,8 +68,7 @@ export function ChannelTypeLogo(props: {
   )
 }
 
-export function TaskPluginChannelBadge(props: { pluginKey?: string }) {
-  const { t } = useTranslation()
+function useBoundTaskPlugin(pluginKey?: string) {
   const user = useAuthStore((s) => s.auth.user)
   const canBind = hasPermission(
     user,
@@ -79,10 +78,22 @@ export function TaskPluginChannelBadge(props: { pluginKey?: string }) {
   const query = useQuery({
     queryKey: ['task-plugin-options'],
     queryFn: async () => requireServerSuccess(await getTaskPluginOptions()),
-    enabled: Boolean(props.pluginKey) && canBind,
+    enabled: Boolean(pluginKey) && canBind,
     staleTime: 60 * 1000,
   })
-  const plugin = query.data?.find((item) => item.key === props.pluginKey)
+  return query.data?.find((item) => item.key === pluginKey)
+}
+
+/** The provider or plugin name on its own, for the line under a channel. */
+export function ChannelTypeName(props: { type: number; pluginKey?: string }) {
+  const { t } = useTranslation()
+  const plugin = useBoundTaskPlugin(props.pluginKey)
+  return plugin?.name || props.pluginKey || t(getChannelTypeLabel(props.type))
+}
+
+export function TaskPluginChannelBadge(props: { pluginKey?: string }) {
+  const { t } = useTranslation()
+  const plugin = useBoundTaskPlugin(props.pluginKey)
   const label = plugin?.name || props.pluginKey || t('Task Plugin')
   const iconInput =
     plugin ?? (props.pluginKey ? { key: props.pluginKey } : undefined)

@@ -34,6 +34,7 @@ export type ChannelProviderTarget =
 
 export type ChannelConfigurationSection =
   | 'connection'
+  | 'mapping'
   | 'routing'
   | 'request'
   | 'other'
@@ -45,10 +46,10 @@ export type ChannelConfigurationStatus =
   | 'error'
 
 const CONFIGURATION_BLOCKS = {
-  modelMapping: { section: 'routing', fields: ['model_mapping'] },
+  modelMapping: { section: 'mapping', fields: ['model_mapping'] },
   routingStrategy: {
     section: 'routing',
-    fields: ['priority', 'weight', 'test_model', 'auto_ban'],
+    fields: ['priority', 'weight', 'test_model'],
   },
   overrideRules: {
     section: 'request',
@@ -81,6 +82,7 @@ const CONFIGURATION_BLOCKS = {
   extraSettings: {
     section: 'other',
     fields: [
+      'auto_ban',
       'proxy',
       'http_protocol',
       'http2_connection_shards',
@@ -143,8 +145,7 @@ export function getChannelConfigurationState(
     routingStrategy: Boolean(
       values.priority ||
       values.weight ||
-      values.test_model?.trim() ||
-      (values.auto_ban ?? 1) !== 1
+      values.test_model?.trim()
     ),
     overrideRules:
       hasConfiguredJson(values.status_code_mapping) ||
@@ -173,6 +174,7 @@ export function getChannelConfigurationState(
           (values.type === 14 && values.claude_beta_query)))
     ),
     extraSettings: Boolean(
+      (values.auto_ban ?? 1) !== 1 ||
       values.proxy?.trim() ||
       (values.http_protocol && values.http_protocol !== 'auto') ||
       (values.http2_connection_shards ?? 1) > 1 ||
@@ -197,6 +199,7 @@ export function getChannelConfigurationState(
     ChannelConfigurationStatus
   > = {
     connection: 'idle',
+    mapping: 'idle',
     routing: 'idle',
     request: 'idle',
     other: 'idle',

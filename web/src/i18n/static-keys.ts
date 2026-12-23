@@ -449,6 +449,7 @@ export const STATIC_I18N_KEYS = [
   'Caps the response length',
   'Keeps compatible responses more repeatable',
   'All Status',
+  'Needs action',
   'All Sync Status',
   'Official Sync',
   'No Sync',

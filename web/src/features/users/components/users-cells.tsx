@@ -29,7 +29,7 @@ import {
   USER_STATUSES,
   isUserDeleted,
 } from '../constants'
-import { useShortTime } from '../hooks/use-short-time'
+import { useShortTime } from '@/hooks/use-short-time'
 import { formatRegisterCountry } from '../lib'
 import type { User } from '../types'
 

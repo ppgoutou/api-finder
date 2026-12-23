@@ -17,15 +17,12 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { type ReactNode, useId } from 'react'
-import { type UseFormReturn, useFormContext, useWatch } from 'react-hook-form'
+import { useFormContext, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 
 import { FieldGroup } from '@/components/ui/field'
-import { Label } from '@/components/ui/label'
-import { Switch } from '@/components/ui/switch'
 import { SettingsSwitchField } from '@/features/system-settings/components/settings-form-layout'
 import { ChannelHealthSource } from '@/features/system-settings/request-policies/related-policy-link'
-import { cn } from '@/lib/utils'
 
 import {
   CHANNEL_TYPE_TASK_PLUGIN,
@@ -43,14 +40,6 @@ type ChannelQuickOptionsProps = {
   channelType: number
   sensitiveLocked: boolean
   disabled: boolean
-  /**
-   * `stacked` is the full list with descriptions used inside the form;
-   * `inline` is a compact toggle strip for the drawer header on wide screens.
-   */
-  layout?: 'stacked' | 'inline'
-  className?: string
-  /** Required when rendered outside the form provider, e.g. in the drawer header. */
-  form?: UseFormReturn<ChannelFormValues>
   /**
    * Asks the user to acknowledge the consequences before a passthrough option
    * is switched on. Resolves `false` when they decline; switching off never asks.
@@ -70,8 +59,7 @@ type QuickOption = {
 export function ChannelQuickOptions(props: ChannelQuickOptionsProps) {
   const { t } = useTranslation()
   const id = useId()
-  const formContext = useFormContext<ChannelFormValues>()
-  const form = props.form ?? formContext
+  const form = useFormContext<ChannelFormValues>()
   const [passthrough, headerOverride, autoBan, modelCheck, websocket] =
     useWatch({
       control: form.control,
@@ -178,50 +166,11 @@ export function ChannelQuickOptions(props: ChannelQuickOptionsProps) {
     })
   }
 
-  if (props.layout === 'inline') {
-    return (
-      <div
-        role='group'
-        aria-label={t('Quick options')}
-        className={cn('flex flex-wrap items-center gap-2', props.className)}
-      >
-        {options.map((option) => (
-          <div
-            key={option.key}
-            title={
-              typeof option.description === 'string'
-                ? option.description
-                : undefined
-            }
-            className='border-border/60 bg-muted/30 flex items-center gap-2 rounded-md border px-2.5 py-1.5'
-          >
-            <Switch
-              id={`${id}-${option.key}`}
-              size='sm'
-              checked={option.checked}
-              onCheckedChange={option.onCheckedChange}
-              disabled={option.disabled}
-            />
-            <Label
-              htmlFor={`${id}-${option.key}`}
-              className='cursor-pointer text-xs font-medium'
-            >
-              {option.label}
-            </Label>
-          </div>
-        ))}
-      </div>
-    )
-  }
-
   return (
     <section
       role='group'
       aria-labelledby={`${id}-title`}
-      className={cn(
-        'border-border/60 @container border-t px-4 pt-4 pb-2',
-        props.className
-      )}
+      className='border-border/60 @container rounded-lg border px-4 pt-4 pb-2'
     >
       <h3 id={`${id}-title`} className='mb-1 text-sm font-semibold'>
         {t('Quick options')}
