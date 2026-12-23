@@ -2547,7 +2547,10 @@ export function ChannelMutateDrawer({
                       onClick={() =>
                         channelFormRef.current
                           ?.querySelector('[data-channel-models]')
-                          ?.scrollIntoView?.({ behavior: 'smooth' })
+                          ?.scrollIntoView?.({
+                            block: 'nearest',
+                            behavior: 'smooth',
+                          })
                       }
                     >
                       {t('View models')}
