@@ -1291,3 +1291,70 @@ func TestTaskRequestMovesToAnotherLineWhenItsPluginRefusesIt(t *testing.T) {
 		})
 	}
 }
+
+// A request paid with video cards keeps its cards when the task is stored,
+// with no quota on the task, and gets them back when the supplier refuses it.
+func TestExecuteTaskSubmissionPaidWithVideoCards(t *testing.T) {
+	database, _ := openTaskDialectDatabase(t, &model.Task{}, &model.Log{}, &model.User{}, &model.VideoCardBatch{}, &model.VideoCardLog{})
+	previousDB, previousLogDB := model.DB, model.LOG_DB
+	previousRetry, previousErrorLog, previousRedis := common.RetryTimes, constant.ErrorLogEnabled, common.RedisEnabled
+	previousLogConsume := common.LogConsumeEnabled
+	model.DB, model.LOG_DB = database, database
+	common.RetryTimes, constant.ErrorLogEnabled, common.RedisEnabled, common.LogConsumeEnabled = 0, false, false, false
+	t.Cleanup(func() {
+		model.DB, model.LOG_DB = previousDB, previousLogDB
+		common.RetryTimes, constant.ErrorLogEnabled, common.RedisEnabled = previousRetry, previousErrorLog, previousRedis
+		common.LogConsumeEnabled = previousLogConsume
+	})
+	require.NoError(t, database.Create(&model.User{Id: 1, Username: "card-user", Password: "password", AffCode: "card-user", Status: common.UserStatusEnabled}).Error)
+	_, err := model.GrantVideoCards(1, 3, true, 0, "gift")
+	require.NoError(t, err)
+	cardsLeft := func() int {
+		cards, err := model.CountVideoCards(1, true)
+		require.NoError(t, err)
+		return cards
+	}
+	cardRequest := func(taskID string, cards int) (*gin.Context, *relaycommon.RelayInfo) {
+		c := taskSubmissionTestContext()
+		c.Set("id", 1)
+		info := taskSubmissionRelayInfo(nil)
+		info.PublicTaskID = taskID
+		info.IsPlayground = true
+		require.Nil(t, service.PreConsumeVideoCards(c, info, cards, "1080p"))
+		return c, info
+	}
+
+	c, info := cardRequest("task_cards_kept", 2)
+	require.Equal(t, 1, cardsLeft())
+	outcome, taskErr := executeTaskSubmissionWith(c, info, func(*gin.Context, *relaycommon.RelayInfo) (*relay.TaskSubmitResult, *dto.TaskError) {
+		// The price the request would have cost in quota is not charged.
+		return &relay.TaskSubmitResult{UpstreamTaskID: "upstream_kept", Platform: constant.TaskPlatform("plugin"), Quota: 5000}, nil
+	})
+	require.Nil(t, taskErr)
+	require.NotNil(t, outcome)
+	var stored model.Task
+	require.NoError(t, database.Where("task_id = ?", "task_cards_kept").First(&stored).Error)
+	assert.Zero(t, stored.Quota)
+	assert.Equal(t, service.BillingSourceVideoCard, stored.PrivateData.BillingSource)
+	assert.Equal(t, 2, stored.PrivateData.VideoCards)
+	assert.Zero(t, stored.PrivateData.VideoCardsRefunded)
+	assert.Equal(t, 1, cardsLeft(), "a stored task keeps its cards")
+
+	c, info = cardRequest("task_cards_back", 1)
+	require.Zero(t, cardsLeft())
+	_, taskErr = executeTaskSubmissionWith(c, info, func(*gin.Context, *relaycommon.RelayInfo) (*relay.TaskSubmitResult, *dto.TaskError) {
+		return nil, service.TaskErrorWrapperLocal(errors.New("the supplier refused the request"), "plugin_request_invalid", http.StatusBadRequest)
+	})
+	require.NotNil(t, taskErr)
+	require.Eventually(t, func() bool { return cardsLeft() == 1 }, 5*time.Second, 20*time.Millisecond, "a refused request returns its cards")
+
+	c = taskSubmissionTestContext()
+	info = taskSubmissionRelayInfo(nil)
+	info.PublicTaskID = "task_cards_short"
+	info.IsPlayground = true
+	short := service.PreConsumeVideoCards(c, info, 2, "1080p")
+	require.NotNil(t, short)
+	assert.Equal(t, service.VideoCardsInsufficientCode, short.Code)
+	assert.Nil(t, info.Billing, "a request without enough cards takes none")
+	assert.Equal(t, 1, cardsLeft())
+}

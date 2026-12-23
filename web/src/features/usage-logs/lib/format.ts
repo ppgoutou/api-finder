@@ -492,6 +492,9 @@ const AUDIT_TEMPLATES: Record<string, string> = {
   'user.oauth_unbind': 'Removed an OAuth binding for the user',
   // System settings
   'option.update': 'Updated system setting {{key}}',
+  'video_card.settings': 'Updated the video card settings',
+  'video_card.grant': 'Granted {{cards}} video cards to user (ID: {{id}})',
+  'video_card.deduct': 'Took back {{cards}} video cards from user (ID: {{id}})',
   'option.passkey_domains':
     'Updated Passkey domains: removed {{domains}}; affected {{known}}; unknown {{unknown}}',
   'option.passkey_domains_confirmed':

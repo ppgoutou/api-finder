@@ -293,6 +293,8 @@ export interface LogOtherData {
   is_system_prompt_overwritten?: boolean
   po?: string[]
   billing_source?: string
+  /** Video cards the request used or got back when billing_source is "card". */
+  video_cards?: number
   group?: string
   stream_status?: {
     status?: string
@@ -410,6 +412,10 @@ export interface TaskLog {
   fail_reason?: string
   // Failed tasks: what was given back, in quota units.
   refunded_quota?: number
+  // Tasks paid with video cards instead of balance: the cards taken, and how
+  // many of them a failure gave back.
+  video_cards?: number
+  video_cards_refunded?: number
   // The submit request's ID, which the owner quotes to support.
   request_id?: string
   // Admin views only: what the task's owner sees instead of `fail_reason`.

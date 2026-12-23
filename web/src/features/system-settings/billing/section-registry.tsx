@@ -29,6 +29,7 @@ import { PaymentSettingsSection } from '../integrations/payment-settings-section
 import { RatioSettingsCard } from '../models/ratio-settings-card'
 import type { BillingSettings } from '../types'
 import { createSectionRegistry } from '../utils/section-registry'
+import { VideoCardSettingsSection } from './video-card-settings-section'
 
 const getModelDefaults = (settings: BillingSettings) => ({
   ModelPrice: settings.ModelPrice,
@@ -93,6 +94,11 @@ const BILLING_SECTIONS = [
   {
     id: 'affiliate-withdrawals',
     build: () => <AffiliateWithdrawalsSection />,
+  },
+  {
+    id: 'video-cards',
+    titleKey: 'Video cards',
+    build: () => <VideoCardSettingsSection />,
   },
   {
     id: 'currency',

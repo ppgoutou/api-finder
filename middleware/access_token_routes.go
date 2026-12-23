@@ -124,6 +124,9 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"GET /api/user/welcome-gift":                   accessTokenScopeRule("wallet:read"),
 	"GET /api/user/test-credit":                    accessTokenScopeRule("wallet:read"),
 	"POST /api/user/welcome-gift/draw":             accessTokenScopeRule("wallet:write"),
+	"GET /api/user/video-cards":                    accessTokenScopeRule("wallet:read"),
+	"GET /api/user/video-cards/logs":               accessTokenScopeRule("wallet:read"),
+	"POST /api/user/video-cards/exchange":          accessTokenScopeRule("wallet:write"),
 	"GET /api/user/oauth/bindings":                 accessTokenScopeRule("account_security:read"),
 	"DELETE /api/user/oauth/bindings/:provider_id": accessTokenScopeRule("account_security:write"),
 
@@ -398,6 +401,14 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"POST /pg/videos":             accessTokenSessionRule,
 	"POST /pg/images/generations": accessTokenSessionRule,
 	"POST /api/video_assets":      accessTokenSessionRule,
+
+	// Video cards are worth money and their settings decide who pays with
+	// them: a signed-in session only.
+	"GET /api/video-card/settings":  accessTokenSessionRule,
+	"PUT /api/video-card/settings":  accessTokenSessionRule,
+	"POST /api/video-card/grant":    accessTokenSessionRule,
+	"POST /api/video-card/deduct":   accessTokenSessionRule,
+	"GET /api/video-card/users/:id": accessTokenSessionRule,
 }
 
 var (

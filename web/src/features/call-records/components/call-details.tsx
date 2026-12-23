@@ -82,6 +82,12 @@ function CallDetailsBody(props: { record: CallRecord; now: number }) {
     !task.result_discarded &&
     taskRetention(task, props.now)?.state !== 'expired'
   const supportId = task?.task_id ?? record.request_id
+  let notChargedNote = t('This call was not charged.')
+  if (task?.video_cards_refunded) {
+    notChargedNote = t('The video cards are back in your account.')
+  } else if (task?.refunded_quota) {
+    notChargedNote = t('The full cost is back in your balance.')
+  }
 
   return (
     <div className='min-h-0 flex-1 space-y-5 overflow-y-auto px-4 pb-6'>
@@ -90,11 +96,7 @@ function CallDetailsBody(props: { record: CallRecord; now: number }) {
           <h3 className='text-destructive font-medium'>{t('Why it failed')}</h3>
           <p className='mt-1 [overflow-wrap:anywhere]'>{failure}</p>
           {!task?.quota && (
-            <p className='text-muted-foreground mt-2'>
-              {task?.refunded_quota
-                ? t('The full cost is back in your balance.')
-                : t('This call was not charged.')}
-            </p>
+            <p className='text-muted-foreground mt-2'>{notChargedNote}</p>
           )}
         </section>
       )}

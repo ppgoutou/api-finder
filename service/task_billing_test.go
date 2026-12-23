@@ -17,6 +17,7 @@ import (
 	"github.com/QuantumNous/new-api/pkg/billingexpr"
 	"github.com/QuantumNous/new-api/pkg/jsplugin"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
+	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"github.com/QuantumNous/new-api/setting/ratio_setting"
 	"github.com/QuantumNous/new-api/types"
 	"github.com/gin-gonic/gin"
@@ -1927,4 +1928,168 @@ func TestRecalculateTaskQuotaByTokensUsesTheUsersOwnGroupRatio(t *testing.T) {
 			assert.Equal(t, tt.wantQuota, task.Quota)
 		})
 	}
+}
+
+// ---------------------------------------------------------------------------
+// Video cards
+// ---------------------------------------------------------------------------
+
+func setupVideoCardBilling(t *testing.T, setting operation_setting.VideoCardSetting) {
+	t.Helper()
+	truncate(t)
+	require.NoError(t, model.DB.AutoMigrate(&model.VideoCardBatch{}, &model.VideoCardLog{}))
+	original := *operation_setting.GetVideoCardSetting()
+	*operation_setting.GetVideoCardSetting() = setting
+	t.Cleanup(func() {
+		*operation_setting.GetVideoCardSetting() = original
+		model.DB.Exec("DELETE FROM video_card_batches")
+		model.DB.Exec("DELETE FROM video_card_logs")
+	})
+}
+
+func videoCardRelayInfo(userID int, modelName string, taskID string, facts map[string]any) *relaycommon.RelayInfo {
+	info := &relaycommon.RelayInfo{
+		UserId:          userID,
+		OriginModelName: modelName,
+		TaskRelayInfo:   &relaycommon.TaskRelayInfo{PublicTaskID: taskID},
+	}
+	if facts != nil {
+		info.TieredBillingSnapshot = &billingexpr.BillingSnapshot{UsageFacts: facts}
+	}
+	return info
+}
+
+func videoCardsLeft(t *testing.T, userID int) int {
+	t.Helper()
+	cards, err := model.CountVideoCards(userID, true)
+	require.NoError(t, err)
+	return cards
+}
+
+func TestVideoCardCostOnlyForTestersAndPoolModels(t *testing.T) {
+	setupVideoCardBilling(t, operation_setting.VideoCardSetting{
+		Enabled:       true,
+		TesterUserIds: []int{71},
+		Pool: map[string]operation_setting.VideoCardPoolModel{
+			"flat": {Cards: 2, ResolutionCards: map[string]int{"1080p": 3, "4k": 0}},
+		},
+	})
+	cases := []struct {
+		name      string
+		userID    int
+		modelName string
+		facts     map[string]any
+		wantCards int
+		wantOK    bool
+	}{
+		{name: "tester on a pool model", userID: 71, modelName: "flat", facts: map[string]any{"resolution": "720p", "videos": float64(1)}, wantCards: 2, wantOK: true},
+		{name: "resolution with its own cost", userID: 71, modelName: "flat", facts: map[string]any{"resolution": "1080P"}, wantCards: 3, wantOK: true},
+		{name: "several videos multiply the cost", userID: 71, modelName: "flat", facts: map[string]any{"resolution": "1080p", "videos": float64(2)}, wantCards: 6, wantOK: true},
+		{name: "no usage facts is one video", userID: 71, modelName: "flat", wantCards: 2, wantOK: true},
+		{name: "resolution left out of the pool", userID: 71, modelName: "flat", facts: map[string]any{"resolution": "4k"}},
+		{name: "model outside the pool", userID: 71, modelName: "per-second", facts: map[string]any{"resolution": "720p"}},
+		{name: "user off the tester list", userID: 72, modelName: "flat", facts: map[string]any{"resolution": "720p"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			cards, _, ok := VideoCardCost(videoCardRelayInfo(tc.userID, tc.modelName, "task_cost", tc.facts))
+			assert.Equal(t, tc.wantOK, ok)
+			assert.Equal(t, tc.wantCards, cards)
+		})
+	}
+
+	operation_setting.GetVideoCardSetting().Enabled = false
+	_, _, ok := VideoCardCost(videoCardRelayInfo(71, "flat", "task_cost", nil))
+	assert.False(t, ok, "the switch keeps testers on wallet billing too")
+}
+
+func TestVideoCardBillingTakesKeepsAndReturnsCards(t *testing.T) {
+	setupVideoCardBilling(t, operation_setting.VideoCardSetting{})
+	const userID = 73
+	seedUser(t, userID, 0)
+	_, err := model.GrantVideoCards(userID, 5, true, 0, "")
+	require.NoError(t, err)
+	c, _ := gin.CreateTestContext(httptest.NewRecorder())
+
+	// An API request cannot spend web-only cards, and takes nothing.
+	apiInfo := videoCardRelayInfo(userID, "flat", "task_api", nil)
+	taskErr := PreConsumeVideoCards(c, apiInfo, 2, "720p")
+	require.NotNil(t, taskErr)
+	assert.Equal(t, VideoCardsInsufficientCode, taskErr.Code)
+	assert.Equal(t, http.StatusForbidden, taskErr.StatusCode)
+	assert.True(t, taskErr.LocalError)
+	assert.Nil(t, apiInfo.Billing)
+	assert.Equal(t, 5, videoCardsLeft(t, userID))
+
+	// An accepted task keeps its cards whatever its wallet price would be.
+	kept := videoCardRelayInfo(userID, "flat", "task_kept", nil)
+	kept.IsPlayground = true
+	require.Nil(t, PreConsumeVideoCards(c, kept, 2, "720p"))
+	assert.Equal(t, BillingSourceVideoCard, kept.BillingSource)
+	assert.Equal(t, 2, kept.VideoCards)
+	assert.Zero(t, kept.Billing.GetPreConsumedQuota())
+	require.NoError(t, kept.Billing.Reserve(9_999_999))
+	require.NoError(t, SettleBilling(c, kept, 123_456))
+	assert.False(t, kept.Billing.NeedsRefund())
+	kept.Billing.Refund(c)
+	assert.Equal(t, 3, videoCardsLeft(t, userID))
+	assert.Zero(t, getUserQuota(t, userID), "cards never move the wallet")
+
+	// A task that failed at once settles at 0 and gets its cards back.
+	failed := videoCardRelayInfo(userID, "flat", "task_failed", nil)
+	failed.IsPlayground = true
+	require.Nil(t, PreConsumeVideoCards(c, failed, 3, "720p"))
+	assert.Zero(t, videoCardsLeft(t, userID))
+	require.NoError(t, SettleBilling(c, failed, 0))
+	assert.Equal(t, 3, videoCardsLeft(t, userID))
+
+	// A submission that never went through returns them through Refund.
+	dropped := videoCardRelayInfo(userID, "flat", "task_dropped", nil)
+	dropped.IsPlayground = true
+	require.Nil(t, PreConsumeVideoCards(c, dropped, 1, "720p"))
+	require.True(t, dropped.Billing.NeedsRefund())
+	dropped.Billing.Refund(c)
+	dropped.Billing.Refund(c)
+	assert.Eventually(t, func() bool { return videoCardsLeft(t, userID) == 3 }, 2*time.Second, 10*time.Millisecond)
+}
+
+func TestRefundTaskQuota_VideoCards(t *testing.T) {
+	setupVideoCardBilling(t, operation_setting.VideoCardSetting{})
+	ctx := context.Background()
+	const userID, channelID = 74, 74
+	seedUser(t, userID, 500)
+	seedChannel(t, channelID)
+	_, err := model.GrantVideoCards(userID, 4, false, 0, "")
+	require.NoError(t, err)
+
+	task := makeTask(userID, channelID, 0, 0, BillingSourceVideoCard, 0)
+	task.PrivateData.VideoCards = 3
+	require.NoError(t, model.DB.Create(task).Error)
+	require.NoError(t, model.ConsumeVideoCards(model.VideoCardUse{UserId: userID, Cards: 3, Ref: task.TaskID, ModelName: "test-model"}))
+	require.True(t, TaskHoldsCharge(task))
+
+	// A usage settlement never turns a card task into a wallet charge.
+	RecalculateTaskQuota(ctx, task, 9000, common.NewMessage("Settled by the task usage expression"))
+	assert.Zero(t, task.Quota)
+	assert.Equal(t, 500, getUserQuota(t, userID))
+
+	assert.True(t, RefundTaskQuota(ctx, task, "task failed: upstream error"))
+	assert.Equal(t, 4, videoCardsLeft(t, userID))
+	assert.Equal(t, 500, getUserQuota(t, userID), "cards go back, the wallet stays as it was")
+	assert.False(t, TaskHoldsCharge(task))
+
+	var stored model.Task
+	require.NoError(t, model.DB.First(&stored, task.ID).Error)
+	assert.Equal(t, 3, stored.PrivateData.VideoCardsRefunded)
+	assert.Zero(t, stored.PrivateData.RefundedQuota)
+
+	log := getLastLog(t)
+	require.NotNil(t, log)
+	assert.Equal(t, model.LogTypeRefund, log.Type)
+	assert.Zero(t, log.Quota)
+	assert.Contains(t, log.Other, `"video_cards":3`)
+
+	// A second refund finds nothing left to return.
+	assert.True(t, RefundTaskQuota(ctx, task, "again"))
+	assert.Equal(t, 4, videoCardsLeft(t, userID))
 }

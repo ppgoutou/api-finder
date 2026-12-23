@@ -1,0 +1,300 @@
+package model
+
+import (
+	"errors"
+
+	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/setting/operation_setting"
+
+	"github.com/shopspring/decimal"
+	"gorm.io/gorm"
+)
+
+var (
+	ErrVideoCardInvalid             = errors.New("invalid video card request")
+	ErrVideoCardsInsufficient       = errors.New("not enough video cards")
+	ErrVideoCardPackUnavailable     = errors.New("this video card pack is not on offer")
+	ErrVideoCardBalanceInsufficient = errors.New("wallet balance is not enough for this video card pack")
+)
+
+const (
+	VideoCardSourceExchange = "exchange"
+	VideoCardSourceGift     = "gift"
+	VideoCardSourceAdmin    = "admin"
+
+	VideoCardLogGrant   = "grant"
+	VideoCardLogConsume = "consume"
+	VideoCardLogRefund  = "refund"
+	VideoCardLogDeduct  = "deduct"
+
+	// videoCardRefundGraceSeconds is how long cards returned to a batch that
+	// has expired in the meantime stay usable.
+	videoCardRefundGraceSeconds = 24 * 3600
+)
+
+// VideoCardBatch is cards a user got at one time; they expire together.
+// WebOnly cards pay for videos made on the site, never for API requests.
+// PaidQuota is the wallet quota an exchange took for the batch.
+type VideoCardBatch struct {
+	Id         int    `json:"id"`
+	UserId     int    `json:"user_id" gorm:"not null;default:0;index:idx_video_card_batch_user,priority:1"`
+	Source     string `json:"source" gorm:"type:varchar(16);not null;default:''"`
+	WebOnly    bool   `json:"web_only"`
+	Total      int    `json:"total" gorm:"not null;default:0"`
+	Remaining  int    `json:"remaining" gorm:"not null;default:0"`
+	PaidQuota  int    `json:"-" gorm:"not null;default:0"`
+	ExpiresAt  int64  `json:"expires_at" gorm:"bigint;not null;default:0;index:idx_video_card_batch_user,priority:2"`
+	OperatorId int    `json:"-" gorm:"not null;default:0"`
+	Note       string `json:"note" gorm:"type:varchar(255);not null;default:''"`
+	CreatedAt  int64  `json:"created_at" gorm:"bigint"`
+}
+
+// VideoCardLog is one movement of cards in or out of a batch. Ref is the
+// public id of the task a consumption paid for; Refunded marks a consumption
+// whose cards went back, which is what keeps a refund to once.
+type VideoCardLog struct {
+	Id         int    `json:"id"`
+	UserId     int    `json:"user_id" gorm:"not null;default:0;index:idx_video_card_log_user,priority:1"`
+	BatchId    int    `json:"batch_id" gorm:"not null;default:0"`
+	Kind       string `json:"kind" gorm:"type:varchar(16);not null;default:''"`
+	Cards      int    `json:"cards" gorm:"not null;default:0"`
+	Ref        string `json:"ref" gorm:"type:varchar(64);not null;default:'';index"`
+	ModelName  string `json:"model_name" gorm:"type:varchar(128);not null;default:''"`
+	Resolution string `json:"resolution" gorm:"type:varchar(32);not null;default:''"`
+	Refunded   bool   `json:"refunded"`
+	CreatedAt  int64  `json:"created_at" gorm:"bigint;index:idx_video_card_log_user,priority:2"`
+}
+
+// VideoCardUse describes the request a consumption pays for.
+type VideoCardUse struct {
+	UserId     int
+	Cards      int
+	WebRequest bool
+	Ref        string
+	ModelName  string
+	Resolution string
+}
+
+func createVideoCardBatch(tx *gorm.DB, batch *VideoCardBatch) error {
+	if batch.UserId <= 0 || batch.Total <= 0 || batch.Total > operation_setting.MaxVideoCardPackCards || batch.ExpiresAt <= batch.CreatedAt {
+		return ErrVideoCardInvalid
+	}
+	batch.Remaining = batch.Total
+	if err := tx.Create(batch).Error; err != nil {
+		return err
+	}
+	return tx.Create(&VideoCardLog{UserId: batch.UserId, BatchId: batch.Id, Kind: VideoCardLogGrant, Cards: batch.Total, CreatedAt: batch.CreatedAt}).Error
+}
+
+// GrantVideoCards hands a user cards for free: a gift lasts the gift period
+// and pays only for videos made on the site unless webOnly is false.
+func GrantVideoCards(userId int, cards int, webOnly bool, operatorId int, note string) (*VideoCardBatch, error) {
+	now := common.GetTimestamp()
+	source := VideoCardSourceGift
+	if operatorId > 0 {
+		source = VideoCardSourceAdmin
+	}
+	batch := &VideoCardBatch{
+		UserId: userId, Source: source, WebOnly: webOnly, Total: cards, OperatorId: operatorId, Note: note, CreatedAt: now,
+		ExpiresAt: now + int64(operation_setting.GetVideoCardSetting().ValidDays(webOnly))*24*3600,
+	}
+	err := DB.Transaction(func(tx *gorm.DB) error {
+		var user User
+		if err := tx.Select("id").First(&user, userId).Error; err != nil {
+			return err
+		}
+		return createVideoCardBatch(tx, batch)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return batch, nil
+}
+
+// VideoCardPackQuota returns the wallet quota a pack costs.
+func VideoCardPackQuota(pack operation_setting.VideoCardPack) (int, error) {
+	quota, err := testCreditQuota(decimal.NewFromFloat(pack.PriceCNY).Round(2))
+	if err != nil || quota <= 0 {
+		return 0, ErrVideoCardPackUnavailable
+	}
+	return quota, nil
+}
+
+// ExchangeVideoCards takes a pack's price from the wallet and adds its cards,
+// in one transaction.
+func ExchangeVideoCards(userId int, cards int) (*VideoCardBatch, error) {
+	setting := operation_setting.GetVideoCardSetting()
+	pack, ok := setting.Pack(cards)
+	if !ok {
+		return nil, ErrVideoCardPackUnavailable
+	}
+	price := decimal.NewFromFloat(pack.PriceCNY).Round(2)
+	quota, err := VideoCardPackQuota(pack)
+	if err != nil {
+		return nil, err
+	}
+	now := common.GetTimestamp()
+	batch := &VideoCardBatch{
+		UserId: userId, Source: VideoCardSourceExchange, Total: pack.Cards, PaidQuota: quota, CreatedAt: now,
+		ExpiresAt: now + int64(setting.ValidDays(false))*24*3600,
+	}
+	_, err = adjustUserQuota(userId, common.RoleRootUser, "subtract", quota, func(tx *gorm.DB, user *User) error {
+		if user.Quota < quota {
+			return ErrVideoCardBalanceInsufficient
+		}
+		return createVideoCardBatch(tx, batch)
+	})
+	if err != nil {
+		return nil, err
+	}
+	RecordLog(userId, LogTypeSystem, common.NewMessage("Exchanged {{amount}} yuan of balance for {{cards}} video cards", map[string]any{"amount": price.StringFixed(2), "cards": pack.Cards}))
+	return batch, nil
+}
+
+// takeVideoCards removes cards from the user's live batches, the one that
+// expires first before the others, and records each batch it took from.
+func takeVideoCards(tx *gorm.DB, use VideoCardUse, kind string, now int64) error {
+	query := lockForUpdate(tx).Where("user_id = ? AND remaining > 0 AND expires_at > ?", use.UserId, now)
+	if !use.WebRequest {
+		query = query.Where("web_only = ?", false)
+	}
+	var batches []VideoCardBatch
+	if err := query.Order("expires_at asc, web_only desc, id asc").Find(&batches).Error; err != nil {
+		return err
+	}
+	left := use.Cards
+	for _, batch := range batches {
+		if left == 0 {
+			break
+		}
+		take := min(left, batch.Remaining)
+		result := tx.Model(&VideoCardBatch{}).Where("id = ? AND remaining >= ?", batch.Id, take).
+			Update("remaining", gorm.Expr("remaining - ?", take))
+		if result.Error != nil {
+			return result.Error
+		}
+		if result.RowsAffected != 1 {
+			// Another request took these cards first.
+			return ErrVideoCardsInsufficient
+		}
+		log := &VideoCardLog{UserId: use.UserId, BatchId: batch.Id, Kind: kind, Cards: take, Ref: use.Ref,
+			ModelName: use.ModelName, Resolution: use.Resolution, CreatedAt: now}
+		if err := tx.Create(log).Error; err != nil {
+			return err
+		}
+		left -= take
+	}
+	if left > 0 {
+		return ErrVideoCardsInsufficient
+	}
+	return nil
+}
+
+// ConsumeVideoCards pays for one task with the user's cards, all of them or
+// none. Ref must be the task's public id: RefundVideoCards finds them by it.
+func ConsumeVideoCards(use VideoCardUse) error {
+	if use.UserId <= 0 || use.Cards <= 0 || use.Ref == "" {
+		return ErrVideoCardInvalid
+	}
+	now := common.GetTimestamp()
+	return DB.Transaction(func(tx *gorm.DB) error {
+		return takeVideoCards(tx, use, VideoCardLogConsume, now)
+	})
+}
+
+// DeductVideoCards takes cards back from a user, whatever they may pay for.
+func DeductVideoCards(userId int, cards int) error {
+	if userId <= 0 || cards <= 0 {
+		return ErrVideoCardInvalid
+	}
+	now := common.GetTimestamp()
+	return DB.Transaction(func(tx *gorm.DB) error {
+		return takeVideoCards(tx, VideoCardUse{UserId: userId, Cards: cards, WebRequest: true}, VideoCardLogDeduct, now)
+	})
+}
+
+// RefundVideoCards gives back the cards a task consumed and returns how many.
+// A task's cards go back once: a second call returns 0. Cards of a batch that
+// has expired since return as a new batch that lasts one more day.
+func RefundVideoCards(ref string) (int, error) {
+	if ref == "" {
+		return 0, ErrVideoCardInvalid
+	}
+	now := common.GetTimestamp()
+	refunded := 0
+	err := DB.Transaction(func(tx *gorm.DB) error {
+		refunded = 0
+		var uses []VideoCardLog
+		if err := lockForUpdate(tx).Where("ref = ? AND kind = ? AND refunded = ?", ref, VideoCardLogConsume, false).Find(&uses).Error; err != nil {
+			return err
+		}
+		for _, use := range uses {
+			claimed := tx.Model(&VideoCardLog{}).Where("id = ? AND refunded = ?", use.Id, false).Update("refunded", true)
+			if claimed.Error != nil {
+				return claimed.Error
+			}
+			if claimed.RowsAffected != 1 {
+				continue
+			}
+			var batch VideoCardBatch
+			if err := lockForUpdate(tx).First(&batch, use.BatchId).Error; err != nil {
+				return err
+			}
+			if batch.ExpiresAt > now {
+				if err := tx.Model(&VideoCardBatch{}).Where("id = ?", batch.Id).Update("remaining", gorm.Expr("remaining + ?", use.Cards)).Error; err != nil {
+					return err
+				}
+			} else {
+				batch = VideoCardBatch{UserId: batch.UserId, Source: batch.Source, WebOnly: batch.WebOnly, Total: use.Cards,
+					Remaining: use.Cards, ExpiresAt: now + videoCardRefundGraceSeconds, CreatedAt: now}
+				if err := tx.Create(&batch).Error; err != nil {
+					return err
+				}
+			}
+			log := &VideoCardLog{UserId: use.UserId, BatchId: batch.Id, Kind: VideoCardLogRefund, Cards: use.Cards, Ref: ref,
+				ModelName: use.ModelName, Resolution: use.Resolution, CreatedAt: now}
+			if err := tx.Create(log).Error; err != nil {
+				return err
+			}
+			refunded += use.Cards
+		}
+		return nil
+	})
+	if err != nil {
+		return 0, err
+	}
+	return refunded, nil
+}
+
+// GetVideoCardBatches returns the user's batches that still hold usable
+// cards, the one that expires first at the top.
+func GetVideoCardBatches(userId int) ([]VideoCardBatch, error) {
+	var batches []VideoCardBatch
+	err := DB.Where("user_id = ? AND remaining > 0 AND expires_at > ?", userId, common.GetTimestamp()).
+		Order("expires_at asc, id asc").Find(&batches).Error
+	return batches, err
+}
+
+// CountVideoCards returns how many cards the user can spend now: on a site
+// request every live card, on an API request those that are not web-only.
+func CountVideoCards(userId int, webRequest bool) (int, error) {
+	query := DB.Model(&VideoCardBatch{}).Where("user_id = ? AND remaining > 0 AND expires_at > ?", userId, common.GetTimestamp())
+	if !webRequest {
+		query = query.Where("web_only = ?", false)
+	}
+	var total int64
+	err := query.Select("COALESCE(SUM(remaining), 0)").Scan(&total).Error
+	return int(total), err
+}
+
+// GetVideoCardLogs returns a page of the user's card movements, newest first.
+func GetVideoCardLogs(userId int, startIdx int, num int) ([]VideoCardLog, int64, error) {
+	var total int64
+	query := DB.Model(&VideoCardLog{}).Where("user_id = ?", userId)
+	if err := query.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+	var logs []VideoCardLog
+	err := query.Order("id desc").Limit(num).Offset(startIdx).Find(&logs).Error
+	return logs, total, err
+}
