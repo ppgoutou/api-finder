@@ -515,7 +515,7 @@ export function DetailsDialog(props: DetailsDialogProps) {
     !!other?.expr_b64
   const pricingData = usePricingData(props.open && isTieredBilling)
   const billingUsageSchema = pluginUsageSchema(
-    pricingData.models.find(
+    pricingData.allModels.find(
       (model) => model.model_name === props.log.model_name
     ),
     other?.admin_info?.task_plugin?.key

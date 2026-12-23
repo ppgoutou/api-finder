@@ -45,10 +45,11 @@ import {
   ModelDistribution,
   PricingLiveStats,
 } from './components'
+import { CardModelsStrip } from './components/card-models-strip'
 import { PricingCategoryNav } from './components/pricing-category-nav'
 import { PricingCategorySectionView } from './components/pricing-category-section'
 import { PricingKindTabs } from './components/pricing-kind-tabs'
-import { FILTER_ALL, VIEW_MODES } from './constants'
+import { FILTER_ALL, MODEL_TYPES, VIEW_MODES } from './constants'
 import { useActiveSection } from './hooks/use-active-section'
 import { useCardPerformance } from './hooks/use-card-performance'
 import { useFilters } from './hooks/use-filters'
@@ -86,6 +87,7 @@ export function Pricing() {
 
   const {
     models,
+    cardModels,
     categories,
     groupRatio,
     usableGroup,
@@ -437,6 +439,10 @@ export function Pricing() {
                 onSelect={scrollToCategory}
                 className='xl:hidden'
               />
+
+              {modelTypeFilter === MODEL_TYPES.VIDEO && (
+                <CardModelsStrip models={cardModels} />
+              )}
 
               {renderPricingContent()}
             </main>

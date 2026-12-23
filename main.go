@@ -140,6 +140,7 @@ func main() {
 	service.StartBalanceRefusalLogFlush()
 	service.StartRouteLineStatFlush()
 	service.StartPartnerPriceTask()
+	service.StartVideoCardLossTask()
 
 	// Report this process as a system instance so the System Info page can show
 	// all currently alive nodes in multi-instance deployments.

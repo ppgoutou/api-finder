@@ -34,8 +34,12 @@ export interface PoolRowDraft {
 /** The settings as the form edits them: typed numbers are still text. */
 export interface VideoCardSettingsDraft {
   enabled: boolean
+  openToAll: boolean
   /** User IDs separated by commas, spaces or new lines. */
   testers: string
+  /** Customers who keep wallet billing, typed the same way. */
+  walletCustomers: string
+  stopAtLoss: boolean
   pool: PoolRowDraft[]
   packs: Array<{
     cards: string
@@ -84,7 +88,7 @@ export function poolRowForModel(model: PerVideoModel): PoolRowDraft {
 }
 
 /** User IDs from free text, or null when something is not a positive ID. */
-export function parseTesterIds(text: string): number[] | null {
+export function parseUserIds(text: string): number[] | null {
   const ids = new Set<number>()
   for (const part of text.split(/[\s,，;；]+/)) {
     if (!part) continue
@@ -95,12 +99,58 @@ export function parseTesterIds(text: string): number[] | null {
   return [...ids].sort((a, b) => a - b)
 }
 
+/** What one card sells for in yuan by the cheapest pack, or null without any. */
+export function cheapestCardPrice(
+  packs: VideoCardSettingsDraft['packs']
+): number | null {
+  const prices = packs
+    .map((pack) => Number(pack.price) / Number(pack.cards))
+    .filter((price) => Number.isFinite(price) && price > 0)
+  return prices.length > 0 ? Math.min(...prices) : null
+}
+
+/** What a video paid with cards costs and keeps, on the dearest supply line. */
+export interface CardMargin {
+  costCny: number
+  /** Gross margin in percent; null while no pack is priced. */
+  percent: number | null
+  /** The cards bring in less than the model's orders must earn. */
+  tooLow: boolean
+}
+
+/**
+ * The margin of one video at the resolution, judged on the dearest supply line
+ * since the request may go to any; null when its cost is not known or it is not
+ * offered for cards.
+ */
+export function cardMargin(
+  model: PerVideoModel | undefined,
+  resolution: string,
+  cards: number,
+  cardPrice: number | null
+): CardMargin | null {
+  const cost = model?.costs?.find((entry) => entry.resolution === resolution)
+  if (!cost || cards <= 0) return null
+  if (cardPrice === null) {
+    return { costCny: cost.high_cny, percent: null, tooLow: false }
+  }
+  const percent = (1 - cost.high_cny / (cards * cardPrice)) * 100
+  return {
+    costCny: cost.high_cny,
+    percent,
+    tooLow: percent < (model?.min_margin_percent ?? 0),
+  }
+}
+
 export function draftFromVideoCardSettings(
   settings: VideoCardSettings
 ): VideoCardSettingsDraft {
   return {
     enabled: settings.enabled,
+    openToAll: settings.open_to_all,
     testers: settings.tester_user_ids.join(', '),
+    walletCustomers: settings.wallet_user_ids.join(', '),
+    stopAtLoss: settings.stop_at_loss,
     pool: settings.pool.map((item) =>
       poolRowFromItem(
         item,
@@ -134,9 +184,13 @@ function wholeNumber(text: string, min: number, max: number): number | null {
 export function videoCardSettingsFromDraft(
   draft: VideoCardSettingsDraft
 ): DraftResult {
-  const testers = parseTesterIds(draft.testers)
+  const testers = parseUserIds(draft.testers)
   if (!testers) {
     return { error: 'Tester IDs must be user IDs separated by commas' }
+  }
+  const walletCustomers = parseUserIds(draft.walletCustomers)
+  if (!walletCustomers) {
+    return { error: 'Customer IDs must be user IDs separated by commas' }
   }
   const models = new Set<string>()
   const pool: VideoCardSettings['pool'] = []
@@ -201,10 +255,22 @@ export function videoCardSettingsFromDraft(
   if (purchaseDays === null || giftDays === null) {
     return { error: 'Validity must be a whole number of days' }
   }
+  if (
+    draft.openToAll &&
+    (!draft.enabled || pool.length === 0 || packs.length === 0)
+  ) {
+    return {
+      error:
+        'Before opening video cards to everyone, turn them on, put a model in the pool and add a pack',
+    }
+  }
   return {
     settings: {
       enabled: draft.enabled,
+      open_to_all: draft.openToAll,
       tester_user_ids: testers,
+      wallet_user_ids: walletCustomers,
+      stop_at_loss: draft.stopAtLoss,
       pool,
       packs,
       purchase_valid_days: purchaseDays,

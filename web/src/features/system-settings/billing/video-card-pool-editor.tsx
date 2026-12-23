@@ -30,8 +30,11 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import type { PerVideoModel } from '@/features/video-cards/api'
+import { cn } from '@/lib/utils'
 
 import {
+  type CardMargin,
+  cardMargin,
   MAX_CARDS_PER_VIDEO,
   poolRowForModel,
   type PoolRowDraft,
@@ -42,12 +45,35 @@ const CARD_COUNTS = Array.from(
   (_, cards) => cards
 )
 
+/** What the video costs and keeps at this number of cards. */
+function MarginNote(props: { margin: CardMargin }) {
+  const { t } = useTranslation()
+  const { costCny, percent, tooLow } = props.margin
+  const cost = `¥${costCny.toFixed(2)}`
+  return (
+    <span
+      className={cn(
+        'text-muted-foreground text-xs tabular-nums',
+        tooLow && 'text-destructive font-medium'
+      )}
+    >
+      {percent === null
+        ? t('cost {{cost}}', { cost })
+        : t('cost {{cost}} · margin {{percent}}%', {
+            cost,
+            percent: percent.toFixed(0),
+          })}
+    </span>
+  )
+}
+
 /** How many cards a video takes, or that it is not offered for cards. */
 function CardCountSelect(props: {
   /** What is being priced: a resolution, or every video of the model. */
   label: string
   model: string
   value: number
+  margin: CardMargin | null
   onChange: (cards: number) => void
 }) {
   const { t } = useTranslation()
@@ -82,12 +108,14 @@ function CardCountSelect(props: {
           </SelectGroup>
         </SelectContent>
       </Select>
+      {props.margin && <MarginNote margin={props.margin} />}
     </div>
   )
 }
 
 function PoolRow(props: {
   row: PoolRowDraft
+  cardPrice: number | null
   offered: PerVideoModel | undefined
   onChange: (row: PoolRowDraft) => void
   onRemove: () => void
@@ -119,6 +147,7 @@ function PoolRow(props: {
               label={t('Each video')}
               model={row.model}
               value={row.cards}
+              margin={cardMargin(offered, '', row.cards, props.cardPrice)}
               onChange={(cards) => props.onChange({ ...row, cards })}
             />
           ) : (
@@ -128,6 +157,12 @@ function PoolRow(props: {
                 label={entry.resolution}
                 model={row.model}
                 value={entry.cards}
+                margin={cardMargin(
+                  offered,
+                  entry.resolution,
+                  entry.cards,
+                  props.cardPrice
+                )}
                 onChange={(cards) =>
                   props.onChange({
                     ...row,
@@ -163,6 +198,8 @@ function PoolRow(props: {
 export function VideoCardPoolEditor(props: {
   rows: PoolRowDraft[]
   models: PerVideoModel[]
+  /** What one card sells for in yuan, to show what each video keeps. */
+  cardPrice?: number | null
   onChange: (rows: PoolRowDraft[]) => void
 }) {
   const { t } = useTranslation()
@@ -188,6 +225,7 @@ export function VideoCardPoolEditor(props: {
             <PoolRow
               key={row.model}
               row={row}
+              cardPrice={props.cardPrice ?? null}
               offered={props.models.find((model) => model.model === row.model)}
               onChange={(next) =>
                 props.onChange(

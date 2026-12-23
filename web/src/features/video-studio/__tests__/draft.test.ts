@@ -159,6 +159,26 @@ describe('studioModelsFromPricing', () => {
     expect(model?.resolutions).toEqual(['480p', '720p'])
   })
 
+  it('offers a model sold for video cards at the resolutions of the pool', () => {
+    const cardModel = (name: string, resolutions: string[]) =>
+      videoModel(name, ['720p', '1080p'], {
+        billing_mode: '',
+        billing_expr: '',
+        model_limits: { minDuration: 4, maxDuration: 30 },
+        video_card: { resolutions },
+      })
+    const models = studioModelsFromPricing([
+      cardModel('magi-2', ['1080p']),
+      cardModel('not-in-the-pool', []),
+    ])
+    expect(models).toHaveLength(1)
+    expect(models[0]).toMatchObject({
+      name: 'magi-2',
+      resolutions: ['1080p'],
+      duration: [4, 30],
+    })
+  })
+
   it('offers every per-second video model in pricing order with its resolutions', () => {
     const models = studioModelsFromPricing([
       videoModel('seedance-2.5', ['480p', '720p', '1080p'], {

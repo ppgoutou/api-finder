@@ -40,6 +40,7 @@ import { useStudioModels } from '@/features/video-studio/hooks/use-studio-models
 import type { VideoCardBatch } from './api'
 import { PoolModelCard } from './components/pool-model-card'
 import { VideoCard, type VideoCardModel } from './components/video-card'
+import { VideoCardGuide } from './components/video-card-guide'
 import { VideoCardHistory } from './components/video-card-history'
 import { VideoCardPacks } from './components/video-card-packs'
 import { VideoCardReturnNotice } from './components/video-card-return-notice'
@@ -118,12 +119,18 @@ export function VideoCards() {
                 <FlaskConical aria-hidden />
               </EmptyMedia>
               <EmptyTitle>
-                {t('Video cards are in internal testing')}
+                {cards.testing
+                  ? t('Video cards are in internal testing')
+                  : t('Your account does not need video cards')}
               </EmptyTitle>
               <EmptyDescription>
-                {t(
-                  'They are not available for your account yet. Everything else works as usual.'
-                )}
+                {cards.testing
+                  ? t(
+                      'They are not available for your account yet. Everything else works as usual.'
+                    )
+                  : t(
+                      'You keep paying for every model from your balance, at the prices on the pricing page.'
+                    )}
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
@@ -161,10 +168,12 @@ export function VideoCards() {
           )}
           <section className='bg-night rounded-panel dark grid items-center gap-8 overflow-hidden p-6 text-white sm:p-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]'>
             <div className='flex flex-col items-start gap-4'>
-              <Badge variant='outline' className='border-white/30 text-white'>
-                <FlaskConical aria-hidden />
-                {t('Internal testing')}
-              </Badge>
+              {cards.testing && (
+                <Badge variant='outline' className='border-white/30 text-white'>
+                  <FlaskConical aria-hidden />
+                  {t('Internal testing')}
+                </Badge>
+              )}
               <h2 className='text-heading-2 font-display'>
                 {t('One card, one video, any model in the pool')}
               </h2>
@@ -298,6 +307,8 @@ export function VideoCards() {
           </TitledCard>
 
           <VideoCardHistory />
+
+          <VideoCardGuide validDays={cards.purchaseValidDays} />
         </div>
       </SectionPageLayout.Content>
     </SectionPageLayout>

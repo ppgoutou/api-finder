@@ -421,7 +421,10 @@ func visitorModels() []seoModel {
 	pricing := loadVisitorPricing()
 	models := make([]seoModel, 0, len(pricing))
 	for _, item := range pricing {
-		models = append(models, newSEOModel(item))
+		// The pricing page has no page for a model sold for video cards.
+		if item.VideoCard == nil {
+			models = append(models, newSEOModel(item))
+		}
 	}
 	slices.SortFunc(models, func(a, b seoModel) int { return cmp.Compare(a.ID, b.ID) })
 	return models

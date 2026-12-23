@@ -33,8 +33,12 @@ export function useStudioModels(): StudioModel[] {
   const pricing = usePricingData(true, true)
   return useMemo(
     () =>
-      inPlazaOrder(pricing.models, pricing.categories, studioModelsFromPricing),
-    [pricing.models, pricing.categories]
+      inPlazaOrder(
+        pricing.allModels,
+        pricing.categories,
+        studioModelsFromPricing
+      ),
+    [pricing.allModels, pricing.categories]
   )
 }
 

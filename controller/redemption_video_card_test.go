@@ -74,3 +74,46 @@ func TestVideoCardRedemptionCodesFollowThePack(t *testing.T) {
 	assert.Equal(t, price, edited.Quota)
 	assert.Equal(t, 30, edited.VideoCards)
 }
+
+func TestVideoCardsOpenToAllNeedsSomethingToBuyAndSpend(t *testing.T) {
+	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
+	require.NoError(t, err)
+	sqlDB, err := db.DB()
+	require.NoError(t, err)
+	sqlDB.SetMaxOpenConns(1)
+	require.NoError(t, db.AutoMigrate(&model.Option{}, &model.User{}, &model.Log{}, &model.VideoCardBatch{}))
+	cards := operation_setting.GetVideoCardSetting()
+	previousDB, previousLogDB, previousCards, previousOptions := model.DB, model.LOG_DB, *cards, common.OptionMap
+	model.DB, model.LOG_DB, common.OptionMap = db, db, map[string]string{}
+	t.Cleanup(func() {
+		model.DB, model.LOG_DB, common.OptionMap = previousDB, previousLogDB, previousOptions
+		*cards = previousCards
+		require.NoError(t, sqlDB.Close())
+	})
+	save := func(enabled bool, pool, packs string) string {
+		recorder := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(recorder)
+		c.Request = httptest.NewRequest(http.MethodPut, "/", strings.NewReader(fmt.Sprintf(
+			`{"enabled":%t,"open_to_all":true,"tester_user_ids":[],"wallet_user_ids":[9,3,9],"stop_at_loss":true,"pool":%s,"packs":%s,"purchase_valid_days":90,"gift_valid_days":30}`,
+			enabled, pool, packs)))
+		c.Set("id", 1)
+		UpdateVideoCardSettings(c)
+		return recorder.Body.String()
+	}
+	const pool, packs = `[{"model":"flat","cards":0,"resolution_cards":{"720p":1}}]`, `[{"cards":30,"price_cny":100}]`
+
+	for name, body := range map[string]string{
+		"switched off":       save(false, pool, packs),
+		"no model on offer":  save(true, `[{"model":"flat","cards":0,"resolution_cards":{"720p":0}}]`, packs),
+		"no pack on sale":    save(true, pool, `[]`),
+		"an empty card pool": save(true, `[]`, packs),
+	} {
+		assert.Contains(t, body, `"success":false`, name)
+	}
+	assert.False(t, cards.OpenToAll)
+
+	assert.Contains(t, save(true, pool, packs), `"success":true`)
+	assert.True(t, cards.OpenToEveryone())
+	assert.True(t, cards.StopAtLoss)
+	assert.Equal(t, []int{3, 9}, cards.WalletUserIds)
+}

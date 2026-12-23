@@ -19,8 +19,10 @@ For commercial licensing, please contact support@quantumnous.com
 import { describe, expect, test } from 'vitest'
 
 import {
+  cardMargin,
+  cheapestCardPrice,
   draftFromVideoCardSettings,
-  parseTesterIds,
+  parseUserIds,
   poolRowForModel,
   videoCardSettingsFromDraft,
   type VideoCardSettingsDraft,
@@ -30,7 +32,10 @@ const draft = (
   patch: Partial<VideoCardSettingsDraft> = {}
 ): VideoCardSettingsDraft => ({
   enabled: true,
+  openToAll: false,
   testers: '7, 3',
+  walletCustomers: '12, 9',
+  stopAtLoss: true,
   pool: [
     {
       model: 'model-a',
@@ -57,16 +62,19 @@ const draft = (
 
 describe('video card settings form', () => {
   test('reads tester IDs once each, in order', () => {
-    expect(parseTesterIds('7, 3\n7；12')).toEqual([3, 7, 12])
-    expect(parseTesterIds('')).toEqual([])
-    expect(parseTesterIds('7, abc')).toBeNull()
-    expect(parseTesterIds('0')).toBeNull()
+    expect(parseUserIds('7, 3\n7；12')).toEqual([3, 7, 12])
+    expect(parseUserIds('')).toEqual([])
+    expect(parseUserIds('7, abc')).toBeNull()
+    expect(parseUserIds('0')).toBeNull()
   })
 
   test('turns a valid form into the settings the server takes', () => {
     expect(videoCardSettingsFromDraft(draft()).settings).toEqual({
       enabled: true,
+      open_to_all: false,
       tester_user_ids: [3, 7],
+      wallet_user_ids: [9, 12],
+      stop_at_loss: true,
       pool: [
         {
           model: 'model-a',
@@ -84,6 +92,10 @@ describe('video card settings form', () => {
 
   test.each<[string, Partial<VideoCardSettingsDraft>]>([
     ['a tester that is not an ID', { testers: 'someone' }],
+    ['a customer that is not an ID', { walletCustomers: 'someone' }],
+    ['opening while switched off', { openToAll: true, enabled: false }],
+    ['opening without a model', { openToAll: true, pool: [] }],
+    ['opening without a pack', { openToAll: true, packs: [] }],
     [
       'a model listed twice',
       {
@@ -205,7 +217,32 @@ describe('video card settings form', () => {
     expect(draftFromVideoCardSettings(saved)).toEqual(
       draft({
         testers: '3, 7',
+        walletCustomers: '9, 12',
       })
     )
+  })
+
+  test('works out the margin of a video from the cheapest pack', () => {
+    const model = {
+      model: 'model-a',
+      resolutions: ['720p', '1080p'],
+      costs: [{ resolution: '720p', low_cny: 2, high_cny: 3 }],
+      min_margin_percent: 15,
+    }
+    const price = cheapestCardPrice([
+      ...draft().packs,
+      { ...draft().packs[0], cards: '10', price: '32' },
+      { ...draft().packs[0], cards: '', price: '1' },
+    ])
+    expect(price).toBeCloseTo(3.2)
+    expect(cheapestCardPrice([])).toBeNull()
+
+    const one = cardMargin(model, '720p', 1, price)
+    expect(one?.percent).toBeCloseTo(6.25)
+    expect(one?.tooLow).toBe(true)
+    expect(cardMargin(model, '720p', 2, price)?.tooLow).toBe(false)
+    expect(cardMargin(model, '720p', 1, null)?.percent).toBeNull()
+    expect(cardMargin(model, '720p', 0, price)).toBeNull()
+    expect(cardMargin(model, '1080p', 1, price)).toBeNull()
   })
 })

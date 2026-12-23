@@ -83,4 +83,36 @@ describe('video card pool editor', () => {
 
     expect(screen.getByRole('combobox', { name: 'Add a model' })).toBeDisabled()
   })
+
+  test('shows what each resolution costs and keeps', () => {
+    render(
+      <VideoCardPoolEditor
+        rows={[
+          {
+            model: 'model-a',
+            cards: 0,
+            resolutions: [
+              { resolution: '720p', cards: 1 },
+              { resolution: '1080p', cards: 0 },
+            ],
+          },
+        ]}
+        models={[
+          {
+            ...MODELS[0],
+            costs: [
+              { resolution: '720p', low_cny: 1, high_cny: 1.5 },
+              { resolution: '1080p', low_cny: 2, high_cny: 2 },
+            ],
+            min_margin_percent: 15,
+          },
+        ]}
+        cardPrice={3}
+        onChange={() => undefined}
+      />
+    )
+
+    expect(screen.getByText('cost ¥1.50 · margin 50%')).toBeInTheDocument()
+    expect(screen.queryByText(/¥2\.00/)).toBeNull()
+  })
 })

@@ -2005,6 +2005,96 @@ func TestVideoCardCostOnlyForTestersAndPoolModels(t *testing.T) {
 	assert.False(t, ok, "the switch keeps testers on wallet billing too")
 }
 
+func TestPayWithVideoCardsRefusesWhatThePoolDoesNotSell(t *testing.T) {
+	setupVideoCardBilling(t, operation_setting.VideoCardSetting{
+		Enabled: true, OpenToAll: true, WalletUserIds: []int{77},
+		Pool:  map[string]operation_setting.VideoCardPoolModel{"flat": {ResolutionCards: map[string]int{"720p": 1, "1080p": 2}}},
+		Packs: []operation_setting.VideoCardPack{{Cards: 10, PriceCNY: 50, NewUserBonus: 5}},
+	})
+	previousRate := operation_setting.USDExchangeRate
+	operation_setting.USDExchangeRate = 5
+	require.NoError(t, model.LoadModelRouteCosts(`{"flat":{"9":0.9}}`))
+	t.Cleanup(func() {
+		operation_setting.USDExchangeRate = previousRate
+		require.NoError(t, model.LoadModelRouteCosts(`{}`))
+	})
+	seedUser(t, 76, 0)
+	require.NoError(t, model.DB.Model(&model.User{}).Where("id = ?", 76).Updates(map[string]any{"aff_code": "card76", "username": "card76"}).Error)
+	seedUser(t, 77, 0)
+	_, err := model.GrantVideoCards(76, 5, false, 0, "")
+	require.NoError(t, err)
+	c, _ := gin.CreateTestContext(httptest.NewRecorder())
+	request := func(userID int, modelName, resolution string) *relaycommon.RelayInfo {
+		info := videoCardRelayInfo(userID, modelName, "task_"+modelName+resolution, map[string]any{"resolution": resolution})
+		info.ChannelMeta = &relaycommon.ChannelMeta{ChannelId: 9}
+		return info
+	}
+
+	refused := PayWithVideoCards(c, request(76, "flat", "4k"))
+	require.NotNil(t, refused, "a resolution the pool leaves out is not sold for balance either")
+	assert.Equal(t, VideoCardNotOfferedCode, refused.Code)
+	assert.True(t, refused.LocalError)
+
+	wallet := request(77, "flat", "720p")
+	require.Nil(t, PayWithVideoCards(c, wallet))
+	assert.Nil(t, wallet.Billing, "a listed customer goes on to wallet billing")
+	perSecond := request(76, "per-second", "720p")
+	require.Nil(t, PayWithVideoCards(c, perSecond))
+	assert.Nil(t, perSecond.Billing)
+
+	// A card sells for $1. One card for a video costing $0.9 earns 10%, under
+	// the 15% floor; two cards earn 55%.
+	operation_setting.GetVideoCardSetting().StopAtLoss = true
+	refused = PayWithVideoCards(c, request(76, "flat", "720p"))
+	require.NotNil(t, refused)
+	assert.Equal(t, VideoCardNotOfferedCode, refused.Code)
+	assert.Equal(t, 5, videoCardsLeft(t, 76), "a refused request takes no card")
+	require.Nil(t, PayWithVideoCards(c, request(76, "flat", "1080p")))
+	assert.Equal(t, 3, videoCardsLeft(t, 76))
+	operation_setting.GetVideoCardSetting().StopAtLoss = false
+	require.Nil(t, PayWithVideoCards(c, request(76, "flat", "720p")), "with the stop off the request goes through")
+	assert.Equal(t, 2, videoCardsLeft(t, 76))
+}
+
+func TestCheckVideoCardLossesTellsOnce(t *testing.T) {
+	setupVideoCardBilling(t, operation_setting.VideoCardSetting{
+		Enabled: true,
+		Pool:    map[string]operation_setting.VideoCardPoolModel{"flat": {ResolutionCards: map[string]int{"720p": 1, "1080p": 2}}},
+		Packs:   []operation_setting.VideoCardPack{{Cards: 10, PriceCNY: 50}},
+	})
+	previousRate, previousOptions := operation_setting.USDExchangeRate, common.OptionMap
+	operation_setting.USDExchangeRate = 5
+	common.OptionMap = map[string]string{}
+	require.NoError(t, model.DB.AutoMigrate(&model.Option{}))
+	t.Cleanup(func() {
+		operation_setting.USDExchangeRate, common.OptionMap = previousRate, previousOptions
+		model.DB.Exec("DELETE FROM options")
+		require.NoError(t, model.LoadModelRouteCosts(`{}`))
+	})
+	sent := []string{}
+	check := func(cost string) {
+		require.NoError(t, model.LoadModelRouteCosts(`{"flat":{"9":`+cost+`}}`))
+		require.NoError(t, checkVideoCardLosses(func(_ string, text string) { sent = append(sent, text) }))
+	}
+
+	check("0.95")
+	assert.Empty(t, sent, "nothing is sent while the pool is in internal testing")
+	operation_setting.GetVideoCardSetting().OpenToAll = true
+	check("0.95")
+	require.Len(t, sent, 1)
+	assert.Contains(t, sent[0], "flat 720p × 1: 5.0%")
+	assert.NotContains(t, sent[0], "1080p", "two cards still cover the cost")
+	check("0.95")
+	assert.Len(t, sent, 1, "the same loss is told once")
+	check("1.9")
+	require.Len(t, sent, 2)
+	assert.Contains(t, sent[1], "flat 1080p × 2: 5.0%")
+	assert.NotContains(t, sent[1], "720p")
+	check("0.5")
+	check("0.95")
+	assert.Len(t, sent, 3, "a loss that comes back is told again")
+}
+
 func TestVideoCardBillingTakesKeepsAndReturnsCards(t *testing.T) {
 	setupVideoCardBilling(t, operation_setting.VideoCardSetting{})
 	const userID = 73

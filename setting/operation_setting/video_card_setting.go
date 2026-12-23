@@ -42,22 +42,35 @@ func (p VideoCardPack) Valid() bool {
 		p.Cards <= MaxVideoCardPackCards && p.Cards+p.NewUserBonus+p.USDTBonus <= MaxVideoCardPackCards
 }
 
-// VideoCardSetting runs the video card pool. The pool is in internal testing:
-// only the users in TesterUserIds see cards and pay pool models with them;
-// everyone else keeps paying those models from the wallet as before.
+// VideoCardSetting runs the video card pool. Until OpenToAll is on the pool is
+// in internal testing: only the users in TesterUserIds take part. A user who
+// takes part gets the models priced per video for cards alone and sees no price
+// for them; everyone else pays those models from the wallet.
 type VideoCardSetting struct {
-	Enabled       bool                          `json:"enabled"`
-	TesterUserIds []int                         `json:"tester_user_ids"`
+	Enabled       bool  `json:"enabled"`
+	OpenToAll     bool  `json:"open_to_all"`
+	TesterUserIds []int `json:"tester_user_ids"`
+	// WalletUserIds stay outside a pool open to all: existing API customers
+	// whose requests must keep being paid from the wallet at the usual price.
+	WalletUserIds []int                         `json:"wallet_user_ids"`
 	Pool          map[string]VideoCardPoolModel `json:"pool"`
 	Packs         []VideoCardPack               `json:"packs"`
 	// PurchaseValidDays is how long bought cards last; GiftValidDays is
 	// how long cards handed out for free last.
 	PurchaseValidDays int `json:"purchase_valid_days"`
 	GiftValidDays     int `json:"gift_valid_days"`
+	// StopAtLoss refuses a request whose cards are worth too little for what
+	// it costs at the supplier, by the model's minimum margin.
+	StopAtLoss bool `json:"stop_at_loss"`
+	// LossAlerted are the "model resolution" pairs the admin was already told
+	// sell under the minimum margin, so each is told once.
+	LossAlerted []string `json:"loss_alerted"`
 }
 
 var videoCardSetting = VideoCardSetting{
 	TesterUserIds:     []int{},
+	WalletUserIds:     []int{},
+	LossAlerted:       []string{},
 	Pool:              map[string]VideoCardPoolModel{},
 	Packs:             []VideoCardPack{},
 	PurchaseValidDays: DefaultVideoCardPurchaseValidDays,
@@ -72,9 +85,19 @@ func GetVideoCardSetting() *VideoCardSetting {
 	return &videoCardSetting
 }
 
-// OpenTo reports whether the user takes part in the video card pool.
-func (s *VideoCardSetting) OpenTo(userId int) bool {
+// OpenToEveryone reports whether the pool is out of internal testing.
+func (s *VideoCardSetting) OpenToEveryone() bool {
+	return s.Enabled && s.OpenToAll
+}
+
+// IsTester reports whether the user takes part before the pool opens to all.
+func (s *VideoCardSetting) IsTester(userId int) bool {
 	return s.Enabled && userId > 0 && slices.Contains(s.TesterUserIds, userId)
+}
+
+// KeepsWallet reports whether the user is listed to stay outside the pool.
+func (s *VideoCardSetting) KeepsWallet(userId int) bool {
+	return slices.Contains(s.WalletUserIds, userId)
 }
 
 // CardsFor returns how many cards one video of the model costs at the

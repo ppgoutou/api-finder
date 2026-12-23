@@ -80,9 +80,12 @@ export function PricingCategoriesSection() {
   const modelKinds = useMemo(
     () =>
       new Map(
-        pricing.models.map((model) => [model.model_name, getModelType(model)])
+        pricing.allModels.map((model) => [
+          model.model_name,
+          getModelType(model),
+        ])
       ),
-    [pricing.models]
+    [pricing.allModels]
   )
   const [editing, setEditing] = useState<PricingCategory | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
