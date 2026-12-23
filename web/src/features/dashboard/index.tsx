@@ -194,6 +194,12 @@ const ADMIN_SECTIONS = new Set<DashboardSectionId>([
   'realtime',
 ])
 
+// Sections the sidebar links to on their own; they are not tabs.
+const STANDALONE_SECTIONS = new Set<DashboardSectionId>([
+  'overview',
+  'realtime',
+])
+
 const SECTION_META: Record<DashboardSectionId, { titleKey: string }> = {
   overview: {
     titleKey: 'Overview',
@@ -273,7 +279,8 @@ export function Dashboard() {
     () =>
       DASHBOARD_SECTION_IDS.filter(
         (section) =>
-          section !== 'overview' && (isAdmin || !ADMIN_SECTIONS.has(section))
+          !STANDALONE_SECTIONS.has(section) &&
+          (isAdmin || !ADMIN_SECTIONS.has(section))
       ),
     [isAdmin]
   )
@@ -287,7 +294,7 @@ export function Dashboard() {
     [navigate]
   )
   const showSectionTabs =
-    activeSection !== 'overview' && visibleSections.length > 1
+    !STANDALONE_SECTIONS.has(activeSection) && visibleSections.length > 1
   const modelActions =
     activeSection === 'models' ? (
       <>
