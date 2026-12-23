@@ -630,15 +630,16 @@ export function getImagePricing(model: PricingModel): ImagePricing | null {
 
 /**
  * The vendor's published price per image, read from the model's official price
- * expression in the layout of getImagePricing. Display-only: group ratios
- * never apply to it.
+ * expression in the layout of getImageStartingPricing, so a model priced by
+ * several enums compares the lowest price of each resolution on both sides.
+ * Display-only: group ratios never apply to it.
  */
 export function getOfficialImagePricing(
   model: PricingModel
 ): ImagePricing | null {
   const expression = model.official_price_expr?.trim()
   if (!expression) return null
-  return getImagePricing({
+  return getImageStartingPricing({
     ...model,
     billing_mode: 'tiered_expr',
     billing_expr: expression,
