@@ -53,6 +53,16 @@ var upstreamPriceFields = []string{
 // sends it, but a change to it changes what each of those models costs.
 const upstreamKeyGroupRatioField = "key_group_ratio"
 
+// upstreamModelGroupRatioField is a supplier row's own group → ratio table. A
+// supplier that sets ratios per model charges by it instead of by the list's
+// overall group ratio. The part that matters, the key's ratio, is compared as
+// upstreamKeyGroupRatioField.
+const upstreamModelGroupRatioField = "group_ratio"
+
+// upstreamAutoKeyGroup is new-api's group name for a key that takes its group
+// from the supplier's auto_groups list.
+const upstreamAutoKeyGroup = "auto"
+
 // upstreamStateField is stamped on the supplier row of a model the supplier
 // lists but reports it cannot serve now, with the supplier's word for it. It
 // is not a price and never takes part in price comparisons.
@@ -86,18 +96,37 @@ type upstreamKeyGroup struct {
 	Ratio float64 `json:"ratio"`
 }
 
-// supplyScale turns one listed supplier price unit into what the channel key
-// actually pays, in the local internal unit: currency conversion times the
-// key's group ratio.
-func (snapshot upstreamPriceSnapshot) supplyScale() (decimal.Decimal, error) {
+// keyGroupRatio is what the supplier multiplies the listed price of one row by
+// for the channel key: the row's own ratio for the key's group when it has
+// one, else the group's overall ratio. Zero when the key's group is unknown.
+func (snapshot upstreamPriceSnapshot) keyGroupRatio(row map[string]any) float64 {
+	if snapshot.LatestKeyGroup == nil {
+		return 0
+	}
+	own, _ := row[upstreamModelGroupRatioField].(map[string]any)
+	if ratio, ok := own[snapshot.LatestKeyGroup.Name].(float64); ok && ratio > 0 {
+		return ratio
+	}
+	return snapshot.LatestKeyGroup.Ratio
+}
+
+// supplyScale turns one listed price unit of a supplier row into what the
+// channel key pays, in the local internal unit: today's currency conversion
+// times the key group ratio stamped on the row, or the ratio the row has now
+// when none was stamped.
+func (snapshot upstreamPriceSnapshot) supplyScale(row map[string]any) (decimal.Decimal, error) {
 	scale, err := snapshot.LatestCurrency.priceScale()
 	if err != nil {
 		return decimal.Zero, err
 	}
-	if snapshot.LatestKeyGroup == nil || snapshot.LatestKeyGroup.Ratio <= 0 {
+	ratio, stamped := row[upstreamKeyGroupRatioField].(float64)
+	if !stamped || ratio <= 0 {
+		ratio = snapshot.keyGroupRatio(row)
+	}
+	if snapshot.LatestKeyGroup == nil || ratio <= 0 {
 		return decimal.Zero, errors.New(upstreamPriceKeyGroupUnknown)
 	}
-	return scale.Mul(decimal.NewFromFloat(snapshot.LatestKeyGroup.Ratio)), nil
+	return scale.Mul(decimal.NewFromFloat(ratio)), nil
 }
 
 // stampKeyGroupRatio records the key's group ratio on the latest rows of the
@@ -110,18 +139,23 @@ func (snapshot *upstreamPriceSnapshot) stampKeyGroupRatio(models []string) {
 	if snapshot.LatestKeyGroup == nil {
 		return
 	}
-	baselineRatio, known := snapshot.BaselineGroup[snapshot.LatestKeyGroup.Name].(float64)
+	group := snapshot.LatestKeyGroup.Name
 	for _, name := range models {
 		name = strings.TrimSpace(name)
 		if latest, ok := snapshot.Latest[name]; ok {
-			latest[upstreamKeyGroupRatioField] = snapshot.LatestKeyGroup.Ratio
+			latest[upstreamKeyGroupRatioField] = snapshot.keyGroupRatio(latest)
 		}
 		baseline, ok := snapshot.Baseline[name]
-		if !ok || !known {
+		if !ok {
 			continue
 		}
-		if _, stamped := baseline[upstreamKeyGroupRatioField]; !stamped {
-			baseline[upstreamKeyGroupRatioField] = baselineRatio
+		own, _ := baseline[upstreamModelGroupRatioField].(map[string]any)
+		ratio, known := own[group].(float64)
+		if !known {
+			ratio, known = snapshot.BaselineGroup[group].(float64)
+		}
+		if _, stamped := baseline[upstreamKeyGroupRatioField]; !stamped && known {
+			baseline[upstreamKeyGroupRatioField] = ratio
 		}
 	}
 }
@@ -333,18 +367,19 @@ func sortedKeys(maps ...map[string]any) []string {
 
 // parseUpstreamPricing keeps only the price fields of each row. Values go
 // through JSON so stored snapshots and fresh fetches compare equal.
-func parseUpstreamPricing(body []byte) (map[string]map[string]any, map[string]any, map[string]string, error) {
+func parseUpstreamPricing(body []byte) (map[string]map[string]any, map[string]any, map[string]string, []string, error) {
 	var response struct {
 		Success    bool             `json:"success"`
 		Message    string           `json:"message"`
 		Data       []map[string]any `json:"data"`
 		GroupRatio map[string]any   `json:"group_ratio"`
+		AutoGroups []string         `json:"auto_groups"`
 	}
 	if err := common.Unmarshal(body, &response); err != nil {
-		return nil, nil, nil, fmt.Errorf("invalid pricing response: %w", err)
+		return nil, nil, nil, nil, fmt.Errorf("invalid pricing response: %w", err)
 	}
 	if !response.Success {
-		return nil, nil, nil, fmt.Errorf("pricing request failed: %s", response.Message)
+		return nil, nil, nil, nil, fmt.Errorf("pricing request failed: %s", response.Message)
 	}
 	models := make(map[string]map[string]any, len(response.Data))
 	descriptions := make(map[string]string)
@@ -364,6 +399,9 @@ func parseUpstreamPricing(body []byte) (map[string]map[string]any, map[string]an
 			}
 			fields[field] = value
 		}
+		if own, ok := row[upstreamModelGroupRatioField].(map[string]any); ok && len(own) > 0 {
+			fields[upstreamModelGroupRatioField] = own
+		}
 		models[name] = fields
 		if description, _ := row["description"].(string); strings.TrimSpace(description) != "" {
 			descriptions[name] = strings.TrimSpace(description)
@@ -372,7 +410,7 @@ func parseUpstreamPricing(body []byte) (map[string]map[string]any, map[string]an
 	if response.GroupRatio == nil {
 		response.GroupRatio = map[string]any{}
 	}
-	return models, response.GroupRatio, descriptions, nil
+	return models, response.GroupRatio, descriptions, response.AutoGroups, nil
 }
 
 // upstreamModelPricing turns one supplier /api/pricing row into the local
@@ -469,7 +507,6 @@ func upstreamModelPrices(rows []upstreamPriceChannel, snapshots map[string]upstr
 		for _, row := range rows {
 			snapshot := snapshots[strconv.Itoa(row.ID)]
 			latest := snapshot.Latest
-			scale, scaleErr := snapshot.supplyScale()
 			names := row.models
 			if pending {
 				names = row.pendingModels
@@ -482,6 +519,7 @@ func upstreamModelPrices(rows []upstreamPriceChannel, snapshots map[string]upstr
 					continue
 				}
 				price := upstreamModelPrice{ChannelID: row.ID, ChannelName: row.Name, pending: pending}
+				scale, scaleErr := snapshot.supplyScale(fields)
 				pricing, err := upstreamModelPricing(fields, scale)
 				if scaleErr != nil {
 					err = scaleErr
@@ -554,7 +592,6 @@ func upstreamModelLines(rows []upstreamPriceChannel, snapshots map[string]upstre
 			if !serving {
 				names = row.pendingModels
 			}
-			scale, scaleErr := snapshot.supplyScale()
 			for _, name := range names {
 				name = strings.TrimSpace(name)
 				latest, listed := snapshot.Latest[name]
@@ -566,11 +603,12 @@ func upstreamModelLines(rows []upstreamPriceChannel, snapshots map[string]upstre
 					ChannelID: row.ID, ChannelName: row.Name, Serving: serving,
 					Changed: changed[strconv.Itoa(row.ID)+"\x00"+name], Gone: !listed,
 				}
-				if baseScale, err := snapshot.baselineScale(baseline); handled && err == nil {
+				if baseScale, err := snapshot.supplyScale(baseline); handled && err == nil {
 					line.Baseline, _ = upstreamModelPricing(baseline, baseScale)
 				}
 				if listed {
 					line.State, _ = latest[upstreamStateField].(string)
+					scale, scaleErr := snapshot.supplyScale(latest)
 					pricing, err := upstreamModelPricing(latest, scale)
 					if scaleErr != nil {
 						err = scaleErr
@@ -586,21 +624,6 @@ func upstreamModelLines(rows []upstreamPriceChannel, snapshots map[string]upstre
 		}
 	}
 	return lines
-}
-
-// baselineScale is the supply scale a handled row was priced at: today's
-// currency conversion times the key group ratio stamped on the row, or the
-// current ratio for a row from before ratios were stamped.
-func (snapshot upstreamPriceSnapshot) baselineScale(row map[string]any) (decimal.Decimal, error) {
-	ratio, ok := row[upstreamKeyGroupRatioField].(float64)
-	if !ok || ratio <= 0 {
-		return snapshot.supplyScale()
-	}
-	currency, err := snapshot.LatestCurrency.priceScale()
-	if err != nil {
-		return decimal.Zero, err
-	}
-	return currency.Mul(decimal.NewFromFloat(ratio)), nil
 }
 
 // applyUpstreamModelPrice replaces a model's charged price with the supplier
@@ -650,25 +673,25 @@ func pluginVariantPrices(value any) any {
 	return prices
 }
 
-func fetchUpstreamPricing(ctx context.Context, baseURL, token string) (map[string]map[string]any, map[string]any, map[string]string, error) {
+func fetchUpstreamPricing(ctx context.Context, baseURL, token string) (map[string]map[string]any, map[string]any, map[string]string, []string, error) {
 	ctx, cancel := context.WithTimeout(ctx, onboardingPriceFetchTimeout)
 	defer cancel()
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimRight(baseURL, "/")+"/api/pricing", nil)
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, nil, nil, err
 	}
 	request.Header.Set("Authorization", "Bearer "+token)
 	response, err := service.GetHttpClient().Do(request)
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, nil, nil, err
 	}
 	defer response.Body.Close()
 	if response.StatusCode != http.StatusOK {
-		return nil, nil, nil, fmt.Errorf("pricing request returned HTTP %d", response.StatusCode)
+		return nil, nil, nil, nil, fmt.Errorf("pricing request returned HTTP %d", response.StatusCode)
 	}
 	body, err := io.ReadAll(io.LimitReader(response.Body, onboardingPriceMaxResponseBytes))
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, nil, nil, err
 	}
 	return parseUpstreamPricing(body)
 }
@@ -743,8 +766,10 @@ func getSupplierDashboard(ctx context.Context, baseURL, path, token string, data
 
 // fetchUpstreamKeyGroup finds the supplier group the channel key bills in:
 // the key's own group, or its owner's group when the key has none, with the
-// ratio the supplier lists for it.
-func fetchUpstreamKeyGroup(ctx context.Context, baseURL, token, channelKey string, groupRatio map[string]any) (*upstreamKeyGroup, error) {
+// ratio the supplier lists for it. A key in the auto group bills in the
+// supplier's one auto group; with several, the group changes per request and no
+// single cost is right.
+func fetchUpstreamKeyGroup(ctx context.Context, baseURL, token, channelKey string, groupRatio map[string]any, autoGroups []string) (*upstreamKeyGroup, error) {
 	key := strings.TrimPrefix(strings.TrimSpace(channelKey), "sk-")
 	if key == "" {
 		return nil, errors.New("the channel has no key to look up on the supplier")
@@ -770,6 +795,12 @@ func fetchUpstreamKeyGroup(ctx context.Context, baseURL, token, channelKey strin
 			return nil, err
 		}
 		group = user.Group
+	}
+	if group == upstreamAutoKeyGroup {
+		if len(autoGroups) != 1 {
+			return nil, fmt.Errorf("the channel key picks its group automatically among %d supplier groups", len(autoGroups))
+		}
+		group = autoGroups[0]
 	}
 	ratio, _ := groupRatio[group].(float64)
 	if ratio <= 0 {
@@ -1114,7 +1145,7 @@ func checkUpstreamPricesOf(ctx context.Context, only []string) (upstreamPriceChe
 			continue
 		}
 		wg.Go(func() {
-			models, group, descriptions, err := fetchUpstreamPricing(ctx, row.BaseURL, token)
+			models, group, descriptions, autoGroups, err := fetchUpstreamPricing(ctx, row.BaseURL, token)
 			var currency *upstreamCurrency
 			if err == nil {
 				currency, err = fetchUpstreamCurrency(ctx, row.BaseURL)
@@ -1129,7 +1160,7 @@ func checkUpstreamPricesOf(ctx context.Context, only []string) (upstreamPriceChe
 					if len(keys) > 0 {
 						channelKey = keys[0]
 					}
-					keyGroup, err = fetchUpstreamKeyGroup(ctx, row.BaseURL, token, channelKey, group)
+					keyGroup, err = fetchUpstreamKeyGroup(ctx, row.BaseURL, token, channelKey, group, autoGroups)
 					// The supplier rate-limits token search, and channels on one
 					// supplier account share that limit. A key keeps its group,
 					// so a failed lookup reuses the last known group at the
