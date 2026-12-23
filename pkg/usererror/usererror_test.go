@@ -275,6 +275,8 @@ func TestClassifyFailReason(t *testing.T) {
 		"生成失败，冻结积分已退回。": CodeTaskServiceUnavailable,
 		"<html>\r\n<head><title>502 Bad Gateway</title></head>\r\n<body>\r\n<center><h1>502 Bad Gateway</h1></center>\r\n<hr><center>openresty</center>\r\n</body>\r\n</html>": CodeTaskServiceUnavailable,
 		"当前生成排队较多，稍后再试一次吧（额度已退回）":                                                                                                                                              CodeTaskServiceUnavailable,
+		"下载参考素材超时，视频生成尚未提交。请检查素材链接的访问速度。":                                                                                                                                      CodeMaterialDownloadTimeout,
+		"Muse 上游请求暂时异常，请稍后重试":                                                                                                                                                  CodeTaskServiceUnavailable,
 		"Timeout while downloading url=https://example.com/a.png Request id: 0217":                                                                                             CodeMaterialDownloadTimeout,
 		"Timeout while downloading url: https://example.com/a.mp4 Request id: 0217":                                                                                            CodeMaterialDownloadTimeout,
 		"File download timed out. Please check the image URL or try again later | 文件下载超时，请检查图片链接或稍后重试":                                                                         CodeMaterialDownloadTimeout,
