@@ -409,6 +409,7 @@ func TestExecuteTaskSubmissionLogsALocalRejection(t *testing.T) {
 			[]string{"status_code=400, magi-2-AM takes at most 5 reference videos"}},
 		{"upstream failure is left to the channel error log", service.TaskErrorWrapper(errors.New("refused"), "refused", http.StatusBadRequest), []string{}},
 		{"client cancellation is not logged", service.TaskErrorWrapperLocal(context.Canceled, "request_cancelled", http.StatusRequestTimeout), []string{}},
+		{"a submission that ran out of time is logged", service.TaskErrorWrapperLocal(context.DeadlineExceeded, "request_cancelled", http.StatusRequestTimeout), []string{"status_code=408, context deadline exceeded"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			database, _ := openTaskDialectDatabase(t, &model.Task{}, &model.Log{}, &model.User{})

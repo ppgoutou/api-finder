@@ -3,6 +3,8 @@ package controller
 import (
 	"context"
 	"fmt"
+	"net/http"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -10,7 +12,9 @@ import (
 	"time"
 
 	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/constant"
 	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/pkg/jsplugin"
 	"github.com/QuantumNous/new-api/relaykit/dto"
 	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/setting/system_setting"
@@ -18,7 +22,10 @@ import (
 
 // Fenglang reconciliation compares the orders fenglang lists for our keys with
 // the tasks we saved. An order without a task is one we may pay for while no
-// customer can see it: a submission lost between the two systems.
+// customer can see it: a submission lost between the two systems. The account
+// also holds the orders of other projects' keys and the list does not name the
+// key, so an order counts only when one of our submissions got no order ID back
+// around the time it was placed.
 
 const (
 	fenglangReconcileListLimit  = 200
@@ -27,7 +34,16 @@ const (
 	// fenglangReconcileMaxCatchUp bounds how far back a run reaches for hours
 	// that earlier failed runs left unchecked.
 	fenglangReconcileMaxCatchUp = 12 * time.Hour
+	// fenglangLostSubmissionMargin allows for clock differences between the
+	// two systems when an order is compared with a submission of ours.
+	fenglangLostSubmissionMargin = 2 * time.Minute
+	// fenglangModelSuffix ends the public names of models only fenglang serves.
+	fenglangModelSuffix = "-YH"
 )
+
+// fenglangModelAliases are the fenglang ids of public names that neither carry
+// the id nor are declared in the plugin's meta.upstreamModels.
+var fenglangModelAliases = map[string]string{"happywan-YH": "wan4"}
 
 // fenglangOrder is one row of fenglang's GET /tasks, read field by field
 // because the list shape is not documented.
@@ -200,24 +216,90 @@ func fenglangReconcileChannels() ([]fenglangReconcileChannel, []int, error) {
 	return result, ids, nil
 }
 
-// knownUpstreamTaskIDs returns the upstream IDs of our tasks on channels
-// submitted since since.
-func knownUpstreamTaskIDs(channelIDs []int, since int64) (map[string]bool, error) {
+// lostFenglangSubmission is one of our submissions that ended without an order
+// ID although fenglang may have taken the order between From and To.
+type lostFenglangSubmission struct {
+	Model string // fenglang's id; empty when the record names no model
+	From  time.Time
+	To    time.Time
+}
+
+func (s lostFenglangSubmission) mayHavePlaced(order fenglangOrder) bool {
+	if s.Model != "" && !strings.EqualFold(s.Model, order.Model) {
+		return false
+	}
+	return !order.Created.Before(s.From.Add(-fenglangLostSubmissionMargin)) &&
+		!order.Created.After(s.To.Add(fenglangLostSubmissionMargin))
+}
+
+// fenglangOrderModel is the fenglang id a public model name is ordered under.
+func fenglangOrderModel(name string) string {
+	name = strings.TrimSpace(name)
+	if plugin, ok := jsplugin.DefaultRegistry.Get(fenglangPluginKey); ok {
+		if upstream := plugin.Meta.UpstreamModels[name]; upstream != "" {
+			return upstream
+		}
+	}
+	if upstream := fenglangModelAliases[name]; upstream != "" {
+		return upstream
+	}
+	return strings.TrimSuffix(name, fenglangModelSuffix)
+}
+
+// fenglangSubmissions returns the upstream IDs of our tasks on channels and the
+// submissions that got none, for orders created in [from, to).
+func fenglangSubmissions(channelIDs []int, from, to time.Time) (map[string]bool, []lostFenglangSubmission, error) {
 	known := map[string]bool{}
 	if len(channelIDs) == 0 {
-		return known, nil
+		return known, nil, nil
 	}
 	var tasks []*model.Task
-	err := model.DB.Select("id", "task_id", "private_data").
-		Where("channel_id IN ? AND submit_time >= ?", channelIDs, since).
+	// Allow for clock differences and submissions that started earlier.
+	err := model.DB.Select("id", "task_id", "submit_time", "finish_time", "properties", "private_data").
+		Where("channel_id IN ? AND submit_time >= ?", channelIDs, from.Add(-2*time.Hour).Unix()).
 		Find(&tasks).Error
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
+	submitBound := int64(max(constant.TaskSubmitTimeoutSeconds, 600))
+	var lost []lostFenglangSubmission
 	for _, task := range tasks {
 		known[task.GetUpstreamTaskID()] = true
+		if task.PrivateData.UpstreamTaskID != "" {
+			continue
+		}
+		end := task.SubmitTime + submitBound
+		if task.FinishTime > 0 {
+			end = min(end, task.FinishTime)
+		}
+		lost = append(lost, lostFenglangSubmission{
+			Model: fenglangOrderModel(task.Properties.OriginModelName),
+			From:  time.Unix(task.SubmitTime, 0),
+			To:    time.Unix(end, 0),
+		})
 	}
-	return known, nil
+	logs, err := model.GetChannelErrorLogs(channelIDs, from.Add(-fenglangLostSubmissionMargin).Unix(),
+		to.Add(time.Duration(submitBound)*time.Second+fenglangLostSubmissionMargin).Unix())
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, log := range logs {
+		var other struct {
+			StatusCode int `json:"status_code"`
+		}
+		_ = common.UnmarshalJsonStr(log.Other, &other)
+		// A 4xx answer is a refusal: no order was placed. Only a timeout
+		// leaves that open.
+		if other.StatusCode >= 400 && other.StatusCode < 500 && other.StatusCode != http.StatusRequestTimeout {
+			continue
+		}
+		lost = append(lost, lostFenglangSubmission{
+			Model: fenglangOrderModel(log.ModelName),
+			From:  time.Unix(log.CreatedAt-int64(log.UseTime), 0),
+			To:    time.Unix(log.CreatedAt, 0),
+		})
+	}
+	return known, lost, nil
 }
 
 type fenglangReconcileResult struct {
@@ -226,6 +308,7 @@ type fenglangReconcileResult struct {
 	InWindow  int    `json:"in_window"`
 	Orphans   int    `json:"orphans"`
 	Refunded  int    `json:"refunded_orphans"`
+	OtherKeys int    `json:"other_keys"`
 	Truncated bool   `json:"truncated"`
 	From      int64  `json:"from"`
 	To        int64  `json:"to"`
@@ -240,8 +323,7 @@ func reconcileFenglang(ctx context.Context, from, to time.Time) (fenglangReconci
 		return result, err
 	}
 	result.Channels = len(channels)
-	// Allow for clock differences and submissions that started earlier.
-	known, err := knownUpstreamTaskIDs(channelIDs, from.Add(-2*time.Hour).Unix())
+	known, lost, err := fenglangSubmissions(channelIDs, from, to)
 	if err != nil {
 		return result, err
 	}
@@ -283,10 +365,20 @@ func reconcileFenglang(ctx context.Context, from, to time.Time) (fenglangReconci
 				continue
 			}
 			seen[order.ID] = true
-			result.InWindow++
-			if !known[order.ID] {
-				orphans = append(orphans, order)
+			if known[order.ID] {
+				result.InWindow++
+				continue
 			}
+			// Without error logs most lost submissions leave no trace, so
+			// every order without a task is reported.
+			ours := keyName != "" && order.KeyName == keyName || !constant.ErrorLogEnabled ||
+				slices.ContainsFunc(lost, func(s lostFenglangSubmission) bool { return s.mayHavePlaced(order) })
+			if !ours {
+				result.OtherKeys++
+				continue
+			}
+			result.InWindow++
+			orphans = append(orphans, order)
 		}
 	}
 	result.Orphans = len(orphans)
@@ -312,7 +404,7 @@ func fenglangReconcileText(result fenglangReconcileResult, orphans []fenglangOrd
 	}
 	lines := []string{
 		fmt.Sprintf("🔴 要处理：妖火对账发现 %d 单在妖火有、我们这边没有任务", result.Orphans-result.Refunded),
-		"→ 到妖火后台核对这些单；没给客户出结果的，找妖火退款",
+		"→ 到妖火后台核对这些单是不是本站密钥下的；是本站的、没给客户出结果的，找妖火退款",
 		fmt.Sprintf("时间段：%s – %s（北京时间）", from.Format("01-02 15:04"), toText),
 		fmt.Sprintf("妖火该时段 %d 单，其中 %d 单无对应任务（%d 单已失败退款，不计）", result.InWindow, result.Orphans, result.Refunded),
 	}
@@ -331,6 +423,9 @@ func fenglangReconcileText(result fenglangReconcileResult, orphans []fenglangOrd
 			line += " 密钥:" + order.KeyName
 		}
 		lines = append(lines, strings.TrimSpace(line))
+	}
+	if result.OtherKeys > 0 {
+		lines = append(lines, fmt.Sprintf("另有 %d 单对不上我们任何一次提交，按其他密钥的单处理，没有列出", result.OtherKeys))
 	}
 	if result.Truncated {
 		lines = append(lines, fmt.Sprintf("注意：妖火列表只取了最近 %d 单，这个时段可能没查全", fenglangReconcileListLimit))

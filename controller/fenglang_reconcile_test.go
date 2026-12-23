@@ -21,7 +21,7 @@ func fenglangReconcileFixture(t *testing.T, tasksJSON string) {
 	t.Helper()
 	modelManagementDB(t, "sqlite", "")
 	service.InitHttpClient()
-	require.NoError(t, model.DB.AutoMigrate(&model.Task{}))
+	require.NoError(t, model.DB.AutoMigrate(&model.Task{}, &model.Log{}))
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		assert.Equal(t, "Bearer channel-key", r.Header.Get("Authorization"))
 		switch r.URL.Path {
@@ -77,6 +77,65 @@ func TestFenglangReconcileAlertsOrdersWithoutATask(t *testing.T) {
 	assert.Contains(t, result.Alert, "1 单在妖火有")
 	assert.NotContains(t, result.Alert, "local_refunded")
 	assert.NotContains(t, result.Alert, "local_other_key")
+}
+
+func TestFenglangReconcileReportsOnlyOrdersOurLostSubmissionsMayHavePlaced(t *testing.T) {
+	from := time.Date(2026, 12, 23, 8, 0, 0, 0, time.UTC)
+	at := func(minutes int) time.Time { return from.Add(time.Duration(minutes) * time.Minute) }
+	order := func(id, modelName string, minutes int) string {
+		return `{"id":"` + id + `","status":"completed","model":"` + modelName + `","createdAt":` + strconv.FormatInt(at(minutes).UnixMilli(), 10) + `}`
+	}
+	fixture := func(t *testing.T, errorLogs bool) {
+		fenglangReconcileFixture(t, `{"success":true,"tasks":[`+
+			order("local_timeout", "seedance-2.5", 10)+`,`+
+			order("local_other_time", "seedance-2.5", 40)+`,`+
+			order("local_other_model", "seedance-2.0-mini", 10)+`,`+
+			order("local_refused", "image-2.6", 20)+`,`+
+			order("local_queued", "wan4", 30)+`]}`)
+		previous := constant.ErrorLogEnabled
+		constant.ErrorLogEnabled = errorLogs
+		t.Cleanup(func() { constant.ErrorLogEnabled = previous })
+	}
+	saveLog := func(t *testing.T, channelID int, modelName string, minutes, useTime, status int) {
+		require.NoError(t, model.LOG_DB.Create(&model.Log{Type: model.LogTypeError, ChannelId: channelID, ModelName: modelName,
+			CreatedAt: at(minutes).Unix(), UseTime: useTime, Other: `{"status_code":` + strconv.Itoa(status) + `}`}).Error)
+	}
+
+	t.Run("orders are matched by time and model", func(t *testing.T) {
+		fixture(t, true)
+		saveLog(t, 11, "seedance-2.5-YH", 19, 600, http.StatusInternalServerError)
+		saveLog(t, 11, "image-2.6-YH", 20, 5, http.StatusBadRequest)
+		saveLog(t, 12, "seedance-2.0-mini-YH", 10, 5, http.StatusInternalServerError)
+		require.NoError(t, model.DB.Create(&model.Task{TaskID: "task_queued", ChannelId: 11, Status: model.TaskStatusFailure,
+			SubmitTime: at(29).Unix(), FinishTime: at(39).Unix(), Properties: model.Properties{OriginModelName: "happywan-YH"}}).Error)
+
+		result, err := reconcileFenglang(context.Background(), from, from.Add(time.Hour))
+
+		require.NoError(t, err)
+		assert.Equal(t, 2, result.Orphans)
+		assert.Equal(t, 3, result.OtherKeys)
+		assert.Contains(t, result.Alert, "local_timeout")
+		assert.Contains(t, result.Alert, "local_queued")
+		assert.NotContains(t, result.Alert, "local_other")
+		assert.NotContains(t, result.Alert, "local_refused")
+	})
+	t.Run("nothing of ours was lost", func(t *testing.T) {
+		fixture(t, true)
+
+		result, err := reconcileFenglang(context.Background(), from, from.Add(time.Hour))
+
+		require.NoError(t, err)
+		assert.Equal(t, 5, result.OtherKeys)
+		assert.Empty(t, result.Alert)
+	})
+	t.Run("without error logs every order is reported", func(t *testing.T) {
+		fixture(t, false)
+
+		result, err := reconcileFenglang(context.Background(), from, from.Add(time.Hour))
+
+		require.NoError(t, err)
+		assert.Equal(t, 5, result.Orphans)
+	})
 }
 
 func TestFenglangReconcileStaysQuietWhenOnlyRefundedOrdersLackATask(t *testing.T) {
