@@ -1010,6 +1010,8 @@ export const STATIC_I18N_KEYS = [
   'Sign-up credit and referral commission',
   'Cash withdrawals',
   'Review withdrawal requests from users',
+  'Video cards',
+  'Card packs, included models and who can use them',
   'Login and security',
   'Sign-up and sign-in',
   'Open registration and email verification',

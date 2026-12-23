@@ -5627,7 +5627,6 @@
     "Quota must be a positive number": "Hạn mức phải là một số dương",
     "Quota must be zero or greater": "Hạn mức không được âm",
     "Quota Per Unit": "Định mức mỗi đơn vị",
-    "Quota reminder (tokens)": "Nhắc nhở hạn mức (token)",
     "Quota Reset": "Đặt lại hạn mức",
     "Quota saturation protection triggered": "Đã kích hoạt bảo vệ chống tràn hạn ngạch",
     "Quota Settings": "Cài đặt Hạn mức",
@@ -6370,7 +6369,6 @@
     "Send a request": "Gửi yêu cầu",
     "Send chat completions to the OpenAI-compatible /v1/chat/completions instead of the native Ollama /api/chat": "Gửi yêu cầu chat completions tới /v1/chat/completions tương thích OpenAI thay vì /api/chat gốc của Ollama",
     "Send code": "Gửi mã",
-    "Send email alerts when a user falls below this quota": "Gửi cảnh báo email khi người dùng xuống dưới hạn mức này",
     "Send reset email": "Gửi email đặt lại",
     "Send the original request body to upstream without conversion. Only available for native forwarding routes.": "Gửi phần thân yêu cầu gốc lên upstream mà không chuyển đổi. Chỉ dùng được cho các tuyến chuyển tiếp nguyên bản.",
     "Send USDT on the TRON network (TRC-20) only. Your balance is credited by the amount received, so a short transfer or exchange withdrawal fee reduces it.": "Chỉ gửi USDT qua mạng TRON (TRC-20). Số dư được ghi có theo số thực nhận, nên chuyển thiếu hoặc phí rút từ sàn sẽ làm giảm số này.",
@@ -10423,6 +10421,10 @@
     "Public URLs of reference videos": "URL công khai của video tham chiếu",
     "Public URLs of reference audio clips": "URL công khai của âm thanh tham chiếu",
     "The sample creates the task, checks it every 5 seconds, then downloads the video. Put your API key in the {{variable}} environment variable first.": "Ví dụ tạo tác vụ, kiểm tra mỗi 5 giây rồi tải video về. Trước tiên hãy đặt khóa API vào biến môi trường {{variable}}.",
-    "Full video API docs": "Tài liệu đầy đủ về API video"
+    "Full video API docs": "Tài liệu đầy đủ về API video",
+    "Remind below": "Nhắc khi dưới",
+    "Enter an amount of 0 or more": "Nhập số tiền từ 0 trở lên",
+    "Users who have topped up get one email when their balance drops below this amount, and another only after topping up past it. The email names no amount. 0 turns it off; users can set their own amount in account settings.": "Người dùng đã từng nạp tiền nhận một email khi số dư xuống dưới mức này, và chỉ nhận lại sau khi nạp vượt mức. Email không ghi số tiền. 0 là tắt; người dùng có thể tự đặt mức trong cài đặt tài khoản.",
+    "Card packs, included models and who can use them": "Gói thẻ, mô hình áp dụng và ai được dùng"
   }
 }

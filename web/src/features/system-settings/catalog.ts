@@ -145,6 +145,11 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
         path: `${BASE}/billing/membership`,
       },
       {
+        titleKey: 'Video cards',
+        descriptionKey: 'Card packs, included models and who can use them',
+        path: `${BASE}/billing/video-cards`,
+      },
+      {
         titleKey: 'First top-up bonus',
         descriptionKey: 'What new users get on their first top-up',
         path: `${BASE}/billing/new-user-bonus`,

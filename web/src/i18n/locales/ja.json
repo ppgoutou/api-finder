@@ -5627,7 +5627,6 @@
     "Quota must be a positive number": "クォータは正の数である必要があります",
     "Quota must be zero or greater": "クォータは負の値にできません",
     "Quota Per Unit": "ユニットあたりのクォータ",
-    "Quota reminder (tokens)": "クォータリマインダー (トークン)",
     "Quota Reset": "クォータリセット",
     "Quota saturation protection triggered": "クォータ飽和保護が作動しました",
     "Quota Settings": "クォータ設定",
@@ -6370,7 +6369,6 @@
     "Send a request": "リクエストを送信",
     "Send chat completions to the OpenAI-compatible /v1/chat/completions instead of the native Ollama /api/chat": "チャット補完を Ollama ネイティブの /api/chat ではなく、OpenAI 互換の /v1/chat/completions に送信します",
     "Send code": "コードを送信",
-    "Send email alerts when a user falls below this quota": "ユーザーがこのクォータを下回ったときにメールアラートを送信",
     "Send reset email": "リセットメールを送信",
     "Send the original request body to upstream without conversion. Only available for native forwarding routes.": "元のリクエストボディを変換せずにアップストリームへ送信します。ネイティブ転送ルートでのみ利用できます。",
     "Send USDT on the TRON network (TRC-20) only. Your balance is credited by the amount received, so a short transfer or exchange withdrawal fee reduces it.": "USDT は TRON ネットワーク（TRC-20）でのみ送金してください。残高は実際に届いた金額で入金されるため、送金不足や取引所の出金手数料の分だけ少なくなります。",
@@ -10423,6 +10421,10 @@
     "Public URLs of reference videos": "参照動画の公開 URL",
     "Public URLs of reference audio clips": "参照音声の公開 URL",
     "The sample creates the task, checks it every 5 seconds, then downloads the video. Put your API key in the {{variable}} environment variable first.": "このサンプルはタスクを作成し、5 秒ごとに状態を確認して、完了後に動画をダウンロードします。先に API キーを環境変数 {{variable}} に設定してください。",
-    "Full video API docs": "動画 API ドキュメントを見る"
+    "Full video API docs": "動画 API ドキュメントを見る",
+    "Remind below": "この金額を下回ったら通知",
+    "Enter an amount of 0 or more": "0以上の金額を入力してください",
+    "Users who have topped up get one email when their balance drops below this amount, and another only after topping up past it. The email names no amount. 0 turns it off; users can set their own amount in account settings.": "チャージしたことのあるユーザーに、残高がこの金額を下回ったとき1通だけメールを送ります。チャージでこの金額以上に戻ると、次回また通知します。メールに金額は記載しません。0でオフになります。ユーザーはアカウント設定で自分の金額を決められます。",
+    "Card packs, included models and who can use them": "カードパック、対象モデル、利用できるユーザー"
   }
 }

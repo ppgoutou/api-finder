@@ -5627,7 +5627,6 @@
     "Quota must be a positive number": "Quota must be a positive number",
     "Quota must be zero or greater": "Quota must be zero or greater",
     "Quota Per Unit": "Quota per unit",
-    "Quota reminder (tokens)": "Quota reminder (tokens)",
     "Quota Reset": "Quota reset",
     "Quota saturation protection triggered": "Quota saturation protection triggered",
     "Quota Settings": "Quota settings",
@@ -6370,7 +6369,6 @@
     "Send a request": "Send a request",
     "Send chat completions to the OpenAI-compatible /v1/chat/completions instead of the native Ollama /api/chat": "Send chat completions to the OpenAI-compatible /v1/chat/completions instead of the native Ollama /api/chat",
     "Send code": "Send code",
-    "Send email alerts when a user falls below this quota": "Send email alerts when a user falls below this quota",
     "Send reset email": "Send reset email",
     "Send the original request body to upstream without conversion. Only available for native forwarding routes.": "Send the original request body to upstream without conversion. Only available for native forwarding routes.",
     "Send USDT on the TRON network (TRC-20) only. Your balance is credited by the amount received, so a short transfer or exchange withdrawal fee reduces it.": "Send USDT on the TRON network (TRC-20) only. Your balance is credited by the amount received, so a short transfer or exchange withdrawal fee reduces it.",
@@ -10423,6 +10421,10 @@
     "Public URLs of reference videos": "Public URLs of reference videos",
     "Public URLs of reference audio clips": "Public URLs of reference audio clips",
     "The sample creates the task, checks it every 5 seconds, then downloads the video. Put your API key in the {{variable}} environment variable first.": "The sample creates the task, checks it every 5 seconds, then downloads the video. Put your API key in the {{variable}} environment variable first.",
-    "Full video API docs": "Full video API docs"
+    "Full video API docs": "Full video API docs",
+    "Remind below": "Remind below",
+    "Enter an amount of 0 or more": "Enter an amount of 0 or more",
+    "Users who have topped up get one email when their balance drops below this amount, and another only after topping up past it. The email names no amount. 0 turns it off; users can set their own amount in account settings.": "Users who have topped up get one email when their balance drops below this amount, and another only after topping up past it. The email names no amount. 0 turns it off; users can set their own amount in account settings.",
+    "Card packs, included models and who can use them": "Card packs, included models and who can use them"
   }
 }

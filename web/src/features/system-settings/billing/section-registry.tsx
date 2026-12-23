@@ -97,7 +97,6 @@ const BILLING_SECTIONS = [
   },
   {
     id: 'video-cards',
-    titleKey: 'Video cards',
     build: () => <VideoCardSettingsSection />,
   },
   {

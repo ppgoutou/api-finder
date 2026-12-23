@@ -20,6 +20,7 @@ import { SystemBehaviorSection } from '../general/system-behavior-section'
 import { parseBalanceAlertMonitors } from '../integrations/balance-alert-api'
 import { EmailSettingsSection } from '../integrations/email-settings-section'
 import { FeishuAlertsSection } from '../integrations/feishu-alerts-section'
+import { LowBalanceReminderSection } from '../integrations/low-balance-reminder-section'
 import { MediaStorageSettingsSection } from '../integrations/media-storage-settings-section'
 import { ModelBreakerSettingsSection } from '../integrations/model-breaker-settings-section'
 import { MonitoringSettingsSection } from '../integrations/monitoring-settings-section'
@@ -50,9 +51,7 @@ const OPERATIONS_SECTIONS = [
     id: 'alerts',
     build: (settings: OperationsSettings) => (
       <MonitoringSettingsSection
-        part='performance'
         defaultValues={{
-          QuotaRemindThreshold: settings.QuotaRemindThreshold,
           'perf_metrics_setting.enabled':
             settings['perf_metrics_setting.enabled'] ?? true,
           'perf_metrics_setting.flush_interval':
@@ -68,20 +67,7 @@ const OPERATIONS_SECTIONS = [
   {
     id: 'low-balance-email',
     build: (settings: OperationsSettings) => (
-      <MonitoringSettingsSection
-        part='low-balance-email'
-        defaultValues={{
-          QuotaRemindThreshold: settings.QuotaRemindThreshold,
-          'perf_metrics_setting.enabled':
-            settings['perf_metrics_setting.enabled'] ?? true,
-          'perf_metrics_setting.flush_interval':
-            settings['perf_metrics_setting.flush_interval'] ?? 5,
-          'perf_metrics_setting.bucket_time':
-            settings['perf_metrics_setting.bucket_time'] ?? 'hour',
-          'perf_metrics_setting.retention_days':
-            settings['perf_metrics_setting.retention_days'] ?? 0,
-        }}
-      />
+      <LowBalanceReminderSection savedQuota={settings.QuotaRemindThreshold} />
     ),
   },
   {
