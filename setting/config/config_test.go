@@ -2,6 +2,9 @@ package config
 
 import (
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 type testConfigWithMap struct {
@@ -92,5 +95,47 @@ func TestUpdateConfigFromMap_ScalarFieldsUnchanged(t *testing.T) {
 	// modes was not in configMap, should remain unchanged
 	if cfg.Modes["m"] != "v" {
 		t.Errorf("Modes should be unchanged, got %v", cfg.Modes)
+	}
+}
+
+type testListItem struct {
+	Count       int  `json:"count"`
+	Bonus       int  `json:"bonus,omitempty"`
+	Recommended bool `json:"recommended,omitempty"`
+}
+
+type testConfigWithList struct {
+	Items []testListItem `json:"items"`
+}
+
+func TestUpdateConfigFromMap_ListReplacement(t *testing.T) {
+	saved := []testListItem{
+		{Count: 20, Bonus: 3, Recommended: true},
+		{Count: 60, Bonus: 8},
+	}
+	tests := []struct {
+		name  string
+		value string
+		want  []testListItem
+	}{
+		{
+			name:  "a field set to its zero value does not keep the saved one",
+			value: `[{"count":20},{"count":60,"recommended":true}]`,
+			want:  []testListItem{{Count: 20}, {Count: 60, Recommended: true}},
+		},
+		{
+			name:  "removing the first entry gives its fields to no other",
+			value: `[{"count":60}]`,
+			want:  []testListItem{{Count: 60}},
+		},
+		{name: "an empty list clears all", value: `[]`, want: []testListItem{}},
+		{name: "a malformed list changes nothing", value: `[{"count":5},{"count":"x"}]`, want: saved},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cfg := &testConfigWithList{Items: append([]testListItem(nil), saved...)}
+			require.NoError(t, UpdateConfigFromMap(cfg, map[string]string{"items": tt.value}))
+			assert.Equal(t, tt.want, cfg.Items)
+		})
 	}
 }
