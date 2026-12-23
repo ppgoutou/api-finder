@@ -23,13 +23,10 @@ import {
   getBillingAmount,
   getBillingDescription,
   getBillingTypeLabel,
+  getLogTypeLabel,
 } from './billing-record'
 import { logTokenName, parseLogOther, renderLogContent } from './format'
-import {
-  getLogTypeConfig,
-  isDisplayableLogType,
-  isTimingLogType,
-} from './utils'
+import { isDisplayableLogType, isTimingLogType } from './utils'
 
 type Translate = (key: string, options?: Record<string, unknown>) => string
 
@@ -80,7 +77,7 @@ export function getLogCsvRow(
   }
   return [
     formatTimestampToDate(log.created_at),
-    t(getLogTypeConfig(log.type).label),
+    t(getLogTypeLabel(log.type, other)),
     ...(isAdmin ? [log.username ?? ''] : []),
     logTokenName(log, t),
     log.group ?? '',
@@ -119,7 +116,7 @@ export function getBillingCsvRow(
   const other = parseLogOther(log.other ?? '')
   return [
     formatTimestampToDate(log.created_at),
-    t(getBillingTypeLabel(log.type)),
+    t(getBillingTypeLabel(log.type, other)),
     ...(isAdmin ? [log.username ?? ''] : []),
     getBillingAmount(log, other) ?? '',
     getBillingDescription(log, other, t),

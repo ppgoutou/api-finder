@@ -32,16 +32,13 @@ import { BillingRecordAmount } from './billing-record-cells'
 
 export function BillingRecordMobileCard(props: { log: UsageLog }) {
   const { t } = useTranslation()
-  const description = getBillingDescription(
-    props.log,
-    parseLogOther(props.log.other),
-    t
-  )
+  const other = parseLogOther(props.log.other)
+  const description = getBillingDescription(props.log, other, t)
   return (
     <div className='min-w-0 space-y-2'>
       <div className='flex items-center justify-between gap-3'>
         <StatusBadge
-          label={t(getBillingTypeLabel(props.log.type))}
+          label={t(getBillingTypeLabel(props.log.type, other))}
           variant={
             getLogTypeConfig(props.log.type)
               .color as StatusBadgeProps['variant']

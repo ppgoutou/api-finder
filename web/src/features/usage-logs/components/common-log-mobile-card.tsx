@@ -32,6 +32,7 @@ import dayjs from '@/lib/dayjs'
 import { formatLogQuota, formatTimestampToDate } from '@/lib/format'
 
 import type { UsageLog } from '../data/schema'
+import { getLogTypeLabel } from '../lib/billing-record'
 import { formatModelName, logTokenName, parseLogOther } from '../lib/format'
 import {
   getTopupAmount,
@@ -185,7 +186,7 @@ export function CommonLogMobileCard<TData>(props: {
         {fields.time.visible && (
           <div className='flex min-w-0 flex-col items-start justify-between gap-1'>
             <StatusBadge
-              label={t(config.label)}
+              label={t(getLogTypeLabel(log.type, other))}
               variant={config.color as StatusVariant}
               copyable={false}
               showDot

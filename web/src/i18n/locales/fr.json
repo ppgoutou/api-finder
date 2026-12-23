@@ -10425,6 +10425,12 @@
     "Remind below": "Alerter en dessous de",
     "Enter an amount of 0 or more": "Saisissez un montant de 0 ou plus",
     "Users who have topped up get one email when their balance drops below this amount, and another only after topping up past it. The email names no amount. 0 turns it off; users can set their own amount in account settings.": "Les utilisateurs ayant déjà rechargé reçoivent un e-mail quand leur solde passe sous ce montant, puis un autre seulement après être repassés au-dessus par une recharge. L’e-mail n’indique aucun montant. 0 désactive l’alerte ; chacun peut choisir son montant dans les paramètres du compte.",
-    "Testers, card pool, packs and handing out cards": "Testeurs, pool de cartes, packs et distribution de cartes"
+    "Testers, card pool, packs and handing out cards": "Testeurs, pool de cartes, packs et distribution de cartes",
+    "Prepaid refund": "Remboursement de prépaiement",
+    "Held": "Retenu",
+    "Refund {{amount}}": "Remboursement {{amount}}",
+    "Held amount": "Montant retenu",
+    "Charged amount": "Montant facturé",
+    "Refund amount": "Montant remboursé"
   }
 }

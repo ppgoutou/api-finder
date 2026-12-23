@@ -80,6 +80,11 @@ import {
   isBalanceRefusalLog,
 } from '../../lib/balance-refusal'
 import {
+  getHoldRefund,
+  getLogTypeLabel,
+  getSettlementRefundText,
+} from '../../lib/billing-record'
+import {
   parseLogOther,
   getParamOverrideActionLabel,
   parseAuditLine,
@@ -497,6 +502,7 @@ export function DetailsDialog(props: DetailsDialogProps) {
 
   const isViolation = isViolationFeeLog(other)
   const isRefund = props.log.type === 6
+  const holdRefund = getHoldRefund(props.log.type, other)
   const isConsume = props.log.type === 2
   const isTopup = props.log.type === 1
   const isManage = props.log.type === 3
@@ -651,7 +657,7 @@ export function DetailsDialog(props: DetailsDialogProps) {
         <>
           {t('Log Details')}
           <StatusBadge
-            label={t(typeConfig.label)}
+            label={t(getLogTypeLabel(props.log.type, other))}
             variant={typeConfig.color as StatusBadgeProps['variant']}
             size='sm'
             copyable={false}
@@ -953,8 +959,30 @@ export function DetailsDialog(props: DetailsDialogProps) {
         )}
 
         {/* Refund details (type=6) */}
-        {isRefund && other && (other.task_id || other.reason) && (
+        {isRefund && other && (other.task_id || other.reason || holdRefund) && (
           <DetailSection label={t('Refund Details')}>
+            {holdRefund && (
+              <>
+                <p className='mb-1 text-xs wrap-break-word'>
+                  {getSettlementRefundText(props.log.type, other, t)}
+                </p>
+                <DetailRow
+                  label={t('Held amount')}
+                  value={formatLogQuota(holdRefund.held)}
+                  mono
+                />
+                <DetailRow
+                  label={t('Charged amount')}
+                  value={formatLogQuota(holdRefund.charged)}
+                  mono
+                />
+                <DetailRow
+                  label={t('Refund amount')}
+                  value={formatLogQuota(props.log.quota)}
+                  mono
+                />
+              </>
+            )}
             {other.task_id && (
               <DetailRow label={t('Task ID')} value={other.task_id} mono />
             )}

@@ -55,10 +55,39 @@ function withPlusSign(amount: string | null): string | null {
   return amount.startsWith('-') ? amount : `+${amount}`
 }
 
-export function getBillingTypeLabel(type: number): string {
+/**
+ * A finished task is charged for what it used, and the rest of the hold taken
+ * at submission comes back as a refund row that carries both amounts. Null for
+ * any other row, including the refund of a failed task's whole charge.
+ */
+export function getHoldRefund(
+  type: number,
+  other: LogOtherData | null
+): { held: number; charged: number } | null {
+  const held = other?.pre_consumed_quota
+  const charged = other?.actual_quota
+  if (type !== LOG_TYPE_ENUM.REFUND) return null
+  if (typeof held !== 'number' || typeof charged !== 'number') return null
+  return { held, charged }
+}
+
+/** A log's type label; the refund of an unused hold has its own. */
+export function getLogTypeLabel(
+  type: number,
+  other: LogOtherData | null
+): string {
+  return getHoldRefund(type, other)
+    ? 'Prepaid refund'
+    : getLogTypeConfig(type).label
+}
+
+export function getBillingTypeLabel(
+  type: number,
+  other: LogOtherData | null
+): string {
   return type === LOG_TYPE_ENUM.SYSTEM
     ? BONUS_LOG_TYPE_LABEL
-    : getLogTypeConfig(type).label
+    : getLogTypeLabel(type, other)
 }
 
 /**
@@ -88,21 +117,20 @@ export function getBillingAmount(
   }
 }
 
-/**
- * A finished task is charged for what it used, and the rest of the hold taken
- * at submission comes back as a refund row. Names both amounts for that row;
- * null for any other refund, which returns a failed task's charge.
- */
+/** Says a hold refund's task was settled on what it used, with both amounts. */
 export function getSettlementRefundText(
+  type: number,
   other: LogOtherData | null,
   t: Translate
 ): string | null {
-  const held = other?.pre_consumed_quota
-  const charged = other?.actual_quota
-  if (typeof held !== 'number' || typeof charged !== 'number') return null
+  const hold = getHoldRefund(type, other)
+  if (!hold) return null
   return t(
     'Settled on actual usage: held {{held}}, charged {{charged}}, difference returned',
-    { held: formatLogQuota(held), charged: formatLogQuota(charged) }
+    {
+      held: formatLogQuota(hold.held),
+      charged: formatLogQuota(hold.charged),
+    }
   )
 }
 
@@ -123,7 +151,8 @@ export function getBillingDescription(
         log.model_name,
         other?.reason
           ? translateServerText(t, other.reason)
-          : (getSettlementRefundText(other, t) ?? t('Async task refund')),
+          : (getSettlementRefundText(log.type, other, t) ??
+            t('Async task refund')),
       ]
         .filter(Boolean)
         .join(' · ')

@@ -10425,6 +10425,12 @@
     "Remind below": "Nhắc khi dưới",
     "Enter an amount of 0 or more": "Nhập số tiền từ 0 trở lên",
     "Users who have topped up get one email when their balance drops below this amount, and another only after topping up past it. The email names no amount. 0 turns it off; users can set their own amount in account settings.": "Người dùng đã từng nạp tiền nhận một email khi số dư xuống dưới mức này, và chỉ nhận lại sau khi nạp vượt mức. Email không ghi số tiền. 0 là tắt; người dùng có thể tự đặt mức trong cài đặt tài khoản.",
-    "Testers, card pool, packs and handing out cards": "Người thử nghiệm, nhóm mô hình, gói thẻ và cấp thẻ"
+    "Testers, card pool, packs and handing out cards": "Người thử nghiệm, nhóm mô hình, gói thẻ và cấp thẻ",
+    "Prepaid refund": "Hoàn tiền trả trước",
+    "Held": "Tạm giữ",
+    "Refund {{amount}}": "Hoàn tiền {{amount}}",
+    "Held amount": "Số tiền tạm giữ",
+    "Charged amount": "Số tiền tính phí",
+    "Refund amount": "Số tiền hoàn"
   }
 }

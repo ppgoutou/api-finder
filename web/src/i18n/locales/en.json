@@ -10425,6 +10425,12 @@
     "Remind below": "Remind below",
     "Enter an amount of 0 or more": "Enter an amount of 0 or more",
     "Users who have topped up get one email when their balance drops below this amount, and another only after topping up past it. The email names no amount. 0 turns it off; users can set their own amount in account settings.": "Users who have topped up get one email when their balance drops below this amount, and another only after topping up past it. The email names no amount. 0 turns it off; users can set their own amount in account settings.",
-    "Testers, card pool, packs and handing out cards": "Testers, card pool, packs and handing out cards"
+    "Testers, card pool, packs and handing out cards": "Testers, card pool, packs and handing out cards",
+    "Prepaid refund": "Prepaid refund",
+    "Held": "Held",
+    "Refund {{amount}}": "Refund {{amount}}",
+    "Held amount": "Held amount",
+    "Charged amount": "Charged amount",
+    "Refund amount": "Refund amount"
   }
 }

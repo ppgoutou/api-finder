@@ -41,6 +41,8 @@ interface LogCostDisplayProps {
   quota: number
   other: LogOtherData | null
   showBillingSource?: boolean
+  // Says what the amount is when it is not the row's own charge.
+  label?: string
 }
 
 function ToolSurchargeMarker() {
@@ -146,7 +148,10 @@ export function LogCostDisplay(props: LogCostDisplayProps) {
               <TooltipContent>{source}</TooltipContent>
             </Tooltip>
           ) : null}
-          <span className='whitespace-nowrap'>{formatLogQuota(quota)}</span>
+          <span className='whitespace-nowrap'>
+            {props.label ? `${props.label} ` : null}
+            {formatLogQuota(quota)}
+          </span>
         </StatusBadge>
         {showToolSurcharge ? <ToolSurchargeMarker /> : null}
       </div>

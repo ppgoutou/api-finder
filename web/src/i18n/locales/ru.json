@@ -10425,6 +10425,12 @@
     "Remind below": "Напоминать ниже",
     "Enter an amount of 0 or more": "Введите сумму от 0",
     "Users who have topped up get one email when their balance drops below this amount, and another only after topping up past it. The email names no amount. 0 turns it off; users can set their own amount in account settings.": "Пользователи, которые уже пополняли баланс, получают одно письмо, когда он падает ниже этой суммы, и следующее — только после пополнения выше неё. Сумма в письме не указывается. 0 отключает напоминание; свою сумму можно задать в настройках аккаунта.",
-    "Testers, card pool, packs and handing out cards": "Тестировщики, пул карт, наборы и выдача карт"
+    "Testers, card pool, packs and handing out cards": "Тестировщики, пул карт, наборы и выдача карт",
+    "Prepaid refund": "Возврат предоплаты",
+    "Held": "Удержано",
+    "Refund {{amount}}": "Возврат {{amount}}",
+    "Held amount": "Удержанная сумма",
+    "Charged amount": "Списанная сумма",
+    "Refund amount": "Сумма возврата"
   }
 }

@@ -10425,6 +10425,12 @@
     "Remind below": "低于多少钱时提醒",
     "Enter an amount of 0 or more": "请输入 0 或更大的金额",
     "Users who have topped up get one email when their balance drops below this amount, and another only after topping up past it. The email names no amount. 0 turns it off; users can set their own amount in account settings.": "充过值的用户，余额低于这个金额时收到一封邮件，充值回到这个金额以上后才会再次提醒。邮件里不写金额。填 0 就不提醒；用户可以在账户设置里改成自己的金额。",
-    "Testers, card pool, packs and handing out cards": "内测名单、卡池、礼包和发卡"
+    "Testers, card pool, packs and handing out cards": "内测名单、卡池、礼包和发卡",
+    "Prepaid refund": "预付退款",
+    "Held": "预扣",
+    "Refund {{amount}}": "退款 {{amount}}",
+    "Held amount": "预扣金额",
+    "Charged amount": "实扣金额",
+    "Refund amount": "退款金额"
   }
 }
