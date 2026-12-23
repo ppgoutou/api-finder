@@ -323,7 +323,7 @@ func (query OpsDashboardQuery) filterUsers(users *gorm.DB) *gorm.DB {
 	if query.ExcludeInternal {
 		users = users.Where("role < ?", common.RoleAdminUser)
 	}
-	if partnerGroups := operation_setting.GetMembershipSetting().PartnerGroupList(); query.ExcludePartners && len(partnerGroups) > 0 {
+	if partnerGroups := operation_setting.GetMembershipSetting().AllPartnerGroups(); query.ExcludePartners && len(partnerGroups) > 0 {
 		users = users.Where(commonGroupCol+" NOT IN ?", partnerGroups)
 	}
 	return users
@@ -1522,7 +1522,7 @@ func GetOpsDashboard(query OpsDashboardQuery) (*OpsDashboard, error) {
 			return nil, err
 		}
 	}
-	if partnerGroups := operation_setting.GetMembershipSetting().PartnerGroupList(); query.ExcludePartners && len(partnerGroups) > 0 {
+	if partnerGroups := operation_setting.GetMembershipSetting().AllPartnerGroups(); query.ExcludePartners && len(partnerGroups) > 0 {
 		var partnerIds []int
 		err := DB.Model(&User{}).Unscoped().Where(commonGroupCol+" IN ?", partnerGroups).Pluck("id", &partnerIds).Error
 		if err != nil {

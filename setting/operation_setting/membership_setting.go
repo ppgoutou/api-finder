@@ -1,6 +1,7 @@
 package operation_setting
 
 import (
+	"maps"
 	"slices"
 	"strings"
 
@@ -101,6 +102,18 @@ func (s *MembershipSetting) PartnerGroupList() []string {
 	return groups
 }
 
+// AllPartnerGroups lists every group IsPartnerGroup reports: the listed
+// partner groups, then the margin-priced ones by name.
+func (s *MembershipSetting) AllPartnerGroups() []string {
+	groups := s.PartnerGroupList()
+	for _, group := range slices.Sorted(maps.Keys(partnerPricingSetting.Groups)) {
+		if !slices.Contains(groups, group) {
+			groups = append(groups, group)
+		}
+	}
+	return groups
+}
+
 // PairedGroups lists every group of the VIP pairs, standard and VIP.
 func (s *MembershipSetting) PairedGroups() []string {
 	paired := []string{s.BaseGroup, s.VipGroup}
@@ -114,11 +127,7 @@ func (s *MembershipSetting) PairedGroups() []string {
 // pair, as a standard or a VIP group, or "" when there is none.
 func (s *MembershipSetting) PartnerGroupInPairs() string {
 	paired := s.PairedGroups()
-	groups := s.PartnerGroupList()
-	for group := range partnerPricingSetting.Groups {
-		groups = append(groups, group)
-	}
-	for _, group := range groups {
+	for _, group := range s.AllPartnerGroups() {
 		if slices.Contains(paired, group) {
 			return group
 		}

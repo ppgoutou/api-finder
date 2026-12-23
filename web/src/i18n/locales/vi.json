@@ -9628,7 +9628,10 @@
     "Visitors no longer see it in the model square. It stays callable.": "Khách truy cập không còn thấy mô hình này trên quảng trường, nhưng vẫn gọi được.",
     "Partner group {{group}} is also in a VIP group pair. Remove it from the pairs first, or a top-up would move these users off their negotiated price.": "Nhóm đối tác {{group}} cũng nằm trong một cặp nhóm VIP. Hãy xóa nó khỏi các cặp trước, nếu không sau khi nạp tiền những người dùng này sẽ mất giá thỏa thuận.",
     "Partner groups": "Nhóm đối tác",
-    "Comma-separated groups of large customers on a negotiated price. Users in them get no invitation rebate, top-up bonus or discount, welcome gift or check-in reward, and do not see the VIP program. Keep these groups out of the VIP pairs.": "Các nhóm khách hàng lớn dùng giá thỏa thuận, phân cách bằng dấu phẩy. Người dùng trong các nhóm này không tạo hoa hồng giới thiệu, không nhận thưởng hay giảm giá khi nạp, quà chào mừng hoặc thưởng điểm danh, và không thấy chương trình VIP. Không đưa các nhóm này vào cặp VIP.",
+    "Groups of large customers on a negotiated price. Users in them get no invitation rebate, top-up bonus or discount, welcome gift or check-in reward, and do not see the VIP program. Groups in a VIP pair cannot be chosen and are not listed.": "Các nhóm khách hàng lớn dùng giá thỏa thuận. Người dùng trong các nhóm này không tạo hoa hồng giới thiệu, không nhận thưởng hay giảm giá khi nạp, quà chào mừng hoặc thưởng điểm danh, và không thấy chương trình VIP. Các nhóm trong cặp VIP không thể chọn nên không được liệt kê.",
+    "Select partner groups": "Chọn nhóm đối tác",
+    "Already included": "Đã tự động tính",
+    "Included automatically from Partner prices: {{groups}}": "Tự động tính từ Giá đối tác: {{groups}}",
     "Exclude partner customers": "Loại trừ khách hàng đối tác",
     "Your account is on a partner price, so it does not take part in the affiliate program.": "Tài khoản của bạn dùng giá đối tác nên không tham gia chương trình giới thiệu.",
     "Partner prices": "Giá đối tác",
@@ -10448,6 +10451,11 @@
     "All expired works here, including ones not loaded yet, are removed from your works in this browser. This cannot be undone. Works that have not expired are not affected. Usage records, and any prompts kept on our servers, stay.": "Tất cả tác phẩm đã hết hạn, kể cả những tác phẩm chưa được tải, sẽ bị xóa khỏi tác phẩm của bạn trong trình duyệt này. Không thể hoàn tác. Tác phẩm chưa hết hạn không bị ảnh hưởng. Lịch sử sử dụng và các prompt được lưu trên máy chủ của chúng tôi (nếu có) vẫn được giữ lại.",
     "Expired works cleared": "Đã xóa các tác phẩm hết hạn",
     "{{count}} settings": "{{count}} cài đặt",
-    "Rarely used": "Ít dùng"
+    "Rarely used": "Ít dùng",
+    "AI video and images": "Video và ảnh AI",
+    "{{year}}, AI video and images": "{{year}}, video và ảnh AI",
+    "online or by API": "trực tuyến hoặc qua API",
+    "Video, image and chat models with one API key. Pay as you go, no subscription.": "Mô hình video, ảnh và chat chỉ với một khóa API. Dùng bao nhiêu trả bấy nhiêu, không cần đăng ký gói.",
+    "Get API key": "Lấy khóa API"
   }
 }

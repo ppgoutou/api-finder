@@ -33,7 +33,7 @@ import { api } from '@/lib/api'
 import { SettingsPageProvider } from '../../components/settings-page-context'
 import { MembershipSettingsSection } from '../membership-settings-section'
 
-function Fixture(props: { extraGroupPairs: string }) {
+function Fixture(props: { extraGroupPairs: string; partnerGroups?: string }) {
   const [container, setContainer] = useState<HTMLDivElement | null>(null)
   return (
     <>
@@ -51,7 +51,7 @@ function Fixture(props: { extraGroupPairs: string }) {
             vipSupportTelegram: '',
             standardConcurrency: 10,
             vipConcurrency: 100,
-            partnerGroups: '',
+            partnerGroups: props.partnerGroups ?? '',
           }}
         />
       </SettingsPageProvider>
@@ -59,13 +59,18 @@ function Fixture(props: { extraGroupPairs: string }) {
   )
 }
 
-async function renderSettings(extraGroupPairs: string) {
+async function renderSettings(extraGroupPairs: string, partnerGroups?: string) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   })
   const router = createRouter({
     routeTree: createRootRoute({
-      component: () => <Fixture extraGroupPairs={extraGroupPairs} />,
+      component: () => (
+        <Fixture
+          extraGroupPairs={extraGroupPairs}
+          partnerGroups={partnerGroups}
+        />
+      ),
     }),
     history: createMemoryHistory({ initialEntries: ['/'] }),
   })
@@ -78,6 +83,17 @@ async function renderSettings(extraGroupPairs: string) {
 }
 
 beforeEach(() => {
+  vi.spyOn(api, 'get').mockResolvedValue({
+    data: {
+      success: true,
+      data: {
+        groups: { bigco: { margin: 0.2, channel_group: 'default' } },
+        group_names: ['bigco', 'default', 'overseas', 'studio', 'vip'],
+        supply: {},
+        price_factor: 1,
+      },
+    },
+  })
   vi.spyOn(api, 'put').mockResolvedValue({ data: { success: true } })
 })
 afterEach(() => {
@@ -140,4 +156,57 @@ test('a standard group without a VIP group shows an error and is not saved', asy
     await screen.findByText('Enter a group name for every row')
   ).toBeInTheDocument()
   expect(api.put).not.toHaveBeenCalled()
+})
+
+test('partner groups are chosen from the existing groups outside the VIP pairs', async () => {
+  const user = userEvent.setup()
+  await renderSettings('{"overseas":"vip-overseas"}')
+
+  expect(
+    await screen.findByText(/Included automatically from Partner prices/)
+  ).toBeInTheDocument()
+  await user.click(
+    screen.getByRole('combobox', { name: 'Select partner groups' })
+  )
+  const options = await screen.findAllByRole('option')
+  expect(options.map((option) => option.textContent)).toEqual([
+    'bigcoAlready included',
+    'studio',
+  ])
+  await user.click(options[1])
+  await user.keyboard('{Escape}')
+  await user.click(
+    screen.getByRole('button', { name: 'Save VIP membership settings' })
+  )
+
+  await waitFor(() =>
+    expect(api.put).toHaveBeenCalledWith('/api/option/', {
+      key: 'membership_setting.partner_groups',
+      value: 'studio',
+    })
+  )
+})
+
+test('a saved partner group that no longer exists stays visible and can be removed', async () => {
+  const user = userEvent.setup()
+  await renderSettings('', 'gone, studio')
+
+  const field = await screen.findByRole('combobox', {
+    name: 'Select partner groups',
+  })
+  await waitFor(() => expect(field).toBeEnabled())
+  expect(screen.getByText('gone')).toBeInTheDocument()
+  await user.click(field)
+  await user.click(await screen.findByRole('option', { name: 'gone' }))
+  await user.keyboard('{Escape}')
+  await user.click(
+    screen.getByRole('button', { name: 'Save VIP membership settings' })
+  )
+
+  await waitFor(() =>
+    expect(api.put).toHaveBeenCalledWith('/api/option/', {
+      key: 'membership_setting.partner_groups',
+      value: 'studio',
+    })
+  )
 })
