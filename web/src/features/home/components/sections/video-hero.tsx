@@ -51,18 +51,27 @@ interface VideoHeroProps {
 
 export function VideoHero(props: VideoHeroProps) {
   const { t, i18n } = useTranslation()
+  const language = i18n.resolvedLanguage || i18n.language || ''
   // Chinese and Japanese headlines are short enough to sit on one line on
   // wide screens; other languages wrap onto two lines.
-  const isCjk = /^(zh|ja)/i.test(i18n.resolvedLanguage || i18n.language || '')
-  // French and Russian headlines are long and need smaller type for two lines.
-  const isLongHeadline = /^(fr|ru)/i.test(
-    i18n.resolvedLanguage || i18n.language || ''
-  )
+  const isCjk = /^(zh|ja)/i.test(language)
+  // Per language: the headline size, how many em the copy is tall
+  // (--hero-fill) and the largest base size whose headline still fits the
+  // container (--hero-max).
+  let copySize = '[--hero-fill:17] [--hero-max:1.5rem]'
   let headlineSize = 'text-[min(5vw,2.75em)] leading-[1.02] font-bold'
-  if (isLongHeadline) {
+  if (/^(fr|ru)/i.test(language)) {
+    copySize = '[--hero-fill:19] [--hero-max:1.25rem]'
     headlineSize = 'text-[min(3.8vw,2.2em)] leading-[1.02] font-bold'
   }
-  if (isCjk) headlineSize = 'text-[min(7vw,3em)] leading-[1.1]'
+  if (isCjk) {
+    copySize = '[--hero-fill:14.7] [--hero-max:1.875rem]'
+    headlineSize = 'text-[min(7vw,3em)] leading-[1.1]'
+  }
+  if (/^ja/i.test(language)) {
+    copySize = '[--hero-fill:15.5] [--hero-max:1.625rem]'
+    headlineSize = 'text-[min(7vw,2.3em)] leading-[1.1]'
+  }
   const { bestDiscount } = useSeedancePricing()
   const pricing = usePricingData()
   const vipPrices = useVipPriceContext()
@@ -149,19 +158,28 @@ export function VideoHero(props: VideoHeroProps) {
       {newYear && <NewYearFireworks className='z-[2]' />}
 
       {/*
-        The copy stays within the bottom third of the first screen. Every size
-        inside is in em of one base size that follows the screen height, so
-        the whole block shrinks and grows with it. The block is not positioned:
+        The copy always takes the bottom third of the first screen. Every size
+        inside is in em of one base size worked out from that height, and what
+        is left over is spread between the rows. The block is not positioned:
         the phone countdown is placed against the section, under the header.
       */}
-      <div className='z-[3] mx-auto flex w-full max-w-7xl flex-col items-start gap-[0.5em] px-6 pt-24 pb-[1em] text-[length:clamp(0.8125rem,min(1.9vw,1.8svh),1.375rem)] md:gap-[0.7em] md:px-8 md:pb-[1.25em] [@media(max-height:720px)]:gap-[0.45em] [@media(max-height:720px)]:pb-[0.75em] [@media(max-height:720px)]:text-xs'>
+      <div
+        className={cn(
+          'z-[3] mx-auto flex h-[calc(100svh/3)] w-full max-w-7xl shrink-0 flex-col items-start justify-between px-6 pb-(--hero-pad) text-[length:clamp(0.8125rem,(100svh/3-var(--hero-pad))/18,1rem)] md:px-8 md:text-[length:clamp(0.6875rem,min(2.2vw,(100svh/3-var(--hero-pad))/var(--hero-fill)),var(--hero-max))]',
+          // The string of lights hangs along the bottom edge; stay above it.
+          christmas
+            ? '[--hero-pad:2.5rem] md:[@media(max-height:720px)]:[--hero-pad:0.5rem]'
+            : '[--hero-pad:0.75rem] md:[--hero-pad:1.4svh]',
+          copySize
+        )}
+      >
         {/*
           The eyebrow announces the newest model, so it sits in a lit pill
           with a NEW tag and the model name in the headline's shimmer.
         */}
         <p
           className={cn(
-            'landing-animate-fade-up inline-flex items-center gap-[0.6em] rounded-full border border-white/25 bg-white/10 py-[0.3em] pr-[1.1em] pl-[0.45em] text-[0.875em] leading-[1.3] font-medium text-white/85 opacity-0 shadow-[0_0_24px_rgba(103,232,249,0.25)] backdrop-blur-md',
+            'landing-animate-fade-up inline-flex [@media(max-height:500px)]:hidden items-center gap-[0.6em] rounded-full border border-white/25 bg-white/10 py-[0.3em] pr-[1.1em] pl-[0.45em] text-[0.875em] leading-[1.3] font-medium text-white/85 opacity-0 shadow-[0_0_24px_rgba(103,232,249,0.25)] backdrop-blur-md',
             newYear && 'newyear-pill'
           )}
         >
@@ -225,7 +243,7 @@ export function VideoHero(props: VideoHeroProps) {
           </span>
         </h1>
         <p
-          className='landing-animate-fade-up text-[max(0.75rem,0.875em)] leading-snug text-white/55 opacity-0 md:leading-normal'
+          className='landing-animate-fade-up text-[max(0.75rem,0.875em)] leading-snug text-white/55 opacity-0 md:leading-normal [@media(max-height:600px)]:hidden'
           style={{ animationDelay: '120ms' }}
         >
           <span className='max-md:[@media(max-height:650px)]:hidden'>
@@ -320,7 +338,7 @@ export function VideoHero(props: VideoHeroProps) {
             </ul>
           </div>
           {newYear && (
-            <NewYearCountdown className='landing-animate-fade-up shrink-0 opacity-0 max-md:absolute max-md:top-24 max-md:left-6' />
+            <NewYearCountdown className='landing-animate-fade-up shrink-0 opacity-0 max-md:absolute max-md:top-24 max-md:left-6 [@media(max-height:500px)]:hidden' />
           )}
           {!newYear && hero.prompt && (
             <div className='hidden w-[24em] shrink-0 flex-col gap-[0.4em] border-l border-white/10 pl-[1.2em] text-[max(0.6875rem,0.75em)] md:flex'>
@@ -342,7 +360,9 @@ export function VideoHero(props: VideoHeroProps) {
           )}
         </div>
       </div>
-      {christmas && <HolidayLights className='bottom-1 z-[3]' />}
+      {christmas && (
+        <HolidayLights className='bottom-1 z-[3] md:[@media(max-height:720px)]:hidden' />
+      )}
     </section>
   )
 }

@@ -61,7 +61,7 @@ describe('home hero eyebrow', () => {
     expect(screen.queryByText(/Seedance 2\.5/)).toBeNull()
   })
 
-  it('sizes the hero copy by screen height, up to 22px, to stay in the bottom third', () => {
+  it('gives the hero copy exactly the bottom third of the screen', () => {
     vi.spyOn(api, 'get').mockResolvedValue({
       data: { success: true, data: [] },
     })
@@ -76,11 +76,10 @@ describe('home hero eyebrow', () => {
       </QueryClientProvider>
     )
 
-    // Every size in the copy block is in em of this one base size.
+    // Every size in the copy block is in em of the block's base size, which
+    // is worked out from the same third of the screen.
     const copy = screen.getByRole('heading', { level: 1 }).parentElement
-    expect(copy?.className).toContain(
-      'text-[length:clamp(0.8125rem,min(1.9vw,1.8svh),1.375rem)]'
-    )
+    expect(copy).toHaveClass('h-[calc(100svh/3)]', 'justify-between')
   })
 
   it.each([
@@ -120,6 +119,7 @@ describe('home hero eyebrow', () => {
     ['en', 'text-[min(5vw,2.75em)]'],
     ['ru', 'text-[min(3.8vw,2.2em)]'],
     ['zhCN', 'text-[min(7vw,3em)]'],
+    ['ja', 'text-[min(7vw,2.3em)]'],
   ])('sizes the %s headline to fit two lines or fewer', async (code, size) => {
     vi.spyOn(api, 'get').mockResolvedValue({
       data: { success: true, data: [] },
