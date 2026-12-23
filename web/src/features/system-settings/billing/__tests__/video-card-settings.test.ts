@@ -1,0 +1,135 @@
+/*
+Copyright (C) 2023-2026 QuantumNous
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as
+published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+For commercial licensing, please contact support@quantumnous.com
+*/
+import { describe, expect, test } from 'vitest'
+
+import {
+  draftFromVideoCardSettings,
+  parseResolutionCards,
+  parseTesterIds,
+  videoCardSettingsFromDraft,
+  type VideoCardSettingsDraft,
+} from '../video-card-settings'
+
+const draft = (
+  patch: Partial<VideoCardSettingsDraft> = {}
+): VideoCardSettingsDraft => ({
+  enabled: true,
+  testers: '7, 3',
+  pool: [{ model: 'model-a', cards: '1', resolutions: '1080P:2， 4k:0' }],
+  packs: [{ cards: '30', price: '100', recommended: true }],
+  purchaseDays: '90',
+  giftDays: '30',
+  ...patch,
+})
+
+describe('video card settings form', () => {
+  test('reads resolution costs in either punctuation', () => {
+    expect(parseResolutionCards('1080P:2， 4k：0')).toEqual({
+      '1080p': 2,
+      '4k': 0,
+    })
+    expect(parseResolutionCards('')).toEqual({})
+  })
+
+  test.each(['1080p', '1080p:x', '1080p:21', ':2', '1080p:1:2', '720p:1.5'])(
+    'refuses the resolution cost %s',
+    (text) => {
+      expect(parseResolutionCards(text)).toBeNull()
+    }
+  )
+
+  test('reads tester IDs once each, in order', () => {
+    expect(parseTesterIds('7, 3\n7；12')).toEqual([3, 7, 12])
+    expect(parseTesterIds('')).toEqual([])
+    expect(parseTesterIds('7, abc')).toBeNull()
+    expect(parseTesterIds('0')).toBeNull()
+  })
+
+  test('turns a valid form into the settings the server takes', () => {
+    expect(videoCardSettingsFromDraft(draft()).settings).toEqual({
+      enabled: true,
+      tester_user_ids: [3, 7],
+      pool: [
+        {
+          model: 'model-a',
+          cards: 1,
+          resolution_cards: { '1080p': 2, '4k': 0 },
+        },
+      ],
+      packs: [{ cards: 30, price_cny: 100, recommended: true }],
+      purchase_valid_days: 90,
+      gift_valid_days: 30,
+    })
+  })
+
+  test.each<[string, Partial<VideoCardSettingsDraft>]>([
+    ['a tester that is not an ID', { testers: 'someone' }],
+    [
+      'a model without a name',
+      { pool: [{ model: ' ', cards: '1', resolutions: '' }] },
+    ],
+    [
+      'a model listed twice',
+      {
+        pool: [
+          { model: 'model-a', cards: '1', resolutions: '' },
+          { model: 'model-a', cards: '2', resolutions: '' },
+        ],
+      },
+    ],
+    [
+      'too many cards for one video',
+      { pool: [{ model: 'model-a', cards: '21', resolutions: '' }] },
+    ],
+    [
+      'a pack without cards',
+      { packs: [{ cards: '', price: '10', recommended: false }] },
+    ],
+    [
+      'a pack without a price',
+      { packs: [{ cards: '10', price: '0', recommended: false }] },
+    ],
+    [
+      'two packs of the same size',
+      {
+        packs: [
+          { cards: '10', price: '30', recommended: false },
+          { cards: '10', price: '35', recommended: false },
+        ],
+      },
+    ],
+    ['a validity of no days', { purchaseDays: '0' }],
+  ])('refuses %s', (_name, patch) => {
+    const result = videoCardSettingsFromDraft(draft(patch))
+    expect(result.settings).toBeUndefined()
+    expect(result.error).toBeTruthy()
+  })
+
+  test('shows saved settings back as the text that was typed', () => {
+    const saved = videoCardSettingsFromDraft(draft()).settings
+    expect(saved).toBeDefined()
+    if (!saved) return
+    expect(draftFromVideoCardSettings(saved)).toEqual(
+      draft({
+        testers: '3, 7',
+        pool: [{ model: 'model-a', cards: '1', resolutions: '1080p:2, 4k:0' }],
+      })
+    )
+  })
+})

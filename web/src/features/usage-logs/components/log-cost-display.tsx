@@ -80,6 +80,20 @@ function ToolSurchargeMarker() {
 
 export function LogCostDisplay(props: LogCostDisplayProps) {
   const { t } = useTranslation()
+  // Video cards paid for it: the cards are the whole cost, there is no charge.
+  if (props.other?.video_cards) {
+    return (
+      <StatusBadge
+        type='badge'
+        variant='neutral'
+        size='lg'
+        copyable={false}
+        className='border-border/80 bg-muted/60 text-foreground rounded-md border font-semibold tabular-nums'
+      >
+        {t('{{count}} video cards', { count: props.other.video_cards })}
+      </StatusBadge>
+    )
+  }
   const isSubscription = props.other?.billing_source === 'subscription'
   const showToolSurcharge = hasToolSurcharge(props.other)
   const quota = isSubscription

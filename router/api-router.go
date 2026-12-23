@@ -146,6 +146,9 @@ func SetApiRouter(router *gin.Engine) {
 				selfRoute.POST("/passkey/verify/begin", middleware.UserCriticalRateLimit("security-verification"), middleware.DisableCache(), controller.PasskeyVerifyBegin)
 				selfRoute.POST("/passkey/verify/finish", middleware.UserCriticalRateLimit("security-verification"), middleware.DisableCache(), controller.PasskeyVerifyFinish)
 				selfRoute.DELETE("/passkey", middleware.DisableCache(), controller.PasskeyDelete)
+				selfRoute.GET("/video-cards", controller.GetVideoCards)
+				selfRoute.GET("/video-cards/logs", controller.GetVideoCardLogs)
+				selfRoute.POST("/video-cards/exchange", middleware.UserCriticalRateLimit("video-card-exchange"), controller.ExchangeVideoCards)
 				selfRoute.GET("/welcome-gift", controller.GetWelcomeGift)
 				selfRoute.POST("/welcome-gift/draw", middleware.UserCriticalRateLimit("welcome-gift"), controller.DrawWelcomeGift)
 				selfRoute.GET("/aff", controller.GetAffCode)
@@ -383,6 +386,16 @@ func SetApiRouter(router *gin.Engine) {
 		logRoute.GET("/export", middleware.AdminAuth(), controller.ExportAllLogs)
 		logRoute.GET("/self/export", middleware.UserAuth(), controller.ExportUserLogs)
 		logRoute.GET("/self/search", middleware.UserAuth(), middleware.SearchRateLimit(), controller.SearchUserLogs)
+
+		videoCardRoute := apiRouter.Group("/video-card")
+		videoCardRoute.Use(middleware.RootAuth())
+		{
+			videoCardRoute.GET("/settings", controller.GetVideoCardSettings)
+			videoCardRoute.PUT("/settings", controller.UpdateVideoCardSettings)
+			videoCardRoute.POST("/grant", controller.GrantVideoCards)
+			videoCardRoute.POST("/deduct", controller.DeductVideoCards)
+			videoCardRoute.GET("/users/:id", controller.GetUserVideoCards)
+		}
 
 		systemTaskRoute := apiRouter.Group("/system-task")
 		systemTaskRoute.Use(middleware.RootAuth())

@@ -2258,3 +2258,276 @@ For commercial licensing, please contact support@quantumnous.com
     visibility: hidden;
   }
 }
+
+/* Video card: the holographic card of the video card pool. Every size is in
+ * container units, so the card keeps its proportions at any width. */
+.video-card {
+  position: relative;
+  container-type: inline-size;
+  aspect-ratio: 46 / 29;
+  perspective: 1400px;
+}
+.video-card-flip {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.video-card-flip[data-flipped='true'] {
+  transform: rotateY(180deg);
+}
+.video-card-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border: 0.45cqw solid transparent;
+  border-radius: 5.2cqw;
+  background:
+    linear-gradient(#0b0f1f, #0b0f1f) padding-box,
+    conic-gradient(from 210deg, #60a5fa, #a78bfa, #f0abfc, #67e8f9, #60a5fa)
+      border-box;
+  box-shadow:
+    0 6.5cqw 17cqw rgba(37, 99, 235, 0.35),
+    0 0 13cqw rgba(124, 58, 237, 0.28);
+  color: #ffffff;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.video-card-back {
+  transform: rotateY(180deg);
+}
+.video-card-media {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.55;
+}
+.video-card-back .video-card-media {
+  inset: -3%;
+  width: 106%;
+  height: 106%;
+  opacity: 0.28;
+  filter: blur(8px);
+}
+/* Keeps the text readable over any frame of the footage. */
+.video-card-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      125deg,
+      rgba(37, 99, 235, 0.3) 0%,
+      rgba(37, 99, 235, 0) 45%,
+      rgba(124, 58, 237, 0.32) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(11, 15, 31, 0.65) 0%,
+      rgba(11, 15, 31, 0) 32%,
+      rgba(11, 15, 31, 0) 52%,
+      rgba(11, 15, 31, 0.9) 100%
+    ),
+    linear-gradient(
+      90deg,
+      rgba(11, 15, 31, 0.82) 0%,
+      rgba(11, 15, 31, 0.5) 45%,
+      rgba(11, 15, 31, 0.05) 100%
+    );
+}
+.video-card-back .video-card-scrim {
+  background:
+    linear-gradient(rgba(148, 163, 184, 0.07) 1px, transparent 1px) 0 0 / 5cqw
+      5cqw,
+    linear-gradient(90deg, rgba(148, 163, 184, 0.07) 1px, transparent 1px) 0 0 /
+      5cqw 5cqw,
+    linear-gradient(180deg, rgba(11, 15, 31, 0.55) 0%, rgba(11, 15, 31, 0.82) 100%);
+}
+.video-card-sheen {
+  position: absolute;
+  inset: 0;
+  mix-blend-mode: screen;
+  background: linear-gradient(
+      115deg,
+      transparent 25%,
+      rgba(96, 165, 250, 0.4) 38%,
+      rgba(167, 139, 250, 0.5) 46%,
+      rgba(240, 171, 252, 0.45) 54%,
+      rgba(103, 232, 249, 0.35) 62%,
+      transparent 75%
+    )
+    no-repeat;
+  background-size: 260% 100%;
+  animation: video-card-sheen 4.5s linear infinite;
+}
+@keyframes video-card-sheen {
+  from {
+    background-position: 130% 0;
+  }
+  to {
+    background-position: -130% 0;
+  }
+}
+.video-card-body {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 5.2cqw 5.6cqw 4.3cqw;
+}
+.video-card-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2.4cqw;
+}
+.video-card-brand {
+  font-family: var(--font-display);
+  font-size: 3.3cqw;
+  font-weight: 700;
+}
+.video-card-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 4.8cqw;
+  margin-left: 2.2cqw;
+  padding: 0 2cqw;
+  border: 1px solid rgba(199, 210, 254, 0.7);
+  border-radius: 999px;
+  color: #e0e7ff;
+  font-size: 2.4cqw;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+}
+.video-card-meta {
+  color: #e2e8f0;
+  font-family: var(--font-mono);
+  font-size: 2.4cqw;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 6px rgba(5, 6, 15, 0.9);
+}
+.video-card-title {
+  background: linear-gradient(100deg, #ffffff 25%, #ddd6fe 65%, #a5f3fc 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  font-family: var(--font-display);
+  font-size: 10.9cqw;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.05;
+}
+.video-card-tagline {
+  margin-top: 1.3cqw;
+  color: #f1f5f9;
+  font-size: 2.8cqw;
+  text-shadow: 0 1px 6px rgba(5, 6, 15, 0.9);
+}
+.video-card-foot {
+  padding-top: 2.6cqw;
+  border-top: 1px solid rgba(199, 210, 254, 0.32);
+}
+.video-card-label {
+  color: #c7d2fe;
+  font-size: 2.4cqw;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+}
+.video-card-logos {
+  display: inline-flex;
+  align-items: center;
+  gap: 3cqw;
+  margin-left: 3cqw;
+  color: #ffffff;
+}
+.video-card-logos svg {
+  flex: none;
+  width: 4.8cqw;
+  height: 4.8cqw;
+  color: #ffffff;
+  filter: drop-shadow(0 0 6px rgba(167, 139, 250, 0.75));
+}
+.video-card-foil {
+  position: absolute;
+  top: 5.6cqw;
+  right: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 7.8cqw;
+  overflow: hidden;
+  background: linear-gradient(
+    90deg,
+    #60a5fa 0%,
+    #a78bfa 30%,
+    #f0abfc 55%,
+    #67e8f9 80%,
+    #60a5fa 100%
+  );
+  color: #0b0f1f;
+  font-family: var(--font-display);
+  font-size: 2.2cqw;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  white-space: nowrap;
+}
+.video-card-back .video-card-body {
+  justify-content: flex-end;
+  gap: 3cqw;
+  padding-top: 16cqw;
+}
+.video-card-columns {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 4cqw;
+  min-height: 0;
+}
+.video-card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5cqw;
+  margin-top: 2cqw;
+  color: #e2e8f0;
+  font-size: 2.5cqw;
+  line-height: 1.35;
+}
+.video-card-list li {
+  display: flex;
+  align-items: center;
+  gap: 1.8cqw;
+  min-width: 0;
+}
+.video-card-list svg {
+  flex: none;
+  width: 3.6cqw;
+  height: 3.6cqw;
+  color: #ffffff;
+}
+.video-card-list span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.video-card-hit {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: 5.2cqw;
+  cursor: pointer;
+}
+.video-card-hit:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .video-card-flip {
+    transition: none;
+  }
+  .video-card-sheen {
+    animation: none;
+  }
+}

@@ -48,6 +48,9 @@ var auditContentTemplates = map[string]string{
 	"user.passkey_delete":       "Deleted a passkey",
 	"user.reset_passkey":        "Reset the user passkey",
 	"option.update":             "Updated system setting ${key}",
+	"video_card.settings":       "Updated the video card settings",
+	"video_card.grant":          "Granted ${cards} video cards to user (ID: ${id})",
+	"video_card.deduct":         "Took back ${cards} video cards from user (ID: ${id})",
 
 	"option.passkey_domains":           "Updated Passkey domains: removed ${domains}; affected ${known}; unknown ${unknown}",
 	"option.passkey_domains_confirmed": "Confirmed removal of Passkey domains: ${domains}; affected ${known}; unknown ${unknown}",

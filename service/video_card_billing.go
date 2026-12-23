@@ -1,0 +1,217 @@
+package service
+
+import (
+	"context"
+	"errors"
+	"math"
+	"net/http"
+	"strings"
+	"sync"
+
+	"github.com/QuantumNous/new-api/common"
+	taskdto "github.com/QuantumNous/new-api/dto"
+	"github.com/QuantumNous/new-api/logger"
+	"github.com/QuantumNous/new-api/model"
+	relaycommon "github.com/QuantumNous/new-api/relay/common"
+	"github.com/QuantumNous/new-api/setting/operation_setting"
+
+	"github.com/bytedance/gopkg/util/gopool"
+	"github.com/gin-gonic/gin"
+)
+
+const (
+	// BillingSourceVideoCard marks a request paid with video cards. It
+	// charges no quota: the task's quota stays 0 and its cards are counted in
+	// TaskPrivateData.VideoCards.
+	BillingSourceVideoCard = "card"
+	// VideoCardsInsufficientCode refuses a pool model's request from a user
+	// who has too few cards for it.
+	VideoCardsInsufficientCode = "video_cards_insufficient"
+)
+
+// VideoCardBilling is the billing session of a task paid with video cards.
+// The cards are taken before the request is sent and are final once the task
+// is accepted; a refusal or a failure gives them back, once.
+type VideoCardBilling struct {
+	ref      string
+	mu       sync.Mutex
+	settled  bool
+	refunded bool
+}
+
+// Settle keeps the cards of an accepted task. actualQuota is what the task
+// would cost from the wallet: 0 means it failed at once, so the cards go back.
+func (b *VideoCardBilling) Settle(actualQuota int) error {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.settled || b.refunded {
+		return nil
+	}
+	if actualQuota <= 0 {
+		if _, err := model.RefundVideoCards(b.ref); err != nil {
+			return err
+		}
+		b.refunded = true
+	}
+	b.settled = true
+	return nil
+}
+
+// Refund gives the cards back when the submission did not go through.
+func (b *VideoCardBilling) Refund(c *gin.Context) {
+	b.mu.Lock()
+	if b.settled || b.refunded {
+		b.mu.Unlock()
+		return
+	}
+	b.refunded = true
+	b.mu.Unlock()
+
+	ref := b.ref
+	logger.LogInfo(c, common.LogText("request failed, returning the video cards of %s", ref))
+	gopool.Go(func() {
+		// Returning a task's cards is idempotent, so it may be retried.
+		err := refundWithRetry(func() error {
+			_, refundErr := model.RefundVideoCards(ref)
+			return refundErr
+		})
+		if err != nil {
+			common.SysLog(common.LogText("error returning the video cards of %s: %s", ref, err.Error()))
+		}
+	})
+}
+
+func (b *VideoCardBilling) NeedsRefund() bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return !b.settled && !b.refunded
+}
+
+// GetPreConsumedQuota is always 0: cards reserve no quota.
+func (b *VideoCardBilling) GetPreConsumedQuota() int { return 0 }
+
+// Reserve does nothing: a later price adjustment never changes the cards.
+func (b *VideoCardBilling) Reserve(int) error { return nil }
+
+// videoCardUsage reads the resolution and the number of videos a request
+// asks for from its usage facts; a request without them is one video.
+func videoCardUsage(info *relaycommon.RelayInfo) (resolution string, videos int) {
+	videos = 1
+	if info.TieredBillingSnapshot == nil {
+		return "", videos
+	}
+	facts := info.TieredBillingSnapshot.UsageFacts
+	if value, ok := facts["resolution"].(string); ok {
+		resolution = strings.ToLower(strings.TrimSpace(value))
+	}
+	switch count := facts["videos"].(type) {
+	case float64:
+		if count >= 1 && count <= operation_setting.MaxVideoCardsPerVideo && count == math.Trunc(count) {
+			videos = int(count)
+		}
+	case int:
+		if count >= 1 && count <= operation_setting.MaxVideoCardsPerVideo {
+			videos = count
+		}
+	}
+	return resolution, videos
+}
+
+// VideoCardCost returns how many cards the request costs, and whether it is
+// paid with cards at all: the user must take part in the card pool and the
+// pool must offer the model at this resolution.
+func VideoCardCost(info *relaycommon.RelayInfo) (cards int, resolution string, ok bool) {
+	setting := operation_setting.GetVideoCardSetting()
+	if info == nil || !setting.OpenTo(info.UserId) {
+		return 0, "", false
+	}
+	resolution, videos := videoCardUsage(info)
+	perVideo, offered := setting.CardsFor(info.OriginModelName, resolution)
+	if !offered {
+		return 0, resolution, false
+	}
+	return perVideo * videos, resolution, true
+}
+
+// PreConsumeVideoCards takes the request's cards and makes them its billing
+// session. The task's public id is the reference a refund finds them by.
+func PreConsumeVideoCards(c *gin.Context, info *relaycommon.RelayInfo, cards int, resolution string) *taskdto.TaskError {
+	if info.TaskRelayInfo == nil || info.PublicTaskID == "" {
+		return TaskErrorWrapperLocal(errors.New("video card payment needs a task id"), "task_submit_failed", http.StatusInternalServerError)
+	}
+	err := model.ConsumeVideoCards(model.VideoCardUse{
+		UserId: info.UserId, Cards: cards, WebRequest: info.IsPlayground, Ref: info.PublicTaskID,
+		ModelName: info.OriginModelName, Resolution: resolution,
+	})
+	if errors.Is(err, model.ErrVideoCardsInsufficient) {
+		taskErr := TaskErrorWrapperLocal(err, VideoCardsInsufficientCode, http.StatusForbidden)
+		taskErr.NoRetry = true
+		return taskErr
+	}
+	if err != nil {
+		common.SysError(common.LogText("consume video cards error: %s", err.Error()))
+		return TaskErrorWrapperLocal(errors.New("failed to take the video cards"), "task_submit_failed", http.StatusInternalServerError)
+	}
+	logger.LogInfo(c, common.LogText("user %d pays %s with %d video cards", info.UserId, info.PublicTaskID, cards))
+	info.Billing = &VideoCardBilling{ref: info.PublicTaskID}
+	info.BillingSource = BillingSourceVideoCard
+	info.VideoCards = cards
+	return nil
+}
+
+// taskPaidWithVideoCards reports whether cards, not quota, paid for the task.
+func taskPaidWithVideoCards(task *model.Task) bool {
+	return task.PrivateData.BillingSource == BillingSourceVideoCard && task.PrivateData.VideoCards > 0
+}
+
+// TaskHoldsCharge reports whether a failed task still holds something to give
+// back: quota, or video cards that have not been returned.
+func TaskHoldsCharge(task *model.Task) bool {
+	if taskPaidWithVideoCards(task) {
+		return task.PrivateData.VideoCardsRefunded == 0
+	}
+	return task.Quota != 0
+}
+
+// refundTaskVideoCards returns a failed task's cards and records it.
+func refundTaskVideoCards(ctx context.Context, task *model.Task, reason string) bool {
+	if task.PrivateData.VideoCardsRefunded > 0 {
+		return true
+	}
+	refunded, err := model.RefundVideoCards(task.TaskID)
+	if err != nil {
+		logger.LogWarn(ctx, common.LogText("failed to return the video cards of task %s: %s", task.TaskID, err.Error()))
+		return false
+	}
+	task.PrivateData.VideoCardsRefunded = task.PrivateData.VideoCards
+	if err := task.SaveRefundWatch(); err != nil {
+		logger.LogError(ctx, common.LogText("video cards returned but marking task %s failed: %s", task.TaskID, err.Error()))
+	}
+	if refunded == 0 {
+		// Already returned by an earlier attempt that could not mark the task.
+		return true
+	}
+	other := taskBillingOther(task)
+	other.SetPublic("task_id", task.TaskID)
+	other.SetPublic("reason", reason)
+	other.SetPublic(LogOtherVideoCardsKey, refunded)
+	if task.SubmitTime > 0 && task.FinishTime > task.SubmitTime {
+		other.SetPublic(model.LogOtherTaskElapsedKey, task.FinishTime-task.SubmitTime)
+	}
+	model.RecordTaskBillingLog(model.RecordTaskBillingLogParams{
+		UserId:    task.UserId,
+		LogType:   model.LogTypeRefund,
+		Content:   []*common.Message{common.NewMessage("Returned {{cards}} video cards", map[string]any{"cards": refunded})},
+		ChannelId: task.ChannelId,
+		ModelName: taskModelName(task),
+		TokenId:   task.PrivateData.TokenId,
+		Group:     task.Group,
+		Other:     other,
+		NodeName:  task.PrivateData.NodeName,
+	})
+	return true
+}
+
+// LogOtherVideoCardsKey is the log field that counts the video cards a
+// request used or got back.
+const LogOtherVideoCardsKey = "video_cards"

@@ -68,6 +68,10 @@ type TaskDto struct {
 	// request's ID, which the owner quotes to support.
 	RefundedQuota int    `json:"refunded_quota,omitempty"`
 	RequestID     string `json:"request_id,omitempty"`
+	// VideoCards is how many video cards paid for the task instead of quota;
+	// VideoCardsRefunded is how many of them a failure gave back.
+	VideoCards         int `json:"video_cards,omitempty"`
+	VideoCardsRefunded int `json:"video_cards_refunded,omitempty"`
 	// ImageURL and ThumbnailURL are the CDN addresses of a web console image
 	// this site stored. Only its owner's task list carries them.
 	ImageURL     string          `json:"image_url,omitempty"`

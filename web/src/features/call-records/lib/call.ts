@@ -106,7 +106,13 @@ export function callFailure(record: CallRecord, t: Translate): string {
 
 /** What the call cost in the end; a refused request was never charged. */
 export function callCost(record: CallRecord, t: Translate): string {
-  if (callStatus(record) === 'failed') {
+  const failed = callStatus(record) === 'failed'
+  if (record.task?.video_cards) {
+    return failed
+      ? t('Cards returned')
+      : t('{{count}} video cards', { count: record.task.video_cards })
+  }
+  if (failed) {
     if (record.task?.refunded_quota) return t('Refunded')
     if (!record.task?.quota) return t('Not charged')
   }
