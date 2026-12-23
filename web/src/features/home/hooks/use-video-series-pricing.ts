@@ -277,7 +277,10 @@ export function useVideoSeriesPricing(): VideoSeriesPricing[] {
           )?.price
         }
         if (starting?.optionField === 'resolution') {
-          resolutions = rows.flatMap((row) => row.option ?? [])
+          // An option that is not a size, such as GPT Image's "web", is left out.
+          resolutions = rows.flatMap((row) =>
+            row.option && /^\d/.test(row.option) ? [row.option] : []
+          )
         }
       }
       if (!(base && base > 0)) continue
