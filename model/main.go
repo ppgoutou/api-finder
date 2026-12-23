@@ -361,6 +361,7 @@ func migrateDB() error {
 		&VideoCardBatch{},
 		&VideoCardLog{},
 		&NewUserTopupBonus{},
+		&BalanceReminder{},
 		&USDTOrder{},
 		&USDTReceipt{},
 		&QuotaData{},

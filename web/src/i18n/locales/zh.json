@@ -5627,7 +5627,6 @@
     "Quota must be a positive number": "额度必须是正数",
     "Quota must be zero or greater": "额度不能为负数",
     "Quota Per Unit": "每单位额度",
-    "Quota reminder (tokens)": "额度提醒（token）",
     "Quota Reset": "额度重置",
     "Quota saturation protection triggered": "额度饱和保护已触发",
     "Quota Settings": "额度设置",
@@ -6370,7 +6369,6 @@
     "Send a request": "发送请求",
     "Send chat completions to the OpenAI-compatible /v1/chat/completions instead of the native Ollama /api/chat": "将对话补全请求发送至 OpenAI 兼容的 /v1/chat/completions，而不是 Ollama 原生的 /api/chat",
     "Send code": "发送验证码",
-    "Send email alerts when a user falls below this quota": "当用户低于此额度时发送电子邮件警报",
     "Send reset email": "发送重置邮件",
     "Send the original request body to upstream without conversion. Only available for native forwarding routes.": "将原始请求体不经转换直接发送到上游。仅原生转发路由可用。",
     "Send USDT on the TRON network (TRC-20) only. Your balance is credited by the amount received, so a short transfer or exchange withdrawal fee reduces it.": "请仅通过 TRON 网络（TRC-20）转入 USDT。余额按实际到账金额入账，少转或交易所提币手续费都会减少入账金额。",
@@ -10424,6 +10422,9 @@
     "Public URLs of reference audio clips": "参考音频的公网地址",
     "The sample creates the task, checks it every 5 seconds, then downloads the video. Put your API key in the {{variable}} environment variable first.": "示例会创建任务、每 5 秒查询一次，完成后下载视频。请先把 API 密钥写入环境变量 {{variable}}。",
     "Full video API docs": "查看完整视频接口文档",
+    "Remind below": "低于多少钱时提醒",
+    "Enter an amount of 0 or more": "请输入 0 或更大的金额",
+    "Users who have topped up get one email when their balance drops below this amount, and another only after topping up past it. The email names no amount. 0 turns it off; users can set their own amount in account settings.": "充过值的用户，余额低于这个金额时收到一封邮件，充值回到这个金额以上后才会再次提醒。邮件里不写金额。填 0 就不提醒；用户可以在账户设置里改成自己的金额。",
     "Testers, card pool, packs and handing out cards": "内测名单、卡池、礼包和发卡"
   }
 }

@@ -94,13 +94,11 @@ const (
 
 	MsgEmailQuotaLowSubject             = "email.quota_low.subject"
 	MsgEmailQuotaLowIntro               = "email.quota_low.intro"
-	MsgEmailQuotaLowLabel               = "email.quota_low.label"
 	MsgEmailQuotaLowButton              = "email.quota_low.button"
 	MsgEmailQuotaLowThreshold           = "email.quota_low.threshold"
 	MsgEmailQuotaLowThresholdLink       = "email.quota_low.threshold_link"
 	MsgEmailSubscriptionQuotaLowSubject = "email.subscription_quota_low.subject"
 	MsgEmailSubscriptionQuotaLowIntro   = "email.subscription_quota_low.intro"
-	MsgEmailSubscriptionQuotaLowLabel   = "email.subscription_quota_low.label"
 )
 
 // Low-quota notices, in the recipient's saved language

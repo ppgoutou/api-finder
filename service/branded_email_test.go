@@ -16,7 +16,6 @@ func TestBrandedEmailEscapesTextAndKeepsLinesShort(t *testing.T) {
 	require.NoError(t, i18n.Init())
 	content := NewBrandedEmail("en", "<b>title</b>", "a & b").
 		AddCode("123456").
-		AddFigure("Balance", "$1.00").
 		AddButton("Open", `https://site.test/?a=1&b="2"`).
 		AddNote("note", "link", "https://site.test/x").
 		String()
@@ -37,14 +36,14 @@ func TestQuotaNotifyContentFollowsTheChannel(t *testing.T) {
 	remaining := int(common.QuotaPerUnit) * 2
 
 	title, content, values := quotaNotifyContent(dto.UserSetting{Language: "zh-CN"}, i18n.MsgNotifyQuotaLowTitle, remaining)
-	assert.Regexp(t, `^余额只剩 \D?\d+\.\d{2} 了$`, title)
-	assert.Contains(t, content, "当前余额")
+	assert.Equal(t, "你的余额不足", title)
+	assert.NotRegexp(t, `[¥$＄]|\d+\.\d{2}`, content, "the email names no amount")
 	assert.Contains(t, content, `href="https://site.test/wallet"`)
 	assert.Empty(t, values)
 
 	title, content, _ = quotaNotifyContent(dto.UserSetting{Language: "zh-CN"}, i18n.MsgNotifySubscriptionQuotaLowTitle, remaining)
 	assert.Contains(t, title, "订阅额度")
-	assert.Contains(t, content, "剩余订阅额度")
+	assert.NotRegexp(t, `[¥$＄]|\d+\.\d{2}`, content)
 
 	title, content, values = quotaNotifyContent(dto.UserSetting{Language: "zh-CN", NotifyType: dto.NotifyTypeWebhook}, i18n.MsgNotifyQuotaLowTitle, remaining)
 	assert.Equal(t, "你的余额即将用完", title)

@@ -73,6 +73,8 @@ export interface UserProfile {
   created_time: number
   /** User settings (JSON string) */
   setting?: string
+  /** The site's reminder amount in quota units, for users who set none */
+  default_quota_warning_threshold?: number
   /** WeChat ID (OAuth) */
   wechat_id?: string
   /** GitHub ID (OAuth) */

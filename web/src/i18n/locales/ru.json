@@ -5627,7 +5627,6 @@
     "Quota must be a positive number": "Квота должна быть положительным числом",
     "Quota must be zero or greater": "Квота не может быть отрицательной",
     "Quota Per Unit": "Квота на единицу",
-    "Quota reminder (tokens)": "Напоминание о квоте (токены)",
     "Quota Reset": "Сброс квоты",
     "Quota saturation protection triggered": "Сработала защита от переполнения квоты",
     "Quota Settings": "Настройки квоты",
@@ -6370,7 +6369,6 @@
     "Send a request": "Отправить запрос",
     "Send chat completions to the OpenAI-compatible /v1/chat/completions instead of the native Ollama /api/chat": "Отправлять chat completions на OpenAI-совместимый /v1/chat/completions вместо нативного /api/chat Ollama",
     "Send code": "Отправить код",
-    "Send email alerts when a user falls below this quota": "Отправлять оповещения по электронной почте, когда пользователь опускается ниже этой квоты",
     "Send reset email": "Отправить письмо для сброса пароля",
     "Send the original request body to upstream without conversion. Only available for native forwarding routes.": "Отправлять исходное тело запроса вышестоящему серверу без преобразования. Доступно только для маршрутов с нативной пересылкой.",
     "Send USDT on the TRON network (TRC-20) only. Your balance is credited by the amount received, so a short transfer or exchange withdrawal fee reduces it.": "Отправляйте USDT только в сети TRON (TRC-20). Баланс пополняется на фактически полученную сумму, поэтому недоплата или комиссия биржи за вывод её уменьшат.",
@@ -10424,6 +10422,9 @@
     "Public URLs of reference audio clips": "Публичные URL референсных аудио",
     "The sample creates the task, checks it every 5 seconds, then downloads the video. Put your API key in the {{variable}} environment variable first.": "Пример создаёт задачу, проверяет её каждые 5 секунд и затем скачивает видео. Сначала запишите API-ключ в переменную окружения {{variable}}.",
     "Full video API docs": "Полная документация по видео API",
+    "Remind below": "Напоминать ниже",
+    "Enter an amount of 0 or more": "Введите сумму от 0",
+    "Users who have topped up get one email when their balance drops below this amount, and another only after topping up past it. The email names no amount. 0 turns it off; users can set their own amount in account settings.": "Пользователи, которые уже пополняли баланс, получают одно письмо, когда он падает ниже этой суммы, и следующее — только после пополнения выше неё. Сумма в письме не указывается. 0 отключает напоминание; свою сумму можно задать в настройках аккаунта.",
     "Testers, card pool, packs and handing out cards": "Тестировщики, пул карт, наборы и выдача карт"
   }
 }

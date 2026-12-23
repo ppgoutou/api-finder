@@ -47,7 +47,10 @@ interface NotificationRowsProps {
 export function NotificationRows(props: NotificationRowsProps) {
   const { t } = useTranslation()
   const isAdmin = props.profile.role >= ROLE.ADMIN
-  const saved = normalizeUserSettings(props.profile.setting)
+  const saved = normalizeUserSettings(
+    props.profile.setting,
+    props.profile.default_quota_warning_threshold
+  )
   const savedAmount = String(
     quotaUnitsToEditableAmount(saved.quota_warning_threshold)
   )
