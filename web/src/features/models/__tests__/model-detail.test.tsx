@@ -99,6 +99,9 @@ async function renderDetail(
     if (path === '/api/models/routes') {
       return { data: { success: true, data: routes } }
     }
+    if (path === '/api/models/route-settings') {
+      return { data: { success: true, data: { min_margin_percent: 20 } } }
+    }
     if (path === '/api/models/merges') {
       return { data: { success: true, data: merges } }
     }
@@ -161,6 +164,13 @@ describe('ModelDetail', () => {
       0
     )
     expect(screen.queryByText('image-north')).toBeNull()
+  })
+
+  it('shows the global minimum margin when the model sets none', async () => {
+    await renderDetail('/models/detail/video?tab=routes', [route('video')])
+
+    const label = await screen.findByText(/^Minimum margin:/)
+    expect(label).toHaveTextContent('20%')
   })
 
   it('says so when the model has a single supplier line', async () => {

@@ -80,7 +80,6 @@ export function ModelRoutesSection(props: {
     queryKey: modelsQueryKeys.routeSettings(),
     queryFn: async () =>
       requireServerSuccess(await getModelRouteSettings()).data,
-    enabled: !props.modelName,
   })
   const routes = useQuery({
     queryKey: ROUTES_QUERY_KEY,
@@ -99,7 +98,8 @@ export function ModelRoutesSection(props: {
     },
   })
 
-  if (routes.isLoading) return <LoadingState />
+  // Without the settings the cards would show a minimum margin of 0%.
+  if (routes.isLoading || settings.isLoading) return <LoadingState />
   if (routes.isError) {
     return <ErrorState onRetry={() => void routes.refetch()} />
   }
