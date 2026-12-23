@@ -68,6 +68,9 @@ const GROUP_ICON_FILL: Partial<Record<IconBadgeTone, string>> = {
   'chart-8': 'bg-chart-8-ink text-background',
 }
 
+/** Entries sit at most this many to a row, however wide the card is. */
+const MAX_ENTRIES_PER_ROW = 3
+
 type SettingsEntryListProps = {
   entries: readonly SettingsEntry[]
   /** One entry per row with its group on the right, for search results. */
@@ -94,9 +97,9 @@ function SettingsEntryList(props: SettingsEntryListProps) {
   return (
     <ul
       className={cn(
-        '-mx-2 grid gap-x-1',
+        '-mx-2 grid grow gap-x-1',
         !props.showGroup &&
-          'grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))]'
+          'grid-cols-[repeat(auto-fill,minmax(max(min(100%,16rem),26%),1fr))]'
       )}
     >
       {props.entries.map((entry) => {
@@ -107,12 +110,17 @@ function SettingsEntryList(props: SettingsEntryListProps) {
           <li key={entry.path}>
             <Link
               to={entry.path}
-              className='hover:bg-muted/60 focus-visible:ring-ring/50 flex h-full items-center gap-3 rounded-lg px-2 py-2 outline-none focus-visible:ring-3'
+              className='hover:bg-muted/60 focus-visible:ring-ring/50 flex h-full items-center gap-3 rounded-lg px-2 py-2 outline-none focus-visible:ring-3 min-[140rem]:gap-4'
             >
-              <SettingsEntryIcon entry={entry} />
+              <SettingsEntryIcon
+                entry={entry}
+                className='min-[140rem]:size-11 min-[140rem]:[&_svg]:size-5'
+              />
               <span className='min-w-0 flex-1'>
                 <span className='flex flex-wrap items-center gap-x-2 gap-y-0.5'>
-                  <span className='font-medium'>{t(entry.titleKey)}</span>
+                  <span className='font-medium min-[140rem]:text-base'>
+                    {t(entry.titleKey)}
+                  </span>
                   {(entry.retired || enabled !== null) && (
                     <StatusBadge
                       showDot
@@ -126,7 +134,7 @@ function SettingsEntryList(props: SettingsEntryListProps) {
                     />
                   )}
                 </span>
-                <span className='text-muted-foreground block text-xs'>
+                <span className='text-muted-foreground block text-xs min-[140rem]:mt-0.5 min-[140rem]:text-sm'>
                   {t(entry.descriptionKey)}
                 </span>
               </span>
@@ -147,7 +155,13 @@ function SettingsGroupCard(props: { group: SettingsGroup }) {
   const { t } = useTranslation()
   const Icon = props.group.icon
   return (
-    <Card className='gap-2'>
+    <Card
+      className='gap-2'
+      // Spare height is shared out by row, so rows are evenly spaced.
+      style={{
+        flexGrow: Math.ceil(props.group.entries.length / MAX_ENTRIES_PER_ROW),
+      }}
+    >
       <CardHeader className='items-center'>
         <CardTitle className='flex min-w-0 items-center gap-3'>
           <IconBadge
@@ -161,7 +175,7 @@ function SettingsGroupCard(props: { group: SettingsGroup }) {
           {t('{{count}} settings', { count: props.group.entries.length })}
         </CardAction>
       </CardHeader>
-      <CardContent>
+      <CardContent className='flex grow flex-col'>
         <SettingsEntryList entries={props.group.entries} />
       </CardContent>
     </Card>
@@ -213,7 +227,7 @@ export function SettingsHome() {
     <SectionPageLayout>
       <SectionPageLayout.Title>{t('System Settings')}</SectionPageLayout.Title>
       <SectionPageLayout.Content>
-        <div className='flex flex-col gap-4 pb-4'>
+        <div className='flex flex-col gap-4 lg:landscape:min-h-full'>
           <InputGroup className='max-w-xl'>
             <InputGroupAddon>
               <Search aria-hidden='true' />
@@ -244,9 +258,12 @@ export function SettingsHome() {
             />
           )}
           {!searching && (
-            <div className='grid items-start gap-4 lg:grid-cols-2'>
+            <div className='grid grow gap-4 lg:grid-cols-2 min-[140rem]:gap-6'>
               {[true, false].map((left) => (
-                <div key={String(left)} className='flex min-w-0 flex-col gap-4'>
+                <div
+                  key={String(left)}
+                  className='flex min-w-0 flex-col gap-4 min-[140rem]:gap-6'
+                >
                   {SETTINGS_GROUPS.filter(
                     (group) => LEFT_COLUMN.has(group.id) === left
                   ).map((group) => (
