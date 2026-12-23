@@ -60,7 +60,6 @@ const getGroupDefaults = (settings: BillingSettings) => ({
 const BILLING_SECTIONS = [
   {
     id: 'quota',
-    titleKey: 'Quota Settings',
     build: (settings: BillingSettings) => (
       <QuotaSettingsSection
         defaultValues={{
@@ -93,12 +92,10 @@ const BILLING_SECTIONS = [
   },
   {
     id: 'affiliate-withdrawals',
-    titleKey: 'Cash withdrawals',
     build: () => <AffiliateWithdrawalsSection />,
   },
   {
     id: 'currency',
-    titleKey: 'Currency & Display',
     build: (settings: BillingSettings) => (
       <PricingSection
         defaultValues={{
@@ -122,7 +119,6 @@ const BILLING_SECTIONS = [
   },
   {
     id: 'model-pricing',
-    titleKey: 'Model Pricing',
     build: (settings: BillingSettings) => (
       <RatioSettingsCard
         titleKey='Model Pricing'
@@ -135,7 +131,6 @@ const BILLING_SECTIONS = [
   },
   {
     id: 'group-pricing',
-    titleKey: 'Group Pricing',
     build: (settings: BillingSettings) => (
       <RatioSettingsCard
         titleKey='Group Pricing'
@@ -148,7 +143,6 @@ const BILLING_SECTIONS = [
   },
   {
     id: 'payment',
-    titleKey: 'Payment Gateway',
     build: (settings: BillingSettings) => (
       <PaymentSettingsSection
         defaultValues={{
@@ -220,7 +214,6 @@ const BILLING_SECTIONS = [
   },
   {
     id: 'membership',
-    titleKey: 'VIP Membership',
     build: (settings: BillingSettings) => (
       <MembershipSettingsSection
         defaultValues={{
@@ -244,7 +237,6 @@ const BILLING_SECTIONS = [
   },
   {
     id: 'welcome-gift',
-    titleKey: 'Welcome gift',
     build: (settings: BillingSettings) => (
       <WelcomeGiftSettingsSection
         defaultValues={{
@@ -262,7 +254,6 @@ const BILLING_SECTIONS = [
   },
   {
     id: 'new-user-bonus',
-    titleKey: 'New-user top-up bonus',
     build: (settings: BillingSettings) => (
       <NewUserBonusSettingsSection
         defaultValues={{
@@ -278,7 +269,6 @@ const BILLING_SECTIONS = [
   },
   {
     id: 'checkin',
-    titleKey: 'Check-in Rewards',
     build: (settings: BillingSettings) => (
       <CheckinSettingsSection
         defaultValues={{
@@ -299,12 +289,8 @@ const billingRegistry = createSectionRegistry<
 >({
   sections: BILLING_SECTIONS,
   defaultSection: 'quota',
-  basePath: '/system-settings/billing',
-  urlStyle: 'path',
 })
 
 export const BILLING_SECTION_IDS = billingRegistry.sectionIds
 export const BILLING_DEFAULT_SECTION = billingRegistry.defaultSection
-export const getBillingSectionNavItems = billingRegistry.getSectionNavItems
 export const getBillingSectionContent = billingRegistry.getSectionContent
-export const getBillingSectionMeta = billingRegistry.getSectionMeta

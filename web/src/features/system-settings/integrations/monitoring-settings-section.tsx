@@ -82,6 +82,8 @@ type FlatMonitoringDefaults = {
 }
 
 type MonitoringSettingsSectionProps = {
+  /** Both parts save the same options, on the page each belongs to. */
+  part: 'low-balance-email' | 'performance'
   defaultValues: FlatMonitoringDefaults
 }
 
@@ -123,6 +125,7 @@ const normalizeFormValues = (
 })
 
 export function MonitoringSettingsSection({
+  part,
   defaultValues,
 }: MonitoringSettingsSectionProps) {
   const { t } = useTranslation()
@@ -179,13 +182,20 @@ export function MonitoringSettingsSection({
   }
 
   return (
-    <SettingsSection title={t('Monitoring & Alerts')}>
+    <SettingsSection
+      title={
+        part === 'performance'
+          ? t('Performance statistics')
+          : t('Low balance reminder')
+      }
+    >
       <Form {...form}>
         <SettingsForm onSubmit={form.handleSubmit(onSubmit)}>
           <SettingsPageFormActions
             onSave={form.handleSubmit(onSubmit)}
             isSaving={updateOption.isPending}
           />
+          {part === 'low-balance-email' && (
           <FormField
             control={form.control}
             name='QuotaRemindThreshold'
@@ -208,7 +218,9 @@ export function MonitoringSettingsSection({
               </FormItem>
             )}
           />
-
+          )}
+          {part === 'performance' && (
+<>
           <div>
             <h4 className='font-medium'>{t('Model performance metrics')}</h4>
             <p className='text-muted-foreground mt-1 text-xs'>
@@ -313,6 +325,8 @@ export function MonitoringSettingsSection({
               )}
             />
           </div>
+</>
+)}
         </SettingsForm>
       </Form>
     </SettingsSection>

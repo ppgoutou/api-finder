@@ -16,15 +16,18 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useParams } from '@tanstack/react-router'
+import { useNavigate, useParams } from '@tanstack/react-router'
 import { useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ErrorState } from '@/components/error-state'
 import { SectionPageLayout } from '@/components/layout'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
+import { findSettingsEntry } from '../catalog'
 import { useSystemOptions, getOptionValue } from '../hooks/use-system-options'
 import type { SystemOption } from '../types'
+import { SettingsBackLink } from './settings-back-link'
 import { SettingsPageProvider } from './settings-page-context'
 
 type SettingsPageProps<
@@ -40,9 +43,6 @@ type SettingsPageProps<
     settings: TSettings,
     ...extraArgs: TExtraArgs
   ) => ReactNode
-  getSectionMeta: (sectionId: TSectionId) => {
-    titleKey: string
-  }
   extraArgs?: TExtraArgs
   loadingMessage?: string
   resolveSettings?: (
@@ -52,11 +52,15 @@ type SettingsPageProps<
 }
 
 type SettingsPageFrameProps = {
-  title: ReactNode
+  /** Path of the open section; the catalog has its title and tabs. */
+  path: string
   children: ReactNode
 }
 
 function SettingsPageFrame(props: SettingsPageFrameProps) {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const entry = findSettingsEntry(props.path)
   const [actionsContainer, setActionsContainer] =
     useState<HTMLDivElement | null>(null)
   const [titleStatusContainer, setTitleStatusContainer] =
@@ -68,9 +72,14 @@ function SettingsPageFrame(props: SettingsPageFrameProps) {
       titleStatusContainer={titleStatusContainer}
     >
       <SectionPageLayout>
+        <SectionPageLayout.Breadcrumb>
+          <SettingsBackLink />
+        </SectionPageLayout.Breadcrumb>
         <SectionPageLayout.Title>
           <span className='inline-flex max-w-full min-w-0 items-center gap-2 align-middle'>
-            <span className='truncate'>{props.title}</span>
+            <span className='truncate'>
+              {t(entry?.titleKey ?? 'System Settings')}
+            </span>
             <span
               ref={setTitleStatusContainer}
               className='inline-flex min-w-0 shrink-0 items-center'
@@ -85,6 +94,20 @@ function SettingsPageFrame(props: SettingsPageFrameProps) {
         </SectionPageLayout.Actions>
         <SectionPageLayout.Content>
           <div className='flex h-full min-h-0 w-full flex-col gap-4'>
+            {entry?.tabs && (
+              <Tabs
+                value={props.path}
+                onValueChange={(path) => void navigate({ to: String(path) })}
+              >
+                <TabsList>
+                  {entry.tabs.map((tab) => (
+                    <TabsTrigger key={tab.path} value={tab.path}>
+                      {t(tab.labelKey)}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+              </Tabs>
+            )}
             {props.children}
           </div>
         </SectionPageLayout.Content>
@@ -106,7 +129,6 @@ export function SettingsPage<
   defaultSettings,
   defaultSection,
   getSectionContent,
-  getSectionMeta,
   extraArgs,
   loadingMessage = 'Loading settings...',
   resolveSettings,
@@ -116,7 +138,9 @@ export function SettingsPage<
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const params = useParams({ from: routePath as any })
   const activeSection = (params?.section ?? defaultSection) as TSectionId
-  const sectionMeta = getSectionMeta(activeSection)
+  const path = routePath
+    .replace('/_authenticated', '')
+    .replace('$section', activeSection)
 
   const settings = useMemo(() => {
     const baseSettings = getOptionValue(
@@ -130,7 +154,7 @@ export function SettingsPage<
 
   if (isLoading) {
     return (
-      <SettingsPageFrame title={t(sectionMeta.titleKey)}>
+      <SettingsPageFrame path={path}>
         <div className='text-muted-foreground flex min-h-40 items-center justify-center text-sm'>
           {t(loadingMessage)}
         </div>
@@ -140,7 +164,7 @@ export function SettingsPage<
 
   if (isError && !data) {
     return (
-      <SettingsPageFrame title={t(sectionMeta.titleKey)}>
+      <SettingsPageFrame path={path}>
         <ErrorState
           title={t('Failed to load settings')}
           onRetry={() => void refetch()}
@@ -156,7 +180,7 @@ export function SettingsPage<
   )
 
   return (
-    <SettingsPageFrame title={t(sectionMeta.titleKey)}>
+    <SettingsPageFrame path={path}>
       {sectionContent}
     </SettingsPageFrame>
   )

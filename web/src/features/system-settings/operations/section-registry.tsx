@@ -37,7 +37,6 @@ import { createSectionRegistry } from '../utils/section-registry'
 const OPERATIONS_SECTIONS = [
   {
     id: 'behavior',
-    titleKey: 'System Behavior',
     build: (settings: OperationsSettings) => (
       <SystemBehaviorSection
         defaultValues={{
@@ -50,9 +49,28 @@ const OPERATIONS_SECTIONS = [
   },
   {
     id: 'alerts',
-    titleKey: 'Monitoring & Alerts',
     build: (settings: OperationsSettings) => (
       <MonitoringSettingsSection
+        part='performance'
+        defaultValues={{
+          QuotaRemindThreshold: settings.QuotaRemindThreshold,
+          'perf_metrics_setting.enabled':
+            settings['perf_metrics_setting.enabled'] ?? true,
+          'perf_metrics_setting.flush_interval':
+            settings['perf_metrics_setting.flush_interval'] ?? 5,
+          'perf_metrics_setting.bucket_time':
+            settings['perf_metrics_setting.bucket_time'] ?? 'hour',
+          'perf_metrics_setting.retention_days':
+            settings['perf_metrics_setting.retention_days'] ?? 0,
+        }}
+      />
+    ),
+  },
+  {
+    id: 'low-balance-email',
+    build: (settings: OperationsSettings) => (
+      <MonitoringSettingsSection
+        part='low-balance-email'
         defaultValues={{
           QuotaRemindThreshold: settings.QuotaRemindThreshold,
           'perf_metrics_setting.enabled':
@@ -69,7 +87,6 @@ const OPERATIONS_SECTIONS = [
   },
   {
     id: 'balance-alert',
-    titleKey: 'Upstream balance alerts',
     build: (settings: OperationsSettings) => (
       <BalanceAlertSettingsSection
         defaultValues={{
@@ -94,7 +111,6 @@ const OPERATIONS_SECTIONS = [
   },
   {
     id: 'task-error-alert',
-    titleKey: 'Task error alerts',
     build: (settings: OperationsSettings) => (
       <TaskErrorAlertSettingsSection
         defaultValues={{
@@ -110,7 +126,6 @@ const OPERATIONS_SECTIONS = [
   },
   {
     id: 'model-breaker',
-    titleKey: 'Model auto pause',
     build: (settings: OperationsSettings) => (
       <ModelBreakerSettingsSection
         defaultValues={{
@@ -130,7 +145,6 @@ const OPERATIONS_SECTIONS = [
   },
   {
     id: 'task-submit-guard',
-    titleKey: 'Upstream busy guard',
     build: (settings: OperationsSettings) => (
       <TaskSubmitGuardSettingsSection
         defaultValues={{
@@ -154,7 +168,6 @@ const OPERATIONS_SECTIONS = [
   },
   {
     id: 'email',
-    titleKey: 'SMTP Email',
     build: (settings: OperationsSettings) => (
       <EmailSettingsSection
         defaultValues={{
@@ -173,7 +186,6 @@ const OPERATIONS_SECTIONS = [
   },
   {
     id: 'worker',
-    titleKey: 'Worker Proxy',
     build: (settings: OperationsSettings) => (
       <WorkerSettingsSection
         defaultValues={{
@@ -187,7 +199,6 @@ const OPERATIONS_SECTIONS = [
   },
   {
     id: 'media-storage',
-    titleKey: 'Media storage',
     build: (settings: OperationsSettings) => (
       <MediaStorageSettingsSection
         defaultValues={{
@@ -230,7 +241,6 @@ const OPERATIONS_SECTIONS = [
   },
   {
     id: 'x-pixel',
-    titleKey: 'X conversion tracking',
     build: (settings: OperationsSettings) => (
       <XPixelSettingsSection
         defaultValues={{
@@ -243,7 +253,6 @@ const OPERATIONS_SECTIONS = [
   },
   {
     id: 'logs',
-    titleKey: 'Log Maintenance',
     build: (settings: OperationsSettings) => (
       <LogSettingsSection
         defaultValues={{
@@ -258,7 +267,6 @@ const OPERATIONS_SECTIONS = [
   },
   {
     id: 'performance',
-    titleKey: 'Performance',
     build: (settings: OperationsSettings) => (
       <PerformanceSection
         defaultValues={{
@@ -284,7 +292,6 @@ const OPERATIONS_SECTIONS = [
   },
   {
     id: 'update-checker',
-    titleKey: 'System maintenance',
     build: (
       _settings: OperationsSettings,
       currentVersion?: string | null,
@@ -307,13 +314,8 @@ const operationsRegistry = createSectionRegistry<
 >({
   sections: OPERATIONS_SECTIONS,
   defaultSection: 'behavior',
-  basePath: '/system-settings/operations',
-  urlStyle: 'path',
 })
 
 export const OPERATIONS_SECTION_IDS = operationsRegistry.sectionIds
 export const OPERATIONS_DEFAULT_SECTION = operationsRegistry.defaultSection
-export const getOperationsSectionNavItems =
-  operationsRegistry.getSectionNavItems
 export const getOperationsSectionContent = operationsRegistry.getSectionContent
-export const getOperationsSectionMeta = operationsRegistry.getSectionMeta

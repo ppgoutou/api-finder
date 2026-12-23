@@ -16,7 +16,6 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import type { TFunction } from 'i18next'
 import type { ReactNode } from 'react'
 
 /**
@@ -24,7 +23,6 @@ import type { ReactNode } from 'react'
  */
 export type SectionDefinition<TSettings, TExtraArgs extends unknown[] = []> = {
   id: string
-  titleKey: string
   build: (settings: TSettings, ...extraArgs: TExtraArgs) => ReactNode
 }
 
@@ -38,9 +36,6 @@ export type SectionRegistryConfig<
 > = {
   sections: readonly SectionDefinition<TSettings, TExtraArgs>[]
   defaultSection: TSectionId
-  basePath: string
-  /** 'query' = `${basePath}?section=${id}`, 'path' = `${basePath}/${id}` */
-  urlStyle?: 'query' | 'path'
 }
 
 /**
@@ -51,7 +46,7 @@ export function createSectionRegistry<
   TSettings,
   TExtraArgs extends unknown[] = [],
 >(config: SectionRegistryConfig<TSectionId, TSettings, TExtraArgs>) {
-  const { sections, defaultSection, basePath, urlStyle = 'query' } = config
+  const { sections, defaultSection } = config
 
   type SectionId = TSectionId
 
@@ -61,19 +56,6 @@ export function createSectionRegistry<
   ]
 
   /**
-   * Get navigation items for sidebar
-   */
-  function getSectionNavItems(t: TFunction) {
-    return sections.map((section) => ({
-      title: t(section.titleKey),
-      url:
-        urlStyle === 'path'
-          ? `${basePath}/${section.id}`
-          : `${basePath}?section=${section.id}`,
-    }))
-  }
-
-  /**
    * Get section content by section ID
    */
   function getSectionContent(
@@ -81,20 +63,14 @@ export function createSectionRegistry<
     settings: TSettings,
     ...extraArgs: TExtraArgs
   ) {
-    return getSectionMeta(sectionId).build(settings, ...extraArgs)
-  }
-
-  function getSectionMeta(sectionId: SectionId) {
     const section =
       sections.find((item) => item.id === sectionId) ?? sections[0]
-    return section
+    return section.build(settings, ...extraArgs)
   }
 
   return {
     sectionIds,
     defaultSection,
-    getSectionNavItems,
     getSectionContent,
-    getSectionMeta,
   }
 }

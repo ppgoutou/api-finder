@@ -25,7 +25,6 @@ import { createSectionRegistry } from '../utils/section-registry'
 const SECURITY_SECTIONS = [
   {
     id: 'rate-limit',
-    titleKey: 'Rate Limiting',
     build: (settings: SecuritySettings) => (
       <RateLimitSection
         defaultValues={{
@@ -43,7 +42,6 @@ const SECURITY_SECTIONS = [
 
   {
     id: 'ssrf',
-    titleKey: 'SSRF Protection',
     build: (settings: SecuritySettings) => (
       <SSRFSection
         defaultValues={{
@@ -67,7 +65,6 @@ const SECURITY_SECTIONS = [
   },
   {
     id: 'token-limits',
-    titleKey: 'Token Limits',
     build: (settings: SecuritySettings) => (
       <TokenLimitSection
         defaultValues={{
@@ -87,12 +84,8 @@ const securityRegistry = createSectionRegistry<
 >({
   sections: SECURITY_SECTIONS,
   defaultSection: 'rate-limit',
-  basePath: '/system-settings/security',
-  urlStyle: 'path',
 })
 
 export const SECURITY_SECTION_IDS = securityRegistry.sectionIds
 export const SECURITY_DEFAULT_SECTION = securityRegistry.defaultSection
-export const getSecuritySectionNavItems = securityRegistry.getSectionNavItems
 export const getSecuritySectionContent = securityRegistry.getSectionContent
-export const getSecuritySectionMeta = securityRegistry.getSectionMeta

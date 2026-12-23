@@ -53,8 +53,6 @@ const usageLogsRegistry = createSectionRegistry<
 >({
   sections: USAGE_LOGS_SECTIONS,
   defaultSection: 'common',
-  basePath: '/usage-logs',
-  urlStyle: 'path',
 })
 
 export const USAGE_LOGS_SECTION_IDS = usageLogsRegistry.sectionIds
@@ -64,4 +62,3 @@ export const USAGE_LOGS_DEFAULT_SECTION = usageLogsRegistry.defaultSection
 export function isUsageLogsSectionId(s: string): s is UsageLogsSectionId {
   return (USAGE_LOGS_SECTION_IDS as readonly string[]).includes(s)
 }
-export const getUsageLogsSectionNavItems = usageLogsRegistry.getSectionNavItems

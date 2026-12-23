@@ -26,10 +26,12 @@ import {
   parseSidebarModulesAdmin,
   serializeSidebarModulesAdmin,
 } from '@/features/system-settings/maintenance/config'
+import { ROLE } from '@/lib/roles'
 import { useAuthStore } from '@/stores/auth-store'
 
 import { useSidebarConfig } from '../use-sidebar-config'
 import { useSidebarData } from '../use-sidebar-data'
+import { useSidebarNavGroups } from '../use-sidebar-nav-groups'
 
 beforeEach(() => {
   vi.stubGlobal('localStorage', {
@@ -200,5 +202,60 @@ describe('audit log sidebar entry', () => {
       .map((item) => item.title)
     expect(titles).not.toContain('Usage Logs')
     expect(titles).toContain('Audit Logs')
+  })
+})
+
+describe('admin sidebar group', () => {
+  function adminItems(role: number) {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+    client.setQueryData(['status'], { SidebarModulesAdmin: '' })
+    useAuthStore.getState().auth.setUser({ id: 1, username: 'alice', role })
+    const { result } = renderHook(() => useSidebarNavGroups(), {
+      wrapper: (props: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>
+          {props.children}
+        </QueryClientProvider>
+      ),
+    })
+    return result.current.find((group) => group.id === 'admin')?.items
+  }
+
+  it('super admins reach system status and subscriptions from settings', () => {
+    const items = adminItems(ROLE.SUPER_ADMIN) ?? []
+    expect(items.map((item) => item.title)).toEqual([
+      'Users',
+      'Redemption Codes',
+      'Models',
+      'Channels',
+      'Task Plugins',
+      'Usage Logs',
+      'Task Logs',
+      'System Settings',
+    ])
+    for (const path of [
+      '/system-settings',
+      '/system-settings/billing/payment',
+      '/system-info',
+      '/subscriptions',
+    ]) {
+      expect(
+        items.filter((item) => checkIsActive(path, item)).map((i) => i.title)
+      ).toEqual(['System Settings'])
+    }
+  })
+
+  it('other administrators keep Subscriptions, and users see no group', () => {
+    expect(adminItems(ROLE.ADMIN)?.map((item) => item.title)).toEqual([
+      'Users',
+      'Redemption Codes',
+      'Models',
+      'Channels',
+      'Usage Logs',
+      'Task Logs',
+      'Subscriptions',
+    ])
+    expect(adminItems(ROLE.USER)).toBeUndefined()
   })
 })

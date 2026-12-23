@@ -40,7 +40,6 @@ function validateDataExportDefaultTime(value: string): 'week' | 'hour' | 'day' {
 const CONTENT_SECTIONS = [
   {
     id: 'dashboard',
-    titleKey: 'Data Dashboard',
     build: (settings: ContentSettings) => (
       <DashboardSection
         defaultValues={{
@@ -55,7 +54,6 @@ const CONTENT_SECTIONS = [
   },
   {
     id: 'announcements',
-    titleKey: 'Announcements',
     build: (settings: ContentSettings) => (
       <AnnouncementsSection
         enabled={settings['console_setting.announcements_enabled']}
@@ -65,7 +63,6 @@ const CONTENT_SECTIONS = [
   },
   {
     id: 'api-info',
-    titleKey: 'API Addresses',
     build: (settings: ContentSettings) => (
       <ApiInfoSection
         enabled={settings['console_setting.api_info_enabled']}
@@ -75,7 +72,6 @@ const CONTENT_SECTIONS = [
   },
   {
     id: 'faq',
-    titleKey: 'FAQ',
     build: (settings: ContentSettings) => (
       <FAQSection
         enabled={settings['console_setting.faq_enabled']}
@@ -85,7 +81,6 @@ const CONTENT_SECTIONS = [
   },
   {
     id: 'uptime-kuma',
-    titleKey: 'Uptime Kuma',
     build: (settings: ContentSettings) => (
       <UptimeKumaSection
         enabled={settings['console_setting.uptime_kuma_enabled']}
@@ -95,14 +90,12 @@ const CONTENT_SECTIONS = [
   },
   {
     id: 'chat',
-    titleKey: 'Chat Presets',
     build: (settings: ContentSettings) => (
       <ChatSettingsSection defaultValue={settings.Chats} />
     ),
   },
   {
     id: 'drawing',
-    titleKey: 'Drawing',
     build: (settings: ContentSettings) => (
       <DrawingSettingsSection
         defaultValues={{
@@ -126,12 +119,8 @@ const contentRegistry = createSectionRegistry<
 >({
   sections: CONTENT_SECTIONS,
   defaultSection: 'dashboard',
-  basePath: '/system-settings/content',
-  urlStyle: 'path',
 })
 
 export const CONTENT_SECTION_IDS = contentRegistry.sectionIds
 export const CONTENT_DEFAULT_SECTION = contentRegistry.defaultSection
-export const getContentSectionNavItems = contentRegistry.getSectionNavItems
 export const getContentSectionContent = contentRegistry.getSectionContent
-export const getContentSectionMeta = contentRegistry.getSectionMeta

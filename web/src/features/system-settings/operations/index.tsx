@@ -23,7 +23,6 @@ import type { OperationsSettings } from '../types'
 import {
   OPERATIONS_DEFAULT_SECTION,
   getOperationsSectionContent,
-  getOperationsSectionMeta,
 } from './section-registry.tsx'
 
 const defaultOperationsSettings: OperationsSettings = {
@@ -119,7 +118,6 @@ export function OperationsSettings() {
       defaultSettings={defaultOperationsSettings}
       defaultSection={OPERATIONS_DEFAULT_SECTION}
       getSectionContent={getOperationsSectionContent}
-      getSectionMeta={getOperationsSectionMeta}
       extraArgs={[
         privateStatus?.version as string | undefined,
         privateStatus?.start_time as number | null | undefined,
