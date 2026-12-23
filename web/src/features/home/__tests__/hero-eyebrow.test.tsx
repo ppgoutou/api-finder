@@ -84,6 +84,39 @@ describe('home hero eyebrow', () => {
   })
 
   it.each([
+    { name: 'a guest', isAuthenticated: false, href: '/sign-up' },
+    { name: 'a signed-in user', isAuthenticated: true, href: '/keys' },
+  ])(
+    'offers $name an API key next to the create button',
+    ({ isAuthenticated, href }) => {
+      vi.spyOn(api, 'get').mockResolvedValue({
+        data: { success: true, data: [] },
+      })
+      const client = new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+      })
+      render(
+        <QueryClientProvider client={client}>
+          <HomePlaybackProvider>
+            <VideoHero isAuthenticated={isAuthenticated} />
+          </HomePlaybackProvider>
+        </QueryClientProvider>
+      )
+
+      expect(
+        screen.getByRole('heading', {
+          level: 1,
+          name: 'AI video and images online or by API',
+        })
+      ).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: 'Get API key' })).toHaveAttribute(
+        'href',
+        href
+      )
+    }
+  )
+
+  it.each([
     ['en', 'text-[min(5vw,2.75em)]'],
     ['ru', 'text-[min(3.8vw,2.2em)]'],
     ['zhCN', 'text-[min(7vw,3em)]'],
