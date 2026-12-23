@@ -10425,6 +10425,16 @@
     "Remind below": "低于多少钱时提醒",
     "Enter an amount of 0 or more": "请输入 0 或更大的金额",
     "Users who have topped up get one email when their balance drops below this amount, and another only after topping up past it. The email names no amount. 0 turns it off; users can set their own amount in account settings.": "充过值的用户，余额低于这个金额时收到一封邮件，充值回到这个金额以上后才会再次提醒。邮件里不写金额。填 0 就不提醒；用户可以在账户设置里改成自己的金额。",
-    "Testers, card pool, packs and handing out cards": "内测名单、卡池、礼包和发卡"
+    "Testers, card pool, packs and handing out cards": "内测名单、卡池、礼包和发卡",
+    "Card cost": "卡成本",
+    "What suppliers charged for videos paid with cards. Videos whose cards were returned are left out.": "用卡生成的视频，供应商收了多少钱。已退卡的视频不计入。",
+    "Videos": "视频数",
+    "Cards used": "用卡数",
+    "Cost per card": "每张卡成本",
+    "Supply cost {{supply}}": "供货成本 {{supply}}",
+    "No video has been paid for with cards yet.": "还没有用卡生成的视频。",
+    "Average cost of a card over the last {{days}} days: {{cost}}": "近 {{days}} 天平均每张卡成本：{{cost}}",
+    "{{count}} cards went to videos whose cost is not known": "另有 {{count}} 张卡用在了成本未知的视频上",
+    "Pack of {{cards}} for ¥{{price}}: {{perCard}} a card, gross margin about {{percent}}": "{{cards}} 张 / ¥{{price}}：每张卖 {{perCard}}，预计毛利率 {{percent}}"
   }
 }

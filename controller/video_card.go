@@ -294,6 +294,34 @@ func UpdateVideoCardSettings(c *gin.Context) {
 	common.ApiSuccess(c, currentVideoCardSettings())
 }
 
+// videoCardCostDays is how far back the cost overview looks.
+const videoCardCostDays = 90
+
+type videoCardPackCost struct {
+	Cards    int     `json:"cards"`
+	PriceCNY float64 `json:"price_cny"`
+	Quota    int     `json:"quota"`
+}
+
+// GetVideoCardCosts returns what the videos paid with cards cost at the
+// supplier, by model and resolution, and what the saved packs sell cards for.
+func GetVideoCardCosts(c *gin.Context) {
+	models, err := model.GetVideoCardCostStats(common.GetTimestamp() - videoCardCostDays*24*3600)
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	packs := []videoCardPackCost{}
+	for _, pack := range operation_setting.GetVideoCardSetting().Packs {
+		quota, err := model.VideoCardPackQuota(pack)
+		if err != nil {
+			continue
+		}
+		packs = append(packs, videoCardPackCost{Cards: pack.Cards, PriceCNY: pack.PriceCNY, Quota: quota})
+	}
+	common.ApiSuccess(c, gin.H{"days": videoCardCostDays, "models": models, "packs": packs})
+}
+
 type videoCardAdjustRequest struct {
 	UserId  int    `json:"user_id"`
 	Cards   int    `json:"cards"`

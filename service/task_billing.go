@@ -104,7 +104,8 @@ func LogTaskConsumption(c *gin.Context, info *relaycommon.RelayInfo, task *model
 }
 
 // logTaskVideoCardConsumption records a task paid with video cards. Its log
-// charges no quota and carries no price: the cards are the whole cost.
+// charges no quota and carries no price: the cards are the whole cost. What
+// the supplier charges for it is kept for admins.
 func logTaskVideoCardConsumption(c *gin.Context, info *relaycommon.RelayInfo, task *model.Task, tokenName string, logContent []*common.Message) {
 	other := model.NewLogOther()
 	other.SetPublic("is_task", true)
@@ -123,6 +124,7 @@ func logTaskVideoCardConsumption(c *gin.Context, info *relaycommon.RelayInfo, ta
 	}
 	appendTaskLogInfo(task, other)
 	AppendRequestMaterialsAdminInfo(c, other)
+	recordVideoCardSupply(c, info, task, other)
 	logContent = append(logContent, common.NewMessage("Paid with {{cards}} video cards", map[string]any{"cards": info.VideoCards}))
 	model.RecordConsumeLog(c, info.UserId, model.RecordConsumeLogParams{
 		ChannelId: info.ChannelId,

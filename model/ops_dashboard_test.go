@@ -368,6 +368,9 @@ func TestGetOpsDashboardAddsUpSupplyPricesFromBillingLogs(t *testing.T) {
 		}
 		return other + `}`
 	}
+	paidWithCards := func(other string) string {
+		return `{"billing_source":"card",` + other[1:]
+	}
 	at := opsTestStart + 500
 	logs := []Log{
 		// A relay call on channel 1.
@@ -382,11 +385,17 @@ func TestGetOpsDashboardAddsUpSupplyPricesFromBillingLogs(t *testing.T) {
 		{UserId: 1, Type: LogTypeConsume, ChannelId: 1, Quota: 999, CreatedAt: at + 4, Other: margin("", 999, 999)},
 		// Channel 2 has 30 of revenue, of which a log covers 10.
 		{UserId: 3, Type: LogTypeConsume, ChannelId: 2, Quota: 10, CreatedAt: at + 5, Other: margin("", 10, 6)},
+		// Videos paid with cards charge no quota: one bought card, one gifted.
+		{UserId: 3, Type: LogTypeConsume, ChannelId: 2, CreatedAt: at + 7, Other: paidWithCards(margin("task-card", 9, 5))},
+		{UserId: 3, Type: LogTypeConsume, ChannelId: 2, CreatedAt: at + 8, Other: paidWithCards(margin("task-gift", 0, 4))},
+		{UserId: 3, Type: LogTypeConsume, ChannelId: 2, CreatedAt: at + 9, Other: paidWithCards(margin("task-card-failed", 9, 5))},
+		{UserId: 3, Type: LogTypeConsume, ChannelId: 4, CreatedAt: at + 10, Other: paidWithCards(margin("task-gift-only", 0, 7))},
 	}
 	require.NoError(t, DB.Create(&logs).Error)
 	tasks := []Task{
 		{TaskID: "task-ok", UserId: 2, ChannelId: 1, Status: TaskStatusSuccess, CreatedAt: at},
 		{TaskID: "task-failed", UserId: 2, ChannelId: 1, Status: TaskStatusFailure, CreatedAt: at},
+		{TaskID: "task-card-failed", UserId: 3, ChannelId: 2, Status: TaskStatusFailure, CreatedAt: at},
 	}
 	require.NoError(t, DB.Create(&tasks).Error)
 
@@ -400,10 +409,17 @@ func TestGetOpsDashboardAddsUpSupplyPricesFromBillingLogs(t *testing.T) {
 	assert.Equal(t, int64(40+32), byId[1].SupplyCostQuota)
 	assert.Equal(t, int64(100+80), byId[1].SupplyCoveredQuota)
 	assert.Zero(t, byId[1].SupplyEstimatedQuota, "the logs cover all of the channel's revenue")
-	assert.Equal(t, int64(10), byId[2].SupplyCoveredQuota)
-	assert.Equal(t, int64(12), byId[2].SupplyEstimatedQuota, "20 uncovered at the channel's 60%")
-	assert.Equal(t, int64(18), byId[2].SupplyCostQuota)
+	assert.Equal(t, int64(10+9), byId[2].SupplyCoveredQuota)
+	assert.Equal(t, int64(12), byId[2].SupplyEstimatedQuota, "20 uncovered at the channel's 60%, which cards do not move")
+	assert.Equal(t, int64(18+5+4), byId[2].SupplyCostQuota)
+	assert.Equal(t, int64(30+9), byId[2].Quota, "what the spent cards were bought for is revenue")
 	assert.Zero(t, byId[4].SupplyCoveredQuota)
+	assert.Equal(t, int64(7), byId[4].SupplyCostQuota, "gifted cards cost the site without any revenue")
+
+	cost, known, err := GetSupplyCost([]int{2, 4}, opsTestStart, opsTestStart+opsTestDay-1)
+	require.NoError(t, err)
+	assert.True(t, known)
+	assert.Equal(t, int64(6+5+4+7), cost, "card videos draw on the supplier balance too")
 }
 
 func TestFenglangTaskChargeReadsCreditsAsYuan(t *testing.T) {

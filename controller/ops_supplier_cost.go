@@ -37,7 +37,7 @@ const (
 func applySupplyPriceCosts(upstream []model.OpsUpstream) {
 	for i := range upstream {
 		row := &upstream[i]
-		if row.SupplyCoveredQuota <= 0 || row.CostStatus == opsCostStatusOK {
+		if (row.SupplyCoveredQuota <= 0 && row.SupplyCostQuota <= 0) || row.CostStatus == opsCostStatusOK {
 			continue
 		}
 		row.CostStatus = opsCostStatusOK

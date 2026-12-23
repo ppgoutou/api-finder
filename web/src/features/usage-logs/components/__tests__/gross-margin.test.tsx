@@ -106,6 +106,17 @@ describe('usage log gross margin', () => {
     expect(screen.queryByText('Gross profit')).toBeNull()
   })
 
+  test('shows the supply cost alone when gifted video cards paid', () => {
+    renderDetails(true, {
+      billing_source: 'card',
+      video_cards: 1,
+      admin_info: { gross_margin: { revenue_quota: 0, supply_quota: 600 } },
+    })
+
+    expect(screen.getByText('Supply cost')).toBeInTheDocument()
+    expect(screen.getAllByText('Gross margin')).toHaveLength(1)
+  })
+
   test('shows no margin section when the log carries no supplier price', () => {
     renderDetails(true, {})
 

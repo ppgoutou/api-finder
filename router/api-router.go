@@ -394,6 +394,7 @@ func SetApiRouter(router *gin.Engine) {
 		{
 			videoCardRoute.GET("/settings", controller.GetVideoCardSettings)
 			videoCardRoute.PUT("/settings", controller.UpdateVideoCardSettings)
+			videoCardRoute.GET("/costs", controller.GetVideoCardCosts)
 			videoCardRoute.POST("/grant", controller.GrantVideoCards)
 			videoCardRoute.POST("/deduct", controller.DeductVideoCards)
 			videoCardRoute.GET("/users/:id", controller.GetUserVideoCards)

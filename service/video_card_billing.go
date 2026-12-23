@@ -12,6 +12,7 @@ import (
 	taskdto "github.com/QuantumNous/new-api/dto"
 	"github.com/QuantumNous/new-api/logger"
 	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/pkg/billingexpr"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
 
@@ -157,6 +158,65 @@ func PreConsumeVideoCards(c *gin.Context, info *relaycommon.RelayInfo, cards int
 	info.BillingSource = BillingSourceVideoCard
 	info.VideoCards = cards
 	return nil
+}
+
+// videoCardSupplyQuota is what the supplier charges for a request paid with
+// cards, in quota: its price on the line that served it, else the supply part
+// of what the request would have cost from the wallet.
+func videoCardSupplyQuota(info *relaycommon.RelayInfo) (int, bool) {
+	snap := info.TieredBillingSnapshot
+	var facts map[string]any
+	if snap != nil {
+		facts = snap.UsageFacts
+	}
+	if cost, perVideo, ok := model.RouteLineRequestCost(info.OriginModelName, info.ChannelId, facts); ok {
+		if perVideo {
+			_, videos := videoCardUsage(info)
+			cost = info.PriceData.ApplyOtherRatiosToFloat(cost * float64(videos))
+		}
+		return common.QuotaRound(cost * common.QuotaPerUnit), true
+	}
+	if snap != nil {
+		ratio, ok := tieredSupplyRatio(snap, billingexpr.TokenParams{}, billingexpr.RequestInput{Usage: facts})
+		if !ok {
+			return 0, false
+		}
+		return supplyQuotaOfCharge(info.PriceData.Quota, snap.GroupRatio, ratio)
+	}
+	modelPrice := 0.0
+	if info.PriceData.UsePrice {
+		modelPrice = info.PriceData.ModelPrice
+	}
+	ratio, ok := fixedSupplyRatio(info.OriginModelName, modelPrice)
+	if !ok {
+		return 0, false
+	}
+	return supplyQuotaOfCharge(info.PriceData.Quota, info.PriceData.GroupRatioInfo.GroupRatio, ratio)
+}
+
+// recordVideoCardSupply keeps the supply cost of a task paid with cards, on
+// its card movements and, for admins only, on its log. The revenue it stands
+// against is what the user paid for the cards, 0 when they were free.
+func recordVideoCardSupply(c *gin.Context, info *relaycommon.RelayInfo, task *model.Task, other *model.LogOther) {
+	if task.PrivateData.VideoCardsRefunded > 0 {
+		return
+	}
+	supply, known := videoCardSupplyQuota(info)
+	var recorded *int64
+	if known {
+		value := int64(supply)
+		recorded = &value
+	} else {
+		logger.LogWarn(c, common.LogText("no supply cost known for %s on channel %d, paid with video cards", info.OriginModelName, info.ChannelId))
+	}
+	paid, err := model.RecordVideoCardSupply(task.TaskID, recorded)
+	if err != nil {
+		logger.LogError(c, common.LogText("failed to record the supply cost of task %s: %s", task.TaskID, err.Error()))
+		return
+	}
+	if known {
+		other.SetAdmin(logOtherGrossMarginKey, map[string]any{"revenue_quota": paid, "supply_quota": supply})
+	}
 }
 
 // taskPaidWithVideoCards reports whether cards, not quota, paid for the task.

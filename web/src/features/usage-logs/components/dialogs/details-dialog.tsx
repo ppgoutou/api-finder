@@ -905,11 +905,13 @@ export function DetailsDialog(props: DetailsDialogProps) {
               value={formatLogQuota(grossMargin.profitQuota)}
               mono
             />
-            <DetailRow
-              label={t('Gross margin')}
-              value={formatPercent(grossMargin.percent)}
-              mono
-            />
+            {grossMargin.percent != null && (
+              <DetailRow
+                label={t('Gross margin')}
+                value={formatPercent(grossMargin.percent)}
+                mono
+              />
+            )}
           </DetailSection>
         )}
 
