@@ -10446,6 +10446,11 @@
     "Clear all expired images?": "Xóa tất cả hình ảnh hết hạn?",
     "Clear all expired videos?": "Xóa tất cả video hết hạn?",
     "All expired works here, including ones not loaded yet, are removed from your works in this browser. This cannot be undone. Works that have not expired are not affected. Usage records, and any prompts kept on our servers, stay.": "Tất cả tác phẩm đã hết hạn, kể cả những tác phẩm chưa được tải, sẽ bị xóa khỏi tác phẩm của bạn trong trình duyệt này. Không thể hoàn tác. Tác phẩm chưa hết hạn không bị ảnh hưởng. Lịch sử sử dụng và các prompt được lưu trên máy chủ của chúng tôi (nếu có) vẫn được giữ lại.",
-    "Expired works cleared": "Đã xóa các tác phẩm hết hạn"
+    "Expired works cleared": "Đã xóa các tác phẩm hết hạn",
+    "AI video and images": "Video và ảnh AI",
+    "{{year}}, AI video and images": "{{year}}, video và ảnh AI",
+    "online or by API": "trực tuyến hoặc qua API",
+    "Video, image and chat models with one API key. Pay as you go, no subscription.": "Mô hình video, ảnh và chat chỉ với một khóa API. Dùng bao nhiêu trả bấy nhiêu, không cần đăng ký gói.",
+    "Get API key": "Lấy khóa API"
   }
 }

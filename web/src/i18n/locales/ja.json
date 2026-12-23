@@ -10446,6 +10446,11 @@
     "Clear all expired images?": "期限切れの画像をすべて消去しますか？",
     "Clear all expired videos?": "期限切れの動画をすべて消去しますか？",
     "All expired works here, including ones not loaded yet, are removed from your works in this browser. This cannot be undone. Works that have not expired are not affected. Usage records, and any prompts kept on our servers, stay.": "期限切れの作品は、まだ読み込まれていないものも含めて、このブラウザの作品一覧から削除されます。この操作は元に戻せません。期限内の作品には影響しません。利用記録と、サーバーに保存されているプロンプトは残ります。",
-    "Expired works cleared": "期限切れの作品を消去しました"
+    "Expired works cleared": "期限切れの作品を消去しました",
+    "AI video and images": "AI 動画と画像を",
+    "{{year}}, AI video and images": "{{year}}、AI 動画と画像を",
+    "online or by API": "ブラウザでも API でも",
+    "Video, image and chat models with one API key. Pay as you go, no subscription.": "動画・画像・チャットモデルを 1 つの API キーで。従量課金、サブスクリプション不要。",
+    "Get API key": "API キーを取得"
   }
 }

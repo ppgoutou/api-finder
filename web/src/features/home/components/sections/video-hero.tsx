@@ -89,6 +89,9 @@ export function VideoHero(props: VideoHeroProps) {
   // Guests sign up first and are then sent on to the page.
   const startSearch = props.isAuthenticated ? {} : { redirect: '/video-studio' }
   const setHandoff = useStudioHandoff((state) => state.set)
+  // Developers go straight to creating a key, guests after signing up.
+  const keyTarget = props.isAuthenticated ? '/keys' : '/sign-up'
+  const keySearch = props.isAuthenticated ? {} : { redirect: '/keys' }
 
   let ctaLabel = t('Sign up free and start creating')
   if (giftOpen) ctaLabel = t('Sign up and open your welcome gift')
@@ -205,10 +208,10 @@ export function VideoHero(props: VideoHeroProps) {
         >
           <span className={cn('block', isCjk && 'md:inline')}>
             {newYear
-              ? t('{{year}}, turn one sentence into', {
+              ? t('{{year}}, AI video and images', {
                   year: newYearCountdown(new Date()).year,
                 })
-              : t('Turn one sentence into')}
+              : t('AI video and images')}
           </span>{' '}
           <span
             className={cn(
@@ -218,7 +221,7 @@ export function VideoHero(props: VideoHeroProps) {
               isCjk && 'md:inline'
             )}
           >
-            {t('cinematic video')}
+            {t('online or by API')}
           </span>
         </h1>
         <p
@@ -227,7 +230,7 @@ export function VideoHero(props: VideoHeroProps) {
         >
           <span className='max-md:[@media(max-height:650px)]:hidden'>
             {t(
-              'AI video from a prompt, an image or a reference clip, billed by the second.'
+              'Video, image and chat models with one API key. Pay as you go, no subscription.'
             )}
           </span>
           {heroPrice && heroPriceText && (
@@ -281,6 +284,25 @@ export function VideoHero(props: VideoHeroProps) {
                   className='ml-[0.375em] size-[1em] transition-transform duration-200 group-hover:translate-x-0.5'
                   aria-hidden
                 />
+              </Button>
+              {/* Phones keep one row of buttons so the copy stays in the first screen. */}
+              <Button
+                variant='outline'
+                className='h-[2.75em] rounded-[0.75em] border-white/30 bg-white/5 px-[1.25em] text-[1em] font-semibold text-white hover:bg-white/15 hover:text-white max-md:hidden'
+                render={
+                  <Link
+                    to={keyTarget}
+                    search={keySearch}
+                    onClick={() =>
+                      trackEvent('home_cta_click', {
+                        placement: 'hero_api',
+                        signed_in: !!props.isAuthenticated,
+                      })
+                    }
+                  />
+                }
+              >
+                {t('Get API key')}
               </Button>
               <Button
                 variant='ghost'

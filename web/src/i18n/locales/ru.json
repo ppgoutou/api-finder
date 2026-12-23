@@ -10446,6 +10446,11 @@
     "Clear all expired images?": "Очистить все истёкшие изображения?",
     "Clear all expired videos?": "Очистить все истёкшие видео?",
     "All expired works here, including ones not loaded yet, are removed from your works in this browser. This cannot be undone. Works that have not expired are not affected. Usage records, and any prompts kept on our servers, stay.": "Все работы с истёкшим сроком, включая ещё не загруженные, будут удалены из ваших работ в этом браузере. Это действие нельзя отменить. Остальные работы не затрагиваются. Записи об использовании и промпты, сохранённые на наших серверах, останутся.",
-    "Expired works cleared": "Истёкшие работы очищены"
+    "Expired works cleared": "Истёкшие работы очищены",
+    "AI video and images": "ИИ-видео и изображения",
+    "{{year}}, AI video and images": "{{year}}: ИИ-видео и изображения",
+    "online or by API": "онлайн или через API",
+    "Video, image and chat models with one API key. Pay as you go, no subscription.": "Модели для видео, изображений и чата с одним API-ключом. Оплата по факту, без подписки.",
+    "Get API key": "Получить API-ключ"
   }
 }
