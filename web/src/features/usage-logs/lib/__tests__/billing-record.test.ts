@@ -116,6 +116,33 @@ describe('billing record note', () => {
     )
   })
 
+  test('a refund after settlement names the hold and the final charge', () => {
+    const withParams = (key: string, opts?: Record<string, unknown>) =>
+      Object.entries(opts ?? {}).reduce(
+        (text, [name, value]) => text.replace(`{{${name}}}`, String(value)),
+        key
+      )
+    expect(
+      getBillingDescription(
+        { ...base, type: 6 },
+        { pre_consumed_quota: 985294, actual_quota: 689706 },
+        withParams
+      )
+    ).toBe(
+      `gpt-4o · Settled on actual usage: held ${formatLogQuota(985294)}, charged ${formatLogQuota(689706)}, difference returned`
+    )
+  })
+
+  test('a failed task refund with a reason keeps the reason', () => {
+    expect(
+      getBillingDescription(
+        { ...base, type: 6 },
+        { reason: 'Timed out', pre_consumed_quota: 10, actual_quota: 0 },
+        t
+      )
+    ).toBe('gpt-4o · Timed out')
+  })
+
   test('a bonus keeps its log text', () => {
     expect(
       getBillingDescription(

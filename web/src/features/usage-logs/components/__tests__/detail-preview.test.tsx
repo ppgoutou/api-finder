@@ -29,6 +29,7 @@ import { afterAll, afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 import en from '@/i18n/locales/en.json'
 import zh from '@/i18n/locales/zh.json'
+import { formatLogQuota } from '@/lib/format'
 import {
   DEFAULT_CURRENCY_CONFIG,
   useSystemConfigStore,
@@ -501,3 +502,23 @@ test.each(['missing schema', 'unsupported expression', 'unknown tier'])(
     )
   }
 )
+
+test('a refund row after settlement shows the hold and the final charge', () => {
+  const preview = renderPreview(
+    { is_task: true, pre_consumed_quota: 1000000, actual_quota: 500000 },
+    false,
+    6
+  )
+  expect(preview.textContent).toBe(
+    `Settled on actual usage: held ${formatLogQuota(1000000)}, charged ${formatLogQuota(500000)}, difference returned`
+  )
+})
+
+test('a refund row for a failed task keeps the refund label', () => {
+  const preview = renderPreview(
+    { is_task: true, reason: 'Timed out' },
+    false,
+    6
+  )
+  expect(preview.textContent).toBe('Async task refund')
+})

@@ -10170,6 +10170,7 @@
     "Tests the saved settings": "Проверяет сохранённые настройки",
     "In use: {{enabled}} · Need action: {{attention}}": "В работе: {{enabled}} · Требуют внимания: {{attention}}",
     "Show only these channels": "Показать только эти каналы",
-    "Model renaming": "Переименование моделей"
+    "Model renaming": "Переименование моделей",
+    "Settled on actual usage: held {{held}}, charged {{charged}}, difference returned": "Расчёт по фактическому использованию: удержано {{held}}, списано {{charged}}, разница возвращена"
   }
 }

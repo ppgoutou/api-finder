@@ -10170,6 +10170,7 @@
     "Tests the saved settings": "使用已儲存的設定測試",
     "In use: {{enabled}} · Need action: {{attention}}": "{{enabled}} 個使用中，{{attention}} 個需處理",
     "Show only these channels": "只看這些渠道",
-    "Model renaming": "模型改名"
+    "Model renaming": "模型改名",
+    "Settled on actual usage: held {{held}}, charged {{charged}}, difference returned": "按實際用量結算：預扣 {{held}}，實扣 {{charged}}，差額已退回"
   }
 }

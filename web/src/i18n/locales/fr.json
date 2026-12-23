@@ -10170,6 +10170,7 @@
     "Tests the saved settings": "Teste les paramètres enregistrés",
     "In use: {{enabled}} · Need action: {{attention}}": "En service : {{enabled}} · À traiter : {{attention}}",
     "Show only these channels": "Afficher seulement ces canaux",
-    "Model renaming": "Renommage de modèles"
+    "Model renaming": "Renommage de modèles",
+    "Settled on actual usage: held {{held}}, charged {{charged}}, difference returned": "Réglé selon l'utilisation réelle : retenu {{held}}, facturé {{charged}}, différence remboursée"
   }
 }

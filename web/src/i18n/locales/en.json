@@ -10170,6 +10170,7 @@
     "Tests the saved settings": "Tests the saved settings",
     "In use: {{enabled}} · Need action: {{attention}}": "In use: {{enabled}} · Need action: {{attention}}",
     "Show only these channels": "Show only these channels",
-    "Model renaming": "Model renaming"
+    "Model renaming": "Model renaming",
+    "Settled on actual usage: held {{held}}, charged {{charged}}, difference returned": "Settled on actual usage: held {{held}}, charged {{charged}}, difference returned"
   }
 }

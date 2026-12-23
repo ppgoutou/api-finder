@@ -10170,6 +10170,7 @@
     "Tests the saved settings": "Kiểm tra bằng cài đặt đã lưu",
     "In use: {{enabled}} · Need action: {{attention}}": "Đang dùng: {{enabled}} · Cần xử lý: {{attention}}",
     "Show only these channels": "Chỉ xem các kênh này",
-    "Model renaming": "Đổi tên mô hình"
+    "Model renaming": "Đổi tên mô hình",
+    "Settled on actual usage: held {{held}}, charged {{charged}}, difference returned": "Quyết toán theo mức dùng thực tế: tạm giữ {{held}}, tính phí {{charged}}, đã hoàn phần chênh lệch"
   }
 }

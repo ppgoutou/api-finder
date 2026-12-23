@@ -10170,6 +10170,7 @@
     "Tests the saved settings": "保存済みの設定でテストします",
     "In use: {{enabled}} · Need action: {{attention}}": "稼働中：{{enabled}} · 要対応：{{attention}}",
     "Show only these channels": "これらのチャネルだけ表示",
-    "Model renaming": "モデル名の変換"
+    "Model renaming": "モデル名の変換",
+    "Settled on actual usage: held {{held}}, charged {{charged}}, difference returned": "実際の使用量で精算：仮押さえ {{held}}、請求 {{charged}}、差額は返金済み"
   }
 }
