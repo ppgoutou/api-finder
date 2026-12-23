@@ -296,17 +296,12 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
         titleKey: 'Feishu alerts',
         descriptionKey: 'Balance, error, payment and pause notices',
         path: `${BASE}/operations/balance-alert`,
-        tabs: [
-          {
-            path: `${BASE}/operations/balance-alert`,
-            labelKey: 'Upstream balance alerts',
-          },
-          {
-            path: `${BASE}/operations/task-error-alert`,
-            labelKey: 'Task error alerts',
-          },
+        aliases: [
+          'Upstream balance alerts',
+          'Task error alerts',
+          'Monitoring & Alerts',
+          'Send payment notices',
         ],
-        aliases: ['Monitoring & Alerts', 'Send payment notices'],
       },
       {
         titleKey: 'Outgoing email',
