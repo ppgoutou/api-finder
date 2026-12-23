@@ -17,6 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
@@ -44,7 +45,7 @@ import {
 import { handleServerError } from '@/lib/handle-server-error'
 import { addTimeToDate } from '@/lib/time'
 
-import { createRedemption } from '../api'
+import { createRedemption, getRedemptionCardPacks } from '../api'
 import { REDEMPTION_VALIDATION } from '../constants'
 import {
   getRedemptionAmountPresets,
@@ -141,8 +142,21 @@ function CreateDialog(props: {
     presets.length > 0 ? String(presets[1]) : CUSTOM
   )
   const [validity, setValidity] = useState<Validity>('month')
+  const [kind, setKind] = useState<'balance' | 'cards'>('balance')
+  const [packCards, setPackCards] = useState(0)
+  const packsQuery = useQuery({
+    queryKey: ['redemption-card-packs'],
+    queryFn: async () => (await getRedemptionCardPacks()).data ?? [],
+    // Codes for balance can be made without the packs.
+    meta: { errorToast: false },
+  })
+  const packs = packsQuery.data ?? []
+  const pack =
+    kind === 'cards'
+      ? (packs.find((item) => item.cards === packCards) ?? packs[0])
+      : undefined
   const form = useForm<RedemptionFormValues>({
-    resolver: zodResolver(getRedemptionFormSchema(t, false)),
+    resolver: zodResolver(getRedemptionFormSchema(t, false, !pack)),
     defaultValues: {
       name: '',
       quota_dollars: presets[1] ?? 0,
@@ -153,21 +167,31 @@ function CreateDialog(props: {
   const submitting = form.formState.isSubmitting
 
   const count = form.watch('count') || 0
-  const quota = parseQuotaFromDollars(form.watch('quota_dollars'))
+  const amountQuota = parseQuotaFromDollars(form.watch('quota_dollars'))
+  const quota = pack ? pack.quota : amountQuota
   const money = (units: number) =>
     formatQuotaWithCurrency(units, { abbreviate: false })
 
   const submit = form.handleSubmit(async (values) => {
     const term = VALIDITY[validity]
-    const payload = transformFormDataToPayload({
-      ...values,
-      // Unnamed codes are listed under their amount.
-      name: values.name.trim() || formatQuota(quota),
-      expired_time:
-        validity === 'custom'
-          ? values.expired_time
-          : addTimeToDate(term.months, term.days, 0),
-    })
+    const cardsText = pack && t('{{count}} video cards', { count: pack.cards })
+    const payload = {
+      ...transformFormDataToPayload({
+        ...values,
+        // Unnamed codes are listed under what they bring.
+        name:
+          values.name.trim() ||
+          (cardsText ?? formatQuota(quota)).slice(
+            0,
+            REDEMPTION_VALIDATION.NAME_MAX_LENGTH
+          ),
+        expired_time:
+          validity === 'custom'
+            ? values.expired_time
+            : addTimeToDate(term.months, term.days, 0),
+      }),
+      ...(pack && { quota: pack.quota, video_cards: pack.cards }),
+    }
     try {
       const result = await createRedemption(payload)
       if (!result.success) {
@@ -176,7 +200,7 @@ function CreateDialog(props: {
       }
       props.onCreated({
         keys: result.data ?? [],
-        amount: money(payload.quota),
+        amount: cardsText ?? money(payload.quota),
         expiredTime: payload.expired_time,
       })
       props.onClose()
@@ -238,56 +262,94 @@ function CreateDialog(props: {
           className='space-y-5'
           noValidate
         >
-          <FormField
-            control={form.control}
-            name='quota_dollars'
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('Amount per code')}</FormLabel>
-                {presets.length > 0 && (
-                  <Choices
-                    label={t('Amount per code')}
-                    value={amountChoice}
-                    options={[
-                      ...presets.map((preset) => ({
-                        value: String(preset),
-                        label: money(parseQuotaFromDollars(preset)),
-                      })),
-                      { value: CUSTOM, label: t('Custom') },
-                    ]}
-                    onChange={(next) => {
-                      setAmountChoice(next)
-                      if (next !== CUSTOM) {
-                        form.setValue('quota_dollars', Number(next), {
-                          shouldValidate: true,
-                        })
-                      }
-                    }}
-                  />
+          {packs.length > 0 && (
+            <div className='grid gap-2'>
+              <p className='text-sm font-medium'>{t('What the code brings')}</p>
+              <Choices
+                label={t('What the code brings')}
+                value={kind}
+                options={[
+                  { value: 'balance', label: t('Balance') },
+                  { value: 'cards', label: t('Video cards') },
+                ]}
+                onChange={(next) => {
+                  setKind(next as typeof kind)
+                  form.clearErrors('quota_dollars')
+                }}
+              />
+            </div>
+          )}
+          {pack && (
+            <div className='grid gap-2'>
+              <p className='text-sm font-medium'>{t('Pack')}</p>
+              <Choices
+                label={t('Pack')}
+                value={String(pack.cards)}
+                options={packs.map((item) => ({
+                  value: String(item.cards),
+                  label: `${t('{{count}} cards', { count: item.cards })} · ${money(item.quota)}`,
+                }))}
+                onChange={(next) => setPackCards(Number(next))}
+              />
+              <p className='text-muted-foreground text-sm'>
+                {t(
+                  'While video cards are in internal testing, only testers can redeem these codes.'
                 )}
-                {amountChoice === CUSTOM && (
-                  <FormControl>
-                    <Input
-                      {...field}
-                      type='number'
-                      min={0}
-                      step={getEditableQuotaStep()}
-                      aria-label={t('Quota ({{currency}})', {
-                        currency: getCurrencyLabel(),
-                      })}
-                      value={field.value || ''}
-                      onChange={(event) =>
-                        field.onChange(
-                          Number.parseFloat(event.target.value) || 0
-                        )
-                      }
+              </p>
+            </div>
+          )}
+          {!pack && (
+            <FormField
+              control={form.control}
+              name='quota_dollars'
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t('Amount per code')}</FormLabel>
+                  {presets.length > 0 && (
+                    <Choices
+                      label={t('Amount per code')}
+                      value={amountChoice}
+                      options={[
+                        ...presets.map((preset) => ({
+                          value: String(preset),
+                          label: money(parseQuotaFromDollars(preset)),
+                        })),
+                        { value: CUSTOM, label: t('Custom') },
+                      ]}
+                      onChange={(next) => {
+                        setAmountChoice(next)
+                        if (next !== CUSTOM) {
+                          form.setValue('quota_dollars', Number(next), {
+                            shouldValidate: true,
+                          })
+                        }
+                      }}
                     />
-                  </FormControl>
-                )}
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+                  )}
+                  {amountChoice === CUSTOM && (
+                    <FormControl>
+                      <Input
+                        {...field}
+                        type='number'
+                        min={0}
+                        step={getEditableQuotaStep()}
+                        aria-label={t('Quota ({{currency}})', {
+                          currency: getCurrencyLabel(),
+                        })}
+                        value={field.value || ''}
+                        onChange={(event) =>
+                          field.onChange(
+                            Number.parseFloat(event.target.value) || 0
+                          )
+                        }
+                      />
+                    </FormControl>
+                  )}
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          )}
           <FormField
             control={form.control}
             name='count'
@@ -355,7 +417,13 @@ function CreateDialog(props: {
                   />
                 </FormControl>
                 <FormDescription>
-                  {t('Only admins see it. Leave it empty to use the amount.')}
+                  {pack
+                    ? t(
+                        'Only admins see it. Leave it empty to use the number of cards.'
+                      )
+                    : t(
+                        'Only admins see it. Leave it empty to use the amount.'
+                      )}
                 </FormDescription>
                 <FormMessage />
               </FormItem>

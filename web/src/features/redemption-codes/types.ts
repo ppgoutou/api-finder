@@ -28,7 +28,10 @@ export const redemptionSchema = z.object({
   name: z.string(),
   key: z.string(),
   status: z.number(), // 1: enabled, 2: disabled, 3: used
+  /** The balance the code adds, or the price of its video cards. */
   quota: z.number(),
+  /** Above 0 when the code brings video cards instead of balance. */
+  video_cards: z.number().optional(),
   created_time: z.number(),
   redeemed_time: z.number(),
   expired_time: z.number(), // 0 for never expires
@@ -75,9 +78,17 @@ export interface RedemptionFormData {
   id?: number
   name: string
   quota: number
+  video_cards?: number
   expired_time: number
   count?: number // Only for create
   status?: number // Only for status update
+}
+
+/** A video card pack a code can be for. */
+export interface RedemptionCardPack {
+  cards: number
+  /** Its price as wallet quota. */
+  quota: number
 }
 
 // ============================================================================

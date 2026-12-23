@@ -38,7 +38,7 @@ func paidTopUpTotals(tx *gorm.DB, userId int) (topUpTotals, error) {
 	}
 	err = tx.Model(&Redemption{}).
 		Select("COALESCE(SUM(quota), 0) AS total, COALESCE(MAX(quota), 0) AS single").
-		Where("used_user_id = ? AND status = ?", userId, common.RedemptionCodeStatusUsed).
+		Where("used_user_id = ? AND status = ? AND video_cards = 0", userId, common.RedemptionCodeStatusUsed).
 		Scan(&codes).Error
 	if err != nil {
 		return topUpTotals{}, err
@@ -96,7 +96,7 @@ func PaidTopUpHistory(userId int) (count int64, quota int64, err error) {
 	}
 	err = DB.Model(&Redemption{}).Unscoped().
 		Select("COUNT(*) AS count, COALESCE(SUM(quota), 0) AS quota").
-		Where("used_user_id = ? AND status = ?", userId, common.RedemptionCodeStatusUsed).
+		Where("used_user_id = ? AND status = ? AND video_cards = 0", userId, common.RedemptionCodeStatusUsed).
 		Scan(&codes).Error
 	if err != nil {
 		return 0, 0, err
@@ -107,7 +107,7 @@ func PaidTopUpHistory(userId int) (count int64, quota int64, err error) {
 // PaidVideoCardHistory returns how many video card packs a user has paid for
 // and what they paid, as wallet quota. PaidTopUpHistory leaves them out.
 func PaidVideoCardHistory(userId int) (count int64, quota int64, err error) {
-	var packs struct {
+	var packs, codes struct {
 		Count int64
 		Quota int64
 	}
@@ -115,7 +115,14 @@ func PaidVideoCardHistory(userId int) (count int64, quota int64, err error) {
 		Select("COUNT(*) AS count, COALESCE(SUM(paid_quota), 0) AS quota").
 		Where("user_id = ? AND status = ?", userId, VideoCardOrderGranted).
 		Scan(&packs).Error
-	return packs.Count, packs.Quota, err
+	if err != nil {
+		return 0, 0, err
+	}
+	err = DB.Model(&Redemption{}).Unscoped().
+		Select("COUNT(*) AS count, COALESCE(SUM(quota), 0) AS quota").
+		Where("used_user_id = ? AND status = ? AND video_cards > 0", userId, common.RedemptionCodeStatusUsed).
+		Scan(&codes).Error
+	return packs.Count + codes.Count, packs.Quota + codes.Quota, err
 }
 
 // MembershipThresholdQuota converts a USD threshold to quota; 0 means the

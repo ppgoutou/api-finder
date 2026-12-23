@@ -54,10 +54,11 @@ const CREDITED_BONUS_KEYS = new Set([
 const CARD_EXCHANGE_KEY =
   'Exchanged {{amount}} yuan of balance for {{cards}} video cards'
 
-/** The top-up logs of a video card pack bought with a payment. */
+/** The top-up logs of a video card pack bought with a payment or a code. */
 const CARD_PURCHASE_KEYS = new Set([
   'Bought {{cards}} video cards, payment amount: {{amount}}',
   'Bought {{cards}} video cards, {{bonus}} extra cards added, payment amount: {{amount}}',
+  'Got {{cards}} video cards with a redemption code, code ID {{id}}',
 ])
 
 function getCardExchangeAmount(params?: Record<string, unknown>): string {

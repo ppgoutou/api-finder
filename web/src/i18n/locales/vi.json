@@ -10574,6 +10574,12 @@
     "USDT paid above the price of the video cards was added to your balance: {{quota}}": "USDT trả dư so với giá thẻ video đã được cộng vào số dư: {{quota}}",
     "+{{count}} cards_one": "+{{count}} thẻ",
     "Buy {{count}} video cards_one": "Mua {{count}} thẻ video",
-    "{{count}} video cards added to your account, {{bonus}} of them extra_one": "Đã thêm {{count}} thẻ video vào tài khoản, trong đó {{bonus}} thẻ tặng"
+    "{{count}} video cards added to your account, {{bonus}} of them extra_one": "Đã thêm {{count}} thẻ video vào tài khoản, trong đó {{bonus}} thẻ tặng",
+    "What the code brings": "Mã này mang lại",
+    "While video cards are in internal testing, only testers can redeem these codes.": "Trong thời gian thử nghiệm nội bộ thẻ video, chỉ người thử nghiệm mới đổi được các mã này.",
+    "Only admins see it. Leave it empty to use the number of cards.": "Chỉ quản trị viên nhìn thấy. Để trống để dùng số thẻ làm tên.",
+    "This code brings {{cards}} video cards. That cannot be changed.": "Mã này đổi được {{cards}} thẻ video. Không thể thay đổi số lượng.",
+    "Buy a video card code in the shop, then redeem it here. A balance code only adds balance.": "Mua mã thẻ video tại cửa hàng rồi đổi tại đây. Mã số dư chỉ cộng số dư.",
+    "Got {{cards}} video cards with a redemption code, code ID {{id}}": "Đã nhận {{cards}} thẻ video bằng mã đổi thưởng, ID mã {{id}}"
   }
 }

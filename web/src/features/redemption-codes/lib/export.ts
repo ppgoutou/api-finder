@@ -37,6 +37,7 @@ export function redemptionCsvHeader(t: TFunction): string {
     t('Expires'),
     t('Redeemed By'),
     t('Redeemed at'),
+    t('Video cards'),
   ])
 }
 
@@ -56,6 +57,7 @@ export function redemptionCsvRow(code: Redemption, t: TFunction): string {
       : t('Never expires'),
     code.used_username || (code.used_user_id ? `ID ${code.used_user_id}` : ''),
     code.redeemed_time > 0 ? formatTimestampToDate(code.redeemed_time) : '',
+    code.video_cards ? String(code.video_cards) : '',
   ])
 }
 

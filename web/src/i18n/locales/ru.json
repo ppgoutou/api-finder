@@ -10574,6 +10574,12 @@
     "USDT paid above the price of the video cards was added to your balance: {{quota}}": "USDT сверх цены карт для видео зачислены на баланс: {{quota}}",
     "+{{count}} cards_one": "+{{count}} карта",
     "Buy {{count}} video cards_one": "Купить карты для видео: {{count}}",
-    "{{count}} video cards added to your account, {{bonus}} of them extra_one": "На ваш аккаунт добавлены карты для видео: {{count}}, из них дополнительных: {{bonus}}"
+    "{{count}} video cards added to your account, {{bonus}} of them extra_one": "На ваш аккаунт добавлены карты для видео: {{count}}, из них дополнительных: {{bonus}}",
+    "What the code brings": "Что даёт код",
+    "While video cards are in internal testing, only testers can redeem these codes.": "Пока карты для видео на внутреннем тестировании, активировать эти коды могут только тестировщики.",
+    "Only admins see it. Leave it empty to use the number of cards.": "Видно только администраторам. Оставьте пустым, чтобы использовать число карт.",
+    "This code brings {{cards}} video cards. That cannot be changed.": "Этот код даёт карты для видео: {{cards}}. Изменить это нельзя.",
+    "Buy a video card code in the shop, then redeem it here. A balance code only adds balance.": "Купите в магазине код на карты для видео и активируйте его здесь. Код на баланс пополняет только баланс.",
+    "Got {{cards}} video cards with a redemption code, code ID {{id}}": "По коду получены карты для видео: {{cards}}, ID кода {{id}}"
   }
 }

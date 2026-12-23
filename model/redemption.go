@@ -6,6 +6,7 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/logger"
+	"github.com/QuantumNous/new-api/setting/operation_setting"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -25,6 +26,16 @@ type Redemption struct {
 	UsedUsername string         `json:"used_username" gorm:"-:all"` // only filled in lists
 	DeletedAt    gorm.DeletedAt `gorm:"index"`
 	ExpiredTime  int64          `json:"expired_time" gorm:"bigint"` // 过期时间，0 表示不过期
+	// VideoCards above 0 makes the code hand over that many video cards. Quota
+	// is then the pack's price and is never credited to the wallet.
+	VideoCards int `json:"video_cards" gorm:"not null;default:0"`
+}
+
+// Redeemed is what a redemption code brought: wallet quota, or video cards when
+// VideoCards is above 0, and Quota is then only what the cards cost.
+type Redeemed struct {
+	Quota      int
+	VideoCards int
 }
 
 // attachRedeemers names the users who redeemed the listed codes. Deleted users
@@ -166,14 +177,17 @@ func GetRedemptionById(id int) (*Redemption, error) {
 	return &redemption, err
 }
 
-// Redeem credits a redemption code to userId. callerIp is the redeeming
+// Redeem gives userId what a redemption code is for. callerIp is the redeeming
 // client's IP, recorded with the top-up audit info.
-func Redeem(key string, userId int, callerIp string) (quota int, err error) {
+//
+// A video card code gives cards only: no balance, VIP progress or invitation
+// rebate, as when a pack is paid for online.
+func Redeem(key string, userId int, callerIp string) (redeemed Redeemed, err error) {
 	if key == "" {
-		return 0, errors.New("redemption code not provided")
+		return Redeemed{}, errors.New("redemption code not provided")
 	}
 	if userId == 0 {
-		return 0, errors.New("invalid user id")
+		return Redeemed{}, errors.New("invalid user id")
 	}
 	redemption := &Redemption{}
 
@@ -195,6 +209,11 @@ func Redeem(key string, userId int, callerIp string) (quota int, err error) {
 		if redemption.ExpiredTime != 0 && redemption.ExpiredTime < common.GetTimestamp() {
 			return errors.New("redemption code expired")
 		}
+		// Cards of an account outside the card pool would be out of its sight,
+		// so the code stays unused.
+		if redemption.VideoCards > 0 && !operation_setting.GetVideoCardSetting().OpenTo(userId) {
+			return errors.New("video cards are not open to this account")
+		}
 		// Compare-and-swap on status: only the transaction that flips
 		// enabled -> used may credit quota, so a concurrent redeem of the
 		// same code loses here even without a row lock (e.g. on SQLite).
@@ -211,6 +230,9 @@ func Redeem(key string, userId int, callerIp string) (quota int, err error) {
 		if result.RowsAffected == 0 {
 			return errors.New("redemption code already used")
 		}
+		if redemption.VideoCards > 0 {
+			return grantRedeemedVideoCards(tx, userId, redemption)
+		}
 		if err := creditTopUpQuota(tx, userId, redemption.Quota, nil); err != nil {
 			return err
 		}
@@ -223,17 +245,35 @@ func Redeem(key string, userId int, callerIp string) (quota int, err error) {
 	})
 	if err != nil {
 		common.SysError(common.LogText("redemption failed: %s", err.Error()))
-		return 0, ErrRedeemFailed
+		return Redeemed{}, ErrRedeemFailed
+	}
+	if redemption.VideoCards > 0 {
+		RecordTopupLog(userId, common.NewMessage("Got {{cards}} video cards with a redemption code, code ID {{id}}", map[string]any{"cards": redemption.VideoCards, "id": redemption.Id}), callerIp, PaymentMethodRedemption, "")
+		notifyPaymentReceived(userId, redemption.Quota)
+		return Redeemed{Quota: redemption.Quota, VideoCards: redemption.VideoCards}, nil
 	}
 	syncCreditUserQuotaCache(userId, redemption.Quota, common.LogText("redemption"))
 	RecordTopupLog(userId, common.NewMessage("Topped up {{quota}} with a redemption code, code ID {{id}}", map[string]any{"quota": logger.FormatQuota(redemption.Quota), "id": redemption.Id}), callerIp, PaymentMethodRedemption, "")
 	recordAffRebateLog(rebate)
 	announceMembershipChange(membership)
 	notifyPaymentReceived(userId, redemption.Quota)
-	return redemption.Quota, nil
+	return Redeemed{Quota: redemption.Quota}, nil
+}
+
+// grantRedeemedVideoCards hands over the cards of a code. They last as long as
+// bought ones, counted from now.
+func grantRedeemedVideoCards(tx *gorm.DB, userId int, redemption *Redemption) error {
+	now := common.GetTimestamp()
+	return createVideoCardBatch(tx, &VideoCardBatch{
+		UserId: userId, Source: VideoCardSourcePurchase, Total: redemption.VideoCards, PaidQuota: redemption.Quota, CreatedAt: now,
+		ExpiresAt: now + int64(operation_setting.GetVideoCardSetting().ValidDays(false))*24*3600,
+	})
 }
 
 func (redemption *Redemption) Insert() error {
+	if redemption.VideoCards < 0 || redemption.VideoCards > operation_setting.MaxVideoCardPackCards {
+		return ErrVideoCardInvalid
+	}
 	if redemption.Quota <= 0 {
 		return errors.New("redemption quota must be positive")
 	}

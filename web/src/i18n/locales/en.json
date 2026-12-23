@@ -10574,6 +10574,12 @@
     "USDT paid above the price of the video cards was added to your balance: {{quota}}": "USDT paid above the price of the video cards was added to your balance: {{quota}}",
     "+{{count}} cards_one": "+{{count}} card",
     "Buy {{count}} video cards_one": "Buy {{count}} video card",
-    "{{count}} video cards added to your account, {{bonus}} of them extra_one": "{{count}} video card added to your account, {{bonus}} of them extra"
+    "{{count}} video cards added to your account, {{bonus}} of them extra_one": "{{count}} video card added to your account, {{bonus}} of them extra",
+    "What the code brings": "What the code brings",
+    "While video cards are in internal testing, only testers can redeem these codes.": "While video cards are in internal testing, only testers can redeem these codes.",
+    "Only admins see it. Leave it empty to use the number of cards.": "Only admins see it. Leave it empty to use the number of cards.",
+    "This code brings {{cards}} video cards. That cannot be changed.": "This code brings {{cards}} video cards. That cannot be changed.",
+    "Buy a video card code in the shop, then redeem it here. A balance code only adds balance.": "Buy a video card code in the shop, then redeem it here. A balance code only adds balance.",
+    "Got {{cards}} video cards with a redemption code, code ID {{id}}": "Got {{cards}} video cards with a redemption code, code ID {{id}}"
   }
 }

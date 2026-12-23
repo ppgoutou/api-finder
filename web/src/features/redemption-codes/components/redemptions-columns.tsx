@@ -79,9 +79,20 @@ export function useRedemptionsColumns(): ColumnDef<Redemption>[] {
     {
       accessorKey: 'quota',
       header: t('Amount'),
-      cell: ({ row }) => (
-        <span className='tabular-nums'>{formatQuota(row.original.quota)}</span>
-      ),
+      cell: ({ row }) => {
+        const { quota, video_cards: cards } = row.original
+        if (!cards) {
+          return <span className='tabular-nums'>{formatQuota(quota)}</span>
+        }
+        return (
+          <div className='tabular-nums'>
+            <div>{t('{{count}} video cards', { count: cards })}</div>
+            <div className='text-muted-foreground text-xs font-normal'>
+              {formatQuota(quota)}
+            </div>
+          </div>
+        )
+      },
       size: 120,
     },
     {

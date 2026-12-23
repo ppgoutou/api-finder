@@ -26,6 +26,7 @@ import { cn } from '@/lib/utils'
 
 import type { VideoCardPack } from '../api'
 import { useVideoCards } from '../hooks/use-video-cards'
+import { VideoCardCodeForm } from './video-card-code-form'
 import { VideoCardPurchaseDialog } from './video-card-purchase-dialog'
 
 function BonusLine(props: { label: string; count: number }) {
@@ -156,6 +157,7 @@ export function VideoCardPacks(props: {
           {t('Online payment is not available right now.')}
         </p>
       )}
+      {cards.codeEnabled && <VideoCardCodeForm shopUrl={cards.codeShopUrl} />}
       {pending && (
         <VideoCardPurchaseDialog
           pack={pending}

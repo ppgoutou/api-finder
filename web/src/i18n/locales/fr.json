@@ -10574,6 +10574,12 @@
     "USDT paid above the price of the video cards was added to your balance: {{quota}}": "Les USDT payés au-delà du prix des cartes vidéo ont été ajoutés à votre solde : {{quota}}",
     "+{{count}} cards_one": "+{{count}} carte",
     "Buy {{count}} video cards_one": "Acheter {{count}} carte vidéo",
-    "{{count}} video cards added to your account, {{bonus}} of them extra_one": "{{count}} carte vidéo ajoutée à votre compte, dont {{bonus}} en plus"
+    "{{count}} video cards added to your account, {{bonus}} of them extra_one": "{{count}} carte vidéo ajoutée à votre compte, dont {{bonus}} en plus",
+    "What the code brings": "Ce que le code apporte",
+    "While video cards are in internal testing, only testers can redeem these codes.": "Pendant le test interne des cartes vidéo, seuls les testeurs peuvent utiliser ces codes.",
+    "Only admins see it. Leave it empty to use the number of cards.": "Visible uniquement par les administrateurs. Laissez vide pour utiliser le nombre de cartes.",
+    "This code brings {{cards}} video cards. That cannot be changed.": "Ce code donne {{cards}} cartes vidéo. Ce nombre ne peut pas être modifié.",
+    "Buy a video card code in the shop, then redeem it here. A balance code only adds balance.": "Achetez un code de cartes vidéo dans la boutique, puis utilisez-le ici. Un code de solde n'ajoute que du solde.",
+    "Got {{cards}} video cards with a redemption code, code ID {{id}}": "{{cards}} cartes vidéo obtenues avec un code, ID du code {{id}}"
   }
 }

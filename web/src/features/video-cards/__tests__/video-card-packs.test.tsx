@@ -21,6 +21,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, test, vi } from 'vitest'
 
+import { redeemTopupCode } from '@/features/wallet/api'
 import { useAuthStore } from '@/stores/auth-store'
 
 import {
@@ -41,6 +42,10 @@ vi.mock('../api', async (importOriginal) => ({
   purchaseVideoCards: vi.fn(),
 }))
 vi.mock('@/lib/api', () => ({ api: {} }))
+vi.mock('@/features/wallet/api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/wallet/api')>()),
+  redeemTopupCode: vi.fn(),
+}))
 vi.mock('@/features/pricing/hooks', () => ({
   useModelDisplayName: () => (name: string) => name,
 }))
@@ -125,6 +130,38 @@ test('a pack shows both extras and is paid for in USDT with the total said first
     quota: 1_000_000,
   })
   vi.unstubAllGlobals()
+})
+
+test('a code from the shop is redeemed next to the packs and the cards reload', async () => {
+  const data = (await getVideoCards()).data
+  vi.mocked(getVideoCards).mockResolvedValue({
+    success: true,
+    data: {
+      ...data,
+      open: true,
+      code_enabled: true,
+      code_shop_url: 'https://shop.test/',
+    },
+  })
+  vi.mocked(redeemTopupCode).mockResolvedValue({
+    success: true,
+    data: 0,
+    video_cards: 20,
+  })
+  const user = userEvent.setup()
+  renderWithClient(<VideoCardPacks />)
+
+  expect(
+    await screen.findByRole('link', { name: /Buy redemption code/ })
+  ).toHaveAttribute('href', 'https://shop.test/')
+  const input = screen.getByLabelText('Enter redemption code')
+  await user.type(input, ' code-1 ')
+  vi.mocked(getVideoCards).mockClear()
+  await user.click(screen.getByRole('button', { name: 'Redeem' }))
+
+  await vi.waitFor(() => expect(getVideoCards).toHaveBeenCalled())
+  expect(redeemTopupCode).toHaveBeenCalledWith({ key: 'code-1' })
+  expect(input).toHaveValue('')
 })
 
 test('the way back waits for the bought cards, not for others', async () => {

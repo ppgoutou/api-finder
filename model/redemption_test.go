@@ -158,9 +158,9 @@ func setupRedeemFixture(t *testing.T, quota int) (userId int, key string) {
 func TestRedeemCreditsQuotaExactlyOnce(t *testing.T) {
 	userId, key := setupRedeemFixture(t, 500)
 
-	quota, err := Redeem(key, userId, "203.0.113.7")
+	redeemed, err := Redeem(key, userId, "203.0.113.7")
 	require.NoError(t, err)
-	assert.Equal(t, 500, quota)
+	assert.Equal(t, Redeemed{Quota: 500}, redeemed)
 
 	// The top-up log carries admin audit info like paid top-ups do.
 	var topupLog Log

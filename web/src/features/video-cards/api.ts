@@ -88,6 +88,9 @@ export type VideoCardsData = {
   /** Unix seconds; 0 when the new-user cards are not for this user. */
   new_user_ends_at?: number
   purchase_valid_days?: number
+  /** Where redemption codes are sold; empty when nowhere. */
+  code_shop_url?: string
+  code_enabled?: boolean
 }
 
 type ApiResponse<T> = { success: boolean; message?: string; data?: T }
