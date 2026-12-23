@@ -16,6 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Input } from '@/components/ui/input'
@@ -29,6 +30,8 @@ export function WorksFilterBar(props: {
   onFilterChange: (filter: WorkFilter) => void
   search: string
   onSearchChange: (search: string) => void
+  /** Actions on the listed works, after the search. */
+  children?: ReactNode
 }) {
   const { t } = useTranslation()
   const filters: { value: WorkFilter; label: string }[] = [
@@ -73,6 +76,7 @@ export function WorksFilterBar(props: {
         aria-label={t('Search by prompt or model')}
         className='w-full sm:ml-auto sm:w-60'
       />
+      {props.children}
     </div>
   )
 }

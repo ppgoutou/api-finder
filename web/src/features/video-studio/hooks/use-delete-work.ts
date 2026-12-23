@@ -35,6 +35,9 @@ export function useDeleteWork() {
   const { t } = useTranslation()
   const [hidden, setHidden] = useState(readHiddenTasks)
 
+  /** Hides a work from this browser's lists, leaving the server as it is. */
+  const hideWork = (taskId: string) => setHidden(hideTask(taskId))
+
   const deleteWork = async (taskId: string, task?: TaskLog) => {
     if (task?.properties?.console_request) {
       try {
@@ -46,7 +49,7 @@ export function useDeleteWork() {
         return
       }
     }
-    setHidden(hideTask(taskId))
+    hideWork(taskId)
   }
-  return { hidden, deleteWork }
+  return { hidden, deleteWork, hideWork }
 }

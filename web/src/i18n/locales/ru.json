@@ -10441,6 +10441,11 @@
     "Refund {{amount}}": "Возврат {{amount}}",
     "Held amount": "Удержанная сумма",
     "Charged amount": "Списанная сумма",
-    "Refund amount": "Сумма возврата"
+    "Refund amount": "Сумма возврата",
+    "Clear expired": "Очистить истёкшие",
+    "Clear all expired images?": "Очистить все истёкшие изображения?",
+    "Clear all expired videos?": "Очистить все истёкшие видео?",
+    "All expired works here, including ones not loaded yet, are removed from your works in this browser. This cannot be undone. Works that have not expired are not affected. Usage records, and any prompts kept on our servers, stay.": "Все работы с истёкшим сроком, включая ещё не загруженные, будут удалены из ваших работ в этом браузере. Это действие нельзя отменить. Остальные работы не затрагиваются. Записи об использовании и промпты, сохранённые на наших серверах, останутся.",
+    "Expired works cleared": "Истёкшие работы очищены"
   }
 }

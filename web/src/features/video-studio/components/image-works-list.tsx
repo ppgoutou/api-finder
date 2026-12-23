@@ -18,7 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Image as ImageIcon } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ConfirmDialog } from '@/components/confirm-dialog'
@@ -38,6 +38,7 @@ import type { TaskLog } from '@/features/usage-logs/types'
 import { useStudioImageWorks } from '@/stores/studio-image-works-store'
 
 import { STUDIO_WORKS_QUERY_KEY } from '../constants'
+import { useClearExpired, useSkipCleared } from '../hooks/use-clear-expired'
 import { useDeleteWork } from '../hooks/use-delete-work'
 import { useUnixNow } from '../hooks/use-expiring-works'
 import { useImageGeneration } from '../hooks/use-image-generation'
@@ -49,8 +50,10 @@ import {
   imageTaskOf,
   isFinishedTask,
   listedImageTasks,
+  matchesWork,
 } from '../lib/work-retention'
 import type { StudioDraft, StudioImage } from '../types'
+import { ClearExpiredButton } from './clear-expired-button'
 import { ImageTaskCards } from './image-task-cards'
 import { ImageWorkCard, WorkImage } from './image-work-card'
 import { WorkProgress } from './work-progress'
@@ -86,7 +89,8 @@ export function ImageWorksList(props: {
   const stopGenerating = useStudioImageWorks((state) => state.stopGenerating)
   const generate = useImageGeneration()
   const removeImage = useStudioImageWorks((state) => state.remove)
-  const { hidden, deleteWork } = useDeleteWork()
+  const { hidden, deleteWork, hideWork } = useDeleteWork()
+  const { isCleared, clearExpired } = useClearExpired('image')
   const [deleting, setDeleting] = useState<Listed | null>(null)
   const [pageSize, setPageSize] = useState(IMAGE_TASKS_PAGE_SIZE)
   const now = useUnixNow()
@@ -111,14 +115,32 @@ export function ImageWorksList(props: {
         : false,
   })
   const loaded = works.data?.items ?? []
-  const hasMore = loaded.length < (works.data?.total ?? 0)
+  const oldest = loaded.at(-1)
+  const showMore = useCallback(
+    () => setPageSize((size) => size + IMAGE_TASKS_PAGE_SIZE),
+    []
+  )
+  const hasMore = useSkipCleared({
+    hasMore: loaded.length < (works.data?.total ?? 0),
+    oldestCleared: oldest !== undefined && isCleared(oldest),
+    pageSize,
+    isFetching: works.isFetching,
+    loadMore: showMore,
+  })
   const listed: Listed[] = [
     ...images.map((image) => ({ createdAt: image.createdAt, image })),
-    ...listedImageTasks(loaded, images, hidden).map((task) => ({
-      createdAt: task.submit_time,
-      task,
-    })),
+    ...listedImageTasks(loaded, images, hidden)
+      .filter((task) => !isCleared(task))
+      .map((task) => ({ createdAt: task.submit_time, task })),
   ].sort((a, b) => b.createdAt - a.createdAt)
+  const expiredImages = images.filter(
+    (image) => imageRetention(image, now, loaded)?.state === 'expired'
+  )
+  const hasExpired =
+    expiredImages.length > 0 ||
+    listed.some(
+      (work) => 'task' in work && matchesWork(work.task, 'expired', now)
+    )
 
   // A plugin model's request also shows up as tasks; each of those takes the
   // place of one waiting card, oldest request first.
@@ -161,6 +183,16 @@ export function ImageWorksList(props: {
     )
   }, [expiredKey, addFailed, stopGenerating, t])
 
+  const clearExpiredImages = () => {
+    for (const image of expiredImages) {
+      removeImage(image.id)
+      // A task without a stored copy has no expiry of its own to be cleared by.
+      const task = imageTaskOf(image, loaded)
+      if (task && !matchesWork(task, 'expired', now)) hideWork(task.task_id)
+    }
+    clearExpired(now)
+  }
+
   const confirmDelete = () => {
     if (deleting && 'image' in deleting) {
       removeImage(deleting.image.id)
@@ -194,6 +226,13 @@ export function ImageWorksList(props: {
   }
   return (
     <>
+      {hasExpired && (
+        <ClearExpiredButton
+          kind='image'
+          className='self-end'
+          onClear={clearExpiredImages}
+        />
+      )}
       {listed.length === 0 &&
       waiting.length === 0 &&
       failedRequests.length === 0 ? (
@@ -347,7 +386,7 @@ export function ImageWorksList(props: {
           variant='outline'
           className='self-center'
           disabled={works.isFetching}
-          onClick={() => setPageSize((size) => size + IMAGE_TASKS_PAGE_SIZE)}
+          onClick={showMore}
         >
           {works.isFetching && <Spinner />}
           {t('Load more')}

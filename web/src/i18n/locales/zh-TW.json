@@ -10441,6 +10441,11 @@
     "Refund {{amount}}": "退款 {{amount}}",
     "Held amount": "預扣金額",
     "Charged amount": "實扣金額",
-    "Refund amount": "退款金額"
+    "Refund amount": "退款金額",
+    "Clear expired": "清除過期作品",
+    "Clear all expired images?": "清除全部過期圖片？",
+    "Clear all expired videos?": "清除全部過期影片？",
+    "All expired works here, including ones not loaded yet, are removed from your works in this browser. This cannot be undone. Works that have not expired are not affected. Usage records, and any prompts kept on our servers, stay.": "所有已過期的作品（包括尚未載入的）都會從此瀏覽器的「我的作品」中移除，且無法復原。未過期的作品不受影響。使用紀錄以及伺服器上保存的提示詞（如有）會保留。",
+    "Expired works cleared": "已清除過期作品"
   }
 }

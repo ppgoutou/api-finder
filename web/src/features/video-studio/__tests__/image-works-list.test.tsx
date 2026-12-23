@@ -438,6 +438,116 @@ describe('ImageWorksList image tasks', () => {
   })
 })
 
+describe('ImageWorksList clearing expired images', () => {
+  const kept = {
+    image_url: 'https://cdn.example/a.png',
+    media_expires_at: NOW + 7 * 24 * 3600,
+  }
+  const expiredTask = imageTask({
+    task_id: 'task_old',
+    image_url: 'https://cdn.example/old.png',
+    media_expires_at: NOW - 60,
+  })
+  const expiredWork = {
+    ...work,
+    id: 'img_old',
+    createdAt: NOW - 3 * 24 * 3600,
+  }
+
+  async function openClearDialog() {
+    const user = userEvent.setup()
+    await user.click(
+      await screen.findByRole('button', { name: 'Clear expired' })
+    )
+    return { user, dialog: within(screen.getByRole('alertdialog')) }
+  }
+
+  it('removes every expired image after the confirmation and keeps the others', async () => {
+    useStudioImageWorks.setState({ works: [work, expiredWork] })
+    serveTasks(imageTask(kept), expiredTask)
+    const view = renderList()
+    await waitFor(() =>
+      expect(screen.getAllByText('This image has expired')).toHaveLength(2)
+    )
+
+    const { user, dialog } = await openClearDialog()
+    await user.click(dialog.getByRole('button', { name: 'Clear expired' }))
+
+    await waitFor(() =>
+      expect(
+        screen.queryByText('This image has expired')
+      ).not.toBeInTheDocument()
+    )
+    expect(screen.getAllByRole('article')).toHaveLength(2)
+    expect(useStudioImageWorks.getState().works).toEqual([work])
+    expect(
+      screen.queryByRole('button', { name: 'Clear expired' })
+    ).not.toBeInTheDocument()
+
+    view.unmount()
+    renderList()
+    expect(
+      await screen.findByRole('img', { name: 'Image task' })
+    ).toBeInTheDocument()
+    expect(screen.queryByText('This image has expired')).not.toBeInTheDocument()
+  })
+
+  it('keeps expired images when the confirmation is cancelled', async () => {
+    useStudioImageWorks.setState({ works: [expiredWork] })
+    renderList()
+
+    const { user, dialog } = await openClearDialog()
+    await user.click(dialog.getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.getByText('This image has expired')).toBeInTheDocument()
+    expect(useStudioImageWorks.getState().works).toEqual([expiredWork])
+  })
+
+  it('offers no clearing when nothing has expired', async () => {
+    serveTasks(imageTask(kept))
+    renderList()
+
+    await screen.findByRole('img', { name: 'Image task' })
+    expect(
+      screen.queryByRole('button', { name: 'Clear expired' })
+    ).not.toBeInTheDocument()
+  })
+
+  it('does not bring a cleared image back as its task without a stored copy', async () => {
+    useStudioImageWorks.setState({
+      works: [{ ...expiredWork, taskId: 'task_1' }],
+    })
+    serveTasks(imageTask())
+    renderList()
+    await waitFor(() => expect(getUserTaskLogs).toHaveBeenCalled())
+
+    const { user, dialog } = await openClearDialog()
+    await user.click(dialog.getByRole('button', { name: 'Clear expired' }))
+
+    expect(await screen.findByText('No images yet')).toBeInTheDocument()
+  })
+
+  it('loads past cleared images to an older one that is still listed', async () => {
+    const failed = imageTask({ task_id: 'task_failed', status: 'FAILURE' })
+    vi.mocked(getUserTaskLogs).mockImplementation(
+      async (params) =>
+        ({
+          data: {
+            items:
+              params.page_size === 24 ? [expiredTask] : [expiredTask, failed],
+            total: 2,
+          },
+        }) as never
+    )
+    renderList()
+
+    const { user, dialog } = await openClearDialog()
+    await user.click(dialog.getByRole('button', { name: 'Clear expired' }))
+
+    expect(await screen.findByText('Generation failed')).toBeInTheDocument()
+  })
+})
+
 describe('ImageWorksList failed requests', () => {
   it('sends a failed request again on Retry and drops it on Dismiss', async () => {
     const request = {
