@@ -10343,6 +10343,8 @@
     "Yes. Call the model with your API key as usual and the cards are taken from your account. Cards marked as site only cannot be used this way.": "はい。いつもどおり API キーでモデルを呼び出すと、アカウントのカードが使われます。サイト専用のカードは API では使えません。",
     "Can cards be turned into balance?": "カードを残高に交換できますか？",
     "No. Cards pay for videos only, and wallet balance cannot buy cards.": "できません。カードは動画の生成にのみ使えます。残高でカードを購入することもできません。",
+    "Can I get a refund for cards?": "カードの返金はできますか？",
+    "No. Cards cannot be refunded once bought, used or not. A duplicate charge, or a refund the law requires, is still paid back: contact support.": "できません。購入後のカードは、使用の有無にかかわらず返金できません。二重請求や、法律で返金が必要な場合は、サポートまでご連絡ください。",
     "Models for video cards": "動画カードで使えるモデル",
     "Paid for with video cards instead of balance, whatever the length of the video.": "残高ではなく動画カードで利用します。動画の長さで枚数は変わりません。",
     "See video cards": "動画カードを見る",
@@ -10591,7 +10593,7 @@
     "{{count}} extra": "追加 {{count}} 枚を含む",
     "Buy for {{price}}": "{{price}} で購入",
     "Buy {{count}} video cards": "動画カードを {{count}} 枚購入",
-    "Valid for {{days}} days. Cards cannot be turned into balance.": "有効期間は {{days}} 日です。カードを残高に戻すことはできません。",
+    "Valid for {{days}} days. Cards cannot be refunded or turned into balance.": "有効期間は {{days}} 日です。返金や残高への交換はできません。",
     "Your first payment on the site brings extra cards when it buys a pack.": "サイトでの初回のお支払いでパックを購入すると、カードが追加されます。",
     "Online payment is not available right now.": "現在、オンライン決済をご利用いただけません。",
     "Send at least {{amount}} in total. If less arrives before the order ends, it is added to your balance instead of buying cards.": "合計 {{amount}} 以上を送金してください。注文の終了までに不足している場合、受け取った金額は残高に追加され、カードは付与されません。",
@@ -10615,7 +10617,7 @@
     "While video cards are in internal testing, only testers can redeem these codes.": "動画カードの社内テスト中は、テスターだけがこのコードを引き換えられます。",
     "Only admins see it. Leave it empty to use the number of cards.": "管理者だけに表示されます。空欄の場合はカードの枚数が名前になります。",
     "This code brings {{cards}} video cards. That cannot be changed.": "このコードで動画カード {{cards}} 枚が受け取れます。枚数は変更できません。",
-    "Buy a video card code in the shop, then redeem it here. A balance code only adds balance.": "ショップで動画カード用のコードを購入し、ここで引き換えてください。残高用のコードでは残高だけが増えます。",
+    "Buy a video card code in the shop, then redeem it here. Video card codes cannot be refunded. A balance code only adds balance.": "ショップで動画カード用のコードを購入し、ここで引き換えてください。動画カードのコードは返金できません。残高用のコードでは残高だけが増えます。",
     "Got {{cards}} video cards with a redemption code, code ID {{id}}": "引き換えコードで動画カードを {{cards}} 枚獲得、コード ID {{id}}"
   }
 }

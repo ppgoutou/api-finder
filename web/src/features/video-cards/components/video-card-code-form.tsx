@@ -49,7 +49,7 @@ export function VideoCardCodeForm(props: { shopUrl: string }) {
           </p>
           <p className='text-muted-foreground text-body-sm'>
             {t(
-              'Buy a video card code in the shop, then redeem it here. A balance code only adds balance.'
+              'Buy a video card code in the shop, then redeem it here. Video card codes cannot be refunded. A balance code only adds balance.'
             )}
           </p>
         </div>

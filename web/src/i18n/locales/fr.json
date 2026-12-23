@@ -10343,6 +10343,8 @@
     "Yes. Call the model with your API key as usual and the cards are taken from your account. Cards marked as site only cannot be used this way.": "Oui. Appelez le modèle avec votre clé API comme d'habitude, les cartes sont prélevées sur votre compte. Les cartes réservées au site ne peuvent pas être utilisées ainsi.",
     "Can cards be turned into balance?": "Peut-on convertir les cartes en solde ?",
     "No. Cards pay for videos only, and wallet balance cannot buy cards.": "Non. Les cartes ne servent qu'à créer des vidéos, et le solde ne permet pas d'en acheter.",
+    "Can I get a refund for cards?": "Puis-je me faire rembourser des cartes ?",
+    "No. Cards cannot be refunded once bought, used or not. A duplicate charge, or a refund the law requires, is still paid back: contact support.": "Non. Les cartes achetées ne sont pas remboursables, utilisées ou non. Un double débit ou un remboursement exigé par la loi reste remboursé : contactez le support.",
     "Models for video cards": "Modèles pour cartes vidéo",
     "Paid for with video cards instead of balance, whatever the length of the video.": "Payés avec des cartes vidéo plutôt qu'avec le solde, quelle que soit la durée de la vidéo.",
     "See video cards": "Voir les cartes vidéo",
@@ -10591,7 +10593,7 @@
     "{{count}} extra": "dont {{count}} en plus",
     "Buy for {{price}}": "Acheter pour {{price}}",
     "Buy {{count}} video cards": "Acheter {{count}} cartes vidéo",
-    "Valid for {{days}} days. Cards cannot be turned into balance.": "Valables {{days}} jours. Les cartes ne peuvent pas être converties en solde.",
+    "Valid for {{days}} days. Cards cannot be refunded or turned into balance.": "Valables {{days}} jours. Les cartes ne sont ni remboursables ni convertibles en solde.",
     "Your first payment on the site brings extra cards when it buys a pack.": "Si votre premier paiement sur le site sert à acheter un pack, vous recevez des cartes en plus.",
     "Online payment is not available right now.": "Le paiement en ligne n’est pas disponible pour le moment.",
     "Send at least {{amount}} in total. If less arrives before the order ends, it is added to your balance instead of buying cards.": "Envoyez au moins {{amount}} au total. Si le montant reçu avant la fin de la commande est inférieur, il est ajouté à votre solde et aucune carte n’est attribuée.",
@@ -10615,7 +10617,7 @@
     "While video cards are in internal testing, only testers can redeem these codes.": "Pendant le test interne des cartes vidéo, seuls les testeurs peuvent utiliser ces codes.",
     "Only admins see it. Leave it empty to use the number of cards.": "Visible uniquement par les administrateurs. Laissez vide pour utiliser le nombre de cartes.",
     "This code brings {{cards}} video cards. That cannot be changed.": "Ce code donne {{cards}} cartes vidéo. Ce nombre ne peut pas être modifié.",
-    "Buy a video card code in the shop, then redeem it here. A balance code only adds balance.": "Achetez un code de cartes vidéo dans la boutique, puis utilisez-le ici. Un code de solde n'ajoute que du solde.",
+    "Buy a video card code in the shop, then redeem it here. Video card codes cannot be refunded. A balance code only adds balance.": "Achetez un code de cartes vidéo dans la boutique, puis utilisez-le ici. Les codes de cartes vidéo ne sont pas remboursables. Un code de solde n'ajoute que du solde.",
     "Got {{cards}} video cards with a redemption code, code ID {{id}}": "{{cards}} cartes vidéo obtenues avec un code, ID du code {{id}}"
   }
 }

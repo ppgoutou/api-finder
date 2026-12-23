@@ -61,6 +61,12 @@ export function VideoCardGuide(props: { validDays: number }) {
         'No. Cards pay for videos only, and wallet balance cannot buy cards.'
       ),
     },
+    {
+      question: t('Can I get a refund for cards?'),
+      answer: t(
+        'No. Cards cannot be refunded once bought, used or not. A duplicate charge, or a refund the law requires, is still paid back: contact support.'
+      ),
+    },
   ]
   return (
     <TitledCard

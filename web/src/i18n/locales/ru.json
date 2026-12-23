@@ -10343,6 +10343,8 @@
     "Yes. Call the model with your API key as usual and the cards are taken from your account. Cards marked as site only cannot be used this way.": "Да. Вызывайте модель со своим ключом API как обычно, карты спишутся с аккаунта. Карты с пометкой «только на сайте» так использовать нельзя.",
     "Can cards be turned into balance?": "Можно ли обменять карты на баланс?",
     "No. Cards pay for videos only, and wallet balance cannot buy cards.": "Нет. Картами оплачиваются только видео, а купить карты с баланса нельзя.",
+    "Can I get a refund for cards?": "Можно ли вернуть деньги за карты?",
+    "No. Cards cannot be refunded once bought, used or not. A duplicate charge, or a refund the law requires, is still paid back: contact support.": "Нет. Деньги за купленные карты не возвращаются, даже если карты не использованы. Двойное списание и случаи, когда возврат требует закон, — исключение: напишите в поддержку.",
     "Models for video cards": "Модели за карты для видео",
     "Paid for with video cards instead of balance, whatever the length of the video.": "Оплачиваются картами для видео, а не с баланса, при любой длине видео.",
     "See video cards": "Посмотреть карты для видео",
@@ -10591,7 +10593,7 @@
     "{{count}} extra": "включая {{count}} доп.",
     "Buy for {{price}}": "Купить за {{price}}",
     "Buy {{count}} video cards": "Купить карты для видео: {{count}}",
-    "Valid for {{days}} days. Cards cannot be turned into balance.": "Срок действия: {{days}} дн. Карты нельзя обменять на баланс.",
+    "Valid for {{days}} days. Cards cannot be refunded or turned into balance.": "Срок действия: {{days}} дн. Карты нельзя вернуть или обменять на баланс.",
     "Your first payment on the site brings extra cards when it buys a pack.": "Если ваш первый платёж на сайте — покупка набора, вы получите дополнительные карты.",
     "Online payment is not available right now.": "Онлайн-оплата сейчас недоступна.",
     "Send at least {{amount}} in total. If less arrives before the order ends, it is added to your balance instead of buying cards.": "Отправьте в сумме не менее {{amount}}. Если до завершения заказа придёт меньше, сумма будет зачислена на баланс, а карты не выдаются.",
@@ -10615,7 +10617,7 @@
     "While video cards are in internal testing, only testers can redeem these codes.": "Пока карты для видео на внутреннем тестировании, активировать эти коды могут только тестировщики.",
     "Only admins see it. Leave it empty to use the number of cards.": "Видно только администраторам. Оставьте пустым, чтобы использовать число карт.",
     "This code brings {{cards}} video cards. That cannot be changed.": "Этот код даёт карты для видео: {{cards}}. Изменить это нельзя.",
-    "Buy a video card code in the shop, then redeem it here. A balance code only adds balance.": "Купите в магазине код на карты для видео и активируйте его здесь. Код на баланс пополняет только баланс.",
+    "Buy a video card code in the shop, then redeem it here. Video card codes cannot be refunded. A balance code only adds balance.": "Купите в магазине код на карты для видео и активируйте его здесь. Деньги за коды карт для видео не возвращаются. Код на баланс пополняет только баланс.",
     "Got {{cards}} video cards with a redemption code, code ID {{id}}": "По коду получены карты для видео: {{cards}}, ID кода {{id}}"
   }
 }

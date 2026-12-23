@@ -99,7 +99,7 @@ export function VideoCardPurchaseDialog(props: {
       }}
       title={t('Buy {{count}} video cards', { count: pack.cards })}
       description={t(
-        'Valid for {{days}} days. Cards cannot be turned into balance.',
+        'Valid for {{days}} days. Cards cannot be refunded or turned into balance.',
         { days: cards.purchaseValidDays }
       )}
       contentClassName='sm:max-w-md'
