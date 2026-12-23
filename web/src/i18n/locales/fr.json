@@ -10417,6 +10417,12 @@
     "Granted {{cards}} video cards to user (ID: {{id}})": "{{cards}} cartes vidéo accordées à l'utilisateur (ID : {{id}})",
     "Took back {{cards}} video cards from user (ID: {{id}})": "{{cards}} cartes vidéo reprises à l'utilisateur (ID : {{id}})",
     "Models it works with": "Modèles compatibles",
-    "Card rules": "Mode d'emploi"
+    "Card rules": "Mode d'emploi",
+    "Output video resolution": "Résolution de la vidéo générée",
+    "Public URLs of reference images": "URL publiques des images de référence",
+    "Public URLs of reference videos": "URL publiques des vidéos de référence",
+    "Public URLs of reference audio clips": "URL publiques des audios de référence",
+    "The sample creates the task, checks it every 5 seconds, then downloads the video. Put your API key in the {{variable}} environment variable first.": "L’exemple crée la tâche, la vérifie toutes les 5 secondes, puis télécharge la vidéo. Placez d’abord votre clé API dans la variable d’environnement {{variable}}.",
+    "Full video API docs": "Documentation complète de l’API vidéo"
   }
 }

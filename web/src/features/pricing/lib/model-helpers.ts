@@ -60,6 +60,20 @@ export function isImagePricingModel(model: PricingModel): boolean {
 }
 
 /**
+ * A video model is one whose task plugin declares how long a clip it
+ * generates. Video models are created through the task API, not chat.
+ */
+export function isVideoModel(model: PricingModel): boolean {
+  const limits = model.model_limits
+  if (!limits) return false
+  return (
+    limits.minDuration !== undefined ||
+    limits.maxDuration !== undefined ||
+    (limits.durations?.length ?? 0) > 0
+  )
+}
+
+/**
  * Resolve the group ratio used by model square summary prices.
  *
  * When no specific group is selected, the model square shows the best price

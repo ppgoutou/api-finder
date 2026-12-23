@@ -10417,6 +10417,12 @@
     "Granted {{cards}} video cards to user (ID: {{id}})": "Granted {{cards}} video cards to user (ID: {{id}})",
     "Took back {{cards}} video cards from user (ID: {{id}})": "Took back {{cards}} video cards from user (ID: {{id}})",
     "Models it works with": "Models it works with",
-    "Card rules": "Card rules"
+    "Card rules": "Card rules",
+    "Output video resolution": "Output video resolution",
+    "Public URLs of reference images": "Public URLs of reference images",
+    "Public URLs of reference videos": "Public URLs of reference videos",
+    "Public URLs of reference audio clips": "Public URLs of reference audio clips",
+    "The sample creates the task, checks it every 5 seconds, then downloads the video. Put your API key in the {{variable}} environment variable first.": "The sample creates the task, checks it every 5 seconds, then downloads the video. Put your API key in the {{variable}} environment variable first.",
+    "Full video API docs": "Full video API docs"
   }
 }

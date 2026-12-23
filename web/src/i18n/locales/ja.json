@@ -10417,6 +10417,12 @@
     "Granted {{cards}} video cards to user (ID: {{id}})": "ユーザー（ID：{{id}}）に動画カード {{cards}} 枚を付与しました",
     "Took back {{cards}} video cards from user (ID: {{id}})": "ユーザー（ID：{{id}}）から動画カード {{cards}} 枚を回収しました",
     "Models it works with": "対応モデル",
-    "Card rules": "ご利用案内"
+    "Card rules": "ご利用案内",
+    "Output video resolution": "出力動画の解像度",
+    "Public URLs of reference images": "参照画像の公開 URL",
+    "Public URLs of reference videos": "参照動画の公開 URL",
+    "Public URLs of reference audio clips": "参照音声の公開 URL",
+    "The sample creates the task, checks it every 5 seconds, then downloads the video. Put your API key in the {{variable}} environment variable first.": "このサンプルはタスクを作成し、5 秒ごとに状態を確認して、完了後に動画をダウンロードします。先に API キーを環境変数 {{variable}} に設定してください。",
+    "Full video API docs": "動画 API ドキュメントを見る"
   }
 }

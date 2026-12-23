@@ -17,6 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import type { PricingModel } from '../types'
+import { isVideoModel } from './model-helpers'
 import {
   hashStringToSeed,
   randomInRange,
@@ -315,8 +316,7 @@ export function buildGroupPerformance(model: PricingModel): GroupPerformance[] {
   const spec = PROFILE_SPECS[profile]
   const baseSeed = hashStringToSeed(model.model_name)
 
-  return targets
-    .slice()
+  return [...targets]
     .sort((a, b) => a.localeCompare(b))
     .map<GroupPerformance>((group) => {
       const rand = seededRandom(baseSeed ^ hashStringToSeed(group))
@@ -790,6 +790,77 @@ function apiCategoryOf(model: PricingModel): ApiCategory {
 export function buildSupportedParameters(
   model: PricingModel
 ): SupportedParameter[] {
+  if (isVideoModel(model)) {
+    // Video models take the task API's fields; the ranges are the ones the
+    // serving task plugin declares for this model.
+    const limits = model.model_limits ?? {}
+    const durations = limits.durations ?? []
+    const params: SupportedParameter[] = [
+      {
+        name: 'prompt',
+        type: 'string',
+        required: true,
+        descriptionKey: 'Text description of the desired video',
+      },
+      {
+        name: 'seconds',
+        type: 'integer',
+        enumValues: durations.length > 0 ? durations.map(String) : undefined,
+        range:
+          durations.length === 0 &&
+          limits.minDuration !== undefined &&
+          limits.maxDuration !== undefined
+            ? `${limits.minDuration} ~ ${limits.maxDuration}`
+            : undefined,
+        descriptionKey: 'Video length in seconds',
+      },
+    ]
+    const resolutions = model.billing_usage_schema?.resolution?.enum ?? []
+    if (resolutions.length > 0) {
+      params.push({
+        name: 'resolution',
+        type: 'enum',
+        enumValues: resolutions,
+        descriptionKey: 'Output video resolution',
+      })
+    }
+    if ((limits.ratios?.length ?? 0) > 0) {
+      params.push({
+        name: 'ratio',
+        type: 'enum',
+        enumValues: limits.ratios,
+        descriptionKey: 'Output aspect ratio',
+      })
+    }
+    const references = [
+      {
+        name: 'images',
+        max: limits.maxReferenceImages,
+        descriptionKey: 'Public URLs of reference images',
+      },
+      {
+        name: 'videos',
+        max: limits.maxReferenceVideos,
+        descriptionKey: 'Public URLs of reference videos',
+      },
+      {
+        name: 'audios',
+        max: limits.maxReferenceAudios,
+        descriptionKey: 'Public URLs of reference audio clips',
+      },
+    ]
+    for (const reference of references) {
+      if (!reference.max) continue
+      params.push({
+        name: reference.name,
+        type: 'array',
+        range: `≤ ${reference.max}`,
+        descriptionKey: reference.descriptionKey,
+      })
+    }
+    return params
+  }
+
   const cat = apiCategoryOf(model)
   if (cat === 'reasoning') return REASONING_PARAMS
   if (cat === 'embedding') return EMBEDDING_PARAMS
@@ -813,12 +884,20 @@ export function buildRateLimits(model: PricingModel): RateLimit[] {
   const baseSeed = hashStringToSeed(`${model.model_name}:rl`)
   const isHeavy = cat === 'image' || cat === 'video'
   const isLight = cat === 'embedding'
-  const baseRpm = isHeavy ? 60 : isLight ? 5_000 : 500
-  const baseTpm = isHeavy ? 0 : isLight ? 1_000_000 : 200_000
-  const baseRpd = isHeavy ? 1_000 : isLight ? 100_000 : 10_000
+  let baseRpm = 500
+  let baseTpm = 200_000
+  let baseRpd = 10_000
+  if (isHeavy) {
+    baseRpm = 60
+    baseTpm = 0
+    baseRpd = 1_000
+  } else if (isLight) {
+    baseRpm = 5_000
+    baseTpm = 1_000_000
+    baseRpd = 100_000
+  }
 
-  return targets
-    .slice()
+  return [...targets]
     .sort((a, b) => a.localeCompare(b))
     .map((group) => {
       const rand = seededRandom(baseSeed ^ hashStringToSeed(group))
@@ -837,6 +916,6 @@ export function formatRateLimit(value: number): string {
   if (value <= 0) return '—'
   if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`
   if (value >= 1_000)
-    return `${(value / 1_000).toFixed(value >= 10_000 ? 0 : 1)}K`
+    {return `${(value / 1_000).toFixed(value >= 10_000 ? 0 : 1)}K`}
   return value.toLocaleString()
 }

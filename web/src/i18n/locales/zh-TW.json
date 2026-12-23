@@ -10417,6 +10417,12 @@
     "Granted {{cards}} video cards to user (ID: {{id}})": "給使用者（ID：{{id}}）發放 {{cards}} 張影片卡",
     "Took back {{cards}} video cards from user (ID: {{id}})": "從使用者（ID：{{id}}）收回 {{cards}} 張影片卡",
     "Models it works with": "支援模型",
-    "Card rules": "使用說明"
+    "Card rules": "使用說明",
+    "Output video resolution": "輸出影片解析度",
+    "Public URLs of reference images": "參考圖片的公網網址",
+    "Public URLs of reference videos": "參考影片的公網網址",
+    "Public URLs of reference audio clips": "參考音訊的公網網址",
+    "The sample creates the task, checks it every 5 seconds, then downloads the video. Put your API key in the {{variable}} environment variable first.": "範例會建立任務、每 5 秒查詢一次，完成後下載影片。請先把 API 金鑰寫入環境變數 {{variable}}。",
+    "Full video API docs": "查看完整影片介面文件"
   }
 }

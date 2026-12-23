@@ -10417,6 +10417,12 @@
     "Granted {{cards}} video cards to user (ID: {{id}})": "Пользователю (ID: {{id}}) выдано карт для видео: {{cards}}",
     "Took back {{cards}} video cards from user (ID: {{id}})": "У пользователя (ID: {{id}}) изъято карт для видео: {{cards}}",
     "Models it works with": "Поддерживаемые модели",
-    "Card rules": "Правила карты"
+    "Card rules": "Правила карты",
+    "Output video resolution": "Разрешение выходного видео",
+    "Public URLs of reference images": "Публичные URL референсных изображений",
+    "Public URLs of reference videos": "Публичные URL референсных видео",
+    "Public URLs of reference audio clips": "Публичные URL референсных аудио",
+    "The sample creates the task, checks it every 5 seconds, then downloads the video. Put your API key in the {{variable}} environment variable first.": "Пример создаёт задачу, проверяет её каждые 5 секунд и затем скачивает видео. Сначала запишите API-ключ в переменную окружения {{variable}}.",
+    "Full video API docs": "Полная документация по видео API"
   }
 }
