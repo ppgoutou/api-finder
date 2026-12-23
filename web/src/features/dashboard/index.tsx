@@ -113,6 +113,12 @@ const LazyOpsDashboard = lazy(() =>
   }))
 )
 
+const LazyLiveBoard = lazy(() =>
+  import('./components/live/live-board').then((m) => ({
+    default: m.LiveBoard,
+  }))
+)
+
 const LazyFlowCharts = lazy(() =>
   import('./components/flow/flow-charts').then((m) => ({
     default: m.FlowCharts,
@@ -182,6 +188,12 @@ function PerformanceOverviewFallback() {
   )
 }
 
+const ADMIN_SECTIONS = new Set<DashboardSectionId>([
+  'users',
+  'operations',
+  'realtime',
+])
+
 const SECTION_META: Record<DashboardSectionId, { titleKey: string }> = {
   overview: {
     titleKey: 'Overview',
@@ -197,6 +209,9 @@ const SECTION_META: Record<DashboardSectionId, { titleKey: string }> = {
   },
   operations: {
     titleKey: 'Business Dashboard',
+  },
+  realtime: {
+    titleKey: 'Live board',
   },
 }
 
@@ -258,8 +273,7 @@ export function Dashboard() {
     () =>
       DASHBOARD_SECTION_IDS.filter(
         (section) =>
-          section !== 'overview' &&
-          (isAdmin || (section !== 'users' && section !== 'operations'))
+          section !== 'overview' && (isAdmin || !ADMIN_SECTIONS.has(section))
       ),
     [isAdmin]
   )
@@ -416,6 +430,13 @@ export function Dashboard() {
             <FadeIn>
               <Suspense fallback={<ModelChartsFallback />}>
                 <LazyOpsDashboard />
+              </Suspense>
+            </FadeIn>
+          )}
+          {activeSection === 'realtime' && isAdmin && (
+            <FadeIn>
+              <Suspense fallback={<ModelChartsFallback />}>
+                <LazyLiveBoard />
               </Suspense>
             </FadeIn>
           )}

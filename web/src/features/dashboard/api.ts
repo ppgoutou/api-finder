@@ -20,8 +20,12 @@ import { api } from '@/lib/api'
 
 import type {
   FlowQuotaDataItem,
+  LiveFailures,
+  LiveTasks,
+  LiveUsage,
   OpsDashboardData,
   OpsSupplierBalances,
+  OpsUpstream,
   QuotaDataItem,
 } from './types'
 
@@ -110,5 +114,51 @@ export async function getOpsSupplierBalances() {
     data: OpsSupplierBalances
     message?: string
   }>('/api/data/ops/supplier_balances')
+  return res.data
+}
+
+// The live board's readers take the browser's time zone, so "today" is the
+// administrator's calendar day.
+function liveBoardParams() {
+  return { tz_offset_minutes: -new Date().getTimezoneOffset() }
+}
+
+// Unfinished tasks by model and progress, and today's results
+export async function getLiveTasks() {
+  const res = await api.get<{
+    success: boolean
+    data: LiveTasks
+    message?: string
+  }>('/api/data/live/tasks', { params: liveBoardParams() })
+  return res.data
+}
+
+// Today's billed usage by model and channel, and the last 24 hours
+export async function getLiveUsage() {
+  const res = await api.get<{
+    success: boolean
+    data: LiveUsage
+    message?: string
+  }>('/api/data/live/usage', { params: liveBoardParams() })
+  return res.data
+}
+
+// Today's failed tasks by category and channel
+export async function getLiveFailures() {
+  const res = await api.get<{
+    success: boolean
+    data: LiveFailures
+    message?: string
+  }>('/api/data/live/failures', { params: liveBoardParams() })
+  return res.data
+}
+
+// Each channel's usage, cost and recent spending, for the days a wallet lasts
+export async function getLiveUpstream() {
+  const res = await api.get<{
+    success: boolean
+    data: OpsUpstream[]
+    message?: string
+  }>('/api/data/live/upstream', { params: liveBoardParams() })
   return res.data
 }
