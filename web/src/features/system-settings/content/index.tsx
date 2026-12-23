@@ -21,7 +21,6 @@ import type { ContentSettings, SystemOption } from '../types'
 import {
   CONTENT_DEFAULT_SECTION,
   getContentSectionContent,
-  getContentSectionMeta,
 } from './section-registry.tsx'
 
 const defaultContentSettings: ContentSettings = {
@@ -89,7 +88,6 @@ export function ContentSettings() {
       defaultSettings={defaultContentSettings}
       defaultSection={CONTENT_DEFAULT_SECTION}
       getSectionContent={getContentSectionContent}
-      getSectionMeta={getContentSectionMeta}
       loadingMessage='Loading content settings...'
       resolveSettings={resolveContentSettings}
     />
