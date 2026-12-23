@@ -29,6 +29,12 @@ const DASHBOARD_SECTIONS = [
     build: () => null,
   },
   {
+    id: 'realtime',
+    titleKey: 'Live board',
+    adminOnly: true,
+    build: () => null,
+  },
+  {
     id: 'operations',
     titleKey: 'Business Dashboard',
     adminOnly: true,

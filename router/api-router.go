@@ -425,6 +425,10 @@ func SetApiRouter(router *gin.Engine) {
 		dataRoute.GET("/flow/self", middleware.UserAuth(), controller.GetUserFlowQuotaDates)
 		dataRoute.GET("/ops", middleware.AdminAuth(), controller.GetOpsDashboard)
 		dataRoute.GET("/ops/supplier_balances", middleware.AdminAuth(), controller.GetOpsSupplierBalances)
+		dataRoute.GET("/live/tasks", middleware.AdminAuth(), controller.GetLiveTasks)
+		dataRoute.GET("/live/usage", middleware.AdminAuth(), controller.GetLiveUsage)
+		dataRoute.GET("/live/failures", middleware.AdminAuth(), controller.GetLiveFailures)
+		dataRoute.GET("/live/upstream", middleware.AdminAuth(), controller.GetLiveUpstream)
 
 		logRoute.Use(middleware.CORS(), middleware.CriticalRateLimit())
 		{

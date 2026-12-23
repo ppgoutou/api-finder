@@ -477,3 +477,65 @@ export interface OpsDashboardData {
   topup_tiers: OpsTopupTier[]
   model_durations: OpsModelDuration[]
 }
+
+/** Running tasks of one model that report the same progress. */
+export interface LiveProgressCount {
+  progress: number
+  count: number
+  /** How many of them have run longer than five minutes. */
+  overdue: number
+}
+
+export interface LiveTaskModel {
+  /** Empty when the task names no model. */
+  model_name: string
+  queued: number
+  running: number
+  overdue: number
+  progress: LiveProgressCount[]
+}
+
+/** The task state right now, plus the results of today's tasks. */
+export interface LiveTasks {
+  now: number
+  queued: number
+  running: number
+  overdue: number
+  queued_longest_seconds: number
+  success: number
+  failure: number
+  models: LiveTaskModel[]
+}
+
+export interface LiveUsageRow {
+  name: string
+  channel_id?: number
+  count: number
+  quota: number
+}
+
+/** What users were billed today, net of refunds, and the last 24 hours. */
+export interface LiveUsage {
+  now: number
+  quota: number
+  count: number
+  rpm: number
+  tpm: number
+  models: LiveUsageRow[]
+  channels: LiveUsageRow[]
+  /** 24 hours, oldest first; start is the hour's first second. */
+  hours: { start: number; count: number }[]
+}
+
+export interface LiveFailureGroup {
+  category?: string
+  channel_id?: number
+  name?: string
+  count: number
+}
+
+export interface LiveFailures {
+  total: number
+  categories: LiveFailureGroup[]
+  channels: LiveFailureGroup[]
+}
