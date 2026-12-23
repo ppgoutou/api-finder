@@ -16,59 +16,63 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import type { VideoCardSettings } from '@/features/video-cards/api'
+import type {
+  PerVideoModel,
+  VideoCardPoolItem,
+  VideoCardSettings,
+} from '@/features/video-cards/api'
 
-/** The settings as the form edits them: every number is still text. */
+/** One model of the pool as the form edits it. */
+export interface PoolRowDraft {
+  model: string
+  /** Cards per video of a model without a choice of resolution. */
+  cards: number
+  /** Cards per video at each resolution; 0 is not offered for cards. */
+  resolutions: Array<{ resolution: string; cards: number }>
+}
+
+/** The settings as the form edits them: typed numbers are still text. */
 export interface VideoCardSettingsDraft {
   enabled: boolean
   /** User IDs separated by commas, spaces or new lines. */
   testers: string
-  pool: Array<{ model: string; cards: string; resolutions: string }>
+  pool: PoolRowDraft[]
   packs: Array<{ cards: string; price: string; recommended: boolean }>
   purchaseDays: string
   giftDays: string
 }
 
 /** Most cards one video may cost; the server refuses more. */
-const MAX_CARDS_PER_VIDEO = 20
+export const MAX_CARDS_PER_VIDEO = 20
 
-/** "480p:2, 1080p:3" for a model's per-resolution card costs. */
-export function formatResolutionCards(
-  cards: Record<string, number> | undefined
-): string {
-  return Object.entries(cards ?? {})
-    .map(([resolution, count]) => `${resolution}:${count}`)
-    .join(', ')
+/** Cards for one video of a model, from its saved entry; 0 is not offered. */
+function cardsAt(item: VideoCardPoolItem, resolution: string): number {
+  return item.resolution_cards?.[resolution] ?? item.cards
 }
 
 /**
- * Reads "480p:2, 1080p:3" back into a map with lowercase resolutions, or null
- * when an entry is not `resolution:whole number` within the card limit.
+ * A pool row with one card count per resolution. A model still on sale has
+ * the resolutions it offers now; one that left keeps those that were saved.
  */
-export function parseResolutionCards(
-  text: string
-): Record<string, number> | null {
-  const result: Record<string, number> = {}
-  for (const part of text.split(/[,，\n]/)) {
-    const entry = part.trim()
-    if (!entry) continue
-    const [resolution, count, ...rest] = entry.split(/[:：]/)
-    const cards = Number(count)
-    const key = (resolution ?? '').trim().toLowerCase()
-    if (
-      rest.length > 0 ||
-      !key ||
-      count === undefined ||
-      count.trim() === '' ||
-      !Number.isInteger(cards) ||
-      cards < 0 ||
-      cards > MAX_CARDS_PER_VIDEO
-    ) {
-      return null
-    }
-    result[key] = cards
+function poolRowFromItem(
+  item: VideoCardPoolItem,
+  offered: PerVideoModel | undefined
+): PoolRowDraft {
+  const resolutions =
+    offered?.resolutions ?? Object.keys(item.resolution_cards ?? {})
+  return {
+    model: item.model,
+    cards: item.cards,
+    resolutions: resolutions.map((resolution) => ({
+      resolution,
+      cards: cardsAt(item, resolution),
+    })),
   }
-  return result
+}
+
+/** The row of a newly picked model: one card a video at every resolution. */
+export function poolRowForModel(model: PerVideoModel): PoolRowDraft {
+  return poolRowFromItem({ model: model.model, cards: 1 }, model)
 }
 
 /** User IDs from free text, or null when something is not a positive ID. */
@@ -89,11 +93,12 @@ export function draftFromVideoCardSettings(
   return {
     enabled: settings.enabled,
     testers: settings.tester_user_ids.join(', '),
-    pool: settings.pool.map((item) => ({
-      model: item.model,
-      cards: String(item.cards),
-      resolutions: formatResolutionCards(item.resolution_cards),
-    })),
+    pool: settings.pool.map((item) =>
+      poolRowFromItem(
+        item,
+        settings.models?.find((offered) => offered.model === item.model)
+      )
+    ),
     packs: settings.packs.map((pack) => ({
       cards: String(pack.cards),
       price: String(pack.price_cny),
@@ -126,25 +131,30 @@ export function videoCardSettingsFromDraft(
   const models = new Set<string>()
   const pool: VideoCardSettings['pool'] = []
   for (const row of draft.pool) {
-    const model = row.model.trim()
-    const cards = wholeNumber(row.cards, 0, MAX_CARDS_PER_VIDEO)
-    const resolutionCards = parseResolutionCards(row.resolutions)
-    if (!model || models.has(model)) {
-      return { error: 'Each pool model needs a name, listed once' }
+    if (!row.model || models.has(row.model)) {
+      return { error: 'Each pool model can be listed only once' }
     }
-    if (cards === null || !resolutionCards) {
-      return {
-        error:
-          'Cards per video must be whole numbers from 0 to 20, with resolutions written like 720p:2',
+    models.add(row.model)
+    if (row.resolutions.length === 0) {
+      if (row.cards <= 0) {
+        return {
+          error: 'Each pool model needs at least one resolution on offer',
+        }
       }
+      pool.push({ model: row.model, cards: row.cards })
+      continue
     }
-    models.add(model)
+    if (row.resolutions.every((entry) => entry.cards <= 0)) {
+      return { error: 'Each pool model needs at least one resolution on offer' }
+    }
+    // The model's own count is what a resolution added later would cost, so
+    // it stays 0: a new resolution is not offered until it is set here.
     pool.push({
-      model,
-      cards,
-      ...(Object.keys(resolutionCards).length > 0
-        ? { resolution_cards: resolutionCards }
-        : {}),
+      model: row.model,
+      cards: 0,
+      resolution_cards: Object.fromEntries(
+        row.resolutions.map((entry) => [entry.resolution, entry.cards])
+      ),
     })
   }
   const sizes = new Set<number>()

@@ -43,13 +43,13 @@ import { SettingsSwitchField } from '../components/settings-form-layout'
 import { SettingsPageFormActions } from '../components/settings-page-context'
 import { SettingsSection } from '../components/settings-section'
 import { VideoCardCostOverview } from './video-card-costs'
+import { VideoCardPoolEditor } from './video-card-pool-editor'
 import {
   draftFromVideoCardSettings,
   videoCardSettingsFromDraft,
   type VideoCardSettingsDraft,
 } from './video-card-settings'
 
-type PoolRow = VideoCardSettingsDraft['pool'][number]
 type PackRow = VideoCardSettingsDraft['packs'][number]
 
 function replaceAt<T>(rows: T[], index: number, patch: Partial<T>): T[] {
@@ -186,8 +186,6 @@ function SettingsEditor(props: {
   const [saving, setSaving] = useState(false)
   const update = (patch: Partial<VideoCardSettingsDraft>) =>
     setDraft((current) => ({ ...current, ...patch }))
-  const updatePool = (index: number, patch: Partial<PoolRow>) =>
-    update({ pool: replaceAt(draft.pool, index, patch) })
   const updatePack = (index: number, patch: Partial<PackRow>) =>
     update({ packs: replaceAt(draft.packs, index, patch) })
 
@@ -267,81 +265,14 @@ function SettingsEditor(props: {
         <SubHeading
           title={t('Card pool')}
           hint={t(
-            'Models testers pay for with cards. Cards per video applies to every resolution unless one is listed, such as 1080p:2, 4k:0. 0 means not offered for cards.'
+            'Pick from the models charged per video, then choose how many cards a video takes at each resolution.'
           )}
         />
-        {draft.pool.map((row, index) => (
-          <div
-            // Rows have no identity of their own until they are saved.
-            // eslint-disable-next-line react/no-array-index-key
-            key={index}
-            className='grid items-end gap-2 sm:grid-cols-[minmax(0,2fr)_6rem_minmax(0,2fr)_auto]'
-          >
-            <div className='flex flex-col gap-1.5'>
-              <Label htmlFor={`video-card-pool-model-${index}`}>
-                {t('Model name')}
-              </Label>
-              <Input
-                id={`video-card-pool-model-${index}`}
-                value={row.model}
-                onChange={(event) =>
-                  updatePool(index, { model: event.target.value })
-                }
-              />
-            </div>
-            <div className='flex flex-col gap-1.5'>
-              <Label htmlFor={`video-card-pool-cards-${index}`}>
-                {t('Cards per video')}
-              </Label>
-              <Input
-                id={`video-card-pool-cards-${index}`}
-                inputMode='numeric'
-                value={row.cards}
-                onChange={(event) =>
-                  updatePool(index, { cards: event.target.value })
-                }
-              />
-            </div>
-            <div className='flex flex-col gap-1.5'>
-              <Label htmlFor={`video-card-pool-resolutions-${index}`}>
-                {t('By resolution (optional)')}
-              </Label>
-              <Input
-                id={`video-card-pool-resolutions-${index}`}
-                value={row.resolutions}
-                placeholder='1080p:2, 4k:0'
-                onChange={(event) =>
-                  updatePool(index, { resolutions: event.target.value })
-                }
-              />
-            </div>
-            <Button
-              type='button'
-              variant='ghost'
-              size='icon'
-              aria-label={t('Remove')}
-              onClick={() =>
-                update({ pool: draft.pool.filter((_, at) => at !== index) })
-              }
-            >
-              <Trash2 aria-hidden />
-            </Button>
-          </div>
-        ))}
-        <Button
-          type='button'
-          variant='outline'
-          size='sm'
-          className='self-start'
-          onClick={() =>
-            update({
-              pool: [...draft.pool, { model: '', cards: '1', resolutions: '' }],
-            })
-          }
-        >
-          <Plus aria-hidden />
-          {t('Add a model')}
-        </Button>
+        <VideoCardPoolEditor
+          rows={draft.pool}
+          models={props.settings.models ?? []}
+          onChange={(pool) => update({ pool })}
+        />
       </div>
 
       <div className='flex flex-col gap-3'>

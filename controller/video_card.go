@@ -167,6 +167,9 @@ type videoCardSettings struct {
 	GiftValidDays     int                               `json:"gift_valid_days"`
 	// Testers describes TesterUserIds for the settings page; it is not saved.
 	Testers []videoCardTester `json:"testers,omitempty"`
+	// Models are the per-video models on sale, which the pool is picked from;
+	// they are not saved either.
+	Models []model.PerVideoModel `json:"models,omitempty"`
 }
 
 func currentVideoCardSettings() videoCardSettings {
@@ -179,6 +182,7 @@ func currentVideoCardSettings() videoCardSettings {
 		PurchaseValidDays: setting.ValidDays(false),
 		GiftValidDays:     setting.ValidDays(true),
 		Testers:           make([]videoCardTester, 0, len(setting.TesterUserIds)),
+		Models:            model.PerVideoModels(model.GetPricing()),
 	}
 	if settings.TesterUserIds == nil {
 		settings.TesterUserIds = []int{}

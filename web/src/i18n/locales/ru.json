@@ -10395,9 +10395,6 @@
     "#{{id}} {{name}} · {{count}} cards": "#{{id}} {{name}} · карт: {{count}}",
     "Unknown user": "Неизвестный пользователь",
     "Card pool": "Пул карт",
-    "Models testers pay for with cards. Cards per video applies to every resolution unless one is listed, such as 1080p:2, 4k:0. 0 means not offered for cards.": "Модели, за которые тестировщики платят картами. Число карт за видео действует для всех разрешений, кроме указанных отдельно, например 1080p:2, 4k:0. 0 — картами не оплачивается.",
-    "Cards per video": "Карт за видео",
-    "By resolution (optional)": "По разрешению (необязательно)",
     "Add a model": "Добавить модель",
     "Card packs": "Наборы карт",
     "What testers can exchange with wallet balance. Leave empty to offer no pack.": "Что тестировщики могут обменять с баланса кошелька. Оставьте пустым, чтобы не предлагать наборы.",
@@ -10409,8 +10406,6 @@
     "Give or take back cards": "Выдать или изъять карты",
     "Takes effect at once, without saving. Taking back removes unused cards only.": "Действует сразу, без сохранения. Изымаются только неиспользованные карты.",
     "Tester IDs must be user IDs separated by commas": "Тестировщики указываются как ID пользователей через запятую",
-    "Each pool model needs a name, listed once": "У каждой модели пула должно быть имя, указанное один раз",
-    "Cards per video must be whole numbers from 0 to 20, with resolutions written like 720p:2": "Число карт за видео — целое от 0 до 20, разрешения записываются как 720p:2",
     "Each pack needs its own number of cards": "У каждого набора должно быть своё число карт",
     "Each pack needs a price in yuan": "У каждого набора должна быть цена в юанях",
     "Validity must be a whole number of days": "Срок действия — целое число дней",
@@ -10456,6 +10451,14 @@
     "{{year}}, AI video and images": "{{year}}: ИИ-видео и изображения",
     "online or by API": "онлайн или через API",
     "Video, image and chat models with one API key. Pay as you go, no subscription.": "Модели для видео, изображений и чата с одним API-ключом. Оплата по факту, без подписки.",
-    "Get API key": "Получить API-ключ"
+    "Get API key": "Получить API-ключ",
+    "Pick from the models charged per video, then choose how many cards a video takes at each resolution.": "Выберите модели с оплатой за видео, затем укажите, сколько карт стоит видео в каждом разрешении.",
+    "Not offered": "Не предлагается",
+    "No longer sold per video": "Больше не продаётся за видео",
+    "Each video": "За каждое видео",
+    "No model is sold per video right now": "Сейчас нет моделей с оплатой за видео",
+    "Every per-video model is in the pool": "Все модели с оплатой за видео уже в пуле",
+    "Each pool model can be listed only once": "Каждую модель можно добавить только один раз",
+    "Each pool model needs at least one resolution on offer": "У каждой модели должно быть доступно хотя бы одно разрешение"
   }
 }

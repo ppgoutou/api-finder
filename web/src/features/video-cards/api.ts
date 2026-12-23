@@ -106,6 +106,16 @@ export async function exchangeVideoCards(
 
 export type VideoCardTester = { id: number; username: string; cards: number }
 
+/** A model on sale at one price per video, which the pool may take in. */
+export type PerVideoModel = {
+  model: string
+  display_name?: string
+  /** Lowercase; empty when the model has no choice of resolution. */
+  resolutions: string[]
+  /** Refuses new requests for now. */
+  unavailable?: boolean
+}
+
 export type VideoCardSettings = {
   enabled: boolean
   tester_user_ids: number[]
@@ -114,6 +124,8 @@ export type VideoCardSettings = {
   purchase_valid_days: number
   gift_valid_days: number
   testers?: VideoCardTester[]
+  /** What the pool can be picked from; read only. */
+  models?: PerVideoModel[]
 }
 
 export async function getVideoCardSettings(): Promise<

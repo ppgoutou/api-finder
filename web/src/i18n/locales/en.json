@@ -10395,9 +10395,6 @@
     "#{{id}} {{name}} · {{count}} cards": "#{{id}} {{name}} · {{count}} cards",
     "Unknown user": "Unknown user",
     "Card pool": "Card pool",
-    "Models testers pay for with cards. Cards per video applies to every resolution unless one is listed, such as 1080p:2, 4k:0. 0 means not offered for cards.": "Models testers pay for with cards. Cards per video applies to every resolution unless one is listed, such as 1080p:2, 4k:0. 0 means not offered for cards.",
-    "Cards per video": "Cards per video",
-    "By resolution (optional)": "By resolution (optional)",
     "Add a model": "Add a model",
     "Card packs": "Card packs",
     "What testers can exchange with wallet balance. Leave empty to offer no pack.": "What testers can exchange with wallet balance. Leave empty to offer no pack.",
@@ -10409,8 +10406,6 @@
     "Give or take back cards": "Give or take back cards",
     "Takes effect at once, without saving. Taking back removes unused cards only.": "Takes effect at once, without saving. Taking back removes unused cards only.",
     "Tester IDs must be user IDs separated by commas": "Tester IDs must be user IDs separated by commas",
-    "Each pool model needs a name, listed once": "Each pool model needs a name, listed once",
-    "Cards per video must be whole numbers from 0 to 20, with resolutions written like 720p:2": "Cards per video must be whole numbers from 0 to 20, with resolutions written like 720p:2",
     "Each pack needs its own number of cards": "Each pack needs its own number of cards",
     "Each pack needs a price in yuan": "Each pack needs a price in yuan",
     "Validity must be a whole number of days": "Validity must be a whole number of days",
@@ -10456,6 +10451,14 @@
     "{{year}}, AI video and images": "{{year}}, AI video and images",
     "online or by API": "online or by API",
     "Video, image and chat models with one API key. Pay as you go, no subscription.": "Video, image and chat models with one API key. Pay as you go, no subscription.",
-    "Get API key": "Get API key"
+    "Get API key": "Get API key",
+    "Pick from the models charged per video, then choose how many cards a video takes at each resolution.": "Pick from the models charged per video, then choose how many cards a video takes at each resolution.",
+    "Not offered": "Not offered",
+    "No longer sold per video": "No longer sold per video",
+    "Each video": "Each video",
+    "No model is sold per video right now": "No model is sold per video right now",
+    "Every per-video model is in the pool": "Every per-video model is in the pool",
+    "Each pool model can be listed only once": "Each pool model can be listed only once",
+    "Each pool model needs at least one resolution on offer": "Each pool model needs at least one resolution on offer"
   }
 }

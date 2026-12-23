@@ -10395,9 +10395,6 @@
     "#{{id}} {{name}} · {{count}} cards": "#{{id}} {{name}} · {{count}} 張",
     "Unknown user": "未知使用者",
     "Card pool": "卡池",
-    "Models testers pay for with cards. Cards per video applies to every resolution unless one is listed, such as 1080p:2, 4k:0. 0 means not offered for cards.": "內測帳號用卡支付的模型。「每支影片張數」對所有解析度生效，單獨列出的解析度除外，例如 1080p:2, 4k:0。填 0 表示不支援用卡。",
-    "Cards per video": "每支影片張數",
-    "By resolution (optional)": "依解析度（選填）",
     "Add a model": "新增模型",
     "Card packs": "影片卡禮包",
     "What testers can exchange with wallet balance. Leave empty to offer no pack.": "內測帳號可以用錢包餘額兌換的禮包。不填則不提供兌換。",
@@ -10409,8 +10406,6 @@
     "Give or take back cards": "發卡與收回",
     "Takes effect at once, without saving. Taking back removes unused cards only.": "立即生效，不需要點儲存。收回只會扣掉還沒用的卡。",
     "Tester IDs must be user IDs separated by commas": "內測名單請填寫用逗號分隔的使用者 ID",
-    "Each pool model needs a name, listed once": "卡池裡每個模型都要填名稱，且不能重複",
-    "Cards per video must be whole numbers from 0 to 20, with resolutions written like 720p:2": "每支影片張數須為 0 到 20 的整數，解析度依 720p:2 的格式填寫",
     "Each pack needs its own number of cards": "每個禮包的張數要填寫，且不能重複",
     "Each pack needs a price in yuan": "每個禮包都要填寫價格（元）",
     "Validity must be a whole number of days": "有效期須為整數天數",
@@ -10456,6 +10451,14 @@
     "{{year}}, AI video and images": "{{year}}，AI 影片和圖片，",
     "online or by API": "線上生成或 API 接入",
     "Video, image and chat models with one API key. Pay as you go, no subscription.": "一組 API 金鑰，呼叫影片、圖片和對話模型。按量付費，無需訂閱。",
-    "Get API key": "取得 API 金鑰"
+    "Get API key": "取得 API 金鑰",
+    "Pick from the models charged per video, then choose how many cards a video takes at each resolution.": "從按條計費的模型裡選，再選每個解析度的影片用幾張卡。",
+    "Not offered": "不開放",
+    "No longer sold per video": "已不再按條販售",
+    "Each video": "每個影片",
+    "No model is sold per video right now": "目前沒有按條計費的模型",
+    "Every per-video model is in the pool": "按條模型都已加入卡池",
+    "Each pool model can be listed only once": "同一個模型只能加入一次",
+    "Each pool model needs at least one resolution on offer": "每個模型至少要開放一個解析度"
   }
 }
