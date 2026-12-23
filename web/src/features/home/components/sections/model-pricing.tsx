@@ -17,7 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { Link } from '@tanstack/react-router'
-import { useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
@@ -105,6 +105,7 @@ export function ModelPricing() {
   const { t } = useTranslation()
   const allSeries = useVideoSeriesPricing()
   const [kind, setKind] = useState<PricingKind>('video')
+  const othersLabelId = useId()
 
   const byKind = useMemo(() => {
     const video = allSeries.filter((series) => series.unit === 'second')
@@ -133,7 +134,12 @@ export function ModelPricing() {
       video: {
         series: video,
         rows: videoRows,
-        others: video.flatMap((series) => series.perVideoModels),
+        others: video.flatMap((series) =>
+          series.perVideoModels.map((model) => ({
+            name: model.displayName,
+            icon: model.icon ?? series.icon,
+          }))
+        ),
       },
       image: {
         series: image,
@@ -147,14 +153,17 @@ export function ModelPricing() {
         })),
         others: allImages
           .filter((row) => !picked.has(row.modelName))
-          .map((row) => row.displayName),
+          .map((row) => ({ name: row.displayName, icon: row.icon })),
       },
     }
   }, [allSeries])
   const shown = byKind[kind]
   const isImage = kind === 'image'
   // Two lines of one model can share a display name.
-  const otherNames = [...new Set(shown.others)]
+  const others = shown.others.filter(
+    (model, index, all) =>
+      all.findIndex((other) => other.name === model.name) === index
+  )
 
   const headlineDiscount = byKind.video.series.reduce<
     SeriesPriceRow['discount']
@@ -382,43 +391,37 @@ export function ModelPricing() {
           />
         )}
 
-        {otherNames.length > 0 && (
-          <div className='mt-5 flex flex-wrap items-center gap-2 text-sm'>
-            <span className='text-muted-foreground'>
-              {isImage ? t('More image models:') : t('Billed per video:')}
-            </span>
-            <ul
-              aria-label={
-                isImage ? t('More image models:') : t('Billed per video:')
-              }
-              className='contents'
-            >
-              {otherNames.map((name) => (
-                <li
-                  key={name}
-                  className='bg-muted rounded-full px-3 py-1 font-medium whitespace-nowrap'
-                >
-                  {name}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-
-        <p className='text-muted-foreground mt-4 flex flex-wrap items-center justify-between gap-3 text-sm'>
-          <span>
-            {t(
-              'Prices per resolution and every model are in the model square.'
-            )}
-          </span>
+        <div className='mt-5 flex flex-col gap-4 text-sm md:flex-row md:items-center md:justify-between'>
+          {others.length > 0 && (
+            <div className='flex min-w-0 flex-wrap items-center gap-2'>
+              <span id={othersLabelId} className='text-muted-foreground'>
+                {t('More models:')}
+              </span>
+              <ul aria-labelledby={othersLabelId} className='contents'>
+                {others.map((model) => (
+                  <li
+                    key={model.name}
+                    className='bg-muted flex items-center gap-1.5 rounded-full px-3 py-1 font-medium whitespace-nowrap'
+                  >
+                    {model.icon && (
+                      <span aria-hidden='true' className='flex shrink-0'>
+                        {getLobeIcon(model.icon, 16)}
+                      </span>
+                    )}
+                    {model.name}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <Link
             to='/pricing'
             search={{ modelType: kind }}
-            className='text-brand dark:text-brand-on-dark font-semibold hover:underline'
+            className='text-brand dark:text-brand-on-dark shrink-0 font-semibold hover:underline md:ms-auto'
           >
             {t('See more model prices in the model square')} →
           </Link>
-        </p>
+        </div>
       </div>
     </section>
   )

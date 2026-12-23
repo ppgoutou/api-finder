@@ -390,11 +390,16 @@ describe('home model pricing', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('names models billed per video under the table instead of giving them a row', async () => {
+  it('names models billed per video, with their logos, under the table instead of giving them a row', async () => {
     mockPricingApi(
       [
         secondModel('G-seedance-2.5', { '480p': 0.2 }),
-        { ...PER_VIDEO, model_name: 'seedance-flat', display_name: 'Flat' },
+        {
+          ...PER_VIDEO,
+          model_name: 'seedance-flat',
+          display_name: 'Flat',
+          icon: 'Moss',
+        },
         { ...PER_VIDEO, display_name: 'Gemini Omni' },
       ],
       [
@@ -405,13 +410,15 @@ describe('home model pricing', () => {
     renderPricing()
 
     await seriesRow('Seedance 2.5')
-    expect(seriesNames()).toEqual(['SSeedance 2.5'])
-    const others = screen.getByRole('list', { name: 'Billed per video:' })
-    expect(
-      within(others)
-        .getAllByRole('listitem')
-        .map((item) => item.textContent)
-    ).toEqual(['Flat', 'Gemini Omni'])
+    expect(seriesNames()).toEqual(['Seedance 2.5'])
+    const others = screen.getByRole('list', { name: 'More models:' })
+    const items = within(others).getAllByRole('listitem')
+    expect(items.map((item) => item.textContent)).toEqual([
+      'Flat',
+      'Gemini Omni',
+    ])
+    expect(items[0].querySelector('img')).toBeInTheDocument()
+    expect(items[1].querySelector('img')).not.toBeInTheDocument()
   })
 
   it('leaves the 10-second price out when the model cannot make a 10-second clip', async () => {
@@ -455,7 +462,7 @@ describe('home model pricing', () => {
     await seriesRow('banana-1')
     expect(seriesNames()).toEqual(['bbanana-1', 'bbanana-2', 'ggpt-1'])
     expect(
-      screen.getByRole('list', { name: 'More image models:' })
+      screen.getByRole('list', { name: 'More models:' })
     ).toHaveTextContent('banana-3')
   })
 

@@ -105,8 +105,8 @@ export type VideoSeriesPricing = {
   lowest: SeriesPriceRow | null
   /** Cheapest option among models billed per video. */
   perVideo: SeriesPriceRow | null
-  /** Names visitors see for the models billed per video, in category order. */
-  perVideoModels: string[]
+  /** The models billed per video, in category order. */
+  perVideoModels: Pick<SeriesPriceRow, 'displayName' | 'icon'>[]
   /**
    * No model of the series is billed per second, so the per-video price is
    * the headline and the rows list per-video prices.
@@ -315,7 +315,7 @@ export function useVideoSeriesPricing(): VideoSeriesPricing[] {
     const aspectRatios = new Set<string>()
     const perVideoModels = ordered
       .filter((model) => getPerVideoPricing(model)?.rows.length)
-      .map(modelDisplayName)
+      .map((model) => modelInfo(model.model_name))
     for (const model of models) {
       const ratio = getDisplayGroupRatio(model)
       const exact = getVideoPricing(model)
