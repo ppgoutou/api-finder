@@ -157,6 +157,13 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
         enabledBy: ['welcome_gift_setting.enabled'],
       },
       {
+        titleKey: 'Video cards',
+        descriptionKey: 'Testers, card pool, packs and handing out cards',
+        path: `${BASE}/billing/video-cards`,
+        aliases: ['Card pool', 'Card packs'],
+        enabledBy: ['video_card_setting.enabled'],
+      },
+      {
         titleKey: 'Credit and referral rewards',
         descriptionKey: 'Sign-up credit and referral commission',
         path: `${BASE}/billing/quota`,

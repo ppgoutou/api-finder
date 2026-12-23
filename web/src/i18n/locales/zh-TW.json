@@ -10423,6 +10423,7 @@
     "Public URLs of reference videos": "參考影片的公網網址",
     "Public URLs of reference audio clips": "參考音訊的公網網址",
     "The sample creates the task, checks it every 5 seconds, then downloads the video. Put your API key in the {{variable}} environment variable first.": "範例會建立任務、每 5 秒查詢一次，完成後下載影片。請先把 API 金鑰寫入環境變數 {{variable}}。",
-    "Full video API docs": "查看完整影片介面文件"
+    "Full video API docs": "查看完整影片介面文件",
+    "Testers, card pool, packs and handing out cards": "內測名單、卡池、禮包和發卡"
   }
 }
