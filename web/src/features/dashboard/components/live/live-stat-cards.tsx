@@ -44,8 +44,6 @@ const SPARK_HEIGHT = 32
 export interface LiveHistory {
   queued: number[]
   running: number[]
-  success: number[]
-  failure: number[]
 }
 
 type Tone = 'warning' | 'brand' | 'success' | 'destructive'
@@ -64,6 +62,8 @@ function LiveStatCard(props: {
   value: string
   loading: boolean
   history: number[]
+  /** What the trend line covers, as a hover and screen reader text. */
+  historyLabel?: string
   children?: ReactNode
 }) {
   const Icon = props.icon
@@ -93,8 +93,11 @@ function LiveStatCard(props: {
               'h-7 max-w-22 min-w-0 flex-1 overflow-visible',
               TONES[props.tone]
             )}
-            aria-hidden='true'
+            role={props.historyLabel ? 'img' : undefined}
+            aria-label={props.historyLabel}
+            aria-hidden={props.historyLabel ? undefined : 'true'}
           >
+            {props.historyLabel && <title>{props.historyLabel}</title>}
             <polyline
               points={points}
               fill='none'
@@ -124,6 +127,10 @@ export function LiveStatCards(props: {
   const { t, i18n } = useTranslation()
   const locale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
   const tasks = props.tasks
+  // Finished tasks have a history on the server, so their lines show the
+  // last 24 hours; the queue and the running count only exist in the moment
+  // and are drawn from what this page has seen.
+  const hours = tasks?.hours ?? []
   const number = (value: number | undefined) => formatNumber(value ?? 0, locale)
   const rate = liveSuccessRate(tasks?.success ?? 0, tasks?.failure ?? 0)
   const longest = tasks?.queued_longest_seconds ?? 0
@@ -190,7 +197,8 @@ export function LiveStatCards(props: {
         label={t('Completed today')}
         value={number(tasks?.success)}
         loading={props.loading}
-        history={props.history.success}
+        history={hours.map((hour) => hour.success)}
+        historyLabel={t('Last 24 hours')}
       >
         {rate == null ? (
           t('No finished tasks yet')
@@ -209,7 +217,8 @@ export function LiveStatCards(props: {
         label={t('Failed today')}
         value={number(tasks?.failure)}
         loading={props.loading}
-        history={props.history.failure}
+        history={hours.map((hour) => hour.failure)}
+        historyLabel={t('Last 24 hours')}
       >
         <Button
           variant='link'

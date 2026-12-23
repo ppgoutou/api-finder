@@ -111,6 +111,15 @@ func TestGetLiveTasksGroupsUnfinishedTasksByModelAndProgress(t *testing.T) {
 			{ModelName: "image-b", Running: 1, Progress: []LiveProgressCount{{Progress: 0, Count: 1}}},
 		}, result.Models)
 
+		// The hour of the day's first second holds two successes and a failure,
+		// the hour before it yesterday's success; unfinished tasks are in no hour.
+		hour := liveTestNow - liveTestNow%3600
+		require.Len(t, result.Hours, 24)
+		assert.Equal(t, hour-23*3600, result.Hours[0].Start)
+		assert.Equal(t, LiveTaskHour{Start: liveTestDayStart, Success: 2, Failure: 1}, result.Hours[13])
+		assert.Equal(t, LiveTaskHour{Start: liveTestDayStart - 3600, Success: 1}, result.Hours[12])
+		assert.Equal(t, LiveTaskHour{Start: hour}, result.Hours[23])
+
 		// A second read answers from the remembered model names and drops the
 		// tasks that finished in between.
 		require.NoError(t, DB.Model(&Task{}).Where("status = ?", TaskStatusQueued).Update("status", TaskStatusSuccess).Error)

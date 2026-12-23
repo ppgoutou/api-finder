@@ -68,6 +68,11 @@ const tasks: LiveTasks = {
       progress: [{ progress: 0, count: 1, overdue: 0 }],
     },
   ],
+  hours: Array.from({ length: 24 }, (_, index) => ({
+    start: index * 3600,
+    success: index,
+    failure: index % 3,
+  })),
 }
 
 const usage: LiveUsage = {
@@ -153,6 +158,14 @@ describe('LiveBoard', () => {
     expect(region('Completed today').getByText('190')).toBeTruthy()
     expect(region('Completed today').getByText('95%')).toBeTruthy()
     expect(region('Failed today').getByText('10')).toBeTruthy()
+    // Finished tasks draw their last 24 hours at once, without waiting for
+    // a second sample.
+    expect(
+      region('Completed today').getByRole('img', { name: 'Last 24 hours' })
+    ).toBeTruthy()
+    expect(
+      region('Failed today').getByRole('img', { name: 'Last 24 hours' })
+    ).toBeTruthy()
   })
 
   it('lists each model with its queued, running and total counts', async () => {
