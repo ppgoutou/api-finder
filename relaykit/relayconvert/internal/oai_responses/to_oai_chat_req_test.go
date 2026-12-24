@@ -544,3 +544,22 @@ func mustRawMessage(t *testing.T, value any) []byte {
 	require.NoError(t, err)
 	return raw
 }
+
+func TestResponsesRequestToChatCompletionsRequestSkipsReplayedReasoning(t *testing.T) {
+	out, err := ResponsesRequestToChatCompletionsRequest(context.Background(), &dto.OpenAIResponsesRequest{
+		Model: "gpt-test",
+		Input: json.RawMessage(`[
+			{"type":"message","role":"user","content":"hi"},
+			{"type":"reasoning","summary":[],"encrypted_content":"opaque"},
+			{"type":"function_call","name":"shell","call_id":"call_1","arguments":"{}"},
+			{"type":"function_call_output","call_id":"call_1","output":"ok"}
+		]`),
+	})
+	require.NoError(t, err)
+
+	roles := make([]string, 0, len(out.Messages))
+	for _, message := range out.Messages {
+		roles = append(roles, message.Role)
+	}
+	assert.Equal(t, []string{"user", "assistant", "tool"}, roles)
+}
