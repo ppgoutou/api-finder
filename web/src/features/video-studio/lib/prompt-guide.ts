@@ -73,6 +73,10 @@ function familyPromptGuide(modelName: string | undefined): PromptGuide {
   if (name.includes('seedream-5.5')) {
     return { maxLength: 1900 }
   }
+  // The per-second Muse Video 2 line takes up to 25000 characters.
+  if (name.includes('muse-video-2-x')) {
+    return { maxLength: 25000 }
+  }
   // MiniMax rejects prompts longer than 2000 characters.
   if (name.includes('minimax') || name.includes('hailuo')) {
     return {

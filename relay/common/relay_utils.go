@@ -144,8 +144,8 @@ func validatePrompt(prompt string) *dto.TaskError {
 }
 
 // ValidateTaskPromptLength rejects a prompt over the model's
-// limit (operation_setting.TaskPromptMaxLength). The request is the resolved task request: a
-// TaskSubmitReq or a decoded JSON body.
+// limit (operation_setting.TaskPromptMaxLength). The request is the resolved
+// task request: a TaskSubmitReq or a decoded JSON body.
 func ValidateTaskPromptLength(request any, modelName string) *dto.TaskError {
 	var prompt string
 	switch body := request.(type) {

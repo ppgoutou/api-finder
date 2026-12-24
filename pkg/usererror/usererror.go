@@ -85,6 +85,7 @@ const (
 	CodeTaskTimeoutLegacy         = "task_timeout_legacy"
 	CodeTaskServiceUnavailable    = "task_service_unavailable"
 	CodeGenerationMaybeContent    = "generation_maybe_content"
+	CodeResultDurationMismatch    = "result_duration_mismatch"
 	CodeGenerationFailed          = "generation_failed"
 	CodeTaskCancelledByAdmin      = "task_cancelled_admin"
 	CodeTaskResultUnavailable     = "task_result_unavailable"
@@ -121,7 +122,7 @@ var messages = map[string]string{
 	CodeMaterialUnreachableImage:  "Reference image {{n}} could not be downloaded from its link: the server holding it refused or cut off the download. The link may be temporary and expired, have hotlink protection, or block outside access. Any charge has been refunded. Please check that the link opens and downloads directly in a browser, then use a long-lasting direct link (such as a public object storage address) or upload the image on this site, and submit again.",
 	CodeMaterialUnreachableVideo:  "Reference video {{n}} could not be downloaded from its link: the server holding it refused or cut off the download. The link may be temporary and expired, have hotlink protection, or block outside access. Any charge has been refunded. Please check that the link opens and downloads directly in a browser, then use a long-lasting direct link (such as a public object storage address) or upload the video on this site, and submit again.",
 	CodeMaterialUnreachableAudio:  "Reference audio {{n}} could not be downloaded from its link: the server holding it refused or cut off the download. The link may be temporary and expired, have hotlink protection, or block outside access. Any charge has been refunded. Please check that the link opens and downloads directly in a browser, then use a long-lasting direct link (such as a public object storage address) or upload the audio on this site, and submit again.",
-	CodeMaterialDownloadTimeout:   "Downloading an asset timed out. Please upload it on this site and try again.",
+	CodeMaterialDownloadTimeout:   "Downloading the assets took too long, so nothing was generated. Any charge has been refunded. Please submit again in a few minutes. If an asset is hosted on another site, upload it here first.",
 	CodeMaterialPublicURL:         "Assets must use a publicly accessible http(s) link, or be uploaded on this site.",
 	CodeMaterialFrameRate:         "Video assets must be 24-60 FPS. Please adjust and upload again.",
 	CodeMaterialPixels:            "An asset's resolution is too low or too high. Please adjust it and upload again.",
@@ -165,6 +166,7 @@ var messages = map[string]string{
 	CodeGenerationMaybeContent:    "Generation failed, possibly because of the prompt or assets. Your charge has been refunded. Please adjust and submit again.",
 	CodeGenerationFailed:          "Generation failed and your charge has been refunded. Please send the request ID to support and we will tell you the cause.",
 	CodeTaskCancelledByAdmin:      "This task was cancelled. Your charge has been refunded. Contact support if you have questions.",
+	CodeResultDurationMismatch:    "The prompt produced a video of a different length from the one you chose. Your charge has been refunded. Please make the prompt and the chosen duration match, then submit again.",
 	CodeTaskResultUnavailable:     "The task result could not be retrieved, so the task has ended. Your charge has been refunded. Please submit again.",
 	CodeRequestCancelled:          "The request was cancelled.",
 	CodeBadResponse:               "The service returned an abnormal response. You were not charged. Please try again later.",
@@ -319,7 +321,7 @@ var (
 		"source video could not be resolved", "video file cannot be read"}
 	// An asset the supplier could not take in, including one it calls not ready,
 	// expired or of the wrong type.
-	materialProcessingPatterns = []string{"上传资产库失败", "参考图片传输失败", "参考图片确认上传失败", "素材文件尚未就绪", "已失效或类型不匹配", "素材处理失败或已过期"}
+	materialProcessingPatterns = []string{"上传资产库失败", "参考图片传输失败", "参考图片确认上传失败", "未能确认参考素材已转存", "素材文件尚未就绪", "已失效或类型不匹配", "素材处理失败或已过期"}
 	// "不支持的「首帧…」" is a relay's capability_unsupported text, nested in a supplier's UPSTREAM_ERROR.
 	noFramesPatterns          = []string{"不支持首帧", "takes reference media only", "不支持的「首帧", "不支持的「首尾帧", "不支持的「尾帧"}
 	materialFrameRatePatterns = []string{"frame rate must", "参考视频帧率", "帧率不符合"}
@@ -346,10 +348,15 @@ var (
 	// "prompt or image unsafe" is MaxForAI's image route; "can't generate an
 	// image that depicts" is a Gemini image model refusing the request.
 	contentRefusalPatterns = []string{"未通过安全审核", "did not pass content safety review", "prompt or image unsafe",
-		"can't generate an image that depicts", "cannot generate an image that depicts"}
+		"can't generate an image that depicts", "cannot generate an image that depicts",
+		"can't generate an image of", "cannot generate an image of"}
 	// A refusal that names the input and the result together. It is checked
 	// before outputModerationPatterns, whose "生成结果未通过" it contains.
-	inputOrOutputRefusalPatterns = []string{"输入内容或生成结果"}
+	// "官方安全或版权审核未通过" opens every refusal of MaxForAI's Muse line,
+	// followed by the model's own account, so its "版权" does not mean an asset
+	// broke copyright; "累计触发平台安全审核" is that line refusing a prompt and
+	// assets it has already blocked several times.
+	inputOrOutputRefusalPatterns = []string{"输入内容或生成结果", "官方安全或版权审核未通过", "累计触发平台安全审核"}
 	// The prompt refers to @ImageN, but fewer reference images were sent.
 	// "requires a corresponding image asset" is MaxForAI's Kling wording;
 	// "参考素材未完整到达" is MaxForAI's PROVIDER_REJECTED for an @ reference
@@ -495,6 +502,8 @@ var failReasonRules = []rule{
 	{CodeMaterialProcessing, materialProcessingPatterns},
 	// Fenglang gives up on assets it could not prepare within 5 minutes.
 	{CodeMaterialProcessing, []string{"素材准备超过"}},
+	// MaxForAI's Muse line: "当前提示词官方生成的视频长度为30秒，不符合预期".
+	{CodeResultDurationMismatch, []string{"官方生成的视频长度为"}},
 	// Last: a busy line can wrap a specific reason, which wins. "fetch failed"
 	// is the supplier failing to reach its own model; "查询生图任务失败" is
 	// Fenglang's image query being refused (HTTP 429) and "生成过程中重启" its

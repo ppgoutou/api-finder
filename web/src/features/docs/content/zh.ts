@@ -515,7 +515,7 @@ export const ZH_DOCS: DocContent = {
 | \`request_too_large\` | 请求内容过大 | 减少或压缩素材 |
 | \`material_unreachable\` | 素材无法访问 | 确认链接有效、可公网访问 |
 | \`material_public_url\` | 素材不是公网 http(s) 链接 | 改用公网可访问的链接 |
-| \`material_download_timeout\` | 素材下载超时 | 换一个下载更快的链接后重试 |
+| \`material_download_timeout\` | 素材下载超时 | 过几分钟重试；素材在其他网站时，先上传到本站 |
 | \`ref_image_required\` | 该模型必须带参考图 | 在 \`images\` 里至少传 1 张 |
 | \`frames_with_references\` | 首尾帧和参考素材同时传了 | 只保留其中一种 |
 | \`no_frames\` | 该模型不支持首尾帧 | 去掉首尾帧或换一个模型 |
