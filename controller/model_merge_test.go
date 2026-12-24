@@ -12,6 +12,7 @@ import (
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/pkg/jsplugin"
 	"github.com/QuantumNous/new-api/setting/billing_setting"
+	"github.com/QuantumNous/new-api/setting/operation_setting"
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
@@ -256,4 +257,15 @@ func TestModelListFoldsMergedOldNames(t *testing.T) {
 
 	rows, _ = list(SearchModelsMeta, "/api/models/search?fold_merged=true&keyword=clip-N&p=1&page_size=10")
 	assert.Equal(t, map[string][]string{"clip-N": nil}, rows, "a search that leaves the merged model out still finds the old name")
+
+	cards := operation_setting.GetVideoCardSetting()
+	previousPool := cards.Pool
+	t.Cleanup(func() { cards.Pool = previousPool })
+	cards.Pool = map[string]operation_setting.VideoCardPoolModel{"clip": {Cards: 1}}
+	rows, total = list(GetAllModelsMeta, "/api/models/?fold_merged=true&video_cards=only&p=1&page_size=10")
+	assert.Equal(t, map[string][]string{"clip": {"clip-N"}}, rows)
+	assert.EqualValues(t, 1, total)
+	rows, total = list(GetAllModelsMeta, "/api/models/?fold_merged=true&video_cards=exclude&p=1&page_size=10")
+	assert.Equal(t, map[string][]string{"clip-S": nil, "other": nil}, rows, "an old name folds under a model paid with cards, not into the standard list")
+	assert.EqualValues(t, 2, total)
 }

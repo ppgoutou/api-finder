@@ -123,7 +123,7 @@ func GrantVideoCards(userId int, cards int, webOnly bool, operatorId int, note s
 
 // VideoCardPackQuota returns a pack's price as wallet quota.
 func VideoCardPackQuota(pack operation_setting.VideoCardPack) (int, error) {
-	quota, err := testCreditQuota(decimal.NewFromFloat(pack.PriceCNY).Round(2))
+	quota, err := common.WalletQuotaFromDecimalStrict(pack.USD().Mul(decimal.NewFromFloat(common.QuotaPerUnit)))
 	if err != nil || quota <= 0 {
 		return 0, ErrVideoCardPackUnavailable
 	}
@@ -139,9 +139,24 @@ func (b VideoCardBatch) paidFor(cards int) int64 {
 		Div(decimal.NewFromInt(int64(b.Total))).Round(0).IntPart()
 }
 
-// takeVideoCards removes cards from the user's live batches, the one that
-// expires first before the others, and records each batch it took from.
-func takeVideoCards(tx *gorm.DB, use VideoCardUse, kind string, now int64) error {
+// takeFromVideoCardBatch removes cards from one batch and records the movement.
+func takeFromVideoCardBatch(tx *gorm.DB, batch VideoCardBatch, log VideoCardLog) error {
+	result := tx.Model(&VideoCardBatch{}).Where("id = ? AND remaining >= ?", batch.Id, log.Cards).
+		Update("remaining", gorm.Expr("remaining - ?", log.Cards))
+	if result.Error != nil {
+		return result.Error
+	}
+	if result.RowsAffected != 1 {
+		// Another request took these cards first.
+		return ErrVideoCardsInsufficient
+	}
+	log.UserId, log.BatchId, log.PaidQuota = batch.UserId, batch.Id, batch.paidFor(log.Cards)
+	return tx.Create(&log).Error
+}
+
+// spendVideoCards removes a request's cards from the user's live batches, the
+// one that expires first before the others.
+func spendVideoCards(tx *gorm.DB, use VideoCardUse, now int64) error {
 	query := lockForUpdate(tx).Where("user_id = ? AND remaining > 0 AND expires_at > ?", use.UserId, now)
 	if !use.WebRequest {
 		query = query.Where("web_only = ?", false)
@@ -156,18 +171,8 @@ func takeVideoCards(tx *gorm.DB, use VideoCardUse, kind string, now int64) error
 			break
 		}
 		take := min(left, batch.Remaining)
-		result := tx.Model(&VideoCardBatch{}).Where("id = ? AND remaining >= ?", batch.Id, take).
-			Update("remaining", gorm.Expr("remaining - ?", take))
-		if result.Error != nil {
-			return result.Error
-		}
-		if result.RowsAffected != 1 {
-			// Another request took these cards first.
-			return ErrVideoCardsInsufficient
-		}
-		log := &VideoCardLog{UserId: use.UserId, BatchId: batch.Id, Kind: kind, Cards: take, Ref: use.Ref,
-			ModelName: use.ModelName, Resolution: use.Resolution, CreatedAt: now, PaidQuota: batch.paidFor(take)}
-		if err := tx.Create(log).Error; err != nil {
+		if err := takeFromVideoCardBatch(tx, batch, VideoCardLog{Kind: VideoCardLogConsume, Cards: take, Ref: use.Ref,
+			ModelName: use.ModelName, Resolution: use.Resolution, CreatedAt: now}); err != nil {
 			return err
 		}
 		left -= take
@@ -186,18 +191,52 @@ func ConsumeVideoCards(use VideoCardUse) error {
 	}
 	now := common.GetTimestamp()
 	return DB.Transaction(func(tx *gorm.DB) error {
-		return takeVideoCards(tx, use, VideoCardLogConsume, now)
+		return spendVideoCards(tx, use, now)
 	})
 }
 
-// DeductVideoCards takes cards back from a user, whatever they may pay for.
-func DeductVideoCards(userId int, cards int) error {
-	if userId <= 0 || cards <= 0 {
+// VideoCardTake is how many cards to take back from one of a user's batches.
+type VideoCardTake struct {
+	BatchId int `json:"batch_id"`
+	Cards   int `json:"cards"`
+}
+
+// DeductVideoCards takes cards back from the named batches of a user, all of
+// them or none: a batch that no longer holds that many refuses the whole.
+func DeductVideoCards(userId int, takes []VideoCardTake) error {
+	if userId <= 0 || len(takes) == 0 {
 		return ErrVideoCardInvalid
+	}
+	ids := make([]int, 0, len(takes))
+	for _, take := range takes {
+		if take.Cards <= 0 {
+			return ErrVideoCardInvalid
+		}
+		ids = append(ids, take.BatchId)
 	}
 	now := common.GetTimestamp()
 	return DB.Transaction(func(tx *gorm.DB) error {
-		return takeVideoCards(tx, VideoCardUse{UserId: userId, Cards: cards, WebRequest: true}, VideoCardLogDeduct, now)
+		// Locked in the order spending locks them, so that neither waits for
+		// the other in a circle.
+		var batches []VideoCardBatch
+		if err := lockForUpdate(tx).Where("user_id = ? AND remaining > 0 AND expires_at > ? AND id IN ?", userId, now, ids).
+			Order("expires_at asc, web_only desc, id asc").Find(&batches).Error; err != nil {
+			return err
+		}
+		held := make(map[int]VideoCardBatch, len(batches))
+		for _, batch := range batches {
+			held[batch.Id] = batch
+		}
+		for _, take := range takes {
+			batch, ok := held[take.BatchId]
+			if !ok {
+				return ErrVideoCardsInsufficient
+			}
+			if err := takeFromVideoCardBatch(tx, batch, VideoCardLog{Kind: VideoCardLogDeduct, Cards: take.Cards, CreatedAt: now}); err != nil {
+				return err
+			}
+		}
+		return nil
 	})
 }
 

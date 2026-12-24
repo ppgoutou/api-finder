@@ -185,11 +185,14 @@ func TestVideoCardGrantAndDeduct(t *testing.T) {
 	_, err = GrantVideoCards(99999, 1, true, 1, "")
 	require.Error(t, err, "cards never go to a user that does not exist")
 
-	require.ErrorIs(t, DeductVideoCards(903, 8), ErrVideoCardsInsufficient)
-	require.NoError(t, DeductVideoCards(903, 6))
-	cards, err := CountVideoCards(903, true)
-	require.NoError(t, err)
-	assert.Equal(t, 1, cards)
+	require.ErrorIs(t, DeductVideoCards(903, nil), ErrVideoCardInvalid)
+	require.ErrorIs(t, DeductVideoCards(903, []VideoCardTake{{BatchId: gift.Id, Cards: 0}}), ErrVideoCardInvalid)
+	require.ErrorIs(t, DeductVideoCards(903, []VideoCardTake{{BatchId: gift.Id, Cards: 4}, {BatchId: full.Id, Cards: 3}}), ErrVideoCardsInsufficient)
+	require.ErrorIs(t, DeductVideoCards(902, []VideoCardTake{{BatchId: gift.Id, Cards: 1}}), ErrVideoCardsInsufficient, "a batch of someone else is not touched")
+	assert.Equal(t, 5, videoCardRemaining(t, gift.Id), "a refused request takes nothing")
+	require.NoError(t, DeductVideoCards(903, []VideoCardTake{{BatchId: gift.Id, Cards: 4}, {BatchId: full.Id, Cards: 2}}))
+	assert.Equal(t, 1, videoCardRemaining(t, gift.Id))
+	assert.Equal(t, 0, videoCardRemaining(t, full.Id))
 
 	logs, total, err := GetVideoCardLogs(903, 0, 10)
 	require.NoError(t, err)
@@ -197,11 +200,10 @@ func TestVideoCardGrantAndDeduct(t *testing.T) {
 	assert.Equal(t, VideoCardLogDeduct, logs[0].Kind)
 }
 
-// openVideoCardOrder makes the order of a 30-card pack at 100 yuan, $20 at the
-// test rate, with 3 extra cards for a first payment and 2 for USDT.
+// openVideoCardOrder makes the order of a 30-card pack at $20, with 3 extra cards for a first payment and 2 for USDT.
 func openVideoCardOrder(t *testing.T, userId int, method string, tradeNo string) {
 	t.Helper()
-	pack := operation_setting.VideoCardPack{Cards: 30, PriceCNY: 100, NewUserBonus: 3, USDTBonus: 2}
+	pack := operation_setting.VideoCardPack{Cards: 30, PriceUSD: 20, NewUserBonus: 3, USDTBonus: 2}
 	topUp, order, err := NewVideoCardOrder(userId, pack, method, tradeNo)
 	require.NoError(t, err)
 	assert.InDelta(t, 20, topUp.Money, 1e-9)
@@ -302,7 +304,10 @@ func TestVideoCardPurchaseReversal(t *testing.T) {
 	_, err := RefundVideoCards("task_failed")
 	require.NoError(t, err)
 	// Cards an administrator already took back are not charged for again.
-	require.NoError(t, DeductVideoCards(913, 5))
+	batches, err := GetVideoCardBatches(913)
+	require.NoError(t, err)
+	require.Len(t, batches, 1)
+	require.NoError(t, DeductVideoCards(913, []VideoCardTake{{BatchId: batches[0].Id, Cards: 5}}))
 
 	_, err = ReverseStripeTopUp("card-disputed", common.TopUpStatusDisputed, "127.0.0.1")
 	require.NoError(t, err)

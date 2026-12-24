@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	"github.com/QuantumNous/new-api/setting/config"
+	"github.com/shopspring/decimal"
 )
 
 const (
@@ -26,18 +27,31 @@ type VideoCardPoolModel struct {
 
 // VideoCardPack is one pack a user may buy. NewUserBonus is the extra cards it
 // brings as a user's first payment, USDTBonus the extra ones for paying in
-// USDT; a first payment in USDT brings both.
+// USDT; a first payment in USDT brings both. PriceCNY is the price of a pack
+// saved before packs were priced in dollars; PriceUSD replaces it.
 type VideoCardPack struct {
 	Cards        int     `json:"cards"`
-	PriceCNY     float64 `json:"price_cny"`
+	PriceUSD     float64 `json:"price_usd,omitempty"`
+	PriceCNY     float64 `json:"price_cny,omitempty"`
 	NewUserBonus int     `json:"new_user_bonus,omitempty"`
 	USDTBonus    int     `json:"usdt_bonus,omitempty"`
 	Recommended  bool    `json:"recommended,omitempty"`
 }
 
+// USD is what the pack costs at checkout, in whole cents; 0 without a price.
+func (p VideoCardPack) USD() decimal.Decimal {
+	if p.PriceUSD > 0 {
+		return decimal.NewFromFloat(p.PriceUSD).Round(2)
+	}
+	if p.PriceCNY <= 0 || USDExchangeRate <= 0 {
+		return decimal.Zero
+	}
+	return decimal.NewFromFloat(p.PriceCNY).Round(2).Div(decimal.NewFromFloat(USDExchangeRate)).RoundCeil(2)
+}
+
 // Valid reports whether the pack can be sold.
 func (p VideoCardPack) Valid() bool {
-	return p.Cards > 0 && p.PriceCNY > 0 && p.NewUserBonus >= 0 && p.USDTBonus >= 0 &&
+	return p.Cards > 0 && p.USD().IsPositive() && p.NewUserBonus >= 0 && p.USDTBonus >= 0 &&
 		p.NewUserBonus <= MaxVideoCardPackCards && p.USDTBonus <= MaxVideoCardPackCards &&
 		p.Cards <= MaxVideoCardPackCards && p.Cards+p.NewUserBonus+p.USDTBonus <= MaxVideoCardPackCards
 }

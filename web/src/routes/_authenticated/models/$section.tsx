@@ -46,8 +46,8 @@ const modelsSearchSchema = z.object({
   dPageSize: z.number().optional().catch(10),
   dFilter: z.string().optional().catch(''),
   dStatus: z.array(z.string()).optional().catch([]),
-  /** The models section's list: on-sale models, or new ones to put on sale. */
-  view: z.enum(['onboarding']).optional().catch(undefined),
+  /** The models section's list: standard models without a view. */
+  view: z.enum(['cards', 'onboarding']).optional().catch(undefined),
   /** The model whose issues the diagnosis opens first. */
   issue_model: z.string().optional().catch(undefined),
 })

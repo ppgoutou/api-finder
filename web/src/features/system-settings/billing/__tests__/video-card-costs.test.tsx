@@ -78,13 +78,13 @@ describe('video card cost overview', () => {
         cost('1080p', 1, 2000),
         cost('4k', 5, null),
       ],
-      packs: [{ cards: 10, price_cny: 20, quota: 20_000 }],
+      packs: [{ cards: 10, price_usd: 4, quota: 20_000 }],
     })
 
     // 3,000 over 3 cards is 1,000 a card, half of the 2,000 it sells for.
     expect(
       screen.getByText((text) => text.includes(formatPercent(50)))
-    ).toBeInTheDocument()
+    ).toHaveTextContent('Pack of 10 for $4:')
     expect(screen.getByText('Unknown')).toBeInTheDocument()
     expect(
       screen.getByText((text) => text.startsWith('5 cards went to videos'))

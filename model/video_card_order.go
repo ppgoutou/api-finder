@@ -50,10 +50,7 @@ type VideoCardOrder struct {
 // VideoCardPackUSD is what a pack costs at checkout, in whole US cents. One
 // USDT counts as one dollar.
 func VideoCardPackUSD(pack operation_setting.VideoCardPack) (decimal.Decimal, error) {
-	if operation_setting.USDExchangeRate <= 0 {
-		return decimal.Zero, ErrVideoCardPackUnavailable
-	}
-	price := decimal.NewFromFloat(pack.PriceCNY).Round(2).Div(decimal.NewFromFloat(operation_setting.USDExchangeRate)).RoundCeil(2)
+	price := pack.USD()
 	if !price.IsPositive() {
 		return decimal.Zero, ErrVideoCardPackUnavailable
 	}

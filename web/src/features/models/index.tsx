@@ -17,7 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { getRouteApi, useNavigate } from '@tanstack/react-router'
+import { getRouteApi, Link, useNavigate } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
 import { type ReactNode, useCallback, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -31,8 +31,10 @@ import { useCanEditModelPricing } from '@/features/model-pricing/api'
 import { requireServerSuccess } from '@/lib/server-error-message'
 
 import { getModelOnboarding } from './api'
+import { CardModelsSection } from './components/card-models-section'
 import { DiagnosisActions } from './components/diagnosis/diagnosis-actions'
 import { DiagnosisSection } from './components/diagnosis/diagnosis-section'
+import { ModelKindNav } from './components/model-kind-nav'
 import { ModelRoutesSection } from './components/model-routes-section'
 import { ModelsDialogs } from './components/models-dialogs'
 import { ModelsPrimaryButtons } from './components/models-primary-buttons'
@@ -71,6 +73,37 @@ const SECTION_META: Record<
   categories: { titleKey: 'Pricing categories', tabKey: 'Categories' },
 }
 
+function CardModelsActions() {
+  const { t } = useTranslation()
+  const { setCurrentRow, setOpen } = useModels()
+  return (
+    <div className='flex flex-wrap items-center gap-2'>
+      <Button
+        variant='outline'
+        size='sm'
+        render={
+          <Link
+            to='/system-settings/billing/$section'
+            params={{ section: 'video-cards' }}
+          />
+        }
+      >
+        {t('Video card settings')}
+      </Button>
+      <Button
+        size='sm'
+        onClick={() => {
+          setCurrentRow(null)
+          setOpen('add-card-model')
+        }}
+      >
+        <Plus className='size-4' />
+        {t('Add a model')}
+      </Button>
+    </div>
+  )
+}
+
 function ModelsContent() {
   const { t } = useTranslation()
   const navigate = useNavigate({ from: '/models/$section' })
@@ -103,17 +136,6 @@ function ModelsContent() {
     },
     [navigate]
   )
-  const setView = useCallback(
-    (next: string) => {
-      void navigate({
-        search: (previous) => ({
-          ...previous,
-          view: next === 'onboarding' ? 'onboarding' : undefined,
-        }),
-      })
-    },
-    [navigate]
-  )
   // New models a supplier declares that no channel serves yet.
   const onboarding = useQuery({
     queryKey: modelsQueryKeys.onboarding(),
@@ -140,6 +162,16 @@ function ModelsContent() {
   if (activeSection === 'metadata' && view === 'onboarding') {
     actions = null
     content = <OnboardingSection />
+  } else if (activeSection === 'metadata' && view === 'cards') {
+    actions = canDiagnose ? <CardModelsActions /> : null
+    content = canDiagnose ? (
+      <CardModelsSection />
+    ) : (
+      <EmptyState
+        title={t('Only super administrators can see this')}
+        bordered
+      />
+    )
   } else if (activeSection === 'diagnosis') {
     actions = canDiagnose ? <DiagnosisActions /> : null
     content = canDiagnose ? (
@@ -225,18 +257,7 @@ function ModelsContent() {
               </TabsList>
             </Tabs>
             {activeSection === 'metadata' && (
-              <Tabs value={view ?? 'list'} onValueChange={setView}>
-                <TabsList>
-                  <TabsTrigger value='list'>{t('On the list')}</TabsTrigger>
-                  <TabsTrigger value='onboarding'>
-                    {newModels > 0
-                      ? t('Waiting to go live ({{count}})', {
-                          count: newModels,
-                        })
-                      : t('Waiting to go live')}
-                  </TabsTrigger>
-                </TabsList>
-              </Tabs>
+              <ModelKindNav view={view} newModels={newModels} />
             )}
             <div className='min-h-0 flex-1'>{content}</div>
           </div>

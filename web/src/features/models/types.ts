@@ -99,9 +99,16 @@ export interface PrefillGroup {
 // ============================================================================
 
 /**
+ * The models section's other lists; without one it shows the standard models.
+ */
+export type ModelListView = 'cards' | 'onboarding'
+
+/**
  * Get models list parameters
  */
 export interface GetModelsParams {
+  /** Keeps the models paid with video cards, or leaves them out. */
+  video_cards?: 'only' | 'exclude'
   square_state?: ModelSquareState
   include_channel_models?: boolean
   /** Lists a merge's hidden old names under the merged model. */
@@ -117,6 +124,7 @@ export interface GetModelsParams {
  * Search models parameters
  */
 export interface SearchModelsParams {
+  video_cards?: 'only' | 'exclude'
   square_state?: ModelSquareState
   /** 'multi' keeps the models two or more channels serve. */
   lines?: 'multi'

@@ -505,6 +505,7 @@ const AUDIT_TEMPLATES: Record<string, string> = {
   // System settings
   'option.update': 'Updated system setting {{key}}',
   'video_card.settings': 'Updated the video card settings',
+  'video_card.pool': 'Updated the models paid with video cards: {{models}}',
   'video_card.grant': 'Granted {{cards}} video cards to user (ID: {{id}})',
   'video_card.deduct': 'Took back {{cards}} video cards from user (ID: {{id}})',
   'option.passkey_domains':
