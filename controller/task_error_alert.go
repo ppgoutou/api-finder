@@ -14,6 +14,7 @@ import (
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/pkg/usererror"
 	"github.com/QuantumNous/new-api/service"
+	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"github.com/QuantumNous/new-api/setting/system_setting"
 )
 
@@ -87,6 +88,9 @@ type taskErrorAlertMessage struct {
 // taskErrorAlertPlan is what one scan decided to send.
 type taskErrorAlertPlan struct {
 	Messages []taskErrorAlertMessage
+	// PromptRefusals are the prompts a supplier found too long after we let
+	// them through; they go into the run digest.
+	PromptRefusals []taskErrorEvent
 }
 
 // taskErrorAlertPolicy is what one scan is judged against.
@@ -107,6 +111,9 @@ func planTaskErrorAlerts(state *taskErrorAlertState, events []taskErrorEvent, po
 			continue
 		}
 		state.Seen[event.Key] = event.At
+		if event.Result.Code == usererror.CodePromptTooLong && event.ChannelId > 0 && supplierRefusedPromptLength(event.Raw) {
+			plan.PromptRefusals = append(plan.PromptRefusals, event)
+		}
 		severity := event.Result.AlertSeverity()
 		windowKey := strconv.Itoa(event.ChannelId) + "|" + event.Result.AlertCategory()
 		switch severity {
@@ -319,6 +326,17 @@ func runTaskErrorAlertScan(ctx context.Context) (taskErrorAlertSummary, error) {
 	}
 
 	plan := planTaskErrorAlerts(state, events, taskErrorAlertPolicy{MergeWindow: alertSettings.MergeWindow()}, now)
+
+	for _, event := range plan.PromptRefusals {
+		channel := "#" + strconv.Itoa(event.ChannelId)
+		if found, err := model.CacheGetChannel(event.ChannelId); err == nil && found != nil {
+			channel = found.Name
+		}
+		service.AddFeishuDigestNote(i18n.Translate(balanceAlertLanguage, i18n.MsgPromptLimitRefused, map[string]any{
+			"Model": event.Model, "Channel": channel, "Limit": operation_setting.TaskPromptMaxLength(event.Model),
+			"Error": truncateAlertText(event.Raw, taskErrorAlertRawLimit),
+		}))
+	}
 
 	summary := taskErrorAlertSummary{Scanned: len(events)}
 	mergeMinutes := int(alertSettings.MergeWindow() / time.Minute)

@@ -101,6 +101,9 @@ export function studioModelsFromPricing(
         label: modelDisplayName(model),
         ...studioModelIcon(model),
         ...studioModelAvailability(model),
+        ...(model.prompt_max_length
+          ? { promptMaxLength: model.prompt_max_length }
+          : {}),
         resolutions,
         duration:
           pricing?.durationRange ??

@@ -696,7 +696,7 @@ func TestUpstreamPriceCheckReadsMaxforaiPriceListWithTheChannelKey(t *testing.T)
 		}
 		assert.Equal(t, "Bearer channel-key", r.Header.Get("Authorization"), "the price list is read with the channel key")
 		_, _ = w.Write([]byte(`{"object":"list","currency":"CNY","group":"auto","data":[
-			{"model":"XK-kling","capability":"video","pricing":{"currency":"CNY","billing_type":"per_second","status":"ready","tiers":[{"resolution":"480p","unit":"per_second","price":0.2},{"resolution":"1080p","unit":"per_second","price":` + kling1080 + `}]}},
+			{"model":"XK-kling","capability":"video","controls":{"prompt_max_length":4500},"pricing":{"currency":"CNY","billing_type":"per_second","status":"ready","tiers":[{"resolution":"480p","unit":"per_second","price":0.2},{"resolution":"1080p","unit":"per_second","price":` + kling1080 + `}]}},
 			{"model":"官转-wan","capability":"video","pricing":{"currency":"CNY","billing_type":"per_second","status":"ready","reference_video_billing":"round_total_seconds_at_output_resolution","tiers":[{"resolution":"480p","unit":"per_second","price":0.1},{"resolution":"720p","unit":"per_second","price":0.2}]}},
 			{"model":"IMG-1","capability":"image","pricing":{"currency":"CNY","billing_type":"per_request","status":"ready","tiers":[{"resolution":"1k","unit":"per_request","price":0.05},{"resolution":"2k","unit":"per_request","price":0.08}]}},
 			{"model":"img-1","capability":"image","pricing":{"currency":"CNY","billing_type":"per_request","status":"ready","unit_price":9}},
@@ -728,7 +728,7 @@ func TestUpstreamPriceCheckReadsMaxforaiPriceListWithTheChannelKey(t *testing.T)
 	snapshot := readOnboardingOption[map[string]upstreamPriceSnapshot](onboardingPriceSnapshotOption)["1"]
 	assert.Equal(t, &upstreamKeyGroup{Name: "auto", Ratio: 1}, snapshot.LatestKeyGroup, "listed prices are already the key group's")
 	assert.Equal(t, map[string]map[string]any{
-		"kling-MF": {"billing_mode": "tiered_expr", upstreamKeyGroupRatioField: 1.0,
+		"kling-MF": {"billing_mode": "tiered_expr", upstreamKeyGroupRatioField: 1.0, upstreamPromptLimitField: 4500.0,
 			"billing_expr": `u("resolution") == "480p" ? tier("480p", u("seconds") * 0.2) : tier("1080p", u("seconds") * 0.6)`},
 		"wan-MF": {"billing_mode": "tiered_expr", upstreamKeyGroupRatioField: 1.0,
 			"billing_expr": `u("resolution") == "480p" ? tier("480p", u("seconds") * 0.1 + u("input_video_seconds") * 0.1) : tier("720p", u("seconds") * 0.2 + u("input_video_seconds") * 0.2)`},
@@ -744,6 +744,9 @@ func TestUpstreamPriceCheckReadsMaxforaiPriceListWithTheChannelKey(t *testing.T)
 	charged, err := billingexpr.ScalePrices(`u("resolution") == "480p" ? tier("480p", u("seconds") * 0.2) : tier("1080p", u("seconds") * 0.6)`, decimal.RequireFromString("0.125"))
 	require.NoError(t, err)
 	assert.Equal(t, charged, local.Entries[0].Configured["billing_setting.billing_expr"], "yuan prices are converted at the local rate of 8")
+
+	assert.Equal(t, 4500, operation_setting.TaskPromptMaxLength("kling-MF"), "a catalog limit below the built-in one applies at once")
+	assert.Equal(t, operation_setting.MaxTaskPromptLength, operation_setting.TaskPromptMaxLength("wan-MF"), "a model without a stated limit keeps the built-in one")
 
 	kling1080 = "0.7"
 	_, err = checkUpstreamPrices(context.Background())
@@ -787,7 +790,7 @@ func TestUpstreamPriceCheckReadsAimaskerModelListWithTheChannelKey(t *testing.T)
 		}
 		assert.Equal(t, "Bearer channel-key", r.Header.Get("Authorization"), "the model list is read with the channel key")
 		_, _ = w.Write([]byte(`{"data":[
-			{"id":"aim-omni","pricing":{"unit":"task","price":null,"resolutionPrices":{"1080P":0.8,"720P":0.6}}},
+			{"id":"aim-omni","capabilities":{"maxPromptChars":20000},"pricing":{"unit":"task","price":null,"resolutionPrices":{"1080P":0.8,"720P":0.6}}},
 			{"id":"aim-magi","pricing":{"unit":"task","price":2.5,"resolutionPrices":null}},
 			{"id":"aim-wan","pricing":{"unit":"second","price":null,"resolutionPrices":{"480p":0.1}}},
 			{"id":"aim-doubled","pricing":{"unit":"second","price":0.2,"videoReferenceMultiplier":2}},
@@ -815,7 +818,7 @@ func TestUpstreamPriceCheckReadsAimaskerModelListWithTheChannelKey(t *testing.T)
 	assert.ElementsMatch(t, []string{"omni-AM", "magi-AM"}, result.Applied)
 	snapshot := readOnboardingOption[map[string]upstreamPriceSnapshot](onboardingPriceSnapshotOption)["1"]
 	assert.Equal(t, map[string]map[string]any{
-		"omni-AM": {"billing_mode": "tiered_expr", upstreamKeyGroupRatioField: 1.0,
+		"omni-AM": {"billing_mode": "tiered_expr", upstreamKeyGroupRatioField: 1.0, upstreamPromptLimitField: 20000.0,
 			"billing_expr": `u("resolution") == "720p" ? tier("720p", u("videos") * 0.6) : tier("1080p", u("videos") * 0.8)`},
 		"magi-AM": {"billing_mode": "tiered_expr", upstreamKeyGroupRatioField: 1.0,
 			"billing_expr": `tier("default", u("videos") * 2.5)`},
@@ -2316,4 +2319,25 @@ func TestPausedMaxforaiLineResumesWhenTheSiteReportsTheModelHealthy(t *testing.T
 	assert.Equal(t, []string{"kling-MF · MF（渠道 1）· 上游 XK-kling"}, resumed)
 	assert.Equal(t, model.ModelRouteLine{ChannelID: 1}, line("kling-MF", 1), "the line serves again and forgets the mark")
 	assert.False(t, lineResumeHandler{}.Enabled(), "nothing left to wait for")
+}
+
+func TestUpstreamPromptLimitsTakeTheLowestServingLine(t *testing.T) {
+	limit := func(value float64) map[string]any { return map[string]any{upstreamPromptLimitField: value} }
+	rows := []upstreamPriceChannel{
+		{ID: 1, models: []string{"lower", "higher", "partly-stated", "same", "broken"}},
+		{ID: 2, models: []string{"lower", "higher", "partly-stated"}, pendingModels: []string{"same"}},
+	}
+	snapshots := map[string]upstreamPriceSnapshot{
+		"1": {Latest: map[string]map[string]any{
+			"lower": limit(9000), "higher": limit(20000), "partly-stated": limit(20000), "same": limit(5000), "broken": limit(1),
+		}},
+		"2": {Latest: map[string]map[string]any{
+			"lower": limit(3000), "higher": limit(8000), "partly-stated": {}, "same": limit(1000),
+		}},
+	}
+
+	tightened, raised := upstreamPromptLimits(rows, snapshots)
+
+	assert.Equal(t, map[string]int{"lower": 3000}, tightened, "one lower serving line is enough; a line that does not serve the model and a broken limit are ignored")
+	assert.Equal(t, map[string]int{"higher": 8000}, raised, "a raise needs every serving line to state a higher limit")
 }

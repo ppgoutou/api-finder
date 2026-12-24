@@ -13,6 +13,7 @@ import (
 	"github.com/QuantumNous/new-api/pkg/jsplugin"
 	"github.com/QuantumNous/new-api/relaykit/dto"
 	"github.com/QuantumNous/new-api/setting/billing_setting"
+	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"github.com/QuantumNous/new-api/setting/ratio_setting"
 	"github.com/QuantumNous/new-api/types"
 )
@@ -62,8 +63,11 @@ type Pricing struct {
 	BillingUsageSchema   map[string]jsplugin.UsageFieldSchema `json:"billing_usage_schema,omitempty"`
 	BillingUsageExamples []jsplugin.UsageExample              `json:"billing_usage_examples,omitempty"`
 	// ModelLimits is what the serving plugin says the model can generate.
-	ModelLimits    *jsplugin.ModelLimits `json:"model_limits,omitempty"`
-	PricingVersion string                `json:"pricing_version,omitempty"`
+	ModelLimits *jsplugin.ModelLimits `json:"model_limits,omitempty"`
+	// PromptMaxLength is the longest prompt, in Unicode characters, a model
+	// served by a task plugin accepts.
+	PromptMaxLength int    `json:"prompt_max_length,omitempty"`
+	PricingVersion  string `json:"pricing_version,omitempty"`
 }
 
 type PricingVendor struct {
@@ -456,6 +460,7 @@ func updatePricing() {
 			}
 		}
 		if ok && plugin != nil {
+			pricing.PromptMaxLength = operation_setting.TaskPromptMaxLength(model)
 			usageSchema, usageExamples := plugin.Meta.UsageForModel(usageModel)
 			pricing.BillingUsageSchema, pricing.BillingUsageExamples = withoutWithdrawnOptions(model,
 				jsplugin.CloneUsageSchema(usageSchema), jsplugin.CloneUsageExamples(usageExamples))

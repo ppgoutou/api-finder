@@ -229,7 +229,7 @@ export const ZH_DOCS: DocContent = {
 | 参数 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | \`model\` | \`string\` | 是 | 模型名，见「选择模型」 |
-| \`prompt\` | \`string\` | 是 | 视频描述，不能为空。长度上限因模型而异：默认 5000 个字符，\`seedance-2.0-fast-YH\` 为 4000，其他 Seedance 和 Wan 3 为 8000，HappyWan、Muse Video 2、PixVerse V7、MAGI-2 为 10000 或更多 |
+| \`prompt\` | \`string\` | 是 | 视频描述，不能为空。长度上限因模型而异：默认 5000 个字符，Seedance 2.0 为 4000，Seedance 2.5 和 2.6 为 15000，HappyWan 和 Wan 3.0 Prime 为 20000。各模型的上限见 \`GET /api/pricing\` 返回的 \`prompt_max_length\` |
 | \`seconds\` | \`integer\` | 建议 | 时长（秒），整数，需在模型支持的范围内；官方模型以外不传时为 5 秒（\`seedance-2.0-fast-deal-YH\` 固定 15 秒） |
 | \`resolution\` | \`string\` | 建议 | \`360p\`、\`480p\`、\`720p\`、\`1080p\`、\`4k\`，需为模型支持的分辨率；官方模型以外不传时为 720p |
 | \`ratio\` | \`string\` | 否 | 画面比例，如 \`16:9\`、\`9:16\`、\`1:1\`，可选值见「选择模型」；官方模型以外不传时为 \`16:9\` |

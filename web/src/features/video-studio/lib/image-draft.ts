@@ -69,6 +69,9 @@ export function studioImageModelsFromPricing(
         label: modelDisplayName(model),
         ...studioModelIcon(model),
         ...studioModelAvailability(model),
+        ...(model.prompt_max_length
+          ? { promptMaxLength: model.prompt_max_length }
+          : {}),
         ...(plugin ? { plugin } : {}),
       },
     ]

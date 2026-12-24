@@ -19,8 +19,8 @@ For commercial licensing, please contact support@quantumnous.com
 
 /**
  * Longest prompt the studio accepts for a model without a limit of its own,
- * in Unicode characters. The gateway holds task prompts to the same per-model
- * numbers (TaskPromptMaxLength in relay/common/relay_utils.go).
+ * in Unicode characters. The pricing list carries the gateway's limit per
+ * model; this and the family limits below cover names it does not list.
  */
 export const STUDIO_PROMPT_MAX_LENGTH = 5000
 
@@ -30,28 +30,6 @@ export const STUDIO_PROMPT_MAX_LENGTH = 5000
  * of the box dropping the end silently.
  */
 export const PROMPT_INPUT_CAP = 60000
-
-/**
- * Limits suppliers state for one catalog model, by lower-case name; they win
- * over the family limits below. Same table as taskPromptMaxLengths in
- * relay/common/relay_utils.go.
- */
-const MODEL_PROMPT_MAX_LENGTHS: ReadonlyMap<string, number> = new Map([
-  ['seedance-2.0-fast-yh', 4000],
-  ['image-2.6-yh', 4000],
-  ['banana-pro-yh', 4000],
-  ['muse-image-yh', 4000],
-  ['qwen-image-2.1-turbo-yh', 4000],
-  ['kling-v4-image-yh', 4000],
-  ['moss-image-yh', 4000],
-  ['gpt-image-2.6-max-mf', 8000],
-  ['muse-video-2-mf', 10000],
-  ['pixverse-v7-mf', 10000],
-  ['magi-2-mf', 15000],
-  ['kling-4.5-mo-mf', 20000],
-  ['muse-video-2-x-mf', 25000],
-  ['magi-2-or-mf', 45000],
-])
 
 /** Prompt length as the gateway counts it: Unicode characters, trimmed. */
 export function promptLength(prompt: string): number {
@@ -73,13 +51,16 @@ export interface PromptGuide {
   hint?: string
 }
 
-/** Prompt length advice for a model: its own limit, or else its family's. */
-export function promptGuide(modelName: string | undefined): PromptGuide {
+/**
+ * Prompt length advice for a model: the limit the pricing list states for it,
+ * or else its family's.
+ */
+export function promptGuide(
+  modelName: string | undefined,
+  statedMaxLength?: number
+): PromptGuide {
   const guide = familyPromptGuide(modelName)
-  const maxLength = MODEL_PROMPT_MAX_LENGTHS.get(
-    (modelName ?? '').toLowerCase()
-  )
-  return maxLength === undefined ? guide : { ...guide, maxLength }
+  return statedMaxLength ? { ...guide, maxLength: statedMaxLength } : guide
 }
 
 /**

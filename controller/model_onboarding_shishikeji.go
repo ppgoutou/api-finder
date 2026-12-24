@@ -42,6 +42,7 @@ type shishikejiPricing struct {
 	Rules  struct {
 		Prices        map[string]map[string]float64 `json:"model_resolution_customer_prices"`
 		PriceTypes    map[string]string             `json:"model_resolution_price_types"`
+		PromptLimits  map[string]float64            `json:"model_prompt_max_characters"`
 		MeteredInputs []string                      `json:"reference_input_metered_models"`
 	} `json:"rules"`
 }
@@ -115,6 +116,7 @@ func fetchShishikejiPricing(ctx context.Context, baseURL string, served []string
 				"billing_expr": resolutionTierExpression(tiers, quantities...),
 			}
 		}
+		stampUpstreamPromptLimit(models, names, prices.Rules.PromptLimits[upstream])
 	}
 	group := map[string]any{shishikejiKeyGroup: 1.0}
 	currency := &upstreamCurrency{DisplayType: operation_setting.QuotaDisplayTypeCNY, Rate: 1}

@@ -64,6 +64,17 @@ func TestPlanTaskErrorAlerts(t *testing.T) {
 	plan = planTaskErrorAlerts(state, []taskErrorEvent{event(usererror.CodeRequestCancelled, 7, 1), event(usererror.CodeTaskTimeout, 7, 1),
 		event(usererror.CodeBalanceInsufficient, 0, 3)}, policy, start.Add(time.Hour))
 	assert.Empty(t, plan.Messages)
+	assert.Empty(t, plan.PromptRefusals)
+
+	// A prompt the supplier found too long is noted, since we let it through;
+	// one the gateway or a plugin refused is not.
+	supplier, gateway, plugin := event(usererror.CodePromptTooLong, 7, 1), event(usererror.CodePromptTooLong, 7, 1), event(usererror.CodePromptTooLong, 7, 1)
+	supplier.Raw = "提示词过长：本单提示词 4241 字，单条上限 4000 字"
+	gateway.Raw = "prompt has 5001 characters, at most 5000 are allowed"
+	plugin.Raw = "magi-2-MF prompt must be at most 15000 characters"
+	plan = planTaskErrorAlerts(state, []taskErrorEvent{supplier, gateway, plugin}, policy, start.Add(2*time.Hour))
+	assert.Empty(t, plan.Messages)
+	assert.Equal(t, []taskErrorEvent{supplier}, plan.PromptRefusals)
 }
 
 func TestTaskErrorAlertTextLeadsWithTheAction(t *testing.T) {

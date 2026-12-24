@@ -130,7 +130,7 @@ export function ImageComposer(props: ImageComposerProps) {
   let problem = model
     ? validateImageDraft(draft, plugin)
     : 'No image model is available'
-  const guide = promptGuide(model?.name)
+  const guide = promptGuide(model?.name, model?.promptMaxLength)
   const hintId = useId()
   if (!problem && model && promptLength(draft.prompt) > guide.maxLength) {
     problem = PROMPT_TOO_LONG
