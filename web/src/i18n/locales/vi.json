@@ -10412,6 +10412,7 @@
     "#{{id}} {{name}} · {{count}} cards": "#{{id}} {{name}} · {{count}} thẻ",
     "Unknown user": "Người dùng không xác định",
     "Add a model": "Thêm mô hình",
+    "Card pool": "Nhóm mô hình dùng thẻ",
     "Card packs": "Gói thẻ",
     "Add a pack": "Thêm gói",
     "How long new cards last. Cards already handed out keep their own date.": "Thẻ mới dùng được bao lâu. Thẻ đã cấp giữ nguyên ngày hết hạn.",

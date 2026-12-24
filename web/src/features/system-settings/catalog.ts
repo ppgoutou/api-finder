@@ -246,7 +246,7 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
         icon: Ticket,
         descriptionKey: 'Who takes part, packs, validity and handing out cards',
         path: `${BASE}/billing/video-cards`,
-        aliases: ['Card packs'],
+        aliases: ['Card pool', 'Card packs'],
         enabledBy: ['video_card_setting.enabled'],
       },
       {

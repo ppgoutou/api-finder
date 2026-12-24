@@ -10412,6 +10412,7 @@
     "#{{id}} {{name}} · {{count}} cards": "#{{id}} {{name}} · {{count}} 張",
     "Unknown user": "未知使用者",
     "Add a model": "新增模型",
+    "Card pool": "卡池",
     "Card packs": "影片卡禮包",
     "Add a pack": "新增禮包",
     "How long new cards last. Cards already handed out keep their own date.": "新發的卡能用多久。已經發出的卡維持原來的到期日。",

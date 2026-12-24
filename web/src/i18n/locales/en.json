@@ -10412,6 +10412,7 @@
     "#{{id}} {{name}} · {{count}} cards": "#{{id}} {{name}} · {{count}} cards",
     "Unknown user": "Unknown user",
     "Add a model": "Add a model",
+    "Card pool": "Card pool",
     "Card packs": "Card packs",
     "Add a pack": "Add a pack",
     "How long new cards last. Cards already handed out keep their own date.": "How long new cards last. Cards already handed out keep their own date.",

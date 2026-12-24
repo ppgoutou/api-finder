@@ -10412,6 +10412,7 @@
     "#{{id}} {{name}} · {{count}} cards": "#{{id}} {{name}} · {{count}} 枚",
     "Unknown user": "不明なユーザー",
     "Add a model": "モデルを追加",
+    "Card pool": "カードプール",
     "Card packs": "カードパック",
     "Add a pack": "パックを追加",
     "How long new cards last. Cards already handed out keep their own date.": "新しいカードの有効期間です。配布済みのカードは元の期限のままです。",

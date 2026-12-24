@@ -10412,6 +10412,7 @@
     "#{{id}} {{name}} · {{count}} cards": "#{{id}} {{name}} · карт: {{count}}",
     "Unknown user": "Неизвестный пользователь",
     "Add a model": "Добавить модель",
+    "Card pool": "Пул карт",
     "Card packs": "Наборы карт",
     "Add a pack": "Добавить набор",
     "How long new cards last. Cards already handed out keep their own date.": "Срок действия новых карт. Уже выданные карты сохраняют свою дату.",
