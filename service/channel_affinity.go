@@ -4,6 +4,7 @@ import (
 	"hash/fnv"
 	"maps"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -546,6 +547,22 @@ func ApplyChannelAffinityOverrideTemplate(c *gin.Context, paramOverride map[stri
 	return mergedParam, true
 }
 
+// routeSessionRule recognizes a session on a model whose route turns
+// stickiness on while no session rule matches the request, by the session
+// identifiers clients commonly send. A request with none is routed as usual.
+var routeSessionRule = operation_setting.ChannelAffinityRule{
+	Name: "model route",
+	KeySources: []operation_setting.ChannelAffinityKeySource{
+		{Type: "request_header", Key: "Session-Id"},
+		{Type: "request_header", Key: "Session_id"},
+		{Type: "gjson", Path: "prompt_cache_key"},
+		{Type: "gjson", Path: "metadata.user_id"},
+	},
+	IncludeRuleName:   true,
+	IncludeModelName:  true,
+	IncludeUsingGroup: true,
+}
+
 func GetPreferredChannelByAffinity(c *gin.Context, modelName string, usingGroup string) (int, bool) {
 	setting := operation_setting.GetChannelAffinitySetting()
 	state := RequestPolicy(c)
@@ -561,7 +578,16 @@ func GetPreferredChannelByAffinity(c *gin.Context, modelName string, usingGroup 
 		userAgent = c.Request.UserAgent()
 	}
 
-	for _, rule := range setting.Rules {
+	// The model's route decides before the rules' own mode does.
+	routeMode := model.ModelRouteSessionMode(modelName)
+	rules := setting.Rules
+	if routeMode == model.RouteSessionPrefer || routeMode == model.RouteSessionStrict {
+		fallback := routeSessionRule
+		fallback.ModelRegex = []string{"^" + regexp.QuoteMeta(modelName) + "$"}
+		rules = append(slices.Clone(rules), fallback)
+	}
+
+	for _, rule := range rules {
 		if !matchAnyRegexCached(rule.ModelRegex, modelName) {
 			continue
 		}
@@ -594,6 +620,9 @@ func GetPreferredChannelByAffinity(c *gin.Context, modelName string, usingGroup 
 		cacheKeySuffix := buildChannelAffinityCacheKeySuffix(rule, modelName, usingGroup, affinityValue)
 		cacheKeyFull := channelAffinityCacheNamespace + ":" + cacheKeySuffix
 		state.SessionMode, state.SessionModeSource = EffectiveSessionMode(setting, rule)
+		if routeMode != "" {
+			state.SessionMode, state.SessionModeSource = routeMode, "model_route"
+		}
 		state.RuleName = rule.Name
 		setChannelAffinityContext(c, channelAffinityMeta{
 			CacheKey:       cacheKeyFull,

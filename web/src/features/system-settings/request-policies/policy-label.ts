@@ -58,6 +58,8 @@ export function policyLabel(t: TFunction, value: string): string {
       return t('Global default')
     case 'global_and_channel':
       return t('Global and channel settings')
+    case 'model_route':
+      return t('Model route')
     case 'session_rule':
       return t('Session rule')
     case 'system':

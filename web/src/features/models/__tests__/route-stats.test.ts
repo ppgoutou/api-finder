@@ -215,6 +215,27 @@ describe('route line order', () => {
     expect(ranks.get(2)?.rank).toBe(2)
   })
 
+  it('numbers a tiered route by the tiers as edited, before it is saved', () => {
+    const saved: ModelRouteView = {
+      ...view,
+      route: { mode: 'tiered', lines },
+      lines: three,
+      orders: [{ group: 'default', order: [[1, 2, 3]] }],
+    }
+    const edited = {
+      ...saved.route,
+      lines: [
+        { channel_id: 1, tier: 4 },
+        { channel_id: 2 },
+        { channel_id: 3, tier: 1 },
+      ],
+    }
+    const ranks = routeLineRanks(saved, edited, 'default')
+    expect(ranks.get(2)).toEqual({ rank: 1, shared: true })
+    expect(ranks.get(3)).toEqual({ rank: 1, shared: true })
+    expect(ranks.get(1)).toEqual({ rank: 2, shared: false })
+  })
+
   it('follows the mode and lines a user group has of its own', () => {
     const grouped: ModelRouteView = {
       ...view,

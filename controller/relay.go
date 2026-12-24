@@ -159,7 +159,7 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 	relayInfo.RetryIndex = 0
 	relayInfo.LastError = nil
 
-	for ; retryParam.GetRetry() <= common.RetryTimes; retryParam.IncreaseRetry() {
+	for ; retryParam.GetRetry() <= retryParam.MaxRetries(); retryParam.IncreaseRetry() {
 		relayInfo.StreamStatus = nil
 		relayInfo.PerformanceBusinessRejection = false
 		relayInfo.PerformanceOutputTokens = 0
@@ -218,7 +218,7 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 			model.RecordModelRouteOutcome(channel.Id, relayInfo.OriginModelName, false)
 		}
 
-		decision := service.DecideRelayRetry(c, newAPIError, common.RetryTimes-retryParam.GetRetry())
+		decision := service.DecideRelayRetry(c, newAPIError, retryParam.MaxRetries()-retryParam.GetRetry())
 		service.RecordPolicyFailure(c, channel.Id, newAPIError, decision)
 		common.SetContextKey(c, constant.ContextKeyRelayWillRetry, decision.Action == "retry")
 		processChannelError(c, *types.NewChannelError(channel.Id, channel.Type, channel.Name, channel.ChannelInfo.IsMultiKey, common.GetContextKeyString(c, constant.ContextKeyChannelKey), channel.GetAutoBan()), newAPIError, relayInfo)
@@ -586,7 +586,7 @@ func executeTaskSubmissionWith(
 
 	retryParam := newRelayRetryParam(c, relayInfo)
 
-	for ; retryParam.GetRetry() <= common.RetryTimes; retryParam.IncreaseRetry() {
+	for ; retryParam.GetRetry() <= retryParam.MaxRetries(); retryParam.IncreaseRetry() {
 		stage = "select_channel"
 		if requestErr := c.Request.Context().Err(); requestErr != nil {
 			diagnostics.cancelled("before_attempt", retryParam.GetRetry()+1)
@@ -685,7 +685,7 @@ func executeTaskSubmissionWith(
 		if upstreamWalletEmpty {
 			service.TripUpstreamWalletBreaker(channel.Id)
 		}
-		decision := decideTaskRetry(c, taskErr, common.RetryTimes-retryParam.GetRetry())
+		decision := decideTaskRetry(c, taskErr, retryParam.MaxRetries()-retryParam.GetRetry())
 		if upstreamWalletEmpty {
 			// The same wallet answers every attempt on this channel, but
 			// another supplier's line of the model can still take it.

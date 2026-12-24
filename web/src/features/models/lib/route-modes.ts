@@ -44,6 +44,11 @@ export const ROUTE_MODES: {
     hint: 'Requests are shared among the lines by weight; equal when all weights are 0.',
   },
   {
+    value: 'tiered',
+    label: 'Tiers with weights',
+    hint: 'Lines of the lowest tier share requests by weight; once all of them failed, the next tier takes over.',
+  },
+  {
     value: 'cost',
     label: 'Lowest cost first',
     hint: 'The line with the lowest supply cost goes first; a failed attempt moves to the next.',

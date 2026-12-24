@@ -706,11 +706,21 @@ export interface DeploymentLogsResponse {
 }
 
 /** How a model picks among its supplier lines; 'success' unless set. */
-export type ModelRouteMode = 'success' | 'failover' | 'weighted' | 'cost'
+export type ModelRouteMode =
+  | 'success'
+  | 'failover'
+  | 'weighted'
+  | 'tiered'
+  | 'cost'
+
+/** How a model keeps a customer session on one line. */
+export type ModelRouteSessionMode = 'off' | 'prefer' | 'strict'
 
 export type ModelRouteLine = {
   channel_id: number
   weight?: number
+  /** The line's place in a tiered route, 1 to 9; unset is 1. */
+  tier?: number
   off?: boolean
 }
 
@@ -721,6 +731,12 @@ export type ModelRoute = {
   min_margin_percent?: number
   /** A user group's own mode and paused lines, on top of the route. */
   group_routes?: Record<string, ModelRouteGroup>
+  /** Unset follows the session rules of the system settings. */
+  session_mode?: ModelRouteSessionMode
+  /** This model's retries; unset follows the routing settings. */
+  retry_times?: number
+  /** This model's longest wait; unset follows the routing settings. */
+  max_wait_seconds?: number
 }
 
 export type ModelRouteGroup = {

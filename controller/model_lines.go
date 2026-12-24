@@ -217,7 +217,7 @@ func saveModelRoute(name string, route model.ModelRoute) error {
 	if route.Mode == model.RouteModeDefault && route.GroupRoutes == nil {
 		route.Lines = pausedOnly(route.Lines)
 	}
-	if route.Mode == model.RouteModeDefault && len(route.Lines) == 0 && route.GroupRoutes == nil && route.MinMarginPercent == nil {
+	if route.Mode == model.RouteModeDefault && len(route.Lines) == 0 && !route.HasOwnSettings() {
 		delete(routes, name)
 	} else {
 		routes[name] = route

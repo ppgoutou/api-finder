@@ -151,6 +151,8 @@ export function ModelRoutesSection(props: {
       saving={save.isPending}
       group={group}
       defaultMinMargin={defaultMinMargin}
+      defaultRetryTimes={settings.data?.retry_times}
+      defaultMaxWait={settings.data?.max_wait_seconds}
       defaultOpen={Boolean(props.modelName)}
       onSave={(route, onSaved) =>
         save.mutate({

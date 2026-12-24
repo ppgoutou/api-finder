@@ -39,6 +39,13 @@ import {
 } from '@/components/ui/collapsible'
 import { Input } from '@/components/ui/input'
 import { Progress } from '@/components/ui/progress'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import {
   CARD_RATE_TEXT_CLASS,
@@ -111,8 +118,14 @@ function draftOf(
     lines,
     min_margin_percent: view.route.min_margin_percent,
     group_routes: Object.keys(groupRoutes).length ? groupRoutes : undefined,
+    session_mode: view.route.session_mode,
+    retry_times: view.route.retry_times,
+    max_wait_seconds: view.route.max_wait_seconds,
   }
 }
+
+/** The tiers a line can be put in; the server takes no more. */
+const MAX_TIER = 9
 
 /** The colour of a success rate, muted without requests. */
 function rateTextClass(rate: number): string {
@@ -134,6 +147,9 @@ export function ModelRouteCard(props: {
   group: string
   /** The routing settings' margin floor, which a blank model floor follows. */
   defaultMinMargin?: number
+  /** The routing settings' retries and longest wait, followed the same way. */
+  defaultRetryTimes?: number
+  defaultMaxWait?: number
   /** Starts open, for a page that shows this model alone. */
   defaultOpen?: boolean
   onSave: (route: ModelRoute, onSaved?: () => void) => void
@@ -230,6 +246,43 @@ export function ModelRouteCard(props: {
       />
     ),
   }
+  const tierItems = Array.from({ length: MAX_TIER }, (_, index) => ({
+    value: String(index + 1),
+    label: t('Route tier {{tier}}', { tier: index + 1 }),
+  }))
+  const tierColumn: StaticDataTableColumn<Row> = {
+    id: 'tier',
+    header: t('Route tier'),
+    cell: (row) => (
+      <Select
+        value={String(row.line.tier ?? 1)}
+        items={tierItems}
+        onValueChange={(value) => {
+          if (value) update(row.line.channel_id, { tier: Number(value) })
+        }}
+      >
+        <SelectTrigger
+          size='sm'
+          className='w-24'
+          aria-label={t('Tier of {{name}}', { name: row.view.channel_name })}
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {tierItems.map((item) => (
+            <SelectItem key={item.value} value={item.value}>
+              {item.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    ),
+  }
+  // A group's own mode reads the same tiers and weights.
+  const usedModes = new Set([
+    draft.mode,
+    ...Object.values(draft.group_routes ?? {}).map((rule) => rule.mode),
+  ])
   const columns: StaticDataTableColumn<Row>[] = [
     {
       id: 'rank',
@@ -386,7 +439,10 @@ export function ModelRouteCard(props: {
         )
       },
     },
-    ...(draft.mode === 'weighted' ? [weightColumn] : []),
+    ...(usedModes.has('tiered') ? [tierColumn] : []),
+    ...(usedModes.has('weighted') || usedModes.has('tiered')
+      ? [weightColumn]
+      : []),
     {
       id: 'use',
       header: t('Use'),
@@ -572,6 +628,8 @@ export function ModelRouteCard(props: {
           groups={groups}
           lines={byId}
           defaultMinMargin={props.defaultMinMargin}
+          defaultRetryTimes={props.defaultRetryTimes}
+          defaultMaxWait={props.defaultMaxWait}
           saving={props.saving}
           onSave={(route) => props.onSave(route, () => setSettingsOpen(false))}
           onClose={() => setSettingsOpen(false)}

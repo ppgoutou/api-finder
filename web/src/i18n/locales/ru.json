@@ -10740,6 +10740,21 @@
     "Change this in the list of video card models now that it is on sale.": "Модель уже продаётся: измените это в списке моделей за видеокарты.",
     "Cards per video are not set yet, so nobody can use it for now.": "Число карт за видео не задано, поэтому пока никто не может её использовать.",
     "{{name}} has no price per video on this site yet. Set its price first, then its cards per video in the list of video card models.": "У {{name}} пока нет цены за видео на этом сайте. Сначала задайте цену, затем число карт в списке моделей за видеокарты.",
-    "Resolutions and supply costs come from the supply lines.": "Разрешения и закупочная цена берутся из линий поставки."
+    "Resolutions and supply costs come from the supply lines.": "Разрешения и закупочная цена берутся из линий поставки.",
+    "Tiers with weights": "Уровни с весами",
+    "Lines of the lowest tier share requests by weight; once all of them failed, the next tier takes over.": "Линии первого уровня делят запросы по весу; если все они отказали, подключается следующий уровень.",
+    "Route tier": "Уровень",
+    "Route tier {{tier}}": "Уровень {{tier}}",
+    "Tier of {{name}}": "Уровень {{name}}",
+    "Retries for this model": "Повторы для этой модели",
+    "Longest wait for this model (seconds)": "Максимальное ожидание для этой модели (секунды)",
+    "Blank follows the routing settings. 0 retries sends a request once; 0 seconds sets no wait limit.": "Пустое значение следует настройкам маршрутизации. 0 повторов — без повтора; 0 секунд — без ограничения ожидания.",
+    "Follow the session rules": "Следовать правилам сеансов",
+    "The session rules in the system settings decide.": "Определяется правилами сеансов в системных настройках.",
+    "Every request follows the route, whatever session it belongs to.": "Каждый запрос идёт по маршруту независимо от сеанса.",
+    "A session stays on the line that last served it, which helps prompt caching; a failed attempt moves to another line.": "Сеанс остаётся на последней линии, что помогает кэшированию; при сбое запрос переходит на другую линию.",
+    "A session never leaves its line: a failed attempt is not retried elsewhere.": "Сеанс не покидает свою линию: при сбое повтора на другой линии нет.",
+    "Only works for requests that carry a session ID, and while session affinity is on in the system settings. Video requests usually carry none.": "Работает только для запросов с идентификатором сеанса и при включённой привязке сеансов в системных настройках. В видеозапросах его обычно нет.",
+    "Model route": "Маршрут модели"
   }
 }

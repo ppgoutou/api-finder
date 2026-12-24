@@ -657,6 +657,118 @@ func TestRouteRetriesOnALineNotTriedYet(t *testing.T) {
 	}
 }
 
+// TestTieredRouteAndModelSettings checks a tiered route spends a whole tier
+// before the next one, a sticky session leaves a paused line, and a model's
+// own session mode, retry count and longest wait replace the shared ones and
+// survive saving in the default mode.
+func TestTieredRouteAndModelSettings(t *testing.T) {
+	modelManagementDB(t, "sqlite", "")
+	settings, retries := *system_setting.GetModelRouteSettings(), common.RetryTimes
+	t.Cleanup(func() {
+		*system_setting.GetModelRouteSettings(), common.RetryTimes = settings, retries
+		_ = model.LoadModelRoutes("")
+	})
+	common.RetryTimes = 2
+	system_setting.GetModelRouteSettings().MaxWaitSeconds = 60
+	for id := 1; id <= 3; id++ {
+		channel := &model.Channel{Id: id, Type: 1, Key: "k", Status: common.ChannelStatusEnabled,
+			Name: string(rune('a' + id)), Group: "default,vip", Models: "tier,sticky"}
+		require.NoError(t, model.DB.Create(channel).Error)
+		require.NoError(t, channel.AddAbilities(nil))
+	}
+	request := func(name, session string) *gin.Context {
+		context, _ := gin.CreateTestContext(httptest.NewRecorder())
+		context.Request = httptest.NewRequest(http.MethodPost, "/v1/chat/completions", strings.NewReader(`{"model":"`+name+`"}`))
+		context.Request.Header.Set("Session-Id", session)
+		common.SetContextKey(context, constant.ContextKeyOriginalModel, name)
+		return context
+	}
+	pick := func(context *gin.Context, name, group string, retry int) (int, *service.ChannelSelectError) {
+		channel, _, selectErr := service.SelectChannelForRequest(context, name, &service.RetryParam{Ctx: context, TokenGroup: group, ModelName: name, Retry: &retry})
+		if channel == nil {
+			return 0, selectErr
+		}
+		return channel.Id, selectErr
+	}
+
+	for _, cached := range []bool{false, true} {
+		common.MemoryCacheEnabled = cached
+		model.InitChannelCache()
+
+		require.NoError(t, model.LoadModelRoutes(`{"tier":{"mode":"tiered","lines":[
+			{"channel_id":3,"tier":2},{"channel_id":1,"weight":100},{"channel_id":2,"tier":1}]}}`))
+		assert.Equal(t, [][]int{{1, 2}, {3}}, model.ModelRouteOrder(model.GetModelRoutes()["tier"], "tier", []int{1, 2, 3}, func(int) int64 { return 0 }))
+		context := request("tier", "")
+		order := []int{}
+		for retry := range 3 {
+			id, selectErr := pick(context, "tier", "default", retry)
+			require.Nil(t, selectErr)
+			service.AppendUsedChannel(context, id)
+			order = append(order, id)
+		}
+		assert.Equal(t, []int{1, 2, 3}, order, "the weighted line starts, its tier is spent, then the next tier serves")
+
+		// The session starts on line 1 and stays there though the route's
+		// order changes, until line 1 is paused for its group.
+		session := "session-" + common.GetRandomString(8)
+		stick := func(group, routes string) (int, *service.ChannelSelectError) {
+			require.NoError(t, model.LoadModelRoutes(routes))
+			context := request("sticky", session)
+			id, selectErr := pick(context, "sticky", group, 0)
+			if selectErr == nil {
+				service.RecordChannelAffinity(context, id)
+			}
+			return id, selectErr
+		}
+		lines := func(first, second string) string {
+			return `"mode":"failover","lines":[{"channel_id":` + first + `},{"channel_id":` + second + `},{"channel_id":3}]`
+		}
+		for _, group := range []string{"default", "vip"} {
+			id, _ := stick(group, `{"sticky":{"session_mode":"prefer",`+lines("1", "2")+`}}`)
+			assert.Equal(t, 1, id)
+			id, _ = stick(group, `{"sticky":{"session_mode":"prefer",`+lines("2", "1")+`}}`)
+			assert.Equal(t, 1, id, "a session keeps its line when the order changes")
+		}
+		id, _ := stick("vip", `{"sticky":{"session_mode":"prefer","group_routes":{"vip":{"mode":"failover","off":[1]}},`+lines("2", "1")+`}}`)
+		assert.Equal(t, 2, id, "a line off for the group no longer serves its sessions")
+		id, _ = stick("default", `{"sticky":{"session_mode":"prefer","mode":"failover","lines":[{"channel_id":1,"off":true},{"channel_id":3},{"channel_id":2}]}}`)
+		assert.Equal(t, 3, id, "a paused line no longer serves its sessions")
+		id, _ = stick("default", `{"sticky":{"session_mode":"off",`+lines("2", "1")+`}}`)
+		assert.Equal(t, 2, id, "off follows the route")
+		id, _ = stick("default", `{"sticky":{`+lines("1", "2")+`}}`)
+		assert.Equal(t, 1, id, "without a mode of its own a model no rule names is not sticky")
+	}
+
+	require.NoError(t, model.LoadModelRoutes(`{"tier":{"mode":"cost","retry_times":0,"max_wait_seconds":0}}`))
+	assert.Equal(t, 0, (&service.RetryParam{ModelName: "tier"}).MaxRetries(), "an explicit 0 does not retry")
+	assert.Equal(t, 2, (&service.RetryParam{ModelName: "sticky"}).MaxRetries())
+	late := func(name string) bool {
+		context := request(name, "")
+		common.SetContextKey(context, constant.ContextKeyRequestStartTime, time.Now().Add(-2*time.Minute))
+		return service.RouteWaitExceeded(context)
+	}
+	assert.False(t, late("tier"), "an explicit 0 lifts the wait limit")
+	assert.True(t, late("sticky"))
+
+	save := func(body string) int {
+		recorder := httptest.NewRecorder()
+		context, _ := gin.CreateTestContext(recorder)
+		context.Request = httptest.NewRequest(http.MethodPut, "/api/models/routes", strings.NewReader(body))
+		SetModelRoute(context)
+		return recorder.Code
+	}
+	assert.Equal(t, http.StatusOK, save(`{"model_name":"sticky","mode":"success","session_mode":"strict","retry_times":1,"max_wait_seconds":30}`))
+	saved := model.GetModelRoutes()["sticky"]
+	assert.Equal(t, "strict", saved.SessionMode)
+	assert.Equal(t, 1, model.ModelRouteRetryTimes("sticky"))
+	assert.Equal(t, 30*time.Second, model.ModelRouteMaxWait("sticky"))
+	for _, body := range []string{`"session_mode":"always"`, `"retry_times":100`, `"max_wait_seconds":3601`, `"lines":[{"channel_id":1,"tier":10}]`} {
+		assert.Equal(t, http.StatusBadRequest, save(`{"model_name":"sticky","mode":"tiered",`+body+`}`), body)
+	}
+	assert.Equal(t, http.StatusOK, save(`{"model_name":"sticky","mode":"success"}`))
+	assert.NotContains(t, model.GetModelRoutes(), "sticky", "a route that sets nothing is not kept")
+}
+
 // TestRouteCostsFallBackToTheSupplyPrice checks a line whose supplier lists
 // no price for the model: it is costed at the supply price under the model's
 // own price, so a cost-first route can weigh it against a listed line.

@@ -41,8 +41,8 @@ export function routeModeOfGroup(
 /**
  * Each line's place for a user group, by channel id. A paused line, a
  * disabled channel and a line outside the group have none. A primary and
- * backup route follows the lines as edited; the other modes follow the order
- * the server worked out, less the lines just turned off.
+ * backup route and a tiered one follow the lines as edited; the other modes
+ * follow the order the server worked out, less the lines just turned off.
  */
 export function routeLineRanks(
   view: ModelRouteView,
@@ -54,15 +54,28 @@ export function routeLineRanks(
     if (line.off) off.add(line.channel_id)
   }
   let tiers = view.orders.find((item) => item.group === group)?.order ?? []
-  if (group && routeModeOfGroup(route, group) === 'failover') {
+  const mode = routeModeOfGroup(route, group)
+  if (group && (mode === 'failover' || mode === 'tiered')) {
     const serving = new Set(
       view.lines
         .filter((line) => line.enabled && line.groups.includes(group))
         .map((line) => line.channel_id)
     )
-    tiers = (route.lines ?? [])
-      .filter((line) => serving.has(line.channel_id))
-      .map((line) => [line.channel_id])
+    const lines = (route.lines ?? []).filter((line) =>
+      serving.has(line.channel_id)
+    )
+    if (mode === 'failover') {
+      tiers = lines.map((line) => [line.channel_id])
+    } else {
+      const numbers = [...new Set(lines.map((line) => line.tier ?? 1))]
+      tiers = numbers
+        .sort((a, b) => a - b)
+        .map((tier) =>
+          lines
+            .filter((line) => (line.tier ?? 1) === tier)
+            .map((line) => line.channel_id)
+        )
+    }
   }
   const ranks = new Map<number, RouteLineRank>()
   let rank = 0

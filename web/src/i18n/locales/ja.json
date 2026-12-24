@@ -10740,6 +10740,21 @@
     "Change this in the list of video card models now that it is on sale.": "すでに販売中のため、変更は動画カードモデルの一覧で行ってください。",
     "Cards per video are not set yet, so nobody can use it for now.": "カード枚数が未設定のため、まだ誰も使えません。",
     "{{name}} has no price per video on this site yet. Set its price first, then its cards per video in the list of video card models.": "{{name}} にはまだこのサイトの動画単位の価格がありません。先に価格を設定し、その後動画カードモデルの一覧でカード枚数を設定してください。",
-    "Resolutions and supply costs come from the supply lines.": "解像度と仕入れ原価は供給ラインから自動で取得します。"
+    "Resolutions and supply costs come from the supply lines.": "解像度と仕入れ原価は供給ラインから自動で取得します。",
+    "Tiers with weights": "階層ごとに重みで分配",
+    "Lines of the lowest tier share requests by weight; once all of them failed, the next tier takes over.": "同じ階層の回線が重みに応じてリクエストを分け合い、すべて失敗すると次の階層に移ります。",
+    "Route tier": "階層",
+    "Route tier {{tier}}": "第 {{tier}} 階層",
+    "Tier of {{name}}": "{{name}} の階層",
+    "Retries for this model": "このモデルの再試行回数",
+    "Longest wait for this model (seconds)": "このモデルの最長待ち時間（秒）",
+    "Blank follows the routing settings. 0 retries sends a request once; 0 seconds sets no wait limit.": "空欄ならルーティング設定に従います。再試行 0 は再試行なし、待ち時間 0 は無制限です。",
+    "Follow the session rules": "セッションルールに従う",
+    "The session rules in the system settings decide.": "システム設定のセッションルールで決まります。",
+    "Every request follows the route, whatever session it belongs to.": "どのセッションでも、毎回ルートに従って回線を選びます。",
+    "A session stays on the line that last served it, which helps prompt caching; a failed attempt moves to another line.": "同じセッションは前回の回線を使い続け、キャッシュが効きやすくなります。失敗すると別の回線に移ります。",
+    "A session never leaves its line: a failed attempt is not retried elsewhere.": "セッションは元の回線だけを使い、失敗しても別の回線では再試行しません。",
+    "Only works for requests that carry a session ID, and while session affinity is on in the system settings. Video requests usually carry none.": "セッション ID を含むリクエストにのみ有効で、システム設定でセッション維持をオンにする必要があります。動画リクエストには通常含まれません。",
+    "Model route": "モデルのルート"
   }
 }
