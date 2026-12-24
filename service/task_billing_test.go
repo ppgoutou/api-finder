@@ -2054,6 +2054,17 @@ func TestPayWithVideoCardsRefusesWhatThePoolDoesNotSell(t *testing.T) {
 	operation_setting.GetVideoCardSetting().StopAtLoss = false
 	require.Nil(t, PayWithVideoCards(c, request(76, "flat", "720p")), "with the stop off the request goes through")
 	assert.Equal(t, 2, videoCardsLeft(t, 76))
+
+	*operation_setting.GetVideoCardSetting() = operation_setting.VideoCardSetting{
+		Enabled: true, TesterUserIds: []int{76},
+		Pool: map[string]operation_setting.VideoCardPoolModel{"flat": {Cards: 1, TestersOnly: true}},
+	}
+	refused = PayWithVideoCards(c, request(77, "flat", "720p"))
+	require.NotNil(t, refused, "a model kept for the testers is not sold to anyone else for balance")
+	assert.Equal(t, VideoCardNotOfferedCode, refused.Code)
+	tester := request(76, "flat", "480p")
+	require.Nil(t, PayWithVideoCards(c, tester))
+	assert.NotNil(t, tester.Billing)
 }
 
 func TestCheckVideoCardLossesTellsOnce(t *testing.T) {

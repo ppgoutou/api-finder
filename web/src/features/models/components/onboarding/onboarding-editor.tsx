@@ -42,6 +42,7 @@ import {
   markUpstreamUnavailable,
   takeDownUpstreamModel,
 } from '../../api'
+import { useOnboardingProduct } from '../../hooks/use-onboarding-product'
 import { assignModelCategory, channelGroups } from '../../lib/onboarding'
 import { modelsQueryKeys } from '../../lib/query-keys'
 import type {
@@ -55,6 +56,7 @@ import { ModelCategoryFields, NO_CATEGORY } from '../model-category-fields'
 import { OnboardingGoLiveCard, type GoLiveSavers } from './onboarding-go-live'
 import { OnboardingMetadataCard } from './onboarding-metadata-card'
 import { OnboardingPriceCard } from './onboarding-price-card'
+import { OnboardingProductCard } from './onboarding-product-card'
 
 export function OnboardingEditor(props: {
   item: OnboardingModel
@@ -84,6 +86,8 @@ export function OnboardingEditor(props: {
       category.models.includes(props.item.model_name)
     )
   )
+  const upstreamPrice = props.priceReport?.models?.[props.item.model_name]
+  const product = useOnboardingProduct(props.item, upstreamPrice)
   const { onDirtyChange } = props
   const handleMetadataDirty = useCallback(
     (dirty: boolean) => {
@@ -143,12 +147,19 @@ export function OnboardingEditor(props: {
       </div>
       <OnboardingGoLiveCard
         item={props.item}
-        upstreamPrice={props.priceReport?.models?.[props.item.model_name]}
+        upstreamPrice={upstreamPrice}
         metadataDirty={metadataDirty}
         categoryChosen={categoryChosen}
+        product={product}
         savers={savers}
         onChanged={props.onChanged}
       />
+      {product.applies && (
+        <OnboardingProductCard
+          modelName={props.item.model_name}
+          product={product}
+        />
+      )}
       {channelWork && (
         <OnboardingChannelsCard
           item={props.item}

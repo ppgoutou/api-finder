@@ -94,7 +94,7 @@ func perfMetricsListedModels(c *gin.Context) (listed map[string]struct{}, all bo
 	}
 	pricing := filterPricingByUsableGroups(model.GetPricing(), service.GetUserUsableGroups(group))
 	listed = make(map[string]struct{}, len(pricing))
-	for _, item := range pricing {
+	for _, item := range withoutHiddenCardModels(pricing, c.GetInt("id")) {
 		listed[item.ModelName] = struct{}{}
 	}
 	return listed, false

@@ -270,6 +270,9 @@ type upstreamModelPrice struct {
 	Pricing     model.PricingValues `json:"pricing,omitempty"`
 	Error       string              `json:"error,omitempty"`
 	InSync      bool                `json:"in_sync"`
+	// PerVideo marks a price by the number of videos alone, which video cards
+	// can pay for.
+	PerVideo bool `json:"per_video,omitempty"`
 	// pending marks a model no channel serves yet. Its price is shown for
 	// review but never applied by a scheduled check.
 	pending bool
@@ -533,6 +536,8 @@ func upstreamModelPrices(rows []upstreamPriceChannel, snapshots map[string]upstr
 					price.Error = err.Error()
 				} else {
 					price.Pricing = pricing
+					expression, _ := pricing["billing_setting.billing_expr"].(string)
+					price.PerVideo = model.ExpressionPerVideo(expression)
 				}
 				markup, hasMarkup := markups[name]
 				fit := 0

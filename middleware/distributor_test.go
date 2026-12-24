@@ -3,6 +3,7 @@ package middleware
 import (
 	"bytes"
 	"fmt"
+	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -363,6 +364,13 @@ func TestDistributeRefusesUnavailableModelBeforeRelay(t *testing.T) {
 		require.NoError(t, err)
 		t.Cleanup(func() { require.NoError(t, jsplugin.DefaultRegistry.Unregister(key)) })
 	}
+	// A model kept for the video card testers, whom user 7 is not one of.
+	require.NoError(t, db.Create(&model.Ability{Group: "default", Model: "testers-only", ChannelId: 1, Enabled: true}).Error)
+	cards := operation_setting.GetVideoCardSetting()
+	previousCards := *cards
+	*cards = operation_setting.VideoCardSetting{Enabled: true, TesterUserIds: []int{8},
+		Pool: map[string]operation_setting.VideoCardPoolModel{"testers-only": {Cards: 1, TestersOnly: true}}}
+	t.Cleanup(func() { *cards = previousCards })
 	model.InitChannelCache()
 	model.InvalidatePricingCache()
 	// The refusal is also an error log its owner can read.
@@ -382,6 +390,7 @@ func TestDistributeRefusesUnavailableModelBeforeRelay(t *testing.T) {
 		{"model-out-of-stock-reason", "模型 model-out-of-stock-reason 已暂停服务：上游缺货。请换用其他模型。", "model_paused", http.StatusServiceUnavailable},
 		// No channel serves it in any group: the site does not offer it.
 		{"claude-opus-5-5", "模型 claude-opus-5-5 已下架或不存在。平台已上新更多模型，请获取最新模型列表后选择可用模型。", "model_not_offered", http.StatusNotFound},
+		{"testers-only", "模型 testers-only 已下架或不存在。平台已上新更多模型，请获取最新模型列表后选择可用模型。", "model_not_offered", http.StatusNotFound},
 		// A video or image model on the chat endpoint is told where it is served.
 		{"wrong-endpoint-video", "模型 wrong-endpoint-video 是视频生成模型，不能用这个接口调用，请改用 POST /v1/videos 提交。本次未扣费。", "model_video_endpoint", http.StatusBadRequest},
 		{"wrong-endpoint-image", "模型 wrong-endpoint-image 是图片生成模型，不能用这个接口调用，请改用 POST /v1/images/generations，改图用 POST /v1/images/edits。本次未扣费。", "model_image_endpoint", http.StatusBadRequest},

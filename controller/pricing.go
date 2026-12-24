@@ -2,6 +2,7 @@ package controller
 
 import (
 	"maps"
+	"slices"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
@@ -62,10 +63,18 @@ func filterPricingByUsableGroups(pricing []model.Pricing, usableGroup map[string
 	return filtered
 }
 
+// withoutHiddenCardModels takes out the models kept for the video card testers.
+// The list is changed in place, so pass a copy of the cached one.
+func withoutHiddenCardModels(pricing []model.Pricing, userId int) []model.Pricing {
+	hidden := model.HiddenCardModels(userId)
+	return slices.DeleteFunc(pricing, func(item model.Pricing) bool { return hidden[item.ModelName] })
+}
+
 // VisitorPricing is the model list the pricing page shows a visitor who is
 // not signed in.
 func VisitorPricing() []model.Pricing {
 	pricing := filterPricingByUsableGroups(model.GetPublicPricing(), service.GetUserUsableGroups(""))
+	pricing = withoutHiddenCardModels(pricing, 0)
 	if operation_setting.GetVideoCardSetting().OpenToEveryone() {
 		pricing = model.SoldForVideoCards(pricing, false)
 	}
@@ -109,7 +118,7 @@ func GetPricing(c *gin.Context) {
 	}
 	// The filter copies the cached entries, so inheriting here leaves the
 	// shared pricing cache untouched.
-	pricing = filterPricingByUsableGroups(pricing, usableGroup)
+	pricing = withoutHiddenCardModels(filterPricingByUsableGroups(pricing, usableGroup), c.GetInt("id"))
 	if isPartner {
 		pricing = onlyPartnerChannelGroup(pricing, partner.ChannelGroup)
 	}

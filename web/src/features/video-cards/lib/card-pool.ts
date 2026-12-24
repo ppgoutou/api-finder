@@ -32,6 +32,8 @@ export interface PoolRow {
   model: string
   /** What the model offers now; missing when it is not sold per video. */
   offered?: PerVideoModel
+  /** Kept from everyone but the testers until the pool opens to all. */
+  testersOnly?: boolean
   /**
    * Cards per video at each resolution, 0 for not offered. A model without a
    * choice of resolution has one entry whose resolution is empty.
@@ -50,6 +52,7 @@ export function poolRow(
   return {
     model: item.model,
     offered,
+    testersOnly: item.testers_only,
     entries:
       resolutions.length > 0
         ? resolutions.map((resolution) => ({
@@ -65,11 +68,20 @@ export function newPoolRow(model: PerVideoModel): PoolRow {
   return poolRow({ model: model.model, cards: 1 }, [model])
 }
 
+/** Whether cards pay for any video of the model. */
+export function offersCards(item: VideoCardPoolItem): boolean {
+  return (
+    item.cards > 0 ||
+    Object.values(item.resolution_cards ?? {}).some((cards) => cards > 0)
+  )
+}
+
 /** The row as the server keeps it, or null when it offers nothing. */
 export function poolItem(row: PoolRow): VideoCardPoolItem | null {
+  const testers = row.testersOnly ? { testers_only: true } : {}
   if (row.entries.every((entry) => entry.cards <= 0)) return null
   if (row.entries.length === 1 && row.entries[0].resolution === '') {
-    return { model: row.model, cards: row.entries[0].cards }
+    return { model: row.model, cards: row.entries[0].cards, ...testers }
   }
   // The model's own count is what a resolution added later would cost, so it
   // stays 0: a new resolution is not offered until it is set here.
@@ -79,6 +91,7 @@ export function poolItem(row: PoolRow): VideoCardPoolItem | null {
     resolution_cards: Object.fromEntries(
       row.entries.map((entry) => [entry.resolution, entry.cards])
     ),
+    ...testers,
   }
 }
 

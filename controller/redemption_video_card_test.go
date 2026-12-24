@@ -130,5 +130,8 @@ func TestVideoCardsOpenToAllNeedsSomethingToBuyAndSpend(t *testing.T) {
 	}
 	assert.Equal(t, 1, cards.Pool["flat"].ResolutionCards["720p"], "a pool open to all keeps something on offer")
 	assert.True(t, cards.StopAtLoss)
+	require.Contains(t, savePool(`[{"model":"flat","cards":1},{"model":"new","cards":0,"testers_only":true}]`), `"success":true`)
+	assert.Equal(t, map[string]operation_setting.VideoCardPoolModel{"flat": {Cards: 1}, "new": {TestersOnly: true}}, cards.Pool,
+		"a model may join before its cards per video are known")
 	assert.Equal(t, []int{3, 9}, cards.WalletUserIds)
 }

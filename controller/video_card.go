@@ -35,6 +35,20 @@ type videoCardPoolItem struct {
 	Model           string         `json:"model"`
 	Cards           int            `json:"cards"`
 	ResolutionCards map[string]int `json:"resolution_cards,omitempty"`
+	TestersOnly     bool           `json:"testers_only,omitempty"`
+}
+
+// offers reports whether cards pay for any video of the model.
+func (item videoCardPoolItem) offers() bool {
+	if item.Cards > 0 {
+		return true
+	}
+	for _, cards := range item.ResolutionCards {
+		if cards > 0 {
+			return true
+		}
+	}
+	return false
 }
 
 type videoCardPackItem struct {
@@ -50,7 +64,7 @@ type videoCardPackItem struct {
 func videoCardPoolItems(setting *operation_setting.VideoCardSetting) []videoCardPoolItem {
 	items := make([]videoCardPoolItem, 0, len(setting.Pool))
 	for name, poolModel := range setting.Pool {
-		items = append(items, videoCardPoolItem{Model: name, Cards: poolModel.Cards, ResolutionCards: poolModel.ResolutionCards})
+		items = append(items, videoCardPoolItem{Model: name, Cards: poolModel.Cards, ResolutionCards: poolModel.ResolutionCards, TestersOnly: poolModel.TestersOnly})
 	}
 	slices.SortFunc(items, func(a, b videoCardPoolItem) int { return strings.Compare(a.Model, b.Model) })
 	return items
@@ -122,13 +136,18 @@ func GetVideoCards(c *gin.Context) {
 	if err != nil || newUserEndsAt <= common.GetTimestamp() {
 		newUserEndsAt = 0
 	}
+	// A model whose cards per video are not set yet is not on offer.
+	pool := slices.DeleteFunc(videoCardPoolItems(setting), func(item videoCardPoolItem) bool { return !item.offers() })
+	for i := range pool {
+		pool[i].TestersOnly = false
+	}
 	common.ApiSuccess(c, gin.H{
 		"open":                true,
 		"testing":             !setting.OpenToEveryone(),
 		"cards":               cards,
 		"api_cards":           apiCards,
 		"batches":             batches,
-		"pool":                videoCardPoolItems(setting),
+		"pool":                pool,
 		"packs":               videoCardPackItems(setting, isPartnerUser(c), newUserEndsAt > 0),
 		"pay_methods":         videoCardPayMethods(),
 		"new_user_ends_at":    newUserEndsAt,
@@ -369,17 +388,7 @@ func validVideoCardPool(pool []videoCardPoolItem) bool {
 
 // videoCardPoolOffers reports whether cards pay for any video of the pool.
 func videoCardPoolOffers(pool []videoCardPoolItem) bool {
-	return slices.ContainsFunc(pool, func(item videoCardPoolItem) bool {
-		if item.Cards > 0 {
-			return true
-		}
-		for _, cards := range item.ResolutionCards {
-			if cards > 0 {
-				return true
-			}
-		}
-		return false
-	})
+	return slices.ContainsFunc(pool, videoCardPoolItem.offers)
 }
 
 // sortedUserIds is the IDs in order, each once.
@@ -465,7 +474,7 @@ func UpdateVideoCardPool(c *gin.Context) {
 	}
 	pool := make(map[string]operation_setting.VideoCardPoolModel, len(request.Pool))
 	for _, item := range request.Pool {
-		pool[item.Model] = operation_setting.VideoCardPoolModel{Cards: item.Cards, ResolutionCards: item.ResolutionCards}
+		pool[item.Model] = operation_setting.VideoCardPoolModel{Cards: item.Cards, ResolutionCards: item.ResolutionCards, TestersOnly: item.TestersOnly}
 	}
 	encoded, err := common.Marshal(pool)
 	if err != nil {

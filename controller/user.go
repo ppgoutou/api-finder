@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -839,10 +840,13 @@ func GetUserModels(c *gin.Context) {
 			groupsToQuery = []string{group}
 		}
 	}
+	hidden := model.HiddenCardModels(id)
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
 		"message": "",
-		"data":    service.GetGroupsEnabledModels(groupsToQuery),
+		"data": slices.DeleteFunc(service.GetGroupsEnabledModels(groupsToQuery), func(modelName string) bool {
+			return hidden[modelName]
+		}),
 	})
 }
 

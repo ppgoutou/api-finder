@@ -271,9 +271,10 @@ func ListModels(c *gin.Context, modelType int) {
 	}
 	models := service.GetGroupsEnabledModels(ownerGroups)
 	hidesCardModels := lacksVideoCards(c.GetInt("id"))
+	hidden := model.HiddenCardModels(c.GetInt("id"))
 	cardPool := operation_setting.GetVideoCardSetting().Pool
 	for _, modelName := range models {
-		if _, forCards := cardPool[modelName]; forCards && hidesCardModels {
+		if _, forCards := cardPool[modelName]; forCards && hidesCardModels || hidden[modelName] {
 			continue
 		}
 		if modelLimitEnable {

@@ -28,12 +28,15 @@ import {
   useCanEditModelPricing,
   useModelPricing,
 } from '@/features/model-pricing/api'
+import { useRefreshVideoCards } from '@/features/video-cards/hooks/use-video-card-settings'
+import { offersCards } from '@/features/video-cards/lib/card-pool'
 import {
   createServerError,
   requireServerSuccess,
 } from '@/lib/server-error-message'
 
 import { applyChannelUpstreamModels, applyUpstreamPrice } from '../../api'
+import type { OnboardingProduct } from '../../hooks/use-onboarding-product'
 import { hasEffectivePricing } from '../../lib/onboarding'
 import type { OnboardingModel, UpstreamModelPrice } from '../../types'
 
@@ -56,11 +59,13 @@ export function OnboardingGoLiveCard(props: {
   upstreamPrice: UpstreamModelPrice | undefined
   metadataDirty: boolean
   categoryChosen: boolean
+  product: OnboardingProduct
   savers: { current: GoLiveSavers }
   onChanged: () => Promise<void>
 }) {
   const { t } = useTranslation()
   const canEditPricing = useCanEditModelPricing()
+  const refreshVideoCards = useRefreshVideoCards()
   const pricing = useModelPricing([props.item.model_name], canEditPricing)
   const entry = pricing.data?.entries.find(
     (item) => item.model_name === props.item.model_name
@@ -75,7 +80,17 @@ export function OnboardingGoLiveCard(props: {
   )
   const serving = props.item.channels.length > 0
 
-  const steps: Step[] = [
+  const steps: Step[] = []
+  if (props.product.applies) {
+    steps.push({
+      label: t('Where to sell it'),
+      done: props.product.choice !== undefined,
+      blocker: props.product.choice
+        ? undefined
+        : t('Choose where to sell it first'),
+    })
+  }
+  steps.push(
     {
       label: t('Channels'),
       done: serving && addable.length === 0,
@@ -101,8 +116,8 @@ export function OnboardingGoLiveCard(props: {
       label: t('Pricing'),
       done: priced,
       blocker: priced || supplierPrice ? undefined : t('No supplier price yet'),
-    },
-  ]
+    }
+  )
   const blockers = steps.flatMap((step) => (step.blocker ? [step.blocker] : []))
   const live = steps.every((step) => step.done)
 
@@ -131,6 +146,11 @@ export function OnboardingGoLiveCard(props: {
     onSettled: () => props.onChanged(),
     onSuccess: () => {
       toast.success(t('{{name}} is on sale', { name: props.item.model_name }))
+      if (props.product.joined && !offersCards(props.product.joined)) {
+        // Its resolutions and supply costs are known only from now on.
+        refreshVideoCards()
+        props.product.setSettingCards(true)
+      }
     },
   })
 
