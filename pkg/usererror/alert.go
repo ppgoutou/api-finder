@@ -97,6 +97,7 @@ var alertClasses = map[string]alertClass{
 	CodeTaskTypeMismatch:          {SeverityUser, AlertCategoryParameter},
 	CodePromptRefMissing:          {SeverityUser, AlertCategoryParameter},
 	CodeInvalidDuration:           {SeverityUser, AlertCategoryParameter},
+	CodeResultDurationMismatch:    {SeverityUser, AlertCategoryParameter},
 	CodeInvalidResolution:         {SeverityUser, AlertCategoryParameter},
 	CodeInvalidFormat:             {SeverityUser, AlertCategoryParameter},
 	CodeJSONBodyRequired:          {SeverityUser, AlertCategoryParameter},

@@ -29,7 +29,7 @@ export const STUDIO_PROMPT_MAX_LENGTH = 5000
  * pasted prompt stays whole and the counter shows how much to cut, instead
  * of the box dropping the end silently.
  */
-export const PROMPT_INPUT_CAP = 20000
+export const PROMPT_INPUT_CAP = 30000
 
 /** Prompt length as the gateway counts it: Unicode characters, trimmed. */
 export function promptLength(prompt: string): number {
@@ -60,6 +60,10 @@ export function promptGuide(modelName: string | undefined): PromptGuide {
   // Seedream 5.5 rejects prompts longer than 1900 characters.
   if (name.includes('seedream-5.5')) {
     return { maxLength: 1900 }
+  }
+  // The per-second Muse Video 2 line takes up to 25000 characters.
+  if (name.includes('muse-video-2-x')) {
+    return { maxLength: 25000 }
   }
   // MiniMax rejects prompts longer than 2000 characters.
   if (name.includes('minimax') || name.includes('hailuo')) {

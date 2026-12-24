@@ -399,6 +399,55 @@ func TestExecuteTaskSubmissionRecordsTheEndOfARetriedRequest(t *testing.T) {
 	}
 }
 
+// A margin-priced partner's own group usually has no channels: its requests
+// are served by the group it shares, on the first attempt and on every retry.
+func TestExecuteTaskSubmissionRetriesInTheGroupServingTheRequest(t *testing.T) {
+	for _, tc := range []struct {
+		name         string
+		tokenGroup   string
+		servingGroup string
+	}{
+		{"partner on the group it shares", "bigco", "default"},
+		{"partner on channels of its own", "bigco", "bigco"},
+		{"other customer", "default", "default"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			require.NoError(t, i18n.Init())
+			modelManagementDB(t, "sqlite", "")
+			previousRetry := common.RetryTimes
+			common.RetryTimes = 1
+			t.Cleanup(func() { common.RetryTimes = previousRetry })
+			for id := 1; id <= 2; id++ {
+				channel := &model.Channel{Id: id, Type: constant.ChannelTypeOpenAI, Key: "k", Status: common.ChannelStatusEnabled,
+					Name: fmt.Sprintf("line-%d", id), Group: tc.servingGroup, Models: "partner-clip"}
+				require.NoError(t, model.DB.Create(channel).Error)
+				require.NoError(t, channel.AddAbilities(nil))
+			}
+
+			events := []string{}
+			info := taskSubmissionRelayInfo(&taskSubmissionTestBilling{events: &events})
+			info.OriginModelName = "partner-clip"
+			info.UserGroup, info.TokenGroup, info.UsingGroup = tc.tokenGroup, tc.tokenGroup, tc.servingGroup
+			info.LockedChannel, info.ChannelMeta = nil, nil
+			c := taskSubmissionTestContext()
+			common.SetContextKey(c, constant.ContextKeyUserGroup, tc.tokenGroup)
+			common.SetContextKey(c, constant.ContextKeyUsingGroup, tc.servingGroup)
+			c.Set("channel_id", 1)
+
+			served := []int{}
+			_, taskErr := executeTaskSubmissionWith(c, info, func(c *gin.Context, info *relaycommon.RelayInfo) (*relay.TaskSubmitResult, *dto.TaskError) {
+				served = append(served, c.GetInt("channel_id"))
+				info.ChannelMeta = &relaycommon.ChannelMeta{ChannelId: c.GetInt("channel_id")}
+				return nil, service.TaskErrorWrapper(errors.New("line down"), "line_down", http.StatusTooManyRequests)
+			})
+
+			require.NotNil(t, taskErr)
+			assert.Equal(t, []int{1, 2}, served, "the retry goes to the other line")
+			assert.Equal(t, "line_down", taskErr.Code)
+		})
+	}
+}
+
 func TestExecuteTaskSubmissionLogsALocalRejection(t *testing.T) {
 	for _, tc := range []struct {
 		name        string
