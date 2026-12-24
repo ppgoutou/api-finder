@@ -57,13 +57,13 @@ export const EN_DOCS: DocContent = {
 | Product | What pays | When there is not enough |
 | --- | --- | --- |
 | [Standard models](/pricing) | Your balance, by usage | The request is rejected, video cards are never used instead |
-| [Fun video cards](/video-cards) | Video cards, by resolution whatever the length | The request is rejected, your balance is never used instead |
+| [Video cards](/video-cards) | Video cards, by resolution whatever the length | The request is rejected, your balance is never used instead |
 
 ### Names of models sold both ways
 
 The same model may be sold both ways; \`model\` tells them apart. The models for fun video cards change, these are on offer now:
 
-| Model | Standard model (balance) | Fun video cards (cards) |
+| Model | Standard model (balance) | Video cards (cards) |
 | --- | --- | --- |
 {{CARD_MODEL_NAMES}}`,
         },

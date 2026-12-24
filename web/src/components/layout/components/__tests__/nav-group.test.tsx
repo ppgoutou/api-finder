@@ -80,6 +80,27 @@ describe('foldable sidebar group', () => {
     expect(screen.getByText('Usage Logs')).toBeInTheDocument()
   })
 
+  it("draws a link's tag after its title and keeps its count", () => {
+    render(
+      <SidebarProvider>
+        <NavGroup
+          title='Creation'
+          items={[
+            {
+              title: 'Fun video cards',
+              url: '/video-cards',
+              tag: 'Beta',
+              badge: '3',
+            },
+          ]}
+        />
+      </SidebarProvider>
+    )
+
+    const link = screen.getByRole('link', { name: /Fun video cards/ })
+    expect(link).toHaveTextContent('Fun video cardsBeta3')
+  })
+
   it('stays open while one of its pages is shown', () => {
     location.href = '/keys'
     renderGroup(false)
