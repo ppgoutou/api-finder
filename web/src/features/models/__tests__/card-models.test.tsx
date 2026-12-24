@@ -122,9 +122,8 @@ describe('models paid with video cards', () => {
     // 4 of 5 yuan plus a 5% fee leaves 15%; 2 of 5 without a fee leaves 60%.
     expect(cells(/720p/)).toEqual(expect.arrayContaining(['¥2.00 – ¥4.00']))
     expect(screen.getByText('15% – 60%')).toHaveClass('text-destructive')
-    expect(cells(/1080p/)).toEqual(
-      expect.arrayContaining(['¥5.00¥2.50 per card'])
-    )
+    // 1080p takes two cards and still shows the cost of the video alone.
+    expect(cells(/1080p/)).toEqual(expect.arrayContaining(['¥5.00']))
     expect(cells(/4k/)).toEqual(expect.arrayContaining(['Unknown', '-']))
     expect(screen.getByText('No longer sold per video')).toBeInTheDocument()
   })
@@ -135,8 +134,6 @@ describe('models paid with video cards', () => {
 
     expect(await screen.findByText('A card brings in ¥5.00')).toBeVisible()
     expect(screen.getByText(/^¥50 for 10 cards/)).toBeVisible()
-    // 1080p takes two cards, so each stands for half of the 5 yuan.
-    expect(screen.getByText('¥2.50 per card')).toBeVisible()
 
     await user.click(screen.getByRole('button', { name: 'Dollars ($)' }))
     expect(screen.getByRole('button', { name: 'Dollars ($)' })).toHaveAttribute(
@@ -146,7 +143,6 @@ describe('models paid with video cards', () => {
     expect(screen.getByText('A card brings in $1.00')).toBeVisible()
     expect(screen.getByText(/^\$10 for 10 cards/)).toBeVisible()
     expect(screen.getByText('$0.40 – $0.80')).toBeVisible()
-    expect(screen.getByText('$0.50 per card')).toBeVisible()
     expect(screen.getByText('15% – 60%')).toBeVisible()
   })
 
