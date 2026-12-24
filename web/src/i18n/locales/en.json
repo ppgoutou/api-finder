@@ -10740,6 +10740,21 @@
     "Change this in the list of video card models now that it is on sale.": "Change this in the list of video card models now that it is on sale.",
     "Cards per video are not set yet, so nobody can use it for now.": "Cards per video are not set yet, so nobody can use it for now.",
     "{{name}} has no price per video on this site yet. Set its price first, then its cards per video in the list of video card models.": "{{name}} has no price per video on this site yet. Set its price first, then its cards per video in the list of video card models.",
-    "Resolutions and supply costs come from the supply lines.": "Resolutions and supply costs come from the supply lines."
+    "Resolutions and supply costs come from the supply lines.": "Resolutions and supply costs come from the supply lines.",
+    "Tiers with weights": "Tiers with weights",
+    "Lines of the lowest tier share requests by weight; once all of them failed, the next tier takes over.": "Lines of the lowest tier share requests by weight; once all of them failed, the next tier takes over.",
+    "Route tier": "Route tier",
+    "Route tier {{tier}}": "Route tier {{tier}}",
+    "Tier of {{name}}": "Tier of {{name}}",
+    "Retries for this model": "Retries for this model",
+    "Longest wait for this model (seconds)": "Longest wait for this model (seconds)",
+    "Blank follows the routing settings. 0 retries sends a request once; 0 seconds sets no wait limit.": "Blank follows the routing settings. 0 retries sends a request once; 0 seconds sets no wait limit.",
+    "Follow the session rules": "Follow the session rules",
+    "The session rules in the system settings decide.": "The session rules in the system settings decide.",
+    "Every request follows the route, whatever session it belongs to.": "Every request follows the route, whatever session it belongs to.",
+    "A session stays on the line that last served it, which helps prompt caching; a failed attempt moves to another line.": "A session stays on the line that last served it, which helps prompt caching; a failed attempt moves to another line.",
+    "A session never leaves its line: a failed attempt is not retried elsewhere.": "A session never leaves its line: a failed attempt is not retried elsewhere.",
+    "Only works for requests that carry a session ID, and while session affinity is on in the system settings. Video requests usually carry none.": "Only works for requests that carry a session ID, and while session affinity is on in the system settings. Video requests usually carry none.",
+    "Model route": "Model route"
   }
 }

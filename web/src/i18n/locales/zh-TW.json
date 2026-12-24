@@ -10740,6 +10740,21 @@
     "Change this in the list of video card models now that it is on sale.": "已經上架，要改請到「影片卡模型」列表。",
     "Cards per video are not set yet, so nobody can use it for now.": "尚未設定張數，現在誰都無法使用。",
     "{{name}} has no price per video on this site yet. Set its price first, then its cards per video in the list of video card models.": "{{name}} 在本站還沒有按條價格。先設好價格，再到「影片卡模型」列表設定張數。",
-    "Resolutions and supply costs come from the supply lines.": "解析度和供貨成本自動讀取。"
+    "Resolutions and supply costs come from the supply lines.": "解析度和供貨成本自動讀取。",
+    "Tiers with weights": "分層分流",
+    "Lines of the lowest tier share requests by weight; once all of them failed, the next tier takes over.": "同一層的線路按權重分配請求，這一層全部失敗後才用下一層。",
+    "Route tier": "層級",
+    "Route tier {{tier}}": "第 {{tier}} 層",
+    "Tier of {{name}}": "{{name}} 的層級",
+    "Retries for this model": "這個模型的重試次數",
+    "Longest wait for this model (seconds)": "這個模型的最長等待（秒）",
+    "Blank follows the routing settings. 0 retries sends a request once; 0 seconds sets no wait limit.": "留空則跟隨路由設定。重試填 0 表示不重試；等待填 0 表示不限時間。",
+    "Follow the session rules": "跟隨會話規則",
+    "The session rules in the system settings decide.": "由系統設定裡的會話規則決定。",
+    "Every request follows the route, whatever session it belongs to.": "每個請求都按路由選線，不管屬於哪個會話。",
+    "A session stays on the line that last served it, which helps prompt caching; a failed attempt moves to another line.": "同一會話繼續走上次的線路，更容易命中快取；失敗時換到其他線路。",
+    "A session never leaves its line: a failed attempt is not retried elsewhere.": "同一會話只走原來的線路，失敗也不換線重試。",
+    "Only works for requests that carry a session ID, and while session affinity is on in the system settings. Video requests usually carry none.": "只對帶會話標識的請求有效，並且系統設定裡要啟用會話保持。影片請求通常不帶會話標識。",
+    "Model route": "模型路由"
   }
 }

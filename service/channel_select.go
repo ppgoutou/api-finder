@@ -64,6 +64,12 @@ func (p *RetryParam) GetRetry() int {
 	return *p.Retry
 }
 
+// MaxRetries is how many more attempts the request's model allows after the
+// first one.
+func (p *RetryParam) MaxRetries() int {
+	return model.ModelRouteRetryTimes(p.ModelName)
+}
+
 func (p *RetryParam) SetRetry(retry int) {
 	p.Retry = &retry
 }
@@ -178,12 +184,12 @@ func CacheGetRandomSatisfiedChannel(param *RetryParam) (*model.Channel, string, 
 
 			// Prepare state for next retry
 			// 为下一次重试准备状态
-			if crossGroupRetry && priorityRetry >= common.RetryTimes {
+			if crossGroupRetry && priorityRetry >= param.MaxRetries() {
 				// Current group has exhausted all retries, prepare to switch to next group
 				// This request still uses current group, but next retry will use next group
 				// 当前分组已用完所有重试次数，准备切换到下一个分组
 				// 本次请求仍使用当前分组，但下次重试将使用下一个分组
-				logger.LogDebug(param.Ctx, "Current group %s retries exhausted (priorityRetry=%d >= RetryTimes=%d), preparing switch to next group for next retry", autoGroup, priorityRetry, common.RetryTimes)
+				logger.LogDebug(param.Ctx, "Current group %s retries exhausted (priorityRetry=%d >= RetryTimes=%d), preparing switch to next group for next retry", autoGroup, priorityRetry, param.MaxRetries())
 				common.SetContextKey(param.Ctx, constant.ContextKeyAutoGroupIndex, i+1)
 				// Reset retry counter so outer loop can continue for next group
 				// 重置重试计数器，以便外层循环可以为下一个分组继续
@@ -328,7 +334,7 @@ func SelectChannelForRequest(c *gin.Context, modelName string, retry *RetryParam
 				if usingGroup == "auto" {
 					userGroup := common.GetContextKeyString(c, constant.ContextKeyUserGroup)
 					for _, g := range GetRequestAutoGroups(c, userGroup) {
-						if model.IsChannelEnabledForGroupModel(g, modelName, preferred.Id) {
+						if model.IsChannelEnabledForGroupModel(g, modelName, preferred.Id) && !model.PausedRouteLines(modelName, g)[preferred.Id] {
 							selectGroup = g
 							common.SetContextKey(c, constant.ContextKeyAutoGroup, g)
 							channel = preferred
@@ -337,7 +343,7 @@ func SelectChannelForRequest(c *gin.Context, modelName string, retry *RetryParam
 							break
 						}
 					}
-				} else if model.IsChannelEnabledForGroupModel(usingGroup, modelName, preferred.Id) {
+				} else if model.IsChannelEnabledForGroupModel(usingGroup, modelName, preferred.Id) && !model.PausedRouteLines(modelName, usingGroup)[preferred.Id] {
 					channel = preferred
 					selectGroup = usingGroup
 					affinityUsable = true
@@ -427,10 +433,13 @@ func AddRouteDrawFilter(c *gin.Context, modelName string) {
 }
 
 // RouteWaitExceeded reports whether a request has been retrying longer than
-// the routing settings allow.
+// its model's route or the routing settings allow.
 func RouteWaitExceeded(c *gin.Context) bool {
-	limit := system_setting.GetModelRouteSettings().MaxWait()
-	if c == nil || limit <= 0 {
+	if c == nil {
+		return false
+	}
+	limit := model.ModelRouteMaxWait(common.GetContextKeyString(c, constant.ContextKeyOriginalModel))
+	if limit <= 0 {
 		return false
 	}
 	start := common.GetContextKeyTime(c, constant.ContextKeyRequestStartTime)

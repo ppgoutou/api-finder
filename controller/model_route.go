@@ -347,7 +347,7 @@ func dropSingleLineRoutes(channels []*model.Channel) error {
 			})
 		})
 		kept := model.ModelRoute{Mode: model.RouteModeDefault, Lines: paused}
-		if route.Mode == kept.Mode && route.MinMarginPercent == nil && len(route.GroupRoutes) == 0 &&
+		if route.Mode == kept.Mode && !route.HasOwnSettings() &&
 			len(paused) > 0 && slices.Equal(route.Lines, paused) {
 			continue
 		}

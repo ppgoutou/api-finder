@@ -200,11 +200,11 @@ const views: ModelRouteView[] = [
   },
 ]
 
-function renderSection() {
+function renderSection(shown: ModelRouteView[] = views) {
   vi.spyOn(api, 'get').mockImplementation(async (url) => ({
     data: {
       success: true,
-      data: url === '/api/models/route-settings' ? settings : views,
+      data: url === '/api/models/route-settings' ? settings : shown,
     },
   }))
   const put = vi
@@ -546,6 +546,75 @@ describe('ModelRoutesSection', () => {
         mode: 'cost',
         lines: [{ channel_id: 4 }, { channel_id: 5 }],
         min_margin_percent: 25,
+      })
+    )
+  })
+
+  it('moves a line of a tiered route to the tier picked for it', async () => {
+    const put = renderSection(
+      views.map((view) =>
+        view.model_name === 'image'
+          ? {
+              ...view,
+              route: {
+                mode: 'tiered',
+                lines: [{ channel_id: 4, weight: 3 }, { channel_id: 5 }],
+              },
+            }
+          : view
+      )
+    )
+    await screen.findByText('image')
+    const row = await openRow('image')
+    expect(row.getAllByRole('spinbutton', { name: 'Weight' })).toHaveLength(2)
+
+    await userEvent.click(row.getByRole('combobox', { name: 'Tier of East' }))
+    await userEvent.click(
+      await screen.findByRole('option', { name: 'Route tier 2' })
+    )
+    await userEvent.click(row.getByRole('button', { name: 'Save' }))
+    await waitFor(() =>
+      expect(put).toHaveBeenCalledWith('/api/models/routes', {
+        model_name: 'image',
+        mode: 'tiered',
+        lines: [{ channel_id: 4, weight: 3, tier: 2 }, { channel_id: 5 }],
+      })
+    )
+  })
+
+  it('saves a model’s own session behavior, retries and longest wait, 0 included', async () => {
+    const put = renderSection()
+    await screen.findByText('image')
+    const dialog = await openSettings('image')
+    const retries = dialog.getByRole('spinbutton', {
+      name: 'Retries for this model',
+    }) as HTMLInputElement
+    expect(retries.placeholder).toBe('2')
+
+    fireEvent.change(retries, { target: { value: '0' } })
+    fireEvent.change(
+      dialog.getByRole('spinbutton', {
+        name: 'Longest wait for this model (seconds)',
+      }),
+      { target: { value: '90' } }
+    )
+    await userEvent.click(
+      dialog.getByRole('combobox', { name: 'Session behavior' })
+    )
+    await userEvent.click(
+      await screen.findByRole('option', {
+        name: 'Prefer the original channel, allow switching',
+      })
+    )
+    await userEvent.click(dialog.getByRole('button', { name: 'Save' }))
+    await waitFor(() =>
+      expect(put).toHaveBeenCalledWith('/api/models/routes', {
+        model_name: 'image',
+        mode: 'cost',
+        lines: [{ channel_id: 4 }, { channel_id: 5 }],
+        session_mode: 'prefer',
+        retry_times: 0,
+        max_wait_seconds: 90,
       })
     )
   })

@@ -173,10 +173,7 @@ func GetRandomSatisfiedChannel(
 		return nil, nil
 	}
 
-	routeModel := model
-	if matched := ratio_setting.RoutingMatchModelName(model); !hasStoredRoute(model) && hasStoredRoute(matched) {
-		routeModel = matched
-	}
+	routeModel := routedModelName(model)
 	if paused := PausedRouteLines(routeModel, group); len(paused) > 0 {
 		channels = slices.DeleteFunc(slices.Clone(channels), func(id int) bool { return paused[id] })
 		if len(channels) == 0 {

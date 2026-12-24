@@ -38,6 +38,7 @@ import type {
   ModelRouteGroup,
   ModelRouteLine,
   ModelRouteMode,
+  ModelRouteSessionMode,
 } from '../../types'
 
 /** The select value of a group that follows the model's route. */
@@ -45,12 +46,43 @@ const FOLLOW_ROUTE = 'follow'
 
 type RouteSettingsDraft = Pick<
   ModelRoute,
-  'mode' | 'min_margin_percent' | 'group_routes'
+  | 'mode'
+  | 'min_margin_percent'
+  | 'group_routes'
+  | 'session_mode'
+  | 'retry_times'
+  | 'max_wait_seconds'
 >
 
+/** The number settings a model can take over from the routing settings. */
+type OwnNumber = 'min_margin_percent' | 'retry_times' | 'max_wait_seconds'
+
+const SESSION_MODES: {
+  value: ModelRouteSessionMode
+  label: string
+  hint: string
+}[] = [
+  {
+    value: 'off',
+    label: 'Do not keep sessions',
+    hint: 'Every request follows the route, whatever session it belongs to.',
+  },
+  {
+    value: 'prefer',
+    label: 'Prefer the original channel, allow switching',
+    hint: 'A session stays on the line that last served it, which helps prompt caching; a failed attempt moves to another line.',
+  },
+  {
+    value: 'strict',
+    label: 'Require the original channel',
+    hint: 'A session never leaves its line: a failed attempt is not retried elsewhere.',
+  },
+]
+
 /**
- * One model's route settings: its mode, its own margin floor, and each user
- * group's own mode and lines. Saving keeps the lines as the route row has
+ * One model's route settings: its mode, its own margin floor, session
+ * behavior, retries and longest wait, and each user group's own mode and
+ * lines. Saving keeps the lines as the route row has
  * them.
  */
 export function ModelRouteSettingsDialog(props: {
@@ -62,6 +94,9 @@ export function ModelRouteSettingsDialog(props: {
   lines: Map<number, { channel_name: string; groups: string[] }>
   /** The routing settings' margin floor, which a blank model floor follows. */
   defaultMinMargin?: number
+  /** The routing settings' retries and longest wait, followed when blank. */
+  defaultRetryTimes?: number
+  defaultMaxWait?: number
   saving: boolean
   onSave: (route: ModelRoute) => void
   onClose: () => void
@@ -71,6 +106,9 @@ export function ModelRouteSettingsDialog(props: {
     mode: props.route.mode,
     min_margin_percent: props.route.min_margin_percent,
     group_routes: props.route.group_routes,
+    session_mode: props.route.session_mode,
+    retry_times: props.route.retry_times,
+    max_wait_seconds: props.route.max_wait_seconds,
   })
   const mode =
     ROUTE_MODES.find((item) => item.value === draft.mode) ?? ROUTE_MODES[0]
@@ -78,6 +116,40 @@ export function ModelRouteSettingsDialog(props: {
     value: item.value,
     label: t(item.label),
   }))
+  const sessionItems = [
+    { value: FOLLOW_ROUTE, label: t('Follow the session rules') },
+    ...SESSION_MODES.map((item) => ({
+      value: item.value,
+      label: t(item.label),
+    })),
+  ]
+  const session = SESSION_MODES.find(
+    (item) => item.value === draft.session_mode
+  )
+  /** A number of this model's own; blank follows the routing settings. */
+  const numberInput = (
+    name: OwnNumber,
+    id: string,
+    max: number,
+    fallback: number | undefined
+  ) => (
+    <Input
+      id={id}
+      type='number'
+      min={0}
+      max={max}
+      placeholder={fallback === undefined ? undefined : String(fallback)}
+      value={draft[name] ?? ''}
+      onChange={(event) => {
+        const raw = event.target.value.trim()
+        const value = Math.min(max, Math.max(0, Math.floor(Number(raw) || 0)))
+        setDraft((current) => ({
+          ...current,
+          [name]: raw === '' ? undefined : value,
+        }))
+      }}
+    />
+  )
   const setGroupRoute = (group: string, rule?: ModelRouteGroup) =>
     setDraft((current) => {
       const next = { ...current.group_routes }
@@ -148,33 +220,91 @@ export function ModelRouteSettingsDialog(props: {
           <Label htmlFor='route-min-margin'>
             {t('Minimum margin for this model (%)')}
           </Label>
-          <Input
-            id='route-min-margin'
-            type='number'
-            min={0}
-            max={90}
-            placeholder={
-              props.defaultMinMargin === undefined
-                ? undefined
-                : String(props.defaultMinMargin)
-            }
-            value={draft.min_margin_percent ?? ''}
-            onChange={(event) => {
-              const raw = event.target.value.trim()
-              setDraft((current) => ({
-                ...current,
-                min_margin_percent:
-                  raw === ''
-                    ? undefined
-                    : Math.min(90, Math.max(0, Math.floor(Number(raw) || 0))),
-              }))
-            }}
-          />
+          {numberInput(
+            'min_margin_percent',
+            'route-min-margin',
+            90,
+            props.defaultMinMargin
+          )}
           <p className='text-muted-foreground text-xs'>
             {t(
               'Blank follows the routing settings. A request stays off a line that earns less than this.'
             )}
           </p>
+        </div>
+
+        <div className='space-y-2'>
+          <div className='grid gap-4 sm:grid-cols-2'>
+            <div className='space-y-2'>
+              <Label htmlFor='route-retry-times'>
+                {t('Retries for this model')}
+              </Label>
+              {numberInput(
+                'retry_times',
+                'route-retry-times',
+                99,
+                props.defaultRetryTimes
+              )}
+            </div>
+            <div className='space-y-2'>
+              <Label htmlFor='route-max-wait'>
+                {t('Longest wait for this model (seconds)')}
+              </Label>
+              {numberInput(
+                'max_wait_seconds',
+                'route-max-wait',
+                3600,
+                props.defaultMaxWait
+              )}
+            </div>
+          </div>
+          <p className='text-muted-foreground text-xs'>
+            {t(
+              'Blank follows the routing settings. 0 retries sends a request once; 0 seconds sets no wait limit.'
+            )}
+          </p>
+        </div>
+
+        <div className='space-y-2'>
+          <Label htmlFor='route-session'>{t('Session behavior')}</Label>
+          <Select
+            value={draft.session_mode ?? FOLLOW_ROUTE}
+            items={sessionItems}
+            onValueChange={(value) => {
+              if (!value) return
+              setDraft((current) => ({
+                ...current,
+                session_mode:
+                  value === FOLLOW_ROUTE
+                    ? undefined
+                    : (value as ModelRouteSessionMode),
+              }))
+            }}
+          >
+            <SelectTrigger id='route-session' className='w-full'>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {sessionItems.map((item) => (
+                <SelectItem key={item.value} value={item.value}>
+                  {item.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <p className='text-muted-foreground text-xs'>
+            {session
+              ? t(session.hint)
+              : t('The session rules in the system settings decide.')}
+          </p>
+          {(draft.session_mode === 'prefer' ||
+            draft.session_mode === 'strict') && (
+            <p className='text-muted-foreground text-xs'>
+              {t(
+                'Only works for requests that carry a session ID, and while session affinity is on in the system settings. Video requests usually carry none.'
+              )}
+            </p>
+          )}
         </div>
 
         {props.groups.length > 1 && (

@@ -16,6 +16,7 @@ import (
 	"github.com/QuantumNous/new-api/pkg/billingexpr"
 	"github.com/QuantumNous/new-api/pkg/jsplugin"
 	"github.com/QuantumNous/new-api/setting/billing_setting"
+	"github.com/QuantumNous/new-api/setting/ratio_setting"
 	"github.com/QuantumNous/new-api/setting/system_setting"
 )
 
@@ -35,12 +36,30 @@ const (
 const (
 	RouteModeFailover = "failover"
 	RouteModeWeighted = "weighted"
-	RouteModeCost     = "cost"
-	RouteModeSuccess  = "success"
-	RouteModeDefault  = RouteModeSuccess
+	// RouteModeTiered shares requests by weight among the lines of a tier and
+	// goes on to the next tier once every line of this one failed.
+	RouteModeTiered  = "tiered"
+	RouteModeCost    = "cost"
+	RouteModeSuccess = "success"
+	RouteModeDefault = RouteModeSuccess
 )
 
-var routeModes = []string{RouteModeFailover, RouteModeWeighted, RouteModeCost, RouteModeSuccess}
+// Session modes a route can set in place of the session rules' own. An empty
+// mode follows the rules.
+const (
+	RouteSessionOff    = "off"
+	RouteSessionPrefer = "prefer"
+	RouteSessionStrict = "strict"
+)
+
+const (
+	// MaxRouteTier bounds the tiers of a tiered route.
+	MaxRouteTier = 9
+	// MaxRouteRetryTimes bounds a model's own retry count.
+	MaxRouteRetryTimes = 99
+)
+
+var routeModes = []string{RouteModeFailover, RouteModeWeighted, RouteModeTiered, RouteModeCost, RouteModeSuccess}
 
 // ModelRouteLine is one supplier line of a model's route. Lines are kept in
 // the admin's order, which is the failover order and the tie-break of the
@@ -48,8 +67,10 @@ var routeModes = []string{RouteModeFailover, RouteModeWeighted, RouteModeCost, R
 // an off line to be turned back on once its supplier reports the model
 // healthy again.
 type ModelRouteLine struct {
-	ChannelID         int  `json:"channel_id"`
-	Weight            int  `json:"weight,omitempty"`
+	ChannelID int `json:"channel_id"`
+	Weight    int `json:"weight,omitempty"`
+	// Tier is the line's place in a tiered route, 1 first; 0 counts as 1.
+	Tier              int  `json:"tier,omitempty"`
 	Off               bool `json:"off,omitempty"`
 	ResumeWhenHealthy bool `json:"resume_when_healthy,omitempty"`
 }
@@ -63,6 +84,20 @@ type ModelRoute struct {
 	// GroupRoutes gives the requests of a user group their own mode and turns
 	// lines off for them alone, such as a stable line only for VIP.
 	GroupRoutes map[string]ModelRouteGroup `json:"group_routes,omitempty"`
+	// SessionMode replaces the session rules' mode for this model; empty
+	// follows them.
+	SessionMode string `json:"session_mode,omitempty"`
+	// RetryTimes and MaxWaitSeconds replace the routing settings' values for
+	// this model; nil follows them. 0 does not retry, and 0 is no wait limit.
+	RetryTimes     *int `json:"retry_times,omitempty"`
+	MaxWaitSeconds *int `json:"max_wait_seconds,omitempty"`
+}
+
+// HasOwnSettings reports whether the route sets anything besides its mode
+// and lines.
+func (r ModelRoute) HasOwnSettings() bool {
+	return r.MinMarginPercent != nil || len(r.GroupRoutes) > 0 ||
+		r.SessionMode != "" || r.RetryTimes != nil || r.MaxWaitSeconds != nil
 }
 
 // ModelRouteGroup is one user group's own take on a model's route: its mode
@@ -405,6 +440,9 @@ func ValidateModelRoutes(routes map[string]ModelRoute) error {
 			if line.ChannelID <= 0 || seen[line.ChannelID] {
 				return fmt.Errorf("model %s: invalid or repeated channel %d", name, line.ChannelID)
 			}
+			if line.Tier < 0 || line.Tier > MaxRouteTier {
+				return fmt.Errorf("model %s: channel %d has an invalid tier %d", name, line.ChannelID, line.Tier)
+			}
 			if line.Weight < 0 {
 				return fmt.Errorf("model %s: channel %d has a negative weight", name, line.ChannelID)
 			}
@@ -412,6 +450,15 @@ func ValidateModelRoutes(routes map[string]ModelRoute) error {
 		}
 		if margin := route.MinMarginPercent; margin != nil && (*margin < 0 || *margin > system_setting.MaxModelRouteMinMarginPercent) {
 			return fmt.Errorf("model %s: minimum margin %d%% is out of range", name, *margin)
+		}
+		if !slices.Contains([]string{"", RouteSessionOff, RouteSessionPrefer, RouteSessionStrict}, route.SessionMode) {
+			return fmt.Errorf("model %s: unknown session mode %q", name, route.SessionMode)
+		}
+		if retries := route.RetryTimes; retries != nil && (*retries < 0 || *retries > MaxRouteRetryTimes) {
+			return fmt.Errorf("model %s: retry count %d is out of range", name, *retries)
+		}
+		if wait := route.MaxWaitSeconds; wait != nil && (*wait < 0 || *wait > system_setting.MaxModelRouteMaxWaitSeconds) {
+			return fmt.Errorf("model %s: longest wait %d is out of range", name, *wait)
 		}
 		for group, override := range route.GroupRoutes {
 			if strings.TrimSpace(group) == "" || !slices.Contains(routeModes, override.Mode) {
@@ -440,6 +487,30 @@ func ModelRouteMinMargin(modelName string) (floor float64, ok bool) {
 		return float64(*route.MinMarginPercent) / 100, true
 	}
 	return system_setting.GetModelRouteSettings().MinMargin(), true
+}
+
+// ModelRouteRetryTimes is how many more lines a failed request of the model
+// tries: the model's own count when its route sets one.
+func ModelRouteRetryTimes(modelName string) int {
+	if own := modelRouteOf(routedModelName(modelName)).RetryTimes; own != nil {
+		return *own
+	}
+	return common.RetryTimes
+}
+
+// ModelRouteMaxWait is how long a request of the model may keep retrying, 0
+// when unlimited: the model's own limit when its route sets one.
+func ModelRouteMaxWait(modelName string) time.Duration {
+	if own := modelRouteOf(routedModelName(modelName)).MaxWaitSeconds; own != nil {
+		return time.Duration(*own) * time.Second
+	}
+	return system_setting.GetModelRouteSettings().MaxWait()
+}
+
+// ModelRouteSessionMode is the session mode the model's route sets, empty
+// when it follows the session rules.
+func ModelRouteSessionMode(modelName string) string {
+	return modelRouteOf(routedModelName(modelName)).SessionMode
 }
 
 func GetModelRoutes() map[string]ModelRoute {
@@ -475,7 +546,7 @@ func PausedRouteLines(modelName string, group string) map[int]bool {
 	if routes == nil {
 		return nil
 	}
-	stored, ok := (*routes)[modelName]
+	stored, ok := (*routes)[routedModelName(modelName)]
 	if !ok {
 		return nil
 	}
@@ -498,6 +569,15 @@ func hasStoredRoute(modelName string) bool {
 	}
 	_, ok := (*routes)[modelName]
 	return ok
+}
+
+// routedModelName is the name the model's route is stored under: its own, or
+// the normalized one its channels are matched by when only that has a route.
+func routedModelName(modelName string) string {
+	if matched := ratio_setting.RoutingMatchModelName(modelName); !hasStoredRoute(modelName) && hasStoredRoute(matched) {
+		return matched
+	}
+	return modelName
 }
 
 type routeChoice struct {
@@ -592,13 +672,21 @@ func routeTiers(route ModelRoute, modelName string, candidates []int, priority f
 		listed = slices.Insert(slices.Delete(listed, backup, backup+1), 0, chosen)
 	}
 
-	if route.Mode == RouteModeWeighted && len(listed) > 0 {
-		tier := make([]routeChoice, 0, len(listed))
+	switch route.Mode {
+	case RouteModeWeighted, RouteModeTiered:
+		// A weighted route is one tier.
+		byTier := make(map[int][]routeChoice)
 		for _, line := range listed {
-			tier = append(tier, routeChoice{channelID: line.ChannelID, weight: line.Weight})
+			tier := 1
+			if route.Mode == RouteModeTiered {
+				tier = max(line.Tier, 1)
+			}
+			byTier[tier] = append(byTier[tier], routeChoice{channelID: line.ChannelID, weight: line.Weight})
 		}
-		tiers = append(tiers, tier)
-	} else {
+		for _, tier := range slices.Sorted(maps.Keys(byTier)) {
+			tiers = append(tiers, byTier[tier])
+		}
+	default:
 		for _, line := range listed {
 			tiers = append(tiers, []routeChoice{{channelID: line.ChannelID}})
 		}

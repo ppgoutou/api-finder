@@ -10740,6 +10740,21 @@
     "Change this in the list of video card models now that it is on sale.": "Mô hình đã được bán, hãy thay đổi trong danh sách mô hình dùng thẻ video.",
     "Cards per video are not set yet, so nobody can use it for now.": "Chưa đặt số thẻ mỗi video nên hiện chưa ai dùng được.",
     "{{name}} has no price per video on this site yet. Set its price first, then its cards per video in the list of video card models.": "{{name}} chưa có giá theo video trên trang này. Hãy đặt giá trước, rồi đặt số thẻ mỗi video trong danh sách mô hình dùng thẻ video.",
-    "Resolutions and supply costs come from the supply lines.": "Độ phân giải và chi phí lấy từ các tuyến cung cấp."
+    "Resolutions and supply costs come from the supply lines.": "Độ phân giải và chi phí lấy từ các tuyến cung cấp.",
+    "Tiers with weights": "Phân tầng theo trọng số",
+    "Lines of the lowest tier share requests by weight; once all of them failed, the next tier takes over.": "Các tuyến ở tầng đầu chia yêu cầu theo trọng số; khi tất cả đều lỗi, tầng tiếp theo sẽ thay thế.",
+    "Route tier": "Tầng",
+    "Route tier {{tier}}": "Tầng {{tier}}",
+    "Tier of {{name}}": "Tầng của {{name}}",
+    "Retries for this model": "Số lần thử lại của mô hình này",
+    "Longest wait for this model (seconds)": "Thời gian chờ tối đa của mô hình này (giây)",
+    "Blank follows the routing settings. 0 retries sends a request once; 0 seconds sets no wait limit.": "Để trống thì theo cài đặt định tuyến. 0 lần là không thử lại; 0 giây là không giới hạn thời gian chờ.",
+    "Follow the session rules": "Theo quy tắc phiên",
+    "The session rules in the system settings decide.": "Do quy tắc phiên trong cài đặt hệ thống quyết định.",
+    "Every request follows the route, whatever session it belongs to.": "Mọi yêu cầu đều đi theo định tuyến, bất kể thuộc phiên nào.",
+    "A session stays on the line that last served it, which helps prompt caching; a failed attempt moves to another line.": "Phiên tiếp tục dùng tuyến gần nhất để dễ trúng bộ nhớ đệm; khi lỗi sẽ chuyển sang tuyến khác.",
+    "A session never leaves its line: a failed attempt is not retried elsewhere.": "Phiên chỉ dùng tuyến ban đầu: khi lỗi cũng không thử lại ở tuyến khác.",
+    "Only works for requests that carry a session ID, and while session affinity is on in the system settings. Video requests usually carry none.": "Chỉ áp dụng cho yêu cầu có mã phiên và khi đã bật giữ phiên trong cài đặt hệ thống. Yêu cầu video thường không có mã phiên.",
+    "Model route": "Định tuyến mô hình"
   }
 }
