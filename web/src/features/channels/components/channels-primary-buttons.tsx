@@ -200,10 +200,7 @@ export function ChannelsPrimaryButtons() {
                 disabled={!isRoot}
                 render={
                   isRoot ? (
-                    <Link
-                      to='/system-settings/request-policies/$section'
-                      params={{ section: 'routing' }}
-                    />
+                    <Link to='/models/route-settings' hash='retry' />
                   ) : undefined
                 }
               >

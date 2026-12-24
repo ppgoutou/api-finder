@@ -30,15 +30,15 @@ export const Route = createFileRoute(
   beforeLoad: ({ params }) => {
     if (params.section === 'channel-affinity') {
       throw redirect({
-        to: '/system-settings/request-policies/$section',
-        params: { section: 'routing' },
+        to: '/models/route-settings',
+        hash: 'session',
         replace: true,
       })
     }
     if (params.section === 'routing-reliability') {
       throw redirect({
-        to: '/system-settings/request-policies/$section',
-        params: { section: 'routing' },
+        to: '/models/route-settings',
+        hash: 'retry',
         replace: true,
       })
     }

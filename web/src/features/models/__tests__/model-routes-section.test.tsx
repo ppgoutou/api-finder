@@ -18,6 +18,11 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
+  createRootRoute,
+  createRouter,
+  RouterContextProvider,
+} from '@tanstack/react-router'
+import {
   fireEvent,
   render,
   screen,
@@ -215,7 +220,11 @@ function renderSection(shown: ModelRouteView[] = views) {
   })
   render(
     <QueryClientProvider client={client}>
-      <ModelRoutesSection />
+      <RouterContextProvider
+        router={createRouter({ routeTree: createRootRoute() })}
+      >
+        <ModelRoutesSection />
+      </RouterContextProvider>
     </QueryClientProvider>
   )
   return put
@@ -649,72 +658,10 @@ describe('ModelRoutesSection', () => {
 })
 
 describe('routing settings', () => {
-  it('saves retries, the success window and the auto pause in one go', async () => {
-    const put = renderSection()
-    const user = userEvent.setup()
-    await user.click(
+  it('links to the page of the shared settings', async () => {
+    renderSection()
+    expect(
       await screen.findByRole('button', { name: 'Routing settings' })
-    )
-    const dialog = await screen.findByRole('dialog', {
-      name: 'Routing settings',
-    })
-    const retries = within(dialog).getByRole('spinbutton', {
-      name: 'Maximum retries',
-    })
-    expect(retries).toHaveValue(2)
-    fireEvent.change(retries, { target: { value: '3' } })
-    const window = within(dialog).getByRole('spinbutton', {
-      name: 'Success window (minutes)',
-    })
-    fireEvent.change(window, { target: { value: '30' } })
-    const margin = within(dialog).getByRole('spinbutton', {
-      name: 'Minimum margin (%)',
-    })
-    fireEvent.change(margin, { target: { value: '20' } })
-    const tolerance = within(dialog).getByRole('spinbutton', {
-      name: 'Cost tolerance (%)',
-    })
-    fireEvent.change(tolerance, { target: { value: '0' } })
-    await user.click(
-      within(dialog).getByRole('switch', { name: 'Enable model auto pause' })
-    )
-    // The fast rule's reset comes before the slow rule's.
-    const [reset] = within(dialog).getAllByRole('spinbutton', {
-      name: 'Count resets after (minutes)',
-    })
-    fireEvent.change(reset, { target: { value: '20' } })
-    await user.click(within(dialog).getByRole('button', { name: 'Save' }))
-    await waitFor(() =>
-      expect(put).toHaveBeenCalledWith('/api/models/route-settings', {
-        ...settings,
-        retry_times: 3,
-        success_window_minutes: 30,
-        min_margin_percent: 20,
-        cost_tolerance_percent: 0,
-        breaker_enabled: false,
-        breaker_reset_minutes: 20,
-      })
-    )
-  })
-
-  it('refuses a success window under ten minutes', async () => {
-    const put = renderSection()
-    const user = userEvent.setup()
-    await user.click(
-      await screen.findByRole('button', { name: 'Routing settings' })
-    )
-    const dialog = await screen.findByRole('dialog', {
-      name: 'Routing settings',
-    })
-    const window = within(dialog).getByRole('spinbutton', {
-      name: 'Success window (minutes)',
-    })
-    fireEvent.change(window, { target: { value: '5' } })
-    await user.click(within(dialog).getByRole('button', { name: 'Save' }))
-    await waitFor(() => expect(window).toHaveAttribute('aria-invalid', 'true'))
-    expect(put).not.toHaveBeenCalledWith(
-      '/api/models/route-settings',
-      expect.anything()
-    )
+    ).toHaveAttribute('href', '/models/route-settings')
   })
 })

@@ -16,13 +16,12 @@ import {
 } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import i18next from 'i18next'
-import { useState } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { api } from '@/lib/api'
 
-import { SettingsPageProvider } from '../../components/settings-page-context'
-import { RoutingPolicySection } from '../routing-section'
+import { RouteSettingsPage } from '../components/route-settings/route-settings-page'
+import type { ModelRouteSettings, ModelRouteView } from '../types'
 
 const options = {
   RetryTimes: '2',
@@ -49,7 +48,40 @@ const options = {
     },
   ]),
   AutomaticRetryStatusCodes: '429,500-503',
+  AutomaticDisableChannelEnabled: 'true',
+  AutomaticDisableStatusCodes: '401',
+  AutomaticDisableKeywords: 'quota exceeded\r\nkey expired',
+  ChannelDisableThreshold: '5',
+  AutomaticEnableChannelEnabled: 'true',
+  'monitor_setting.auto_test_channel_enabled': 'true',
+  'monitor_setting.auto_test_channel_minutes': '10',
+  'monitor_setting.channel_test_concurrency': '1',
+  'monitor_setting.channel_test_mode': 'scheduled_all',
 }
+const routeSettings: ModelRouteSettings = {
+  retry_times: 2,
+  success_window_minutes: 60,
+  min_margin_percent: 15,
+  margin_alert_per_hour: 5,
+  success_floor_percent: 80,
+  success_floor_min_requests: 10,
+  cost_tolerance_percent: 10,
+  backup_share_percent: 2,
+  max_wait_seconds: 0,
+  breaker_enabled: true,
+  breaker_failure_threshold: 6,
+  breaker_min_minutes: 3,
+  breaker_reset_minutes: 120,
+  breaker_min_users: 0,
+  breaker_slow_failure_threshold: 6,
+  breaker_slow_min_users: 2,
+  breaker_slow_min_minutes: 60,
+  breaker_slow_reset_minutes: 1440,
+  breaker_pause_minutes: 30,
+  breaker_takedown_hint_hours: 24,
+  breaker_notify_enabled: true,
+}
+let routeViews: ModelRouteView[]
 let currentOptions: Record<string, string>
 let client: QueryClient
 beforeEach(() => {
@@ -57,24 +89,24 @@ beforeEach(() => {
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   })
   currentOptions = { ...options }
+  routeViews = []
+  const responses: Record<string, () => unknown> = {
+    '/api/option/request_policy': () => ({ options: currentOptions }),
+    '/api/models/route-settings': () => routeSettings,
+    '/api/models/routes': () => routeViews,
+    '/api/option/channel_affinity_cache': () => ({
+      enabled: true,
+      total: 2,
+      unknown: 0,
+      by_rule_name: { 'Session rule': 2 },
+      cache_capacity: 100000,
+      cache_algo: 'lru',
+    }),
+  }
   vi.spyOn(api, 'get').mockImplementation(async (url) => ({
-    data: {
-      success: true,
-      data:
-        url === '/api/option/request_policy'
-          ? {
-              options: currentOptions,
-            }
-          : {
-              enabled: true,
-              total: 2,
-              unknown: 0,
-              by_rule_name: { 'Session rule': 2 },
-              cache_capacity: 100000,
-              cache_algo: 'lru',
-            },
-    },
+    data: { success: true, data: responses[url]?.() },
   }))
+  vi.spyOn(api, 'put').mockResolvedValue({ data: { success: true } })
   vi.spyOn(api, 'patch').mockImplementation(async (_url, request) => {
     currentOptions = {
       ...currentOptions,
@@ -94,17 +126,6 @@ afterEach(async () => {
   vi.restoreAllMocks()
   await i18next.changeLanguage('en')
 })
-function Workspace() {
-  const [container, setContainer] = useState<HTMLDivElement | null>(null)
-  return (
-    <>
-      <div ref={setContainer} />
-      <SettingsPageProvider actionsContainer={container}>
-        <RoutingPolicySection />
-      </SettingsPageProvider>
-    </>
-  )
-}
 function show() {
   const router = createRouter({
     routeTree: createRootRoute(),
@@ -113,7 +134,7 @@ function show() {
   render(
     <QueryClientProvider client={client}>
       <RouterContextProvider router={router}>
-        <Workspace />
+        <RouteSettingsPage />
       </RouterContextProvider>
     </QueryClientProvider>
   )
@@ -138,7 +159,7 @@ it('opens global affinity settings and the complete rules table without switchin
     screen.getByRole('radio', {
       name: 'Prefer the original channel, allow switching',
     })
-  ).toHaveAccessibleDescription('Reduces cache hit rate')
+  ).toHaveAccessibleDescription('May switch when the original line fails.')
   expect(
     screen.getByRole('radio', { name: 'Require the original channel' })
   ).toBeVisible()
@@ -176,23 +197,6 @@ it('opens global affinity settings and the complete rules table without switchin
   )
   expect(
     screen.queryByRole('button', { name: 'Manage all session rules' })
-  ).not.toBeInTheDocument()
-})
-it('session rules sit between the session defaults and the retry budget', async () => {
-  show()
-  const table = await screen.findByRole('table')
-  const defaults = screen.getByRole('switch', {
-    name: 'Enable session affinity',
-  })
-  const retries = screen.getByRole('spinbutton', { name: 'Maximum retries' })
-  const follows = (first: Element, second: Element) =>
-    Boolean(
-      first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING
-    )
-  expect(follows(defaults, table)).toBe(true)
-  expect(follows(table, retries)).toBe(true)
-  expect(
-    screen.queryByRole('complementary', { name: 'Policy preview' })
   ).not.toBeInTheDocument()
 })
 it('editing a rule and retries saves one draft without dropping transforms or extension fields', async () => {
@@ -238,21 +242,16 @@ it('editing a rule and retries saves one draft without dropping transforms or ex
 
 it('keeps binding options available for rule overrides regardless of the global default', async () => {
   show()
-  const children = await screen.findByRole('group', {
-    name: 'Channel switching options',
-  })
-  const update = within(children).getByRole('switch', {
+  const update = await screen.findByRole('switch', {
     name: 'Update the session binding after a successful switch',
   })
   const keep = screen.getByRole('switch', {
     name: 'Keep the session binding when the channel is unavailable',
   })
-  expect(children).not.toContainElement(keep)
   await userEvent.click(update)
   await userEvent.click(
     screen.getByRole('radio', { name: 'Require the original channel' })
   )
-  expect(children).toBeVisible()
   expect(keep).toBeVisible()
   expect(keep).not.toHaveAttribute('aria-disabled', 'true')
   await userEvent.click(keep)
@@ -267,7 +266,6 @@ it('keeps binding options available for rule overrides regardless of the global 
       name: 'Prefer the original channel, allow switching',
     })
   )
-  expect(children).toBeVisible()
   expect(update).toBeChecked()
   expect(keep).toBeChecked()
   await userEvent.click(
@@ -795,3 +793,138 @@ it.each([
     expect(api.patch).not.toHaveBeenCalled()
   }
 )
+
+it('changing route and channel health settings sends each to its own endpoint once', async () => {
+  show()
+  fireEvent.change(
+    await screen.findByRole('spinbutton', { name: 'Minimum margin (%)' }),
+    { target: { value: '20' } }
+  )
+  fireEvent.change(
+    screen.getByRole('spinbutton', { name: 'Maximum retries' }),
+    {
+      target: { value: '4' },
+    }
+  )
+  fireEvent.change(
+    screen.getByRole('textbox', { name: 'Auto-disable status codes' }),
+    { target: { value: '401, 403' } }
+  )
+  await userEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
+  await waitFor(() =>
+    expect(api.put).toHaveBeenCalledExactlyOnceWith(
+      '/api/models/route-settings',
+      { ...routeSettings, retry_times: 4, min_margin_percent: 20 }
+    )
+  )
+  expect(api.patch).toHaveBeenCalledExactlyOnceWith(
+    '/api/option/request_policy',
+    { options: { RetryTimes: '4', AutomaticDisableStatusCodes: '401,403' } }
+  )
+})
+
+it('saving unchanged settings writes nothing', async () => {
+  show()
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'Save Changes' })
+  )
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Save Changes' })).toBeEnabled()
+  )
+  expect(api.patch).not.toHaveBeenCalled()
+  expect(api.put).not.toHaveBeenCalled()
+})
+
+it('a refused route save keeps the edit and does not repeat the saved policy', async () => {
+  vi.mocked(api.put).mockResolvedValueOnce({
+    data: { success: false, message: 'Route rejected' },
+  })
+  show()
+  const margin = await screen.findByRole('spinbutton', {
+    name: 'Minimum margin (%)',
+  })
+  fireEvent.change(margin, { target: { value: '20' } })
+  fireEvent.change(
+    screen.getByRole('spinbutton', { name: 'Maximum retries' }),
+    {
+      target: { value: '4' },
+    }
+  )
+  const save = screen.getByRole('button', { name: 'Save Changes' })
+  await userEvent.click(save)
+  expect(await screen.findByText('Route rejected')).toBeVisible()
+  expect(margin).toHaveValue(20)
+  await userEvent.click(save)
+  await waitFor(() => expect(api.put).toHaveBeenCalledTimes(2))
+  expect(vi.mocked(api.put).mock.calls[1][1]).toMatchObject({
+    retry_times: 4,
+    min_margin_percent: 20,
+  })
+  expect(api.patch).toHaveBeenCalledTimes(1)
+})
+
+it('discarding changes restores the stored values', async () => {
+  show()
+  const discard = await screen.findByRole('button', { name: 'Discard changes' })
+  expect(discard).toBeDisabled()
+  const window = screen.getByRole('spinbutton', {
+    name: 'Success window (minutes)',
+  })
+  fireEvent.change(window, { target: { value: '30' } })
+  await userEvent.click(discard)
+  expect(window).toHaveValue(60)
+  expect(discard).toBeDisabled()
+})
+
+it('an invalid folded setting opens its fold and prevents saving', async () => {
+  show()
+  const fold = await screen.findByRole('button', {
+    name: 'More pause conditions',
+  })
+  await userEvent.click(fold)
+  const [, slowReset] = screen.getAllByRole('spinbutton', {
+    name: 'Count resets after (minutes)',
+  })
+  fireEvent.change(slowReset, { target: { value: '60' } })
+  await userEvent.click(fold)
+  expect(fold).toHaveAttribute('aria-expanded', 'false')
+  await userEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
+  await waitFor(() => expect(fold).toHaveAttribute('aria-expanded', 'true'))
+  expect(slowReset).toHaveAttribute('aria-invalid', 'true')
+  expect(api.put).not.toHaveBeenCalled()
+})
+
+it('lists only the models that set something of their own', async () => {
+  const view = { lines: [], orders: [] }
+  routeViews = [
+    { ...view, model_name: 'plain', route: { mode: 'success' } },
+    {
+      ...view,
+      model_name: 'tuned',
+      route: { mode: 'tiered', retry_times: 0, session_mode: 'off' },
+    },
+  ]
+  show()
+  const row = await screen.findByRole('row', { name: /tuned/ })
+  expect(row).toHaveTextContent('Tiers with weights')
+  expect(row).toHaveTextContent('Do not keep sessions')
+  expect(within(row).getByRole('cell', { name: '0' })).toBeVisible()
+  expect(
+    within(row).getByRole('button', { name: 'Route settings of tuned' })
+  ).toHaveAttribute('href', '/models/detail/tuned?tab=routes')
+  expect(screen.queryByRole('row', { name: /plain/ })).not.toBeInTheDocument()
+})
+
+it('the section list names the section it jumped to', async () => {
+  const scroll = vi.spyOn(HTMLElement.prototype, 'scrollIntoView')
+  show()
+  const list = await screen.findByRole('navigation', {
+    name: 'Settings sections',
+  })
+  const alerts = within(list).getByRole('button', { name: 'Alerts' })
+  await userEvent.click(alerts)
+  expect(alerts).toHaveAttribute('aria-current', 'true')
+  expect(scroll.mock.contexts[0]).toBe(
+    screen.getByRole('region', { name: 'Alerts' })
+  )
+})

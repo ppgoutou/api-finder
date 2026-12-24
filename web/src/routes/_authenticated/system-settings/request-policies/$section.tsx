@@ -21,14 +21,22 @@ import { createFileRoute, redirect } from '@tanstack/react-router'
 import { RequestPolicies } from '@/features/system-settings/request-policies'
 import { POLICY_SECTION_IDS } from '@/features/system-settings/request-policies/section-registry'
 
+/** Sections that moved to the routing settings page, with their place there. */
+const MOVED_SECTIONS: Record<string, string> = {
+  routing: 'retry',
+  retry: 'retry',
+  affinity: 'session',
+  health: 'health',
+}
+
 export const Route = createFileRoute(
   '/_authenticated/system-settings/request-policies/$section'
 )({
   beforeLoad: ({ params }) => {
     if (!(POLICY_SECTION_IDS as readonly string[]).includes(params.section)) {
       throw redirect({
-        to: '/system-settings/request-policies/$section',
-        params: { section: 'routing' },
+        to: '/models/route-settings',
+        hash: MOVED_SECTIONS[params.section],
         replace: true,
       })
     }

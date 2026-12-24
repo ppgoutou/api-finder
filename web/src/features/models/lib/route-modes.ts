@@ -16,7 +16,11 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import type { ModelRouteMode } from '../types'
+import type {
+  ModelRoute,
+  ModelRouteMode,
+  ModelRouteSessionMode,
+} from '../types'
 
 /**
  * The route modes with their labels and hints, as i18n keys: render them
@@ -59,4 +63,43 @@ export const ROUTE_MODES: {
 export function routeModeLabel(mode: ModelRouteMode): string {
   return (ROUTE_MODES.find((item) => item.value === mode) ?? ROUTE_MODES[0])
     .label
+}
+
+/** The session behaviors with their labels and hints, as i18n keys. */
+export const SESSION_MODES: {
+  value: ModelRouteSessionMode
+  label: string
+  hint: string
+  shortHint: string
+}[] = [
+  {
+    value: 'off',
+    label: 'Do not keep sessions',
+    hint: 'Every request follows the route, whatever session it belongs to.',
+    shortHint: 'Every request chooses its line again.',
+  },
+  {
+    value: 'prefer',
+    label: 'Prefer the original channel, allow switching',
+    hint: 'A session stays on the line that last served it, which helps prompt caching; a failed attempt moves to another line.',
+    shortHint: 'May switch when the original line fails.',
+  },
+  {
+    value: 'strict',
+    label: 'Require the original channel',
+    hint: 'A session never leaves its line: a failed attempt is not retried elsewhere.',
+    shortHint: 'Fails when the original line fails.',
+  },
+]
+
+/** Whether a model sets anything the shared routing settings also set. */
+export function hasOwnRouteSettings(route: ModelRoute): boolean {
+  return (
+    route.mode !== ROUTE_MODES[0].value ||
+    route.min_margin_percent !== undefined ||
+    route.retry_times !== undefined ||
+    route.max_wait_seconds !== undefined ||
+    route.session_mode !== undefined ||
+    Object.keys(route.group_routes ?? {}).length > 0
+  )
 }

@@ -23,8 +23,7 @@ export const Route = createFileRoute(
 )({
   beforeLoad: () => {
     throw redirect({
-      to: '/system-settings/request-policies/$section',
-      params: { section: 'routing' },
+      to: '/models/route-settings',
       replace: true,
     })
   },

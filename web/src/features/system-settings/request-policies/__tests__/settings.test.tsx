@@ -79,6 +79,10 @@ async function renderPolicies(path: string) {
     policyRoute,
     createRoute({
       getParentRoute: () => authenticated,
+      path: '/models/route-settings',
+    }),
+    createRoute({
+      getParentRoute: () => authenticated,
       path: '/system-settings/request-policies/',
       beforeLoad: PolicyIndexRoute.options.beforeLoad as () => void,
     }),
@@ -118,28 +122,9 @@ beforeEach(() => {
   })
   settings = {
     ...defaultRequestPolicySettings,
-    RetryTimes: 2,
-    AutomaticRetryStatusCodes: '429,500-503',
-    AutomaticDisableChannelEnabled: true,
-    AutomaticEnableChannelEnabled: true,
-    'monitor_setting.auto_test_channel_enabled': true,
     CheckSensitiveEnabled: true,
     CheckSensitiveOnPromptEnabled: true,
     SensitiveWords: 'blocked',
-    'channel_affinity_setting.rules': JSON.stringify([
-      {
-        name: 'Existing session rule',
-        model_regex: ['gpt-.*'],
-        path_regex: ['/v1/chat/completions'],
-        key_sources: [{ type: 'request_header', key: 'X-Session-ID' }],
-        ttl_seconds: 600,
-        skip_retry_on_failure: true,
-        include_using_group: true,
-        include_model_name: false,
-        include_rule_name: true,
-        param_override_template: { temperature: 0 },
-      },
-    ]),
   }
   vi.spyOn(api, 'patch').mockResolvedValue({
     data: {
@@ -187,49 +172,15 @@ afterEach(() => {
 })
 
 describe('request policy settings', () => {
-  it.each([
-    ['retry', 'Save Changes'],
-    ['health', 'Save Changes'],
-    ['filtering', 'Save sensitive words'],
-    ['affinity', 'Save Changes'],
-  ])(
-    'opening %s and saving unchanged values does not write options',
-    async (section, saveLabel) => {
-      await renderPolicies(`/system-settings/request-policies/${section}`)
-      const save = await screen.findByRole('button', { name: saveLabel })
-      expect(api.put).not.toHaveBeenCalled()
-      await userEvent.click(save)
-      await waitFor(() => expect(save).toBeEnabled())
-      expect(api.put).not.toHaveBeenCalled()
-    }
-  )
-
-  it.each([
-    [
-      'health',
-      'Channel test concurrency',
-      '4',
-      'monitor_setting.channel_test_concurrency',
-      4,
-    ],
-  ])(
-    'saving a changed %s field writes only that original option key',
-    async (section, label, input, key, value) => {
-      await renderPolicies(`/system-settings/request-policies/${section}`)
-      fireEvent.change(await screen.findByRole('spinbutton', { name: label }), {
-        target: { value: input },
-      })
-      await userEvent.click(
-        screen.getByRole('button', { name: 'Save Changes' })
-      )
-      await waitFor(() =>
-        expect(api.patch).toHaveBeenCalledExactlyOnceWith(
-          '/api/option/request_policy',
-          { options: { [key]: String(value) } }
-        )
-      )
-    }
-  )
+  it('saving unchanged filters does not write options', async () => {
+    await renderPolicies('/system-settings/request-policies/filtering')
+    const save = await screen.findByRole('button', {
+      name: 'Save sensitive words',
+    })
+    await userEvent.click(save)
+    await waitFor(() => expect(save).toBeEnabled())
+    expect(api.patch).not.toHaveBeenCalled()
+  })
 
   it('turning filtering off preserves the prompt switch and keyword list', async () => {
     await renderPolicies('/system-settings/request-policies/filtering')
@@ -259,110 +210,38 @@ describe('request policy settings', () => {
       name: 'Blocked keywords',
     })
     fireEvent.change(keywords, { target: { value: 'unsaved' } })
-    settings.RetryTimes = 5
+    settings.CheckSensitiveEnabled = false
     await act(async () => {
       await queryClient.invalidateQueries({ queryKey: ['system-options'] })
     })
     expect(keywords).toHaveValue('unsaved')
   })
 
-  it('invalid retry status ranges show validation and do not write options', async () => {
-    await renderPolicies('/system-settings/request-policies/retry')
-    const codes = await screen.findByRole('textbox', {
-      name: 'Auto-retry status codes',
-    })
-    expect(codes).toBeVisible()
-    expect(
-      screen.queryByRole('button', { name: 'Advanced settings' })
-    ).not.toBeInTheDocument()
-    fireEvent.change(codes, { target: { value: '599-500' } })
-    await userEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
-    expect(codes).toHaveAttribute('aria-invalid', 'true')
-    expect(api.put).not.toHaveBeenCalled()
-  })
-
-  it('a rejected save keeps the edited retry value and allows another save', async () => {
-    vi.mocked(api.patch).mockResolvedValue({
-      data: { success: false, message: 'Save rejected' },
-    })
-    await renderPolicies('/system-settings/request-policies/retry')
-    const retries = await screen.findByRole('spinbutton', {
-      name: 'Maximum retries',
-    })
-    fireEvent.change(retries, { target: { value: '4' } })
-    await userEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Save Changes' })).toBeEnabled()
-    )
-    expect(retries).toHaveValue(4)
-    await userEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
-    await waitFor(() => expect(api.patch).toHaveBeenCalledTimes(2))
-  })
-
-  it('failed initial loading shows a retry action instead of editable fallback values', async () => {
-    vi.mocked(api.get).mockRejectedValueOnce(new Error('Unavailable'))
-    await renderPolicies('/system-settings/request-policies/retry')
-    expect(await screen.findByText('Failed to load settings')).toBeVisible()
-    expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
-    expect(
-      await screen.findByRole('spinbutton', {
-        name: 'Maximum retries',
-      })
-    ).toHaveValue(2)
-    expect(api.put).not.toHaveBeenCalled()
-  })
-
-  it('turning scheduled checks off explains recovery without changing the recovery setting', async () => {
-    await renderPolicies('/system-settings/request-policies/health')
-    await userEvent.click(
-      await screen.findByRole('switch', { name: 'Scheduled channel tests' })
-    )
-    expect(
-      screen.getByText(
-        'Scheduled recovery is off. Bulk channel tests can still re-enable automatically disabled channels.'
-      )
-    ).toBeVisible()
-    expect(
-      screen.getByRole('switch', { name: 'Re-enable on success' })
-    ).toBeChecked()
-    expect(api.put).not.toHaveBeenCalled()
-  })
-
-  it('the affinity cache section opens with the keyboard and keeps the existing values', async () => {
-    await renderPolicies('/system-settings/request-policies/affinity')
-    const toggle = await screen.findByRole('button', {
-      name: 'Affinity cache settings',
-    })
-    expect(toggle).toHaveAttribute('aria-expanded', 'false')
-    toggle.focus()
-    await userEvent.keyboard('{Enter}')
-    expect(toggle).toHaveAttribute('aria-expanded', 'true')
-    expect(
-      screen.getByRole('spinbutton', { name: 'Maximum cached sessions' })
-    ).toHaveValue(100000)
-    expect(
-      screen.getByRole('spinbutton', {
-        name: 'Default session lifetime (seconds)',
-      })
-    ).toHaveValue(3600)
-    expect(api.put).not.toHaveBeenCalled()
-  })
-
   it.each([
-    ['/system-settings/models/channel-affinity', 'routing'],
-    ['/system-settings/models/routing-reliability', 'routing'],
-    ['/system-settings/security/sensitive-words', 'filtering'],
-    ['/system-settings/operations/monitoring', 'health'],
-    ['/system-settings/request-policies/', 'routing'],
-    ['/system-settings/request-policies/unknown', 'routing'],
-  ])('%s opens the corresponding policy page', async (path, section) => {
+    ['/system-settings/models/channel-affinity', '#session'],
+    ['/system-settings/models/routing-reliability', '#retry'],
+    ['/system-settings/operations/monitoring', '#health'],
+    ['/system-settings/operations/model-breaker', '#health'],
+    ['/system-settings/request-policies/', ''],
+    ['/system-settings/request-policies/routing', '#retry'],
+    ['/system-settings/request-policies/health', '#health'],
+    ['/system-settings/request-policies/affinity', '#session'],
+    ['/system-settings/request-policies/unknown', ''],
+  ])('%s opens the routing settings page', async (path, hash) => {
     const router = await renderPolicies(path)
     await waitFor(() =>
+      expect(router.state.location.href).toBe(`/models/route-settings${hash}`)
+    )
+  })
+
+  it('the old sensitive words address opens the request checks', async () => {
+    const router = await renderPolicies(
+      '/system-settings/security/sensitive-words'
+    )
+    await waitFor(() =>
       expect(router.state.location.pathname).toBe(
-        `/system-settings/request-policies/${section}`
+        '/system-settings/request-policies/filtering'
       )
     )
-    expect(api.put).not.toHaveBeenCalled()
   })
 })
