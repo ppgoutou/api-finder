@@ -18,7 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { FlaskConical } from 'lucide-react'
-import { useLayoutEffect, useMemo, type ReactNode } from 'react'
+import { useLayoutEffect, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { PublicLayout } from '@/components/layout'
@@ -33,10 +33,8 @@ import {
 } from '@/components/ui/empty'
 import { Skeleton } from '@/components/ui/skeleton'
 import { TitledCard } from '@/components/ui/titled-card'
-import { usePricingData } from '@/features/pricing/hooks/use-pricing-data'
-import { modelCoversByName } from '@/features/pricing/lib/card-covers'
-import { useStudioModels } from '@/features/video-studio/hooks/use-studio-models'
 import { useTheme } from '@/context/theme-provider'
+import { useStudioModels } from '@/features/video-studio/hooks/use-studio-models'
 import { cn } from '@/lib/utils'
 
 import type { VideoCardBatch } from './api'
@@ -122,8 +120,6 @@ export function VideoCards() {
   const navigate = route.useNavigate()
   const cards = useVideoCards()
   const studioModels = useStudioModels()
-  const { categories } = usePricingData(true, true)
-  const covers = useMemo(() => modelCoversByName(categories), [categories])
   const { setForcedTheme } = useTheme()
   // The product keeps its night look whatever theme the account picked.
   useLayoutEffect(() => {
@@ -305,7 +301,9 @@ export function VideoCards() {
             )}
           >
             {entries.length === 0 ? (
-              <p className='text-white/70'>{t('No model is in the pool yet.')}</p>
+              <p className='text-white/70'>
+                {t('No model is in the pool yet.')}
+              </p>
             ) : (
               <div className='grid grid-cols-4 gap-x-2 gap-y-5 sm:gap-x-4 sm:gap-y-7'>
                 {entries.map((entry) => (
@@ -313,7 +311,6 @@ export function VideoCards() {
                     key={entry.item.model}
                     item={entry.item}
                     studio={entry.studio}
-                    coverUrl={covers.get(entry.item.model)}
                   />
                 ))}
                 {/* Fills the row's free place on wide screens. */}

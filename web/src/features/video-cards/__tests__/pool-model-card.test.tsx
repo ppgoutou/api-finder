@@ -43,6 +43,7 @@ const item: VideoCardPoolItem = {
 const studio = {
   name: 'seedance-2.5-flat',
   label: 'Seedance 2.5 Flat',
+  icon: 'Doubao.Color',
   resolutions: ['720p', '1080p', '4k'],
   duration: [4, 30],
   referenceLimits: { image: 30 },
@@ -53,8 +54,9 @@ test('a model on offer shows its official name, limits and cards per resolution'
 
   const card = screen.getByRole('article', { name: 'Seedance 2.5' })
   // On the card, and under it for where the card is too small to print on.
-  expect(within(card).getAllByText('4–30 s')).toHaveLength(2)
-  expect(within(card).getByText('Up to 30 images')).toBeInTheDocument()
+  expect(within(card).getByText('ByteDance')).toBeInTheDocument()
+  expect(within(card).getByText('4–30 s · Up to 30 images')).toBeInTheDocument()
+  expect(within(card).getByText('4–30 s')).toBeInTheDocument()
   expect(
     within(card)
       .getAllByRole('listitem')

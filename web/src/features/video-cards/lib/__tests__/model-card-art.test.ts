@@ -18,7 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { describe, expect, test } from 'vitest'
 
-import { modelCardLook, officialModelName } from '../model-card-art'
+import { modelCardBrand, officialModelName } from '../model-card-art'
 
 describe('officialModelName', () => {
   test.each([
@@ -32,27 +32,23 @@ describe('officialModelName', () => {
   })
 })
 
-describe('modelCardLook', () => {
-  test('keeps the drawing over the whole card for every cover', () => {
-    for (const cover of [
-      undefined,
-      '/pricing-covers/gemini-omni.svg',
-      '/pricing-covers/magi-2.svg',
-      '/pricing-covers/muse-video.svg',
-      '/pricing-covers/seedance-2-5.svg',
-      '/pricing-covers/wan-3.svg',
-    ]) {
-      const { left, top, width, height } = modelCardLook(cover).image
-      expect(Number.parseFloat(left)).toBeLessThanOrEqual(0)
-      expect(Number.parseFloat(top)).toBeLessThanOrEqual(0)
-      expect(Number.parseFloat(left) + Number.parseFloat(width)).toBeGreaterThanOrEqual(100)
-      expect(Number.parseFloat(top) + Number.parseFloat(height)).toBeCloseTo(100, 1)
-    }
+describe('modelCardBrand', () => {
+  test.each([
+    ['Gemini.Color', 'Google'],
+    ['SandAI', 'Sand.ai'],
+    ['Meta.Color', 'Meta'],
+    ['Doubao.Color', 'ByteDance'],
+    ['Wan', 'Alibaba'],
+  ])('puts a model with the icon %s under %s', (icon, company) => {
+    expect(modelCardBrand(icon).company).toBe(company)
   })
 
-  test('gives a model without its own colours the default ones', () => {
-    expect(modelCardLook('/pricing-covers/wan-3.svg').colors).toEqual(
-      modelCardLook(undefined).colors
-    )
+  test('keeps the icon of a company without a look of its own', () => {
+    expect(modelCardBrand('Hailuo.Color')).toMatchObject({
+      company: '',
+      logo: 'Hailuo.Color',
+      effect: 'glow',
+    })
+    expect(modelCardBrand().logo).toBe('')
   })
 })
