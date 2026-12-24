@@ -844,9 +844,7 @@ func GetUserModels(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
 		"message": "",
-		"data": slices.DeleteFunc(service.GetGroupsEnabledModels(groupsToQuery), func(modelName string) bool {
-			return hidden[modelName]
-		}),
+		"data":    slices.DeleteFunc(service.GetGroupsEnabledModels(groupsToQuery), hidden),
 	})
 }
 

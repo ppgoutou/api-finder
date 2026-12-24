@@ -152,7 +152,7 @@ func PayWithVideoCards(c *gin.Context, info *relaycommon.RelayInfo) *taskdto.Tas
 		}
 		return PreConsumeVideoCards(c, info, cards, resolution)
 	}
-	if model.HiddenCardModels(info.UserId)[info.OriginModelName] {
+	if model.HiddenCardModels(info.UserId)(info.OriginModelName) {
 		return videoCardNotOffered("this model is not on offer yet")
 	}
 	if !model.VideoCardsOpenTo(info.UserId) {

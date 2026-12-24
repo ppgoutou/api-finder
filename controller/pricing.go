@@ -67,7 +67,7 @@ func filterPricingByUsableGroups(pricing []model.Pricing, usableGroup map[string
 // The list is changed in place, so pass a copy of the cached one.
 func withoutHiddenCardModels(pricing []model.Pricing, userId int) []model.Pricing {
 	hidden := model.HiddenCardModels(userId)
-	return slices.DeleteFunc(pricing, func(item model.Pricing) bool { return hidden[item.ModelName] })
+	return slices.DeleteFunc(pricing, func(item model.Pricing) bool { return hidden(item.ModelName) })
 }
 
 // VisitorPricing is the model list the pricing page shows a visitor who is

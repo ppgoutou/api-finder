@@ -243,6 +243,10 @@ type upstreamPriceChannel struct {
 	Status       string `json:"status,omitempty"`
 	Error        string `json:"error,omitempty"`
 	models       []string
+	// modelMapping is the channel's own renaming of the models it serves. A
+	// second channel of one supplier sells the supplier's other line of a
+	// shared model by naming that line's id here.
+	modelMapping map[string]string
 	// pendingModels are the supplier's models the channel does not serve yet.
 	pendingModels []string
 	// fenglang marks a channel on fenglang.cloud, whose prices come from its
@@ -821,7 +825,7 @@ func fetchUpstreamKeyGroup(ctx context.Context, baseURL, token, channelKey strin
 
 func upstreamPriceChannels() ([]*model.Channel, error) {
 	var channels []*model.Channel
-	err := model.DB.Select("id", "name", "type", "base_url", "status", "models", "setting", "settings").
+	err := model.DB.Select("id", "name", "type", "base_url", "status", "models", "model_mapping", "setting", "settings").
 		Where("status = ?", common.ChannelStatusEnabled).
 		Order("id").
 		Find(&channels).Error
@@ -868,6 +872,7 @@ func upstreamPriceChannelRows(channels []*model.Channel) []upstreamPriceChannel 
 			BaselineTime:  snapshot.BaselineTime,
 			LatestTime:    snapshot.LatestTime,
 			models:        channel.GetModels(),
+			modelMapping:  normalizeChannelModelMapping(channel),
 			pendingModels: settings.UpstreamModelUpdateLastDetectedModels,
 		})
 	}
@@ -1118,7 +1123,7 @@ func checkUpstreamPricesOf(ctx context.Context, only []string) (upstreamPriceChe
 		}
 		if row.youzan {
 			wg.Go(func() {
-				models, group, currency, keyGroup, err := fetchYouzanPricing(ctx, row.BaseURL, slices.Concat(row.models, row.pendingModels))
+				models, group, currency, keyGroup, err := fetchYouzanPricing(ctx, row.BaseURL, slices.Concat(row.models, row.pendingModels), row.modelMapping)
 				results[i] = fetched{models: models, group: group, currency: currency, keyGroup: keyGroup, err: err}
 			})
 			continue
@@ -1134,7 +1139,7 @@ func checkUpstreamPricesOf(ctx context.Context, only []string) (upstreamPriceChe
 				if row.aimasker {
 					fetch = fetchAimaskerPricing
 				}
-				models, group, currency, keyGroup, err := fetch(ctx, row.BaseURL, key, slices.Concat(row.models, row.pendingModels))
+				models, group, currency, keyGroup, err := fetch(ctx, row.BaseURL, key, slices.Concat(row.models, row.pendingModels), row.modelMapping)
 				results[i] = fetched{models: models, group: group, currency: currency, keyGroup: keyGroup, err: err}
 			})
 			continue

@@ -2,6 +2,7 @@ package operation_setting
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/QuantumNous/new-api/setting/config"
 	"github.com/shopspring/decimal"
@@ -16,6 +17,11 @@ const (
 	DefaultVideoCardPurchaseValidDays = 90
 	DefaultVideoCardGiftValidDays     = 30
 )
+
+// VideoCardModelSuffix ends the name of every model made to be sold for video
+// cards, such as seedance-2.6-card. Its name alone keeps it off sale until the
+// pool lists it, however it was put on a channel.
+const VideoCardModelSuffix = "-card"
 
 // VideoCardPoolModel is what one video of a pool model costs in cards. Cards
 // is the cost at any resolution ResolutionCards does not list; 0 leaves such
@@ -115,6 +121,16 @@ func (s *VideoCardSetting) IsTester(userId int) bool {
 // TestersOnly reports whether the model is kept for the testers for now.
 func (s *VideoCardSetting) TestersOnly(modelName string) bool {
 	return !s.OpenToEveryone() && s.Pool[modelName].TestersOnly
+}
+
+// Unreleased reports whether the model is made for video cards by its name and
+// not in the pool yet.
+func (s *VideoCardSetting) Unreleased(modelName string) bool {
+	if !strings.HasSuffix(modelName, VideoCardModelSuffix) {
+		return false
+	}
+	_, inPool := s.Pool[modelName]
+	return !inPool
 }
 
 // KeepsWallet reports whether the user is listed to stay outside the pool.

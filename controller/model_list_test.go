@@ -440,6 +440,7 @@ func TestListModelsLeavesOutCardModelsWithoutCards(t *testing.T) {
 		{Group: "default", Model: "zz-for-cards", ChannelId: 1, Enabled: true},
 		{Group: "default", Model: "zz-standard", ChannelId: 1, Enabled: true},
 		{Group: "default", Model: "zz-testers", ChannelId: 1, Enabled: true},
+		{Group: "default", Model: "zz-new-card", ChannelId: 1, Enabled: true},
 	}).Error)
 	require.NoError(t, db.Create(&model.User{Id: 963, Username: "admin963", Group: "default", Role: common.RoleAdminUser, AffCode: "a963"}).Error)
 	cards := operation_setting.GetVideoCardSetting()
@@ -472,6 +473,13 @@ func TestListModelsLeavesOutCardModelsWithoutCards(t *testing.T) {
 	assert.Contains(t, list(961), "zz-testers")
 	assert.NotContains(t, list(962), "zz-testers")
 	assert.Contains(t, list(963), "zz-testers", "an administrator sees everything on sale")
+	// Its name alone keeps a new card model off sale until the pool lists it.
+	assert.NotContains(t, list(961), "zz-new-card")
+	assert.NotContains(t, list(962), "zz-new-card")
+	assert.Contains(t, list(963), "zz-new-card")
+	cards.Pool["zz-new-card"] = operation_setting.VideoCardPoolModel{Cards: 1, TestersOnly: true}
+	assert.Contains(t, list(961), "zz-new-card")
+	assert.NotContains(t, list(962), "zz-new-card")
 	listed := func(userId int) int {
 		return len(withoutHiddenCardModels([]model.Pricing{{ModelName: "zz-testers"}, {ModelName: "zz-standard"}}, userId))
 	}
