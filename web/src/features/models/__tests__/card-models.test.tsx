@@ -63,7 +63,7 @@ const SETTINGS: VideoCardSettings = {
         { resolution: '720p', low_cny: 2, high_cny: 4 },
         { resolution: '1080p', low_cny: 5, high_cny: 5 },
       ],
-      min_margin_percent: 20,
+      min_margin_percent: 25,
     },
     { model: 'model-b', resolutions: ['720p', '1080p'] },
   ],
@@ -119,9 +119,10 @@ describe('models paid with video cards', () => {
       within(screen.getByRole('row', { name }))
         .getAllByRole('cell')
         .map((cell) => cell.textContent)
-    // 4 of 5 yuan plus a 5% fee leaves 15%; 2 of 5 without a fee leaves 60%.
+    // 4 of 5 yuan leaves 20%, under the 25% the model must earn; 2 of 5 leaves
+    // 60%. No payment fee is taken off.
     expect(cells(/720p/)).toEqual(expect.arrayContaining(['¥2.00 – ¥4.00']))
-    expect(screen.getByText('15% – 60%')).toHaveClass('text-destructive')
+    expect(screen.getByText('20% – 60%')).toHaveClass('text-destructive')
     // 1080p takes two cards and still shows the cost of the video alone.
     expect(cells(/1080p/)).toEqual(expect.arrayContaining(['¥5.00']))
     expect(cells(/4k/)).toEqual(expect.arrayContaining(['Unknown', '-']))
@@ -143,7 +144,7 @@ describe('models paid with video cards', () => {
     expect(screen.getByText('A card brings in $1.00')).toBeVisible()
     expect(screen.getByText(/^\$10 for 10 cards/)).toBeVisible()
     expect(screen.getByText('$0.40 – $0.80')).toBeVisible()
-    expect(screen.getByText('15% – 60%')).toBeVisible()
+    expect(screen.getByText('20% – 60%')).toBeVisible()
   })
 
   test('saves changed card counts together and leaves the rest alone', async () => {

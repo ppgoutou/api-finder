@@ -16,7 +16,6 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { OPS_STRIPE_FEE_RATE } from '@/features/dashboard/lib/ops-insights'
 
 import type {
   PerVideoModel,
@@ -125,8 +124,6 @@ export function poolItem(row: PoolRow): VideoCardPoolItem | null {
 export interface CardSale {
   /** The pack's price in dollars over every card it brings, extras included. */
   usd: number
-  /** The share of the payment the payment channel keeps. */
-  fee: number
 }
 
 /** Every pack bought with Stripe or USDT, as a first payment or a later one. */
@@ -136,18 +133,18 @@ export function cardSales(packs: VideoCardSettings['packs']): CardSale[] {
     const newUser = pack.new_user_bonus ?? 0
     const usdt = pack.usdt_bonus ?? 0
     return [
-      { usd: pack.price_usd / pack.cards, fee: OPS_STRIPE_FEE_RATE },
-      {
-        usd: pack.price_usd / (pack.cards + newUser),
-        fee: OPS_STRIPE_FEE_RATE,
-      },
-      { usd: pack.price_usd / (pack.cards + usdt), fee: 0 },
-      { usd: pack.price_usd / (pack.cards + usdt + newUser), fee: 0 },
+      { usd: pack.price_usd / pack.cards },
+      { usd: pack.price_usd / (pack.cards + newUser) },
+      { usd: pack.price_usd / (pack.cards + usdt) },
+      { usd: pack.price_usd / (pack.cards + usdt + newUser) },
     ]
   })
 }
 
-/** What a video paid with cards keeps, in whole percent. */
+/**
+ * What a video paid with cards keeps, in whole percent. What the payment channel
+ * takes is not counted.
+ */
 export interface CardMargin {
   /** On the dearest supply line, with the cards that brought in the least. */
   low: number
@@ -186,9 +183,7 @@ export function cardMargin(
   if (prices.sales.length === 0) return null
   const percents = (cny: number) =>
     prices.sales.map((sale) =>
-      Math.round(
-        (1 - sale.fee - cny / prices.cnyPerUsd / (cards * sale.usd)) * 100
-      )
+      Math.round((1 - cny / prices.cnyPerUsd / (cards * sale.usd)) * 100)
     )
   const low = Math.min(...percents(cost.high_cny))
   return {
