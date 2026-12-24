@@ -161,7 +161,7 @@ export type VideoCardSettings = {
   pool: VideoCardPoolItem[]
   packs: Array<{
     cards: number
-    price_cny: number
+    price_usd: number
     new_user_bonus?: number
     usdt_bonus?: number
     recommended?: boolean
@@ -171,6 +171,8 @@ export type VideoCardSettings = {
   testers?: VideoCardTester[]
   /** What the pool can be picked from; read only. */
   models?: PerVideoModel[]
+  /** Yuan per dollar, to set supply costs against pack prices; read only. */
+  cny_per_usd?: number
 }
 
 export async function getVideoCardSettings(): Promise<
@@ -180,10 +182,24 @@ export async function getVideoCardSettings(): Promise<
   return res.data
 }
 
+/** The settings the settings page saves; the pool is saved on its own. */
+export type VideoCardSettingsUpdate = Omit<
+  VideoCardSettings,
+  'pool' | 'testers' | 'models' | 'cny_per_usd'
+>
+
 export async function updateVideoCardSettings(
-  settings: VideoCardSettings
+  settings: VideoCardSettingsUpdate
 ): Promise<ApiResponse<VideoCardSettings>> {
   const res = await api.put('/api/video-card/settings', settings)
+  return res.data
+}
+
+/** Saves which models cards pay for, and how many a video takes. */
+export async function updateVideoCardPool(
+  pool: VideoCardPoolItem[]
+): Promise<ApiResponse<VideoCardSettings>> {
+  const res = await api.put('/api/video-card/pool', { pool })
   return res.data
 }
 
@@ -224,7 +240,7 @@ export type VideoCardCosts = {
   /** How many days back the figures reach. */
   days: number
   models: VideoCardModelCost[]
-  packs: Array<{ cards: number; price_cny: number; quota: number }>
+  packs: Array<{ cards: number; price_usd: number; quota: number }>
 }
 
 export async function getVideoCardCosts(): Promise<
@@ -244,9 +260,18 @@ export async function grantVideoCards(request: {
   return res.data
 }
 
+/** One user's name and the cards they can still use. */
+export async function getUserVideoCards(
+  userId: number
+): Promise<ApiResponse<{ username: string; batches: VideoCardBatch[] }>> {
+  const res = await api.get(`/api/video-card/users/${userId}`)
+  return res.data
+}
+
+/** Takes cards back from exactly these batches, or from none of them. */
 export async function deductVideoCards(request: {
   user_id: number
-  cards: number
+  takes: Array<{ batch_id: number; cards: number }>
 }): Promise<ApiResponse<null>> {
   const res = await api.post('/api/video-card/deduct', request)
   return res.data

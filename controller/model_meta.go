@@ -11,6 +11,7 @@ import (
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/service"
+	"github.com/QuantumNous/new-api/setting/operation_setting"
 
 	"github.com/gin-gonic/gin"
 )
@@ -46,7 +47,10 @@ func listModelsMeta(c *gin.Context, keyword, vendor string) {
 			}
 		}
 	}
-	filtered := squareState != "" || multiLine || len(foldedInto) > 0
+	// video_cards=only keeps the models paid with video cards, exclude the
+	// standard ones.
+	videoCards := c.Query("video_cards")
+	filtered := squareState != "" || multiLine || len(foldedInto) > 0 || videoCards != ""
 
 	pageInfo := common.GetPageQuery(c)
 	if filtered && (pageInfo.GetPage() < 1 || pageInfo.GetPageSize() < 1) {
@@ -94,6 +98,13 @@ func listModelsMeta(c *gin.Context, keyword, vendor string) {
 			target.MergedFrom = append(target.MergedFrom, metadata.ModelName)
 			return true
 		})
+		if videoCards != "" {
+			pool := operation_setting.GetVideoCardSetting().Pool
+			kept = slices.DeleteFunc(kept, func(metadata *model.Model) bool {
+				_, inPool := pool[metadata.ModelName]
+				return inPool != (videoCards == "only")
+			})
+		}
 		total = int64(len(kept))
 		start := len(kept)
 		if pageInfo.GetPage()-1 <= len(kept)/pageInfo.GetPageSize() {

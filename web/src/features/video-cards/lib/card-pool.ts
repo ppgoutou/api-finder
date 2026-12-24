@@ -1,0 +1,165 @@
+/*
+Copyright (C) 2023-2026 QuantumNous
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as
+published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+For commercial licensing, please contact support@quantumnous.com
+*/
+import { OPS_STRIPE_FEE_RATE } from '@/features/dashboard/lib/ops-insights'
+
+import type {
+  PerVideoModel,
+  VideoCardPoolItem,
+  VideoCardSettings,
+} from '../api'
+
+/** Most cards one video may cost; the server refuses more. */
+export const MAX_CARDS_PER_VIDEO = 20
+
+/** A model paid with video cards, as the admin edits it. */
+export interface PoolRow {
+  model: string
+  /** What the model offers now; missing when it is not sold per video. */
+  offered?: PerVideoModel
+  /**
+   * Cards per video at each resolution, 0 for not offered. A model without a
+   * choice of resolution has one entry whose resolution is empty.
+   */
+  entries: Array<{ resolution: string; cards: number }>
+}
+
+/** Lists the resolutions the model offers now; one never set is not offered. */
+export function poolRow(
+  item: VideoCardPoolItem,
+  models: PerVideoModel[]
+): PoolRow {
+  const offered = models.find((model) => model.model === item.model)
+  const listed = item.resolution_cards ?? {}
+  const resolutions = offered?.resolutions ?? Object.keys(listed)
+  return {
+    model: item.model,
+    offered,
+    entries:
+      resolutions.length > 0
+        ? resolutions.map((resolution) => ({
+            resolution,
+            cards: listed[resolution] ?? item.cards,
+          }))
+        : [{ resolution: '', cards: item.cards }],
+  }
+}
+
+/** The row of a model about to join: one card a video at every resolution. */
+export function newPoolRow(model: PerVideoModel): PoolRow {
+  return poolRow({ model: model.model, cards: 1 }, [model])
+}
+
+/** The row as the server keeps it, or null when it offers nothing. */
+export function poolItem(row: PoolRow): VideoCardPoolItem | null {
+  if (row.entries.every((entry) => entry.cards <= 0)) return null
+  if (row.entries.length === 1 && row.entries[0].resolution === '') {
+    return { model: row.model, cards: row.entries[0].cards }
+  }
+  // The model's own count is what a resolution added later would cost, so it
+  // stays 0: a new resolution is not offered until it is set here.
+  return {
+    model: row.model,
+    cards: 0,
+    resolution_cards: Object.fromEntries(
+      row.entries.map((entry) => [entry.resolution, entry.cards])
+    ),
+  }
+}
+
+/** One way a customer can come by a card, and what the site gets for it. */
+export interface CardSale {
+  /** The pack's price in dollars over every card it brings, extras included. */
+  usd: number
+  /** The share of the payment the payment channel keeps. */
+  fee: number
+}
+
+/** Every pack bought with Stripe or USDT, as a first payment or a later one. */
+export function cardSales(packs: VideoCardSettings['packs']): CardSale[] {
+  return packs.flatMap((pack) => {
+    if (!(pack.cards > 0) || !(pack.price_usd > 0)) return []
+    const newUser = pack.new_user_bonus ?? 0
+    const usdt = pack.usdt_bonus ?? 0
+    return [
+      { usd: pack.price_usd / pack.cards, fee: OPS_STRIPE_FEE_RATE },
+      {
+        usd: pack.price_usd / (pack.cards + newUser),
+        fee: OPS_STRIPE_FEE_RATE,
+      },
+      { usd: pack.price_usd / (pack.cards + usdt), fee: 0 },
+      { usd: pack.price_usd / (pack.cards + usdt + newUser), fee: 0 },
+    ]
+  })
+}
+
+/** What a video paid with cards keeps, in whole percent. */
+export interface CardMargin {
+  /** On the dearest supply line, with the cards that brought in the least. */
+  low: number
+  /** On the cheapest supply line, with the cards that brought in the most. */
+  high: number
+  /** The low end is under what the model's orders must earn. */
+  tooLow: boolean
+}
+
+/** What one video costs over the supply lines, or undefined when not known. */
+export function supplyCost(
+  model: PerVideoModel | undefined,
+  resolution: string
+): { low_cny: number; high_cny: number } | undefined {
+  return model?.costs?.find((entry) => entry.resolution === resolution)
+}
+
+/** What sets the price of a card against supply costs in yuan. */
+export interface CardPrices {
+  sales: CardSale[]
+  cnyPerUsd: number
+}
+
+/**
+ * The margins one video at the resolution can end up with; null when its cost
+ * is not known, it is not offered for cards, or no pack is priced.
+ */
+export function cardMargin(
+  model: PerVideoModel | undefined,
+  resolution: string,
+  cards: number,
+  prices: CardPrices
+): CardMargin | null {
+  const cost = supplyCost(model, resolution)
+  if (!cost || cards <= 0 || !(prices.cnyPerUsd > 0)) return null
+  if (prices.sales.length === 0) return null
+  const percents = (cny: number) =>
+    prices.sales.map((sale) =>
+      Math.round(
+        (1 - sale.fee - cny / prices.cnyPerUsd / (cards * sale.usd)) * 100
+      )
+    )
+  const low = Math.min(...percents(cost.high_cny))
+  return {
+    low,
+    high: Math.max(...percents(cost.low_cny)),
+    tooLow: low < (model?.min_margin_percent ?? 0),
+  }
+}
+
+/** Both ends of a range, or one value when they read the same. */
+export function rangeText(low: string, high: string): string {
+  return low === high ? low : `${low} – ${high}`
+}

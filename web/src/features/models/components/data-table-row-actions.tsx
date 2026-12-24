@@ -17,7 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import type { Row } from '@tanstack/react-table'
-import { Trash2 } from 'lucide-react'
+import { Ticket, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -28,6 +28,7 @@ import {
   DropdownMenuShortcut,
 } from '@/components/ui/dropdown-menu'
 import { useCanEditModelPricing } from '@/features/model-pricing/api'
+import { useVideoCardSettings } from '@/features/video-cards/hooks/use-video-card-settings'
 
 import type { Model } from '../types'
 import { ModelDeleteDialog } from './dialogs/model-delete-dialog'
@@ -42,6 +43,10 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
   const canPrice = useCanEditModelPricing()
   const model = row.original
   const { setOpen, setCurrentRow } = useModels()
+  const cardSettings = useVideoCardSettings(canPrice).data
+  const perVideo = cardSettings?.models?.some(
+    (offered) => offered.model === model.model_name
+  )
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
 
   const handleEdit = () => {
@@ -78,6 +83,19 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
       {model.id > 0 && (
         // The model square switch in the list shows or hides the model.
         <DataTableRowActionMenu ariaLabel={t('Open menu')}>
+          {perVideo && (
+            <DropdownMenuItem
+              onClick={() => {
+                setCurrentRow(model)
+                setOpen('add-card-model')
+              }}
+            >
+              {t('Move to video cards')}
+              <DropdownMenuShortcut>
+                <Ticket size={16} />
+              </DropdownMenuShortcut>
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem
             onSelect={(e) => {
               e.preventDefault()

@@ -16,21 +16,11 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { OPS_STRIPE_FEE_RATE } from '@/features/dashboard/lib/ops-insights'
 import type {
-  PerVideoModel,
-  VideoCardPoolItem,
+  VideoCardBatch,
   VideoCardSettings,
+  VideoCardSettingsUpdate,
 } from '@/features/video-cards/api'
-
-/** One model of the pool as the form edits it. */
-export interface PoolRowDraft {
-  model: string
-  /** Cards per video of a model without a choice of resolution. */
-  cards: number
-  /** Cards per video at each resolution; 0 is not offered for cards. */
-  resolutions: Array<{ resolution: string; cards: number }>
-}
 
 /** The settings as the form edits them: typed numbers are still text. */
 export interface VideoCardSettingsDraft {
@@ -41,9 +31,9 @@ export interface VideoCardSettingsDraft {
   /** Customers who keep wallet billing, typed the same way. */
   walletCustomers: string
   stopAtLoss: boolean
-  pool: PoolRowDraft[]
   packs: Array<{
     cards: string
+    /** In dollars, which is what customers pay. */
     price: string
     /** Extra cards for a first payment; empty is none. */
     newUserBonus: string
@@ -53,39 +43,6 @@ export interface VideoCardSettingsDraft {
   }>
   purchaseDays: string
   giftDays: string
-}
-
-/** Most cards one video may cost; the server refuses more. */
-export const MAX_CARDS_PER_VIDEO = 20
-
-/** Cards for one video of a model, from its saved entry; 0 is not offered. */
-function cardsAt(item: VideoCardPoolItem, resolution: string): number {
-  return item.resolution_cards?.[resolution] ?? item.cards
-}
-
-/**
- * A pool row with one card count per resolution. A model still on sale has
- * the resolutions it offers now; one that left keeps those that were saved.
- */
-function poolRowFromItem(
-  item: VideoCardPoolItem,
-  offered: PerVideoModel | undefined
-): PoolRowDraft {
-  const resolutions =
-    offered?.resolutions ?? Object.keys(item.resolution_cards ?? {})
-  return {
-    model: item.model,
-    cards: item.cards,
-    resolutions: resolutions.map((resolution) => ({
-      resolution,
-      cards: cardsAt(item, resolution),
-    })),
-  }
-}
-
-/** The row of a newly picked model: one card a video at every resolution. */
-export function poolRowForModel(model: PerVideoModel): PoolRowDraft {
-  return poolRowFromItem({ model: model.model, cards: 1 }, model)
 }
 
 /** User IDs from free text, or null when something is not a positive ID. */
@@ -100,71 +57,46 @@ export function parseUserIds(text: string): number[] | null {
   return [...ids].sort((a, b) => a - b)
 }
 
-/** One way a customer can come by a card, and what the site gets for it. */
-export interface CardSale {
-  /** The pack's price in yuan over every card it brings, extra ones included. */
-  cny: number
-  /** The share of the payment the payment channel keeps. */
-  fee: number
+/** A pack's price over the cards it brings, or null while either is missing. */
+export function pricePerCard(
+  pack: VideoCardSettingsDraft['packs'][number],
+  withExtras: boolean
+): number | null {
+  const extras = withExtras
+    ? Number(pack.newUserBonus) + Number(pack.usdtBonus)
+    : 0
+  const perCard = Number(pack.price) / (Number(pack.cards) + extras)
+  return Number.isFinite(perCard) && perCard > 0 ? perCard : null
 }
 
-/** Every pack bought with Stripe or USDT, as a first payment or a later one. */
-export function cardSales(packs: VideoCardSettingsDraft['packs']): CardSale[] {
-  return packs.flatMap((pack) => {
-    const price = Number(pack.price)
-    const cards = Number(pack.cards)
-    const newUser = Number(pack.newUserBonus)
-    const usdt = Number(pack.usdtBonus)
-    if (!(cards > 0)) return []
-    return [
-      { cny: price / cards, fee: OPS_STRIPE_FEE_RATE },
-      { cny: price / (cards + newUser), fee: OPS_STRIPE_FEE_RATE },
-      { cny: price / (cards + usdt), fee: 0 },
-      { cny: price / (cards + usdt + newUser), fee: 0 },
-    ].filter((sale) => Number.isFinite(sale.cny) && sale.cny > 0)
-  })
-}
-
-/** What a video paid with cards keeps, in whole percent. */
-export interface CardMargin {
-  /** On the dearest supply line, with the cards that brought in the least. */
-  low: number
-  /** On the cheapest supply line, with the cards that brought in the most. */
-  high: number
-  /** The low end is under what the model's orders must earn. */
-  tooLow: boolean
-}
-
-/** What one video costs over the supply lines, or undefined when not known. */
-export function supplyCost(
-  model: PerVideoModel | undefined,
-  resolution: string
-): { low_cny: number; high_cny: number } | undefined {
-  return model?.costs?.find((entry) => entry.resolution === resolution)
+/** A batch with how many of its cards are to be taken back. */
+export interface BatchTake {
+  batch: VideoCardBatch
+  take: number
 }
 
 /**
- * The margins one video at the resolution can end up with; null when its cost
- * is not known, it is not offered for cards, or no pack is priced.
+ * Which cards to take back: given ones before bought ones, and of each kind
+ * those that expire first. Null when the user holds fewer.
  */
-export function cardMargin(
-  model: PerVideoModel | undefined,
-  resolution: string,
-  cards: number,
-  sales: CardSale[]
-): CardMargin | null {
-  const cost = supplyCost(model, resolution)
-  if (!cost || cards <= 0 || sales.length === 0) return null
-  const percents = (cny: number) =>
-    sales.map((sale) =>
-      Math.round((1 - sale.fee - cny / (cards * sale.cny)) * 100)
+export function planTakeBack(
+  batches: VideoCardBatch[],
+  cards: number
+): BatchTake[] | null {
+  const bought = (batch: VideoCardBatch) =>
+    batch.source === 'purchase' || batch.source === 'exchange' ? 1 : 0
+  let left = cards
+  const plan = [...batches]
+    .sort(
+      (a, b) =>
+        bought(a) - bought(b) || a.expires_at - b.expires_at || a.id - b.id
     )
-  const low = Math.min(...percents(cost.high_cny))
-  return {
-    low,
-    high: Math.max(...percents(cost.low_cny)),
-    tooLow: low < (model?.min_margin_percent ?? 0),
-  }
+    .map((batch) => {
+      const take = Math.min(left, batch.remaining)
+      left -= take
+      return { batch, take }
+    })
+  return left > 0 ? null : plan
 }
 
 export function draftFromVideoCardSettings(
@@ -176,15 +108,9 @@ export function draftFromVideoCardSettings(
     testers: settings.tester_user_ids.join(', '),
     walletCustomers: settings.wallet_user_ids.join(', '),
     stopAtLoss: settings.stop_at_loss,
-    pool: settings.pool.map((item) =>
-      poolRowFromItem(
-        item,
-        settings.models?.find((offered) => offered.model === item.model)
-      )
-    ),
     packs: settings.packs.map((pack) => ({
       cards: String(pack.cards),
-      price: String(pack.price_cny),
+      price: String(pack.price_usd),
       newUserBonus: String(pack.new_user_bonus ?? 0),
       usdtBonus: String(pack.usdt_bonus ?? 0),
       recommended: pack.recommended === true,
@@ -195,7 +121,7 @@ export function draftFromVideoCardSettings(
 }
 
 type DraftResult =
-  | { settings: VideoCardSettings; error?: undefined }
+  | { settings: VideoCardSettingsUpdate; error?: undefined }
   /** `error` is an English source text to translate and show. */
   | { settings?: undefined; error: string }
 
@@ -205,9 +131,13 @@ function wholeNumber(text: string, min: number, max: number): number | null {
   return value >= min && value <= max ? value : null
 }
 
-/** Checks the form and turns it into the settings the server takes. */
+/**
+ * Checks the form and turns it into the settings the server takes. The pool is
+ * set on the models page; `poolSize` only says whether it holds a model.
+ */
 export function videoCardSettingsFromDraft(
-  draft: VideoCardSettingsDraft
+  draft: VideoCardSettingsDraft,
+  poolSize: number
 ): DraftResult {
   const testers = parseUserIds(draft.testers)
   if (!testers) {
@@ -217,45 +147,16 @@ export function videoCardSettingsFromDraft(
   if (!walletCustomers) {
     return { error: 'Customer IDs must be user IDs separated by commas' }
   }
-  const models = new Set<string>()
-  const pool: VideoCardSettings['pool'] = []
-  for (const row of draft.pool) {
-    if (!row.model || models.has(row.model)) {
-      return { error: 'Each pool model can be listed only once' }
-    }
-    models.add(row.model)
-    if (row.resolutions.length === 0) {
-      if (row.cards <= 0) {
-        return {
-          error: 'Each pool model needs at least one resolution on offer',
-        }
-      }
-      pool.push({ model: row.model, cards: row.cards })
-      continue
-    }
-    if (row.resolutions.every((entry) => entry.cards <= 0)) {
-      return { error: 'Each pool model needs at least one resolution on offer' }
-    }
-    // The model's own count is what a resolution added later would cost, so
-    // it stays 0: a new resolution is not offered until it is set here.
-    pool.push({
-      model: row.model,
-      cards: 0,
-      resolution_cards: Object.fromEntries(
-        row.resolutions.map((entry) => [entry.resolution, entry.cards])
-      ),
-    })
-  }
   const sizes = new Set<number>()
-  const packs: VideoCardSettings['packs'] = []
+  const packs: VideoCardSettingsUpdate['packs'] = []
   for (const row of draft.packs) {
     const cards = wholeNumber(row.cards, 1, 10000)
     const price = Number(row.price)
     if (cards === null || sizes.has(cards)) {
       return { error: 'Each pack needs its own number of cards' }
     }
-    if (!Number.isFinite(price) || price < 0.01 || price > 100000) {
-      return { error: 'Each pack needs a price in yuan' }
+    if (!Number.isFinite(price) || price < 0.01 || price > 10000) {
+      return { error: 'Each pack needs a price in dollars' }
     }
     const newUserBonus = wholeNumber(row.newUserBonus.trim() || '0', 0, 10000)
     const usdtBonus = wholeNumber(row.usdtBonus.trim() || '0', 0, 10000)
@@ -269,7 +170,7 @@ export function videoCardSettingsFromDraft(
     sizes.add(cards)
     packs.push({
       cards,
-      price_cny: Math.round(price * 100) / 100,
+      price_usd: Math.round(price * 100) / 100,
       ...(newUserBonus > 0 ? { new_user_bonus: newUserBonus } : {}),
       ...(usdtBonus > 0 ? { usdt_bonus: usdtBonus } : {}),
       ...(row.recommended ? { recommended: true } : {}),
@@ -282,7 +183,7 @@ export function videoCardSettingsFromDraft(
   }
   if (
     draft.openToAll &&
-    (!draft.enabled || pool.length === 0 || packs.length === 0)
+    (!draft.enabled || poolSize === 0 || packs.length === 0)
   ) {
     return {
       error:
@@ -296,7 +197,6 @@ export function videoCardSettingsFromDraft(
       tester_user_ids: testers,
       wallet_user_ids: walletCustomers,
       stop_at_loss: draft.stopAtLoss,
-      pool,
       packs,
       purchase_valid_days: purchaseDays,
       gift_valid_days: giftDays,

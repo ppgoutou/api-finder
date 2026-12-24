@@ -411,6 +411,7 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	// them: a signed-in session only.
 	"GET /api/video-card/settings":    accessTokenSessionRule,
 	"PUT /api/video-card/settings":    accessTokenSessionRule,
+	"PUT /api/video-card/pool":        accessTokenSessionRule,
 	"GET /api/video-card/costs":       accessTokenSessionRule,
 	"GET /api/video-card/api-callers": accessTokenSessionRule,
 	"POST /api/video-card/grant":      accessTokenSessionRule,

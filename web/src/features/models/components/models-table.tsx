@@ -147,6 +147,7 @@ export function ModelsTable() {
   const { data, isLoading, isFetching, isError, error, refetch } = useQuery({
     queryKey: modelsQueryKeys.list({
       include_channel_models: true,
+      video_cards: 'exclude',
       keyword: globalFilter,
       vendor: activeVendorFilter,
       status: statusFilterValue,
@@ -162,6 +163,7 @@ export function ModelsTable() {
           await searchModels({
             include_channel_models: true,
             fold_merged: true,
+            video_cards: 'exclude',
             keyword: globalFilter,
             vendor: activeVendorFilter,
             status: statusFilterValue,
@@ -177,6 +179,7 @@ export function ModelsTable() {
         await getModels({
           include_channel_models: true,
           fold_merged: true,
+          video_cards: 'exclude',
           p: pagination.pageIndex + 1,
           page_size: pagination.pageSize,
         })

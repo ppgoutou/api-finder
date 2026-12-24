@@ -145,10 +145,10 @@ export function VideoCardCostOverview() {
           costs.packs.map((pack) => (
             <p key={pack.cards}>
               {t(
-                'Pack of {{cards}} for ¥{{price}}: {{perCard}} a card, gross margin about {{percent}}',
+                'Pack of {{cards}} for ${{price}}: {{perCard}} a card, gross margin about {{percent}}',
                 {
                   cards: pack.cards,
-                  price: pack.price_cny,
+                  price: pack.price_usd,
                   perCard: formatLogQuota(pack.quota / pack.cards),
                   percent: formatPercent(
                     (1 - (average * pack.cards) / pack.quota) * 100
