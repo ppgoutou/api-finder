@@ -112,16 +112,6 @@ export function PoolResolutionCells(props: {
         {cost
           ? rangeText(money.fromCny(cost.low_cny), money.fromCny(cost.high_cny))
           : t('Unknown')}
-        {cost && entry.cards > 1 && (
-          <p className='text-muted-foreground text-xs'>
-            {t('{{cost}} per card', {
-              cost: rangeText(
-                money.fromCny(cost.low_cny / entry.cards),
-                money.fromCny(cost.high_cny / entry.cards)
-              ),
-            })}
-          </p>
-        )}
       </TableCell>
       <TableCell className='ps-8'>
         <CardCountSelect
