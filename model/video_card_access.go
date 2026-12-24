@@ -98,6 +98,20 @@ func SoldForVideoCards(pricings []Pricing, withPrices bool) []Pricing {
 	return listed
 }
 
+// SetApartCardModels marks the card models that are not on sale yet as offering
+// nothing. Administrators receive them for the management pages; the mark keeps
+// them out of the model plaza and the creation page, where they would pass for
+// standard models with a price. The entries are changed in place, so pass copies
+// of the cached ones.
+func SetApartCardModels(pricings []Pricing) {
+	setting := operation_setting.GetVideoCardSetting()
+	for i := range pricings {
+		if pricings[i].VideoCard == nil && setting.NotOnSale(pricings[i].ModelName) {
+			pricings[i].VideoCard = &VideoCardOffer{Resolutions: []string{}}
+		}
+	}
+}
+
 // VideoCardValue is what one card is sold for in quota, by the pack that sells
 // it for the least without its extra cards; ok is false when no pack is on sale.
 func VideoCardValue() (quota float64, ok bool) {

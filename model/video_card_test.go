@@ -557,6 +557,34 @@ func TestSoldForVideoCardsHidesPrices(t *testing.T) {
 	assert.Equal(t, &VideoCardOffer{Resolutions: []string{}}, admin[1].VideoCard)
 }
 
+func TestSetApartCardModels(t *testing.T) {
+	setupVideoCardTest(t, operation_setting.VideoCardSetting{Enabled: true, Pool: map[string]operation_setting.VideoCardPoolModel{
+		"for-testers-card": {Cards: 1, TestersOnly: true},
+		"on-sale":          {Cards: 1},
+	}})
+	marked := func() map[string]bool {
+		list := []Pricing{{ModelName: "for-testers-card", BillingExpr: "1"}, {ModelName: "waiting-card"}, {ModelName: "on-sale"}, {ModelName: "standard"}}
+		SetApartCardModels(list)
+		assert.Equal(t, "1", list[0].BillingExpr, "the management pages still read the price")
+		names := map[string]bool{}
+		for _, pricing := range list {
+			if pricing.VideoCard != nil {
+				assert.Empty(t, pricing.VideoCard.Resolutions)
+				names[pricing.ModelName] = true
+			}
+		}
+		return names
+	}
+	assert.Equal(t, map[string]bool{"for-testers-card": true, "waiting-card": true}, marked())
+	operation_setting.GetVideoCardSetting().OpenToAll = true
+	assert.Equal(t, map[string]bool{"waiting-card": true}, marked(), "opening to everyone puts the pool on sale")
+
+	sold := SoldForVideoCards([]Pricing{{ModelName: "for-testers-card", BillingUsageSchema: map[string]jsplugin.UsageFieldSchema{"resolution": {Type: "string", Enum: []string{"720p"}}}}}, true)
+	operation_setting.GetVideoCardSetting().OpenToAll = false
+	SetApartCardModels(sold)
+	assert.Equal(t, []string{"720p"}, sold[0].VideoCard.Resolutions, "an administrator who is a tester keeps the offer")
+}
+
 func TestGetModelAPICallers(t *testing.T) {
 	setupVideoCardTest(t, operation_setting.VideoCardSetting{})
 	add := func(userId, logType int, modelName string, tokenId int, createdAt int64) {
