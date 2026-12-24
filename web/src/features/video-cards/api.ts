@@ -45,6 +45,8 @@ export type VideoCardPoolItem = {
   /** Cost at any resolution not listed below; 0 leaves those out. */
   cards: number
   resolution_cards?: Record<string, number>
+  /** Kept from everyone but the testers until the pool opens to all. */
+  testers_only?: boolean
 }
 
 /** A pack on offer, with the extra cards this user gets on top. */

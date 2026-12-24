@@ -246,6 +246,19 @@ describe('hasEffectivePricing', () => {
     ).toBe(false)
   })
 
+  it('does not take the default ratios of a new model for a price', () => {
+    expect(
+      hasEffectivePricing(
+        entry({
+          CacheRatio: 1,
+          CompletionRatio: 1,
+          CreateCacheRatio: 1.25,
+          ImageRatio: 1,
+        })
+      )
+    ).toBe(false)
+  })
+
   it('counts a model ratio as a price', () => {
     expect(hasEffectivePricing(entry({ ModelRatio: 0.5 }))).toBe(true)
   })

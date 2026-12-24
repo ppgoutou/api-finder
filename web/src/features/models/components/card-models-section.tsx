@@ -29,6 +29,7 @@ import { ErrorState } from '@/components/error-state'
 import { LoadingState } from '@/components/loading-state'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Switch } from '@/components/ui/switch'
 import {
   Table,
   TableBody,
@@ -48,6 +49,7 @@ import {
 } from '@/features/video-cards/hooks/use-video-card-settings'
 import {
   type CardPrices,
+  offersCards,
   poolItem,
   poolRow,
   type PoolRow,
@@ -159,6 +161,8 @@ function CardModelRows(props: {
   changes: Record<string, number> | undefined
   onChange: (resolution: string, cards: number) => void
   onRemove: () => void
+  /** Missing once video cards are open to everyone, when it has no effect. */
+  onTestersOnly?: (testersOnly: boolean) => void
 }) {
   const { t } = useTranslation()
   const { setCurrentRow, setOpen } = useModels()
@@ -166,6 +170,7 @@ function CardModelRows(props: {
   const { metadata, name, row } = props
   const count = props.lines?.lines.length ?? 0
   const span = row.entries.length
+  const cardsSet = row.entries.some((entry) => entry.cards > 0)
   return (
     <>
       {row.entries.map((entry, index) => (
@@ -198,7 +203,12 @@ function CardModelRows(props: {
                   >
                     {row.model}
                   </Button>
-                  {!row.offered && (
+                  {!cardsSet && (
+                    <Badge variant='outline'>
+                      {t('Cards per video not set yet')}
+                    </Badge>
+                  )}
+                  {!row.offered && cardsSet && (
                     <Badge variant='destructive'>
                       {t('No longer sold per video')}
                     </Badge>
@@ -251,6 +261,21 @@ function CardModelRows(props: {
               </TableCell>
               <TableCell rowSpan={span} className='py-3 align-top'>
                 {metadata && <ModelAvailabilityToggle model={metadata} />}
+                {props.onTestersOnly && (
+                  <div className='mt-2 flex items-center gap-2'>
+                    <Switch
+                      size='sm'
+                      aria-label={t('Keep {{name}} for testers only', {
+                        name: row.model,
+                      })}
+                      checked={row.testersOnly === true}
+                      onCheckedChange={props.onTestersOnly}
+                    />
+                    <span aria-hidden className='text-muted-foreground text-xs'>
+                      {t('Testers only for now')}
+                    </span>
+                  </div>
+                )}
               </TableCell>
               <TableCell rowSpan={span} className='py-2 align-top'>
                 <div className='-ms-2 flex'>
@@ -309,6 +334,12 @@ export function CardModelsSection() {
   const [removing, setRemoving] = useState<{
     model: string
     name: string
+    testersOnly: boolean
+  } | null>(null)
+  const [visibility, setVisibility] = useState<{
+    model: string
+    name: string
+    testersOnly: boolean
   } | null>(null)
 
   const metadataQuery = useQuery({
@@ -375,6 +406,28 @@ export function CardModelsSection() {
     onError: (error) => handleServerError(error, t('Operation failed')),
   })
 
+  const changeVisibility = useMutation({
+    mutationFn: async (change: { model: string; testersOnly: boolean }) => {
+      await saveVideoCardPool((pool) =>
+        pool.map((item) =>
+          item.model === change.model
+            ? { ...item, testers_only: change.testersOnly }
+            : item
+        )
+      )
+    },
+    onSuccess: (_result, change) => {
+      toast.success(
+        change.testersOnly
+          ? t('Only testers see it now')
+          : t('Everyone sees it now')
+      )
+      setVisibility(null)
+      refresh()
+    },
+    onError: (error) => handleServerError(error, t('Operation failed')),
+  })
+
   if (query.isPending) return <LoadingState />
   if (!settings) {
     return (
@@ -394,7 +447,14 @@ export function CardModelsSection() {
     )
   }
 
-  const emptied = rows.find((row) => !poolItem(editedRow(row, edits)))
+  // A model that joined before its cards were set may wait; one that had some
+  // must keep some.
+  const emptied = rows.find((row) => {
+    const waiting = settings.pool.some(
+      (item) => item.model === row.model && !offersCards(item)
+    )
+    return !waiting && !poolItem(editedRow(row, edits))
+  })
   const setCards = (row: PoolRow, resolution: string, cards: number) => {
     const saved = row.entries.find((entry) => entry.resolution === resolution)
     setEdits((current) => {
@@ -456,7 +516,20 @@ export function CardModelsSection() {
                   onChange={(resolution, cards) =>
                     setCards(row, resolution, cards)
                   }
-                  onRemove={() => setRemoving({ model: row.model, name })}
+                  onRemove={() =>
+                    setRemoving({
+                      model: row.model,
+                      name,
+                      testersOnly:
+                        !settings.open_to_all && row.testersOnly === true,
+                    })
+                  }
+                  onTestersOnly={
+                    settings.open_to_all
+                      ? undefined
+                      : (testersOnly) =>
+                          setVisibility({ model: row.model, name, testersOnly })
+                  }
                 />
               )
             })}
@@ -504,6 +577,13 @@ export function CardModelsSection() {
         })}
         desc={
           <ul className='flex list-disc flex-col gap-1.5 ps-5'>
+            {removing?.testersOnly && (
+              <li>
+                {t(
+                  'Only testers see it now. Once moved out, everyone sees it and can buy it at its price.'
+                )}
+              </li>
+            )}
             <li>
               {t(
                 'Customers who use video cards will pay for it from the balance, at its price.'
@@ -531,6 +611,35 @@ export function CardModelsSection() {
         isLoading={remove.isPending}
         handleConfirm={() => {
           if (removing) remove.mutate(removing.model)
+        }}
+      />
+      <ConfirmDialog
+        open={visibility !== null}
+        onOpenChange={(open) => {
+          if (!open && !changeVisibility.isPending) setVisibility(null)
+        }}
+        title={
+          visibility?.testersOnly
+            ? t('Keep {{name}} for testers only?', { name: visibility.name })
+            : t('Show {{name}} to everyone now?', {
+                name: visibility?.name ?? '',
+              })
+        }
+        desc={
+          visibility?.testersOnly
+            ? t(
+                'Everyone else stops seeing it at once, and their requests for it are refused, through the API too.'
+              )
+            : t(
+                'Until video cards open to everyone, customers who are not testers see it at its price and pay for it from the balance.'
+              )
+        }
+        confirmText={
+          visibility?.testersOnly ? t('Testers only') : t('Show to everyone')
+        }
+        isLoading={changeVisibility.isPending}
+        handleConfirm={() => {
+          if (visibility) changeVisibility.mutate(visibility)
         }}
       />
     </div>

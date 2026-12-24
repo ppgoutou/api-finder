@@ -19,10 +19,12 @@ const (
 
 // VideoCardPoolModel is what one video of a pool model costs in cards. Cards
 // is the cost at any resolution ResolutionCards does not list; 0 leaves such
-// resolutions out of the pool.
+// resolutions out of the pool. TestersOnly keeps the model from everyone but the
+// testers for as long as the pool is not open to all.
 type VideoCardPoolModel struct {
 	Cards           int            `json:"cards"`
 	ResolutionCards map[string]int `json:"resolution_cards,omitempty"`
+	TestersOnly     bool           `json:"testers_only,omitempty"`
 }
 
 // VideoCardPack is one pack a user may buy. NewUserBonus is the extra cards it
@@ -59,7 +61,8 @@ func (p VideoCardPack) Valid() bool {
 // VideoCardSetting runs the video card pool. Until OpenToAll is on the pool is
 // in internal testing: only the users in TesterUserIds take part. A user who
 // takes part gets the models priced per video for cards alone and sees no price
-// for them; everyone else pays those models from the wallet.
+// for them; everyone else pays those models from the wallet, except the ones
+// kept for the testers, which they neither see nor use.
 type VideoCardSetting struct {
 	Enabled       bool  `json:"enabled"`
 	OpenToAll     bool  `json:"open_to_all"`
@@ -107,6 +110,11 @@ func (s *VideoCardSetting) OpenToEveryone() bool {
 // IsTester reports whether the user takes part before the pool opens to all.
 func (s *VideoCardSetting) IsTester(userId int) bool {
 	return s.Enabled && userId > 0 && slices.Contains(s.TesterUserIds, userId)
+}
+
+// TestersOnly reports whether the model is kept for the testers for now.
+func (s *VideoCardSetting) TestersOnly(modelName string) bool {
+	return !s.OpenToEveryone() && s.Pool[modelName].TestersOnly
 }
 
 // KeepsWallet reports whether the user is listed to stay outside the pool.

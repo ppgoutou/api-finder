@@ -34,6 +34,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { Switch } from '@/components/ui/switch'
 import {
   Table,
   TableBody,
@@ -51,6 +52,7 @@ import {
 } from '@/features/video-cards/hooks/use-video-card-settings'
 import {
   newPoolRow,
+  offersCards,
   poolItem,
   type PoolRow,
 } from '@/features/video-cards/lib/card-pool'
@@ -65,7 +67,8 @@ function modelLabel(model: PerVideoModel): string {
 /**
  * Puts a model priced per video among those paid with video cards. Its
  * resolutions and supply costs come from the supply lines, so nothing but the
- * number of cards is set by hand.
+ * number of cards is set by hand. A model that joined before it went live has
+ * no cards per video yet, and gets them here.
  */
 export function CardModelAddDialog(props: {
   /** Picked beforehand when the dialog was opened from the model's row. */
@@ -80,13 +83,24 @@ export function CardModelAddDialog(props: {
   const refresh = useRefreshVideoCards()
   const [picked, setPicked] = useState(props.modelName)
   const [edited, setEdited] = useState<PoolRow | null>(null)
+  const [testersChoice, setTestersChoice] = useState<boolean>()
 
   const models = (settings?.models ?? []).filter(
-    (model) => !settings?.pool.some((item) => item.model === model.model)
+    (model) =>
+      !settings?.pool.some(
+        (item) => item.model === model.model && offersCards(item)
+      )
   )
   const model = models.find((candidate) => candidate.model === picked)
+  const joined = settings?.pool.find((item) => item.model === picked)
+  // It went live a moment ago, and its price may still be on its way here.
+  const unpriced = joined !== undefined && !model
+  const testersOnly = testersChoice ?? joined?.testers_only ?? false
   let row: PoolRow | null = null
-  if (model) row = edited?.model === model.model ? edited : newPoolRow(model)
+  if (model) {
+    const current = edited?.model === model.model ? edited : newPoolRow(model)
+    row = { ...current, testersOnly }
+  }
 
   const join = useMutation({
     mutationFn: async (joining: PoolRow) => {
@@ -113,16 +127,33 @@ export function CardModelAddDialog(props: {
         : t('Every per-video model is paid with video cards already')
   }
 
+  let effect = t(
+    'Testers will pay for this model with video cards only. Everyone else keeps paying from the balance at its price now.'
+  )
+  if (settings?.open_to_all) {
+    effect = t(
+      'Customers will pay for this model with video cards only, and its price disappears from the site. Partners and the customers listed to keep the balance are not affected.'
+    )
+  } else if (testersOnly) {
+    effect = t(
+      'Only testers see this model, and they pay for it with video cards. Nobody else sees it or can call it until video cards open to everyone.'
+    )
+  }
+
   return (
     <Dialog
       open
       onOpenChange={(open) => {
         if (!open && !join.isPending) props.onClose()
       }}
-      title={t('Add a video card model')}
-      description={t(
-        'Only models priced per video that are not paid with cards yet are listed. Resolutions and supply costs come from the supply lines.'
-      )}
+      title={joined ? t('Set cards per video') : t('Add a video card model')}
+      description={
+        joined
+          ? t('Resolutions and supply costs come from the supply lines.')
+          : t(
+              'Only models priced per video that are not paid with cards yet are listed. Resolutions and supply costs come from the supply lines.'
+            )
+      }
       footer={
         <>
           <Button
@@ -138,14 +169,23 @@ export function CardModelAddDialog(props: {
               if (row) join.mutate(row)
             }}
           >
-            {t('Add model')}
+            {joined ? t('Save') : t('Add model')}
           </Button>
         </>
       }
     >
-      {query.isPending ? (
-        <LoadingState />
-      ) : (
+      {(query.isPending || (unpriced && query.isFetching)) && <LoadingState />}
+      {unpriced && !query.isFetching && (
+        <Alert>
+          <AlertDescription>
+            {t(
+              '{{name}} has no price per video on this site yet. Set its price first, then its cards per video in the list of video card models.',
+              { name: joined.model }
+            )}
+          </AlertDescription>
+        </Alert>
+      )}
+      {!query.isPending && !unpriced && (
         <div className='flex flex-col gap-4'>
           <div className='flex flex-col gap-1.5'>
             <Label htmlFor={id}>{t('Model')}</Label>
@@ -214,16 +254,20 @@ export function CardModelAddDialog(props: {
               {t('Offer at least one resolution')}
             </p>
           )}
+          {settings && !settings.open_to_all && (
+            <div className='flex items-center gap-2'>
+              <Switch
+                id={`${id}-testers`}
+                checked={testersOnly}
+                onCheckedChange={setTestersChoice}
+              />
+              <Label htmlFor={`${id}-testers`}>
+                {t('Testers only for now')}
+              </Label>
+            </div>
+          )}
           <Alert>
-            <AlertDescription>
-              {settings?.open_to_all
-                ? t(
-                    'Customers will pay for this model with video cards only, and its price disappears from the site. Partners and the customers listed to keep the balance are not affected.'
-                  )
-                : t(
-                    'Testers will pay for this model with video cards only. Everyone else keeps paying from the balance at its price now.'
-                  )}
-            </AlertDescription>
+            <AlertDescription>{effect}</AlertDescription>
           </Alert>
         </div>
       )}

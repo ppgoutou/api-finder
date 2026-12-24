@@ -86,6 +86,18 @@ func TestVideoCardSettingOpenAndCost(t *testing.T) {
 	}
 }
 
+func TestExpressionPerVideo(t *testing.T) {
+	for expression, want := range map[string]bool{
+		`tier("base", u("videos") * 0.5)`: true,
+		`u("resolution") == "720p" ? tier("720p", u("videos") * 0.5) : tier("1080p", u("videos") * 0.9)`: true,
+		`tier("base", u("seconds") * 0.05)`:                     false,
+		`tier("base", u("videos") * 0.5 + u("seconds") * 0.05)`: false,
+		``: false,
+	} {
+		assert.Equal(t, want, ExpressionPerVideo(expression), expression)
+	}
+}
+
 func TestVideoCardConsumeOrderAndScope(t *testing.T) {
 	setupVideoCardTest(t, operation_setting.VideoCardSetting{})
 	insertVideoCardUser(t, 900, 0)

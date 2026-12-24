@@ -141,7 +141,7 @@ func VideoCardCost(info *relaycommon.RelayInfo) (cards int, resolution string, o
 // info.Billing nil for a request paid from the wallet: any model outside the pool,
 // and every model for a user who does not take part in it. A model of the pool is
 // never sold to the others for balance, so a resolution it does not offer is
-// refused.
+// refused, and so is a model kept for the testers.
 func PayWithVideoCards(c *gin.Context, info *relaycommon.RelayInfo) *taskdto.TaskError {
 	if cards, resolution, ok := VideoCardCost(info); ok {
 		if operation_setting.GetVideoCardSetting().StopAtLoss {
@@ -151,6 +151,9 @@ func PayWithVideoCards(c *gin.Context, info *relaycommon.RelayInfo) *taskdto.Tas
 			}
 		}
 		return PreConsumeVideoCards(c, info, cards, resolution)
+	}
+	if model.HiddenCardModels(info.UserId)[info.OriginModelName] {
+		return videoCardNotOffered("this model is not on offer yet")
 	}
 	if !model.VideoCardsOpenTo(info.UserId) {
 		return nil

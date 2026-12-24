@@ -394,6 +394,8 @@ export type UpstreamModelPrice = {
   pricing?: PricingValues
   error?: string
   in_sync: boolean
+  /** Priced by the number of videos alone, so video cards can pay for it. */
+  per_video?: boolean
 }
 
 /** A fixed amount, in USD per second of video, added after the group ratio. */

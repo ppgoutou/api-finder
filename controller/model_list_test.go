@@ -439,12 +439,14 @@ func TestListModelsLeavesOutCardModelsWithoutCards(t *testing.T) {
 	require.NoError(t, db.Create(&[]model.Ability{
 		{Group: "default", Model: "zz-for-cards", ChannelId: 1, Enabled: true},
 		{Group: "default", Model: "zz-standard", ChannelId: 1, Enabled: true},
+		{Group: "default", Model: "zz-testers", ChannelId: 1, Enabled: true},
 	}).Error)
+	require.NoError(t, db.Create(&model.User{Id: 963, Username: "admin963", Group: "default", Role: common.RoleAdminUser, AffCode: "a963"}).Error)
 	cards := operation_setting.GetVideoCardSetting()
 	previous := *cards
 	t.Cleanup(func() { *cards = previous })
 	*cards = operation_setting.VideoCardSetting{Enabled: true, TesterUserIds: []int{961}, GiftValidDays: 7, PurchaseValidDays: 90,
-		Pool: map[string]operation_setting.VideoCardPoolModel{"zz-for-cards": {Cards: 1}}}
+		Pool: map[string]operation_setting.VideoCardPoolModel{"zz-for-cards": {Cards: 1}, "zz-testers": {Cards: 1, TestersOnly: true}}}
 	list := func(userId int) map[string]struct{} {
 		recorder := httptest.NewRecorder()
 		ctx, _ := gin.CreateTestContext(recorder)
@@ -465,6 +467,19 @@ func TestListModelsLeavesOutCardModelsWithoutCards(t *testing.T) {
 	_, err = model.GrantVideoCards(961, 1, false, 1, "")
 	require.NoError(t, err)
 	assert.Contains(t, list(961), "zz-for-cards")
+
+	// A model kept for the testers is missing from every list others read.
+	assert.Contains(t, list(961), "zz-testers")
+	assert.NotContains(t, list(962), "zz-testers")
+	assert.Contains(t, list(963), "zz-testers", "an administrator sees everything on sale")
+	listed := func(userId int) int {
+		return len(withoutHiddenCardModels([]model.Pricing{{ModelName: "zz-testers"}, {ModelName: "zz-standard"}}, userId))
+	}
+	assert.Equal(t, 2, listed(961))
+	assert.Equal(t, 1, listed(962))
+	assert.Equal(t, 1, listed(0), "a visitor")
+	cards.OpenToAll = true
+	assert.Equal(t, 2, listed(0), "opening to everyone lifts it")
 }
 
 func TestListModelsTokenLimitUsesResolvedCustomAutoGroups(t *testing.T) {

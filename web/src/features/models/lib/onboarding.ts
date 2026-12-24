@@ -56,10 +56,21 @@ export type OnboardingFilter =
   | 'ignored'
   | 'all'
 
-/** A model counts as priced when any effective price other than the display-only official price exists. */
+/** The options that charge a request; the others only adjust one of them. */
+const PRICE_OPTIONS = [
+  'ModelPrice',
+  'ModelRatio',
+  'billing_setting.billing_expr',
+  'billing_setting.plugin_billing_expr',
+] as const
+
+/**
+ * A model counts as priced when a price is in effect for it. The display-only
+ * official price is none, nor are the default ratios every model reports.
+ */
 export function hasEffectivePricing(entry: ModelPricingEntry): boolean {
-  return Object.entries(entry.effective).some(([key, value]) => {
-    if (key === 'billing_setting.official_price_expr') return false
+  return PRICE_OPTIONS.some((key) => {
+    const value = entry.effective[key]
     if (value === undefined || value === null || value === '') return false
     if (typeof value === 'object') return Object.keys(value).length > 0
     return true

@@ -29,6 +29,31 @@ func VideoCardsOpenTo(userId int) bool {
 	return !partner
 }
 
+// HiddenCardModels are the pool models kept for the testers that this user, or a
+// visitor for ID 0, may neither see nor call. Administrators see them, as they
+// see everything on sale.
+func HiddenCardModels(userId int) map[string]bool {
+	setting := operation_setting.GetVideoCardSetting()
+	hidden := map[string]bool{}
+	for modelName := range setting.Pool {
+		if setting.TestersOnly(modelName) {
+			hidden[modelName] = true
+		}
+	}
+	if len(hidden) == 0 || setting.IsTester(userId) {
+		return nil
+	}
+	if userId > 0 {
+		user, err := GetUserCache(userId)
+		if err != nil {
+			common.SysError(common.LogText("failed to read the role of user %d for video cards: %s", userId, err.Error()))
+		} else if user.Role >= common.RoleAdminUser {
+			return nil
+		}
+	}
+	return hidden
+}
+
 // VideoCardOffer marks a listed model that is sold for video cards alone, with
 // the resolutions the pool offers in the model's own spelling; empty when it
 // has no choice of resolution or the pool offers none.
@@ -129,6 +154,12 @@ func VideoCardSupplyCosts(modelName string, resolution string) (low float64, hig
 		}
 	}
 	return low, high, ok
+}
+
+// ExpressionPerVideo reports whether an expression charges by the number of
+// videos alone, whatever their length.
+func ExpressionPerVideo(expression string) bool {
+	return billingexpr.UsedUsageKeys(expression)["videos"] && pricedByVideos(expression, map[string]any{"videos": 1.0})
 }
 
 // pricedByVideos reports whether the facts and the options an expression tests

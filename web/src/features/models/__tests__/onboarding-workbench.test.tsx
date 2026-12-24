@@ -422,6 +422,62 @@ describe('model onboarding workbench', () => {
     expect(screen.getByText(/Pick a category/)).toBeVisible()
   })
 
+  it('asks where to sell a model priced per video, and keeps it for testers at once', async () => {
+    const user = userEvent.setup()
+    signInAsRoot()
+    const { put } = mockApi({
+      ...upstreamReport,
+      models: {
+        ...upstreamReport.models,
+        'gpt-new': {
+          channel_id: 1,
+          channel_name: 'alpha',
+          pricing: { ModelRatio: 1 },
+          in_sync: false,
+          per_video: true,
+        },
+      },
+    } as typeof upstreamReport)
+    const answer = vi.mocked(api.get).getMockImplementation()
+    let pool: object[] = [{ model: 'other', cards: 1 }]
+    vi.mocked(api.get).mockImplementation(async (url, config) =>
+      url === '/api/video-card/settings'
+        ? {
+            data: {
+              success: true,
+              data: { open_to_all: false, pool, packs: [], models: [] },
+            },
+          }
+        : answer?.(url, config)
+    )
+    put.mockImplementation(async (_url, body) => {
+      pool = (body as { pool: object[] }).pool
+      return { data: { success: true } }
+    })
+    renderSection()
+
+    await user.click(await screen.findByRole('button', { name: /gpt-new/ }))
+    expect(
+      await screen.findByText(/Choose where to sell it first/)
+    ).toBeVisible()
+    const cards = screen.getByRole('radio', { name: /^Video card models/ })
+    await waitFor(() =>
+      expect(cards).not.toHaveAttribute('aria-disabled', 'true')
+    )
+    await user.click(cards)
+
+    expect(
+      await screen.findByRole('switch', { name: /^Testers only for now/ })
+    ).toBeChecked()
+    expect(put).toHaveBeenCalledWith('/api/video-card/pool', {
+      pool: [
+        { model: 'other', cards: 1 },
+        { model: 'gpt-new', cards: 0, testers_only: true },
+      ],
+    })
+    expect(screen.queryByText(/Choose where to sell it first/)).toBeNull()
+  })
+
   it('overwrites the description with the supplier text when fetched', async () => {
     const user = userEvent.setup()
     const [draftModel, ...others] = overview.items

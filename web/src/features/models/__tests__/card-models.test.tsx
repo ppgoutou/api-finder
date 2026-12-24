@@ -69,6 +69,7 @@ const SETTINGS: VideoCardSettings = {
 }
 
 let saved: VideoCardPoolItem[] | undefined
+let settings: VideoCardSettings
 
 function show(ui: React.ReactNode) {
   const router = createRouter({
@@ -90,13 +91,15 @@ function show(ui: React.ReactNode) {
 
 beforeEach(() => {
   saved = undefined
+  settings = SETTINGS
   useAuthStore.getState().auth.setUser({ id: 1, username: 'admin', role: 100 })
   vi.spyOn(api, 'get').mockImplementation(async (url) => {
     if (url === '/api/video-card/settings') {
-      return { data: { success: true, data: SETTINGS } }
+      return { data: { success: true, data: settings } }
     }
-    if (url === '/api/models/lines')
+    if (url === '/api/models/lines') {
       return { data: { success: true, data: {} } }
+    }
     return { data: { success: true, data: { items: [], total: 0 } } }
   })
   vi.spyOn(api, 'put').mockImplementation(async (_url, body) => {
@@ -199,5 +202,80 @@ describe('models paid with video cards', () => {
         },
       ])
     )
+  })
+
+  test('keeps a model for testers only after a yes, and its cards as they are', async () => {
+    const user = userEvent.setup()
+    show(<CardModelsSection />)
+
+    await user.click(
+      await screen.findByRole('switch', {
+        name: 'Keep model-a for testers only',
+      })
+    )
+    const dialog = await screen.findByRole('alertdialog')
+    expect(saved).toBeUndefined()
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Testers only' })
+    )
+
+    await waitFor(() =>
+      expect(saved).toEqual([
+        { ...SETTINGS.pool[0], testers_only: true },
+        SETTINGS.pool[1],
+      ])
+    )
+  })
+
+  test('has no testers switch once cards are open to everyone', async () => {
+    settings = { ...SETTINGS, open_to_all: true }
+    show(<CardModelsSection />)
+
+    expect(await screen.findByText('Seedance 2.5')).toBeInTheDocument()
+    expect(screen.queryByRole('switch', { name: /testers only/ })).toBeNull()
+  })
+
+  test('sets the cards of a model that joined before it went live', async () => {
+    settings = {
+      ...SETTINGS,
+      pool: [
+        ...SETTINGS.pool,
+        { model: 'model-b', cards: 0, testers_only: true },
+      ],
+    }
+    const user = userEvent.setup()
+    show(<CardModelAddDialog modelName='model-b' onClose={vi.fn()} />)
+
+    expect(
+      await screen.findByRole('switch', { name: 'Testers only for now' })
+    ).toBeChecked()
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() =>
+      expect(saved?.at(-1)).toEqual({
+        model: 'model-b',
+        cards: 0,
+        resolution_cards: { '720p': 1, '1080p': 1 },
+        testers_only: true,
+      })
+    )
+  })
+
+  test('lets other changes be saved while a model waits for its cards', async () => {
+    settings = {
+      ...SETTINGS,
+      pool: [...SETTINGS.pool, { model: 'model-b', cards: 0 }],
+    }
+    const user = userEvent.setup()
+    show(<CardModelsSection />)
+
+    expect(
+      await screen.findByText('Cards per video not set yet')
+    ).toBeInTheDocument()
+    await user.click(screen.getByRole('combobox', { name: 'model-a 720p' }))
+    await user.click(await screen.findByRole('option', { name: '3 cards' }))
+    expect(
+      screen.getByRole('button', { name: 'Save cards per video' })
+    ).toBeEnabled()
   })
 })

@@ -102,6 +102,16 @@ func Distribute() func(c *gin.Context) {
 			}
 		}
 		if shouldSelectChannel && modelRequest.Model != "" {
+			// A model kept for the video card testers does not exist for
+			// anyone else, in any spelling.
+			if hidden := model.HiddenCardModels(c.GetInt("id")); len(hidden) > 0 {
+				declared, _ := jsplugin.DefaultRegistry.Generation().CanonicalModel(modelRequest.Model)
+				if hidden[modelRequest.Model] || hidden[declared] {
+					message := i18n.T(c, i18n.MsgDistributorModelNotOffered, map[string]any{"Model": modelRequest.Model})
+					abortAndRecordRejection(c, http.StatusNotFound, message, modelRequest.Model, types.ErrorCode("model_not_offered"))
+					return
+				}
+			}
 			// Refuse before a channel is picked or quota is reserved.
 			refused, retryAfter, probe := service.AdmitModelBreaker(c, modelRequest.Model)
 			if refused {
