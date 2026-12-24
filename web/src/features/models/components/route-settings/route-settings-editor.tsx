@@ -227,6 +227,23 @@ function LineChoiceFields() {
             'This share of requests starts on a backup line, at most 20. 0 turns this off.'
           )}
         />
+        <RouteNumberField
+          name='route.success_floor_percent'
+          min={0}
+          max={100}
+          label={t('Success floor (%)')}
+          hint={t(
+            'Cost-first, weighted and tiered routes try lines under this last. 0 turns this off.'
+          )}
+        />
+        <RouteNumberField
+          name='route.success_floor_min_requests'
+          min={1}
+          label={t('Attempts before judging')}
+          hint={t(
+            'A line needs this many requests before the success floor applies.'
+          )}
+        />
       </div>
       <fieldset className='space-y-4 border-t pt-4'>
         <legend className='sr-only'>{t('Cost-first routes')}</legend>
@@ -241,21 +258,6 @@ function LineChoiceFields() {
             label={t('Cost tolerance (%)')}
             hint={t(
               'Lines within this much of the cheapest count as equally cheap.'
-            )}
-          />
-          <RouteNumberField
-            name='route.success_floor_percent'
-            min={0}
-            max={100}
-            label={t('Success floor (%)')}
-            hint={t('Lines under this success rate go last. 0 turns this off.')}
-          />
-          <RouteNumberField
-            name='route.success_floor_min_requests'
-            min={1}
-            label={t('Attempts before judging')}
-            hint={t(
-              'A line needs this many requests before the success floor applies.'
             )}
           />
         </div>

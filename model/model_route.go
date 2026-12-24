@@ -674,17 +674,25 @@ func routeTiers(route ModelRoute, modelName string, candidates []int, priority f
 
 	switch route.Mode {
 	case RouteModeWeighted, RouteModeTiered:
-		// A weighted route is one tier.
-		byTier := make(map[int][]routeChoice)
+		// A weighted route is one tier. Lines under the success floor leave
+		// their tier and share requests by the same rules after the others;
+		// with every line under it, the split stays as set.
+		steady, struggling := make(map[int][]routeChoice), make(map[int][]routeChoice)
 		for _, line := range listed {
 			tier := 1
 			if route.Mode == RouteModeTiered {
 				tier = max(line.Tier, 1)
 			}
+			byTier := steady
+			if ModelRouteSuccess(line.ChannelID, modelName).underFloor() {
+				byTier = struggling
+			}
 			byTier[tier] = append(byTier[tier], routeChoice{channelID: line.ChannelID, weight: line.Weight})
 		}
-		for _, tier := range slices.Sorted(maps.Keys(byTier)) {
-			tiers = append(tiers, byTier[tier])
+		for _, byTier := range []map[int][]routeChoice{steady, struggling} {
+			for _, tier := range slices.Sorted(maps.Keys(byTier)) {
+				tiers = append(tiers, byTier[tier])
+			}
 		}
 	default:
 		for _, line := range listed {
@@ -712,16 +720,14 @@ const (
 // the cheapest count as equally cheap and go by success rate, then the
 // admin's order; the others go by cost, unpriced lines after them.
 func rankLinesByCost(lines []ModelRouteLine, modelName string, costs map[int]float64) {
-	settings := system_setting.GetModelRouteSettings()
-	successFloor, tolerance := settings.SuccessFloor(), settings.CostTolerance()
+	tolerance := system_setting.GetModelRouteSettings().CostTolerance()
 	success := make(map[int]RouteSuccess, len(lines))
 	struggling := make(map[int]bool, len(lines))
 	cheapest := -1.0
 	for _, line := range lines {
 		result := ModelRouteSuccess(line.ChannelID, modelName)
 		success[line.ChannelID] = result
-		struggling[line.ChannelID] = successFloor > 0 && result.Total >= settings.SuccessFloorRequests() &&
-			float64(result.Successes) < successFloor*float64(result.Total)
+		struggling[line.ChannelID] = result.underFloor()
 		if cost, known := costs[line.ChannelID]; known && !struggling[line.ChannelID] && (cheapest < 0 || cost < cheapest) {
 			cheapest = cost
 		}
@@ -841,6 +847,14 @@ type RouteSuccess struct {
 // line with few results ranks near the middle rather than at either end.
 func (s RouteSuccess) Score() float64 {
 	return float64(s.Successes+1) / float64(s.Total+2)
+}
+
+// underFloor reports whether the success rate is under the success floor,
+// over enough attempts to judge.
+func (s RouteSuccess) underFloor() bool {
+	settings := system_setting.GetModelRouteSettings()
+	floor := settings.SuccessFloor()
+	return floor > 0 && s.Total >= settings.SuccessFloorRequests() && float64(s.Successes) < floor*float64(s.Total)
 }
 
 // RecordModelRouteOutcome counts one finished attempt of a model on a channel.

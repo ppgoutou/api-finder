@@ -14,8 +14,8 @@ type ModelRouteSettings struct {
 	// MinMarginPercent is the least gross margin a routed model's request
 	// may earn on the line that serves it; 0 turns the check off.
 	MinMarginPercent int `json:"min_margin_percent"`
-	// SuccessFloorPercent sends a cost-first route's line whose success rate
-	// in the window is under it to the back, once it has made at least
+	// SuccessFloorPercent sends a cost-first, weighted or tiered route's line
+	// whose success rate in the window is under it to the back, once it has made at least
 	// SuccessFloorMinRequests attempts; 0 turns this off.
 	SuccessFloorPercent     int `json:"success_floor_percent"`
 	SuccessFloorMinRequests int `json:"success_floor_min_requests"`

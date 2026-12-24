@@ -20,8 +20,8 @@ type modelRouteSettings struct {
 	SuccessWindowMinutes int `json:"success_window_minutes"`
 	// MinMarginPercent is the routed models' margin floor; 0 is off.
 	MinMarginPercent int `json:"min_margin_percent"`
-	// Cost-first ranking: the success floor, the attempts it needs, and the
-	// cost tolerance; 0 turns each off.
+	// The success floor of cost-first, weighted and tiered routes, the
+	// attempts it needs, and the cost tolerance; 0 turns each off.
 	SuccessFloorPercent     int `json:"success_floor_percent"`
 	SuccessFloorMinRequests int `json:"success_floor_min_requests"`
 	CostTolerancePercent    int `json:"cost_tolerance_percent"`
