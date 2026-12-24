@@ -131,6 +131,9 @@ func GetPricing(c *gin.Context) {
 	if forCards {
 		pricing = model.SoldForVideoCards(pricing, seesBasePrices)
 	}
+	if seesBasePrices {
+		model.SetApartCardModels(pricing)
+	}
 	// check groupRatio contains usableGroup
 	for group := range ratio_setting.GetGroupRatioCopy() {
 		if _, ok := usableGroup[group]; !ok {

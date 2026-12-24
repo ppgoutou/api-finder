@@ -133,6 +133,12 @@ func (s *VideoCardSetting) Unreleased(modelName string) bool {
 	return !inPool
 }
 
+// NotOnSale reports whether the model is kept from everyone but the testers: it
+// waits for the pool, or the pool holds it for them for now.
+func (s *VideoCardSetting) NotOnSale(modelName string) bool {
+	return s.Unreleased(modelName) || s.TestersOnly(modelName)
+}
+
 // KeepsWallet reports whether the user is listed to stay outside the pool.
 func (s *VideoCardSetting) KeepsWallet(userId int) bool {
 	return slices.Contains(s.WalletUserIds, userId)
