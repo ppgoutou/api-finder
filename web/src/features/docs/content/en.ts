@@ -532,7 +532,7 @@ Billed per token, with separate input and output prices. \`DeepSeek-Flash\` char
 | \`request_too_large\` | Request too large | Send fewer or smaller files |
 | \`material_unreachable\` | A media file could not be fetched | Check that the link works publicly |
 | \`material_public_url\` | A media link is not a public http(s) URL | Use a publicly accessible link |
-| \`material_download_timeout\` | A media file took too long to download | Use a link that downloads faster and retry |
+| \`material_download_timeout\` | A media file took too long to download | Retry in a few minutes; if the file is hosted elsewhere, upload it on this site first |
 | \`ref_image_required\` | The model needs a reference image | Send at least one in \`images\` |
 | \`frames_with_references\` | First/last frames and reference media were both sent | Keep only one of the two |
 | \`no_frames\` | The model does not take first/last frames | Remove the frames or use another model |

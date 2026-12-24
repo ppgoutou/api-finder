@@ -30,6 +30,8 @@ describe('promptGuide', () => {
     ['happywan-YH', 10000, /^Wan/],
     ['wan2.5-i2v', 5000, /^Wan/],
     ['magi-2-MF', 5000, undefined],
+    ['muse-video-2-x-MF', 25000, undefined],
+    ['muse-video-2-MF', 5000, undefined],
     ['H-MiniMax-H3-Fast', 2000, /^MiniMax/],
     ['A-seedream-5.0-pro-P', 5000, undefined],
     ['seedream-5.5-MF', 1900, undefined],

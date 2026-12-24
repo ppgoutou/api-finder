@@ -161,6 +161,10 @@ func TaskPromptMaxLength(modelName string) int {
 	// Seedream 5.5 (YB-Seedream-5.5) refuses prompts over 1900 characters.
 	case strings.Contains(name, "seedream-5.5"):
 		return 1900
+	// MaxForAI's X-muse-2.0 takes up to 25000; the other Muse Video lines
+	// keep the default.
+	case strings.Contains(name, "muse-video-2-x"):
+		return 25000
 	case strings.Contains(name, "happywan"):
 		return 10000
 	case strings.Contains(name, "seedance"), wan3ModelPattern.MatchString(name):
