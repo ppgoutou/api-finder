@@ -347,7 +347,10 @@ var (
 	// whole, without saying which one was at fault.
 	// "prompt or image unsafe" is MaxForAI's image route; "can't generate an
 	// image that depicts" is a Gemini image model refusing the request.
+	// "content was rejected by the safety filter" is AiMasker's, the English of
+	// its "内容未通过安全审核".
 	contentRefusalPatterns = []string{"未通过安全审核", "did not pass content safety review", "prompt or image unsafe",
+		"content was rejected by the safety filter",
 		"can't generate an image that depicts", "cannot generate an image that depicts",
 		"can't generate an image of", "cannot generate an image of"}
 	// A refusal that names the input and the result together. It is checked
@@ -521,9 +524,12 @@ var failReasonRules = []rule{
 	// A supplier's gateway HTML error page stored as the fail reason, and
 	// AiMasker's "生成失败，冻结积分已退回", MaxForAI's "本次生成未成功" and
 	// "任务生成失败，请稍后重试", its Muse line's "上游请求暂时异常" and Fenglang's
-	// "生成失败，请重试", which name no cause.
+	// "生成失败，请重试", which name no cause. "任务已取消" is AiMasker dropping
+	// tasks it had accepted, many at once; customers cannot cancel a task here.
+	// "generation returned http 429" is MaxForAI's own line being rate limited.
 	{CodeTaskServiceUnavailable, []string{"502 bad gateway", "504 gateway time-out", "冻结积分已退回", "本次生成未成功",
-		"生成失败，请重试", "生成失败，请稍后重试", "上游请求暂时异常"}},
+		"生成失败，请重试", "生成失败，请稍后重试", "上游请求暂时异常",
+		"任务已取消", "generation returned http 429"}},
 }
 
 // A supplier that stops tasks after 30 minutes reported the stop with the text
