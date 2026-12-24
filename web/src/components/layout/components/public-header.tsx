@@ -33,8 +33,8 @@ import { ProfileDropdown } from '@/components/profile-dropdown'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { VipHeaderChip } from '@/features/membership'
-import { VideoCardHeaderChip } from '@/features/video-cards/components/video-card-header-chip'
 import { SystemUpdateAction } from '@/features/system-update/system-update-action'
+import { VideoCardHeaderChip } from '@/features/video-cards/components/video-card-header-chip'
 import { useHolidayTheme } from '@/hooks/use-holiday-theme'
 import { useNotifications } from '@/hooks/use-notifications'
 import { useSystemConfig } from '@/hooks/use-system-config'
@@ -45,6 +45,7 @@ import { useAuthStore } from '@/stores/auth-store'
 import { defaultTopNavLinks } from '../config/top-nav.config'
 import type { TopNavLink } from '../types'
 import { HeaderLogo } from './header-logo'
+import { NavTag } from './nav-group'
 
 const AUTH_PROMPT_SECONDS = 5
 
@@ -305,10 +306,12 @@ export function PublicHeader(props: PublicHeaderProps) {
                       isActive
                         ? 'text-foreground'
                         : 'text-muted-foreground hover:text-foreground',
-                      link.disabled && 'pointer-events-none opacity-50'
+                      link.disabled && 'pointer-events-none opacity-50',
+                      link.badge && 'inline-flex items-center gap-1.5'
                     )}
                   >
                     {t(link.title)}
+                    {link.badge && <NavTag>{link.badge}</NavTag>}
                   </Link>
                 )
               })}
@@ -429,10 +432,14 @@ export function PublicHeader(props: PublicHeaderProps) {
                   to={link.href}
                   disabled={link.disabled}
                   onClick={(event) => handleNavLinkClick(event, link, true)}
-                  className={linkClassName}
+                  className={cn(
+                    linkClassName,
+                    link.badge && 'inline-flex items-center gap-2'
+                  )}
                   style={transitionStyle}
                 >
                   {t(link.title)}
+                  {link.badge && <NavTag>{link.badge}</NavTag>}
                 </Link>
               )
             })}

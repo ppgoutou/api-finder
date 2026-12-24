@@ -30,6 +30,8 @@ export type TopNavLink = {
   disabled?: boolean
   requiresAuth?: boolean
   external?: boolean
+  /** A short mark drawn after the title, such as "Beta". */
+  badge?: string
 }
 
 /**
@@ -88,15 +90,14 @@ export function useTopNavLinks(options?: TopNavLinkOptions): TopNavLink[] {
   const pricing = modules?.pricing
   if (pricing && typeof pricing === 'object' && pricing.enabled) {
     const requiresAuth = pricing.requireAuth && !isAuthed
-    // An account in the card pool chooses between two products; everyone else
-    // has the one list of models.
-    links.push({
-      title: videoCards.open ? t('Standard models') : t('Model Square'),
-      href: '/pricing',
-      requiresAuth,
-    })
+    links.push({ title: t('Model Square'), href: '/pricing', requiresAuth })
+    // An account in the card pool gets one more entry, still in testing.
     if (videoCards.open) {
-      links.push({ title: t('Fun video cards'), href: '/video-cards' })
+      links.push({
+        title: t('Fun video cards'),
+        href: '/video-cards',
+        badge: t('Beta'),
+      })
     }
   }
 

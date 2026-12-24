@@ -179,6 +179,24 @@ function NavBadge({ children }: { children: ReactNode }) {
 }
 
 /**
+ * A short mark after a link's title, such as "Beta": used by the sidebar and
+ * the top navigation.
+ */
+export function NavTag(props: { children: ReactNode; className?: string }) {
+  return (
+    <Badge
+      variant='outline'
+      className={cn(
+        'border-primary/30 bg-primary/10 text-primary h-4 px-1.5 py-0 text-micro leading-none font-semibold',
+        props.className
+      )}
+    >
+      {props.children}
+    </Badge>
+  )
+}
+
+/**
  * Sidebar menu link item
  */
 function SidebarMenuLink({ item, href }: { item: NavLink; href: string }) {
@@ -197,7 +215,10 @@ function SidebarMenuLink({ item, href }: { item: NavLink; href: string }) {
         }
       >
         {item.icon && <item.icon className='shrink-0' />}
-        <span className='min-w-0 flex-1 truncate'>{item.title}</span>
+        <span className='flex min-w-0 flex-1 items-center gap-1.5'>
+          <span className='truncate'>{item.title}</span>
+          {item.tag && <NavTag>{item.tag}</NavTag>}
+        </span>
         {item.badge && <NavBadge>{item.badge}</NavBadge>}
       </SidebarMenuButton>
     </SidebarMenuItem>

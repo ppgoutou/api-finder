@@ -24,6 +24,8 @@ import type { LinkProps } from '@tanstack/react-router'
 type BaseNavItem = {
   title: string
   badge?: string
+  /** A short mark drawn right after the title, such as "Beta". */
+  tag?: string
   icon?: React.ElementType
   activeUrls?: (LinkProps['to'] | (string & {}))[]
   /** Every page below this path also marks the item as open. */
@@ -103,4 +105,6 @@ export type TopNavLink = {
   disabled?: boolean
   requiresAuth?: boolean
   external?: boolean
+  /** A short mark drawn after the title, such as "Beta". */
+  badge?: string
 }

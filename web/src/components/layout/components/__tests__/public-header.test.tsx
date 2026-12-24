@@ -37,6 +37,7 @@ vi.mock('react-i18next', () => ({
 vi.mock('@/hooks/use-top-nav-links', () => ({
   useTopNavLinks: () => [
     { title: 'Model Square', href: '/pricing' },
+    { title: 'Fun video cards', href: '/video-cards', badge: 'Beta' },
     { title: 'Docs', href: 'https://example.com/docs', external: true },
   ],
 }))
@@ -96,6 +97,21 @@ describe('PublicHeader desktop navigation', () => {
       expect(link).toHaveClass('shrink-0', 'whitespace-nowrap')
     }
   )
+})
+
+describe('PublicHeader link marks', () => {
+  it("shows a link's mark beside its title on desktop and in the phone menu", () => {
+    render(<PublicHeader />)
+
+    const links = screen.getAllByRole('link', { name: /Fun video cards/ })
+    expect(links).toHaveLength(2)
+    for (const link of links) {
+      expect(link).toHaveTextContent('Fun video cardsBeta')
+    }
+    expect(
+      screen.getAllByRole('link', { name: 'Model Square' })[0]
+    ).not.toHaveTextContent('Beta')
+  })
 })
 
 describe('PublicHeader announcement bar', () => {

@@ -37,19 +37,19 @@ vi.mock('@/features/video-cards/hooks/use-video-cards', () => ({
 }))
 
 describe('useTopNavLinks', () => {
-  it('names the two products only for an account in the card pool', () => {
+  it('keeps the model square and adds a beta video card entry for an account in the card pool', () => {
     const products = () =>
       renderHook(() => useTopNavLinks())
         .result.current.filter((link) =>
           ['/pricing', '/video-cards'].includes(link.href)
         )
-        .map((link) => [link.title, link.href])
-    expect(products()).toEqual([['Model Square', '/pricing']])
+        .map((link) => [link.title, link.href, link.badge])
+    expect(products()).toEqual([['Model Square', '/pricing', undefined]])
 
     videoCards.open = true
     expect(products()).toEqual([
-      ['Standard models', '/pricing'],
-      ['Fun video cards', '/video-cards'],
+      ['Model Square', '/pricing', undefined],
+      ['Fun video cards', '/video-cards', 'Beta'],
     ])
     videoCards.open = false
   })

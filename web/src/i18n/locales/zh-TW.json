@@ -10613,6 +10613,7 @@
     "You have {{held}}, {{left}} left after this": "現有 {{held}} 張，生成後剩 {{left}} 張",
     "Balance usage": "餘額使用情況",
     "Fun video cards": "暢玩影片卡",
+    "Beta": "內測",
     "By resolution, the same for any length": "按解析度扣卡，影片長短一樣",
     "{{min}}–{{max}} cards by resolution, the same for any length": "按解析度扣 {{min}}–{{max}} 張，影片長短一樣",
     "{{count}} per video, the same for any length": "每個影片 {{count}} 張，長短一樣",
