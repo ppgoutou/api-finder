@@ -17,10 +17,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { createSectionRegistry } from '../utils/section-registry'
-import { ChannelHealthSection } from './channel-health-section'
 import type { RequestPolicySettings } from './defaults'
 import { RequestChecksSection } from './request-checks-section'
-import { RoutingPolicySection } from './routing-section'
 
 const POLICY_SECTIONS = [
   {
@@ -35,22 +33,12 @@ const POLICY_SECTIONS = [
       />
     ),
   },
-  {
-    id: 'routing',
-    build: () => <RoutingPolicySection />,
-  },
-  {
-    id: 'health',
-    build: (settings: RequestPolicySettings) => (
-      <ChannelHealthSection defaultValues={settings} />
-    ),
-  },
 ] as const
 
 export type PolicySectionId = (typeof POLICY_SECTIONS)[number]['id']
 const registry = createSectionRegistry<PolicySectionId, RequestPolicySettings>({
   sections: POLICY_SECTIONS,
-  defaultSection: 'routing',
+  defaultSection: 'filtering',
 })
 export const POLICY_SECTION_IDS = registry.sectionIds
 export const getPolicySectionContent = registry.getSectionContent

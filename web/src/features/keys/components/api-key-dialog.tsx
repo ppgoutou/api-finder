@@ -737,7 +737,7 @@ export function ApiKeyDialog({
                               {t(
                                 'When enabled, if channels in the current group fail, it will try channels in the next group in order.'
                               )}
-                              <RelatedPolicyLink section='routing' />
+                              <RelatedPolicyLink section='retry' />
                             </FormDescription>
                           </div>
                           <FormControl>

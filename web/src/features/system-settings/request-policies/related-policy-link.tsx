@@ -9,7 +9,7 @@ import { useAuthStore } from '@/stores/auth-store'
 
 import { policyLabel } from './policy-label'
 
-export function RelatedPolicyLink(props: { section: 'routing' | 'health' }) {
+export function RelatedPolicyLink(props: { section: 'retry' | 'health' }) {
   const { t } = useTranslation()
   const isRoot = useAuthStore(
     (state) => state.auth.user?.role === ROLE.SUPER_ADMIN
@@ -18,10 +18,10 @@ export function RelatedPolicyLink(props: { section: 'routing' | 'health' }) {
   return (
     <Link
       className='text-primary ml-1 underline underline-offset-4'
-      to='/system-settings/request-policies/$section'
-      params={{ section: props.section }}
+      to='/models/route-settings'
+      hash={props.section}
     >
-      {t('Request policies')}
+      {t('Routing settings')}
     </Link>
   )
 }

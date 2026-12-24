@@ -32,7 +32,7 @@ import {
 } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 
-import { ROUTE_MODES } from '../../lib/route-modes'
+import { ROUTE_MODES, SESSION_MODES } from '../../lib/route-modes'
 import type {
   ModelRoute,
   ModelRouteGroup,
@@ -56,28 +56,6 @@ type RouteSettingsDraft = Pick<
 
 /** The number settings a model can take over from the routing settings. */
 type OwnNumber = 'min_margin_percent' | 'retry_times' | 'max_wait_seconds'
-
-const SESSION_MODES: {
-  value: ModelRouteSessionMode
-  label: string
-  hint: string
-}[] = [
-  {
-    value: 'off',
-    label: 'Do not keep sessions',
-    hint: 'Every request follows the route, whatever session it belongs to.',
-  },
-  {
-    value: 'prefer',
-    label: 'Prefer the original channel, allow switching',
-    hint: 'A session stays on the line that last served it, which helps prompt caching; a failed attempt moves to another line.',
-  },
-  {
-    value: 'strict',
-    label: 'Require the original channel',
-    hint: 'A session never leaves its line: a failed attempt is not retried elsewhere.',
-  },
-]
 
 /**
  * One model's route settings: its mode, its own margin floor, session

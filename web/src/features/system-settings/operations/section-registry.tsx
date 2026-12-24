@@ -22,7 +22,6 @@ import { EmailSettingsSection } from '../integrations/email-settings-section'
 import { FeishuAlertsSection } from '../integrations/feishu-alerts-section'
 import { LowBalanceReminderSection } from '../integrations/low-balance-reminder-section'
 import { MediaStorageSettingsSection } from '../integrations/media-storage-settings-section'
-import { ModelBreakerSettingsSection } from '../integrations/model-breaker-settings-section'
 import { MonitoringSettingsSection } from '../integrations/monitoring-settings-section'
 import { parseTaskSubmitGuardMode } from '../integrations/task-submit-guard-mode'
 import { TaskSubmitGuardSettingsSection } from '../integrations/task-submit-guard-settings-section'
@@ -105,25 +104,6 @@ const OPERATIONS_SECTIONS = [
             notify_enabled:
               settings['model_breaker_setting.notify_enabled'] ?? true,
           },
-        }}
-      />
-    ),
-  },
-  {
-    id: 'model-breaker',
-    build: (settings: OperationsSettings) => (
-      <ModelBreakerSettingsSection
-        defaultValues={{
-          enabled: settings['model_breaker_setting.enabled'] ?? true,
-          request_failure_threshold:
-            settings['model_breaker_setting.request_failure_threshold'] || 6,
-          min_span_minutes:
-            settings['model_breaker_setting.min_span_minutes'] ?? 3,
-          retest_minutes:
-            settings['model_breaker_setting.retest_minutes'] || 30,
-          min_users: settings['model_breaker_setting.min_users'] ?? 0,
-          notify_enabled:
-            settings['model_breaker_setting.notify_enabled'] ?? true,
         }}
       />
     ),

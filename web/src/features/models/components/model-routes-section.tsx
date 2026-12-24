@@ -17,6 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { Search, Settings2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -48,10 +49,7 @@ import {
   sumRouteHours,
 } from '../lib/route-stats'
 import type { ModelRoute, ModelRouteMode, ModelRouteView } from '../types'
-import { RouteSettingsDialog } from './dialogs/route-settings-dialog'
 import { ModelRouteCard } from './model-route-card'
-
-const ROUTES_QUERY_KEY = ['model-routes']
 
 type RouteFilter = 'all' | ModelRouteMode | 'attention'
 
@@ -75,14 +73,13 @@ export function ModelRoutesSection(props: {
   const [filter, setFilter] = useState<RouteFilter>('all')
   const [sort, setSort] = useState<RouteSort>('requests')
   const [pickedGroup, setPickedGroup] = useState<string>()
-  const [settingsOpen, setSettingsOpen] = useState(false)
   const settings = useQuery({
     queryKey: modelsQueryKeys.routeSettings(),
     queryFn: async () =>
       requireServerSuccess(await getModelRouteSettings()).data,
   })
   const routes = useQuery({
-    queryKey: ROUTES_QUERY_KEY,
+    queryKey: modelsQueryKeys.routes(),
     queryFn: async () =>
       requireServerSuccess(await getModelRoutes()).data ?? [],
   })
@@ -94,7 +91,7 @@ export function ModelRoutesSection(props: {
     onSuccess: async (_data, request) => {
       toast.success(t('Route saved'))
       request.onSaved?.()
-      await client.invalidateQueries({ queryKey: ROUTES_QUERY_KEY })
+      await client.invalidateQueries({ queryKey: modelsQueryKeys.routes() })
     },
   })
 
@@ -254,23 +251,19 @@ export function ModelRoutesSection(props: {
               ))}
             </ToggleGroup>
           )}
-          <Button
-            variant='outline'
-            size='sm'
-            disabled={!settings.data}
-            onClick={() => setSettingsOpen(true)}
-          >
-            <Settings2 className='size-4' />
-            {t('Routing settings')}
-          </Button>
+          {settings.data && (
+            <Button
+              variant='outline'
+              size='sm'
+              nativeButton={false}
+              render={<Link to='/models/route-settings' />}
+            >
+              <Settings2 className='size-4' />
+              {t('Routing settings')}
+            </Button>
+          )}
         </div>
       </div>
-      {settingsOpen && settings.data && (
-        <RouteSettingsDialog
-          settings={settings.data}
-          onClose={() => setSettingsOpen(false)}
-        />
-      )}
       {shown.length === 0 ? (
         <EmptyState
           title={

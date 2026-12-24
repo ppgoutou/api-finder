@@ -28,10 +28,10 @@ export const Route = createFileRoute(
   '/_authenticated/system-settings/operations/$section'
 )({
   beforeLoad: ({ params }) => {
-    if (params.section === 'monitoring') {
+    if (params.section === 'monitoring' || params.section === 'model-breaker') {
       throw redirect({
-        to: '/system-settings/request-policies/$section',
-        params: { section: 'health' },
+        to: '/models/route-settings',
+        hash: 'health',
         replace: true,
       })
     }

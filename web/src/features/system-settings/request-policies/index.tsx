@@ -18,16 +18,14 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { SettingsPage } from '../components/settings-page'
 import { defaultRequestPolicySettings } from './defaults'
-import {
-  getPolicySectionContent,
-} from './section-registry'
+import { getPolicySectionContent } from './section-registry'
 
 export function RequestPolicies() {
   return (
     <SettingsPage
       routePath='/_authenticated/system-settings/request-policies/$section'
       defaultSettings={defaultRequestPolicySettings}
-      defaultSection='routing'
+      defaultSection='filtering'
       getSectionContent={getPolicySectionContent}
     />
   )
