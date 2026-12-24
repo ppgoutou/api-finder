@@ -291,7 +291,8 @@ var codeRules = map[string]string{
 // asset names the asset; moderation of the result names the output, and a
 // generated video blocked for copyright is a result, not an asset.
 var (
-	promptTooLongPatterns    = []string{"字符，最多允许", "prompt is too long", "prompt too long", "characters, at most", "prompt must be at most"}
+	// "提示词过长：本单提示词 4241 字，单条上限 4000 字" is Fenglang's.
+	promptTooLongPatterns    = []string{"字符，最多允许", "提示词过长", "提示词超过", "提示词超出", "提示词长度超", "prompt_too_long", "prompt is too long", "prompt too long", "characters, at most", "prompt must be at most"}
 	taskTypeMismatchPatterns = []string{"inner_generation__classification", "classified your task as", "identified your task as", "识别为视频编辑", "task type does not match",
 		// Fenglang: "生成任务类型与请求不一致，请检查所选模型和生成模式".
 		"任务类型与请求不一致"}

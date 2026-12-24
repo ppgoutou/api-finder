@@ -149,14 +149,38 @@ func validatePrompt(prompt string) *dto.TaskError {
 // same numbers (promptGuide in web/src/features/video-studio/lib/prompt-guide.ts).
 const MaxTaskPromptLength = 5000
 
+// taskPromptMaxLengths holds the limits suppliers state for one catalog model,
+// by lower-case name. A model served by several lines takes the lowest of
+// their limits, so a prompt let in here fits whichever line gets it. The
+// studio keeps the same table (MODEL_PROMPT_MAX_LENGTHS in prompt-guide.ts).
+var taskPromptMaxLengths = map[string]int{
+	"seedance-2.0-fast-yh":    4000,
+	"image-2.6-yh":            4000,
+	"banana-pro-yh":           4000,
+	"muse-image-yh":           4000,
+	"qwen-image-2.1-turbo-yh": 4000,
+	"kling-v4-image-yh":       4000,
+	"moss-image-yh":           4000,
+	"gpt-image-2.6-max-mf":    8000,
+	"muse-video-2-mf":         10000,
+	"pixverse-v7-mf":          10000,
+	"magi-2-mf":               15000,
+	"kling-4.5-mo-mf":         20000,
+	"muse-video-2-x-mf":       25000,
+	"magi-2-or-mf":            45000,
+}
+
 var wan3ModelPattern = regexp.MustCompile(`wan-?3`)
 
-// TaskPromptMaxLength is the longest prompt the named model accepts, matched
-// on its family name since catalog names carry supplier suffixes and prefixes
+// TaskPromptMaxLength is the longest prompt the named model accepts: the limit
+// stated for that model, or else its family's, matched on the family name since catalog names carry supplier suffixes and prefixes
 // ("happywan-YH", "wan3-YH", "C-seedance-2.0"). HappyWan is checked before
 // Wan 3 because both names contain "wan".
 func TaskPromptMaxLength(modelName string) int {
 	name := strings.ToLower(modelName)
+	if limit, ok := taskPromptMaxLengths[name]; ok {
+		return limit
+	}
 	switch {
 	// Seedream 5.5 (YB-Seedream-5.5) refuses prompts over 1900 characters.
 	case strings.Contains(name, "seedream-5.5"):

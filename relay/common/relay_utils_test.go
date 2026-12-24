@@ -149,12 +149,16 @@ func TestValidateTaskPromptLength(t *testing.T) {
 		model   string
 		wantErr bool
 	}{
-		{"legacy request at the limit", TaskSubmitReq{Prompt: atLimit}, "magi-2-MF", false},
-		{"legacy request one over", TaskSubmitReq{Prompt: atLimit + "猫"}, "magi-2-MF", true},
+		{"legacy request at the limit", TaskSubmitReq{Prompt: atLimit}, "nanobanana-2-MF", false},
+		{"legacy request one over", TaskSubmitReq{Prompt: atLimit + "猫"}, "nanobanana-2-MF", true},
 		{"decoded body one over", map[string]any{"prompt": atLimit + "a"}, "", true},
 		{"surrounding spaces are not counted", map[string]any{"prompt": "  " + atLimit + "\n"}, "", false},
 		{"seedance at its limit", map[string]any{"prompt": strings.Repeat("猫", 8000)}, "seedance-2.0-YH", false},
 		{"seedance one over", map[string]any{"prompt": strings.Repeat("猫", 8001)}, "C-seedance-2.0", true},
+		{"a model's own limit wins over its family's", map[string]any{"prompt": strings.Repeat("猫", 4000)}, "seedance-2.0-fast-YH", false},
+		{"seedance 2.0 fast one over", map[string]any{"prompt": strings.Repeat("猫", 4001)}, "seedance-2.0-fast-YH", true},
+		{"magi-2 at its limit", map[string]any{"prompt": strings.Repeat("猫", 15000)}, "magi-2-MF", false},
+		{"magi-2 one over", map[string]any{"prompt": strings.Repeat("猫", 15001)}, "magi-2-MF", true},
 		{"wan3 at its limit", map[string]any{"prompt": strings.Repeat("猫", 8000)}, "wan3-YH", false},
 		{"wan 3.0 one over", map[string]any{"prompt": strings.Repeat("猫", 8001)}, "D-wan-3.0-P", true},
 		{"happywan at its limit", map[string]any{"prompt": strings.Repeat("猫", 10000)}, "happywan-AM", false},

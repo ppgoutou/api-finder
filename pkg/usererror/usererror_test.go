@@ -222,6 +222,7 @@ func TestClassifyFailReason(t *testing.T) {
 		"upstream_create_failed: [服务信息已隐藏] service temporarily unavailable": CodeGenerationFailed,
 		"Video generation failed":    CodeGenerationFailed,
 		"提示词共 6457 字符，最多允许 5000 字符。": CodePromptTooLong,
+		"提示词过长：本单提示词 4241 字，单条上限 4000 字（超出 241 字）。请把提示词精简到 4000 字以内后重新提交。":                                                                                             CodePromptTooLong,
 		"The content was blocked by content moderation: The request failed because the output video may contain sensitive information.":                                CodeModerationOutput,
 		"The request failed because the input video 'content[9]' may contain sensitive information. Request id: 021797399304065f0c372f6e4f4854baf3c7c3163c5b79d52351f": CodeModerationInput,
 		"The content was blocked by content moderation: The request failed because the input image may contain sensitive information.":                                 CodeModerationInput,
