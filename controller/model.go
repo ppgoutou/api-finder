@@ -274,7 +274,7 @@ func ListModels(c *gin.Context, modelType int) {
 	hidden := model.HiddenCardModels(c.GetInt("id"))
 	cardPool := operation_setting.GetVideoCardSetting().Pool
 	for _, modelName := range models {
-		if _, forCards := cardPool[modelName]; forCards && hidesCardModels || hidden[modelName] {
+		if _, forCards := cardPool[modelName]; forCards && hidesCardModels || hidden(modelName) {
 			continue
 		}
 		if modelLimitEnable {

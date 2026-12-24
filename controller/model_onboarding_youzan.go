@@ -7,13 +7,13 @@ import (
 	"io"
 	"net/http"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/pkg/jsplugin"
 	"github.com/QuantumNous/new-api/service"
-	"github.com/QuantumNous/new-api/setting/billing_setting"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
 )
 
@@ -36,6 +36,10 @@ const youzanKeyGroup = "list"
 // video, and its price.
 var youzanPerVideoTier = regexp.MustCompile(`tier\("video-rate-v1:per_call:([^":]+):none",\s*([0-9.]+)\)`)
 
+// youzanPerRequestTier matches one tier of a site expression that charges a
+// flat price per request at a resolution.
+var youzanPerRequestTier = regexp.MustCompile(`tier\("([^":]+)",\s*u\("requests"\)\s*\*\s*([0-9.]+)\)`)
+
 type youzanPricing struct {
 	Success bool `json:"success"`
 	Data    []struct {
@@ -51,7 +55,7 @@ type youzanPricing struct {
 // for it, else by its own name. Only models the site sells at one price per
 // video are read; a resolution the site lists a price for but does not
 // generate is left out.
-func fetchYouzanPricing(ctx context.Context, baseURL string, served []string) (map[string]map[string]any, map[string]any, *upstreamCurrency, *upstreamKeyGroup, error) {
+func fetchYouzanPricing(ctx context.Context, baseURL string, served []string, mapping map[string]string) (map[string]map[string]any, map[string]any, *upstreamCurrency, *upstreamKeyGroup, error) {
 	ctx, cancel := context.WithTimeout(ctx, onboardingPriceFetchTimeout)
 	defer cancel()
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimRight(baseURL, "/")+"/api/pricing", nil)
@@ -75,33 +79,37 @@ func fetchYouzanPricing(ctx context.Context, baseURL string, served []string) (m
 		return nil, nil, nil, nil, errors.New("youzan lists no model prices")
 	}
 
-	plugin, _ := jsplugin.DefaultRegistry.Get(youzanPluginKey)
+	var meta *jsplugin.Meta
+	if plugin, ok := jsplugin.DefaultRegistry.Get(youzanPluginKey); ok {
+		meta = channelPluginMeta(plugin.Meta, mapping)
+	}
 	models := make(map[string]map[string]any)
-	for _, name := range served {
-		name = strings.TrimSpace(name)
-		sold := name
-		if plugin != nil && plugin.Meta.UpstreamModels[name] != "" {
-			sold = plugin.Meta.UpstreamModels[name]
+	for _, row := range prices.Data {
+		sold := slices.ContainsFunc(served, func(name string) bool {
+			sells := strings.TrimSpace(name)
+			if meta != nil {
+				sells = meta.UpstreamModel(sells)
+			}
+			return sells == row.ModelName
+		})
+		if !sold {
+			continue
 		}
-		for _, row := range prices.Data {
-			if row.ModelName != sold {
+		matches := youzanPerVideoTier.FindAllStringSubmatch(row.BillingExpr, -1)
+		if len(matches) == 0 {
+			matches = youzanPerRequestTier.FindAllStringSubmatch(row.BillingExpr, -1)
+		}
+		tiers := make(map[string]float64)
+		for _, match := range matches {
+			_, generated := row.DurationByResolution[match[1]]
+			price, err := strconv.ParseFloat(match[2], 64)
+			if err != nil || price <= 0 || (len(row.DurationByResolution) > 0 && !generated) {
 				continue
 			}
-			tiers := make(map[string]float64)
-			for _, match := range youzanPerVideoTier.FindAllStringSubmatch(row.BillingExpr, -1) {
-				_, generated := row.DurationByResolution[match[1]]
-				price, err := strconv.ParseFloat(match[2], 64)
-				if err != nil || price <= 0 || (len(row.DurationByResolution) > 0 && !generated) {
-					continue
-				}
-				tiers[match[1]] = price * youzanYuanPerUnit
-			}
-			if len(tiers) > 0 {
-				models[name] = map[string]any{
-					"billing_mode": billing_setting.BillingModeTieredExpr,
-					"billing_expr": resolutionTierExpression(tiers, "videos"),
-				}
-			}
+			tiers[match[1]] = price * youzanYuanPerUnit
+		}
+		if len(tiers) > 0 {
+			addPluginSupplierRows(models, meta, served, row.ModelName, tiers, "videos")
 		}
 	}
 	group := map[string]any{youzanKeyGroup: 1.0}

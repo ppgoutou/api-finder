@@ -192,8 +192,8 @@ func buildRankingsSnapshot(config rankingPeriodConfig, now time.Time) (*Rankings
 
 	// The public board leaves out the models kept for the video card testers.
 	hidden := model.HiddenCardModels(0)
-	currentTotals = slices.DeleteFunc(currentTotals, func(total model.RankingQuotaTotal) bool { return hidden[total.ModelName] })
-	currentBuckets = slices.DeleteFunc(currentBuckets, func(bucket model.RankingQuotaBucket) bool { return hidden[bucket.ModelName] })
+	currentTotals = slices.DeleteFunc(currentTotals, func(total model.RankingQuotaTotal) bool { return hidden(total.ModelName) })
+	currentBuckets = slices.DeleteFunc(currentBuckets, func(bucket model.RankingQuotaBucket) bool { return hidden(bucket.ModelName) })
 
 	var previousTotals []model.RankingQuotaTotal
 	if config.hasPrevious {
@@ -202,7 +202,7 @@ func buildRankingsSnapshot(config rankingPeriodConfig, now time.Time) (*Rankings
 		if err != nil {
 			return nil, err
 		}
-		previousTotals = slices.DeleteFunc(previousTotals, func(total model.RankingQuotaTotal) bool { return hidden[total.ModelName] })
+		previousTotals = slices.DeleteFunc(previousTotals, func(total model.RankingQuotaTotal) bool { return hidden(total.ModelName) })
 	}
 
 	meta := buildRankingModelMeta()

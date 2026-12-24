@@ -2,6 +2,7 @@ package model
 
 import (
 	"strings"
+	"sync"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/pkg/billingexpr"
@@ -29,29 +30,28 @@ func VideoCardsOpenTo(userId int) bool {
 	return !partner
 }
 
-// HiddenCardModels are the pool models kept for the testers that this user, or a
-// visitor for ID 0, may neither see nor call. Administrators see them, as they
-// see everything on sale.
-func HiddenCardModels(userId int) map[string]bool {
+// HiddenCardModels tells which models the user, or a visitor for ID 0, may
+// neither see nor call: the pool models kept for the testers, and for testers
+// too a model named for video cards that the pool does not list yet.
+// Administrators see them, as they see everything on sale.
+func HiddenCardModels(userId int) func(modelName string) bool {
 	setting := operation_setting.GetVideoCardSetting()
-	hidden := map[string]bool{}
-	for modelName := range setting.Pool {
-		if setting.TestersOnly(modelName) {
-			hidden[modelName] = true
+	tester := setting.IsTester(userId)
+	administrator := sync.OnceValue(func() bool {
+		if userId <= 0 {
+			return false
 		}
-	}
-	if len(hidden) == 0 || setting.IsTester(userId) {
-		return nil
-	}
-	if userId > 0 {
 		user, err := GetUserCache(userId)
 		if err != nil {
 			common.SysError(common.LogText("failed to read the role of user %d for video cards: %s", userId, err.Error()))
-		} else if user.Role >= common.RoleAdminUser {
-			return nil
+			return false
 		}
+		return user.Role >= common.RoleAdminUser
+	})
+	return func(modelName string) bool {
+		kept := setting.Unreleased(modelName) || !tester && setting.TestersOnly(modelName)
+		return kept && !administrator()
 	}
-	return hidden
 }
 
 // VideoCardOffer marks a listed model that is sold for video cards alone, with

@@ -63,9 +63,20 @@ export function poolRow(
   }
 }
 
-/** The row of a model about to join: one card a video at every resolution. */
+/**
+ * The row of a model about to join: one card a video at every resolution. One
+ * made for video cards by its name starts with the testers alone; any other is
+ * already on sale to customers, who would lose it.
+ */
 export function newPoolRow(model: PerVideoModel): PoolRow {
-  return poolRow({ model: model.model, cards: 1 }, [model])
+  return poolRow(
+    {
+      model: model.model,
+      cards: 1,
+      testers_only: model.model.endsWith('-card'),
+    },
+    [model]
+  )
 }
 
 /** Whether cards pay for any video of the model. */

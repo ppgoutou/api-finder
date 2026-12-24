@@ -229,6 +229,33 @@ describe('models paid with video cards', () => {
     )
   })
 
+  test('starts a model named for video cards with the testers alone', async () => {
+    const user = userEvent.setup()
+    settings = {
+      ...SETTINGS,
+      models: [{ model: 'model-new-card', resolutions: ['720p', '1080p'] }],
+    }
+    show(<CardModelAddDialog onClose={vi.fn()} />)
+
+    await user.click(await screen.findByRole('combobox', { name: 'Model' }))
+    await user.click(
+      await screen.findByRole('option', { name: /model-new-card/ })
+    )
+    await user.click(screen.getByRole('button', { name: 'Add model' }))
+
+    await waitFor(() =>
+      expect(saved).toEqual([
+        ...SETTINGS.pool,
+        {
+          model: 'model-new-card',
+          cards: 0,
+          resolution_cards: { '720p': 1, '1080p': 1 },
+          testers_only: true,
+        },
+      ])
+    )
+  })
+
   test('keeps a model for testers only after a yes, and its cards as they are', async () => {
     const user = userEvent.setup()
     show(<CardModelsSection />)

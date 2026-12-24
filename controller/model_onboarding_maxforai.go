@@ -36,6 +36,9 @@ type maxforaiPricing struct {
 				Resolution string  `json:"resolution"`
 				Unit       string  `json:"unit"`
 				Price      float64 `json:"price"`
+				// VideoReference marks what an order with a reference video
+				// costs instead of, or on top of, the plain price.
+				VideoReference bool `json:"video_reference"`
 			} `json:"tiers"`
 		} `json:"pricing"`
 		Controls struct {
@@ -60,7 +63,7 @@ var maxforaiDownStates = []string{"unavailable", "backend_error"}
 // each served model whose plugin declaration names the site's model id, with
 // its tiers spelled as that model's usage reports them, or by the site's id
 // when no served model sells it.
-func fetchMaxforaiPricing(ctx context.Context, baseURL, key string, served []string) (map[string]map[string]any, map[string]any, *upstreamCurrency, *upstreamKeyGroup, error) {
+func fetchMaxforaiPricing(ctx context.Context, baseURL, key string, served []string, mapping map[string]string) (map[string]map[string]any, map[string]any, *upstreamCurrency, *upstreamKeyGroup, error) {
 	ctx, cancel := context.WithTimeout(ctx, onboardingPriceFetchTimeout)
 	defer cancel()
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimRight(baseURL, "/")+"/v1/pricing", nil)
@@ -94,7 +97,7 @@ func fetchMaxforaiPricing(ctx context.Context, baseURL, key string, served []str
 
 	var meta *jsplugin.Meta
 	if plugin, ok := jsplugin.DefaultRegistry.Get(maxforaiPluginKey); ok {
-		meta = &plugin.Meta
+		meta = channelPluginMeta(plugin.Meta, mapping)
 	}
 	models := make(map[string]map[string]any)
 	for _, entry := range prices.Data {
@@ -104,7 +107,10 @@ func fetchMaxforaiPricing(ctx context.Context, baseURL, key string, served []str
 		}
 		var quantities []string
 		switch {
-		case pricing.BillingType == "per_request" && pricing.ReferenceVideoBilling == "" && entry.Capability == "video":
+		case pricing.BillingType == "per_request" && entry.Capability == "video":
+			// A per-video usage has no fact for a reference video, so where
+			// the site charges more for one, the plugin takes no reference
+			// video on that line and the plain price holds for every order.
 			quantities = []string{"videos"}
 		case pricing.BillingType == "per_request" && pricing.ReferenceVideoBilling == "" && entry.Capability == "image":
 			quantities = []string{"image_count"}
@@ -122,6 +128,9 @@ func fetchMaxforaiPricing(ctx context.Context, baseURL, key string, served []str
 		tiers := make(map[string]float64, len(pricing.Tiers))
 		mixedUnits := false
 		for _, tier := range pricing.Tiers {
+			if tier.VideoReference && pricing.BillingType == "per_request" {
+				continue
+			}
 			mixedUnits = mixedUnits || tier.Unit != pricing.BillingType
 			if name := strings.TrimSpace(tier.Resolution); name != "" && tier.Price > 0 {
 				tiers[name] = tier.Price

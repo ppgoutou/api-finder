@@ -588,8 +588,8 @@ export const meta = {
 	name: "Youzan",
 	version: "1.0.0",
 	author: {name: "Test"},
-	models: ["magi-shared", "o-flat"],
-	upstreamModels: {"magi-shared": "o-magi"},
+	models: ["magi-shared", "wan-shared", "o-flat"],
+	upstreamModels: {"magi-shared": "o-magi", "wan-shared": "o-wan"},
 	fetchMode: "per_task",
 	usageSchema: perVideo,
 };
@@ -617,6 +617,7 @@ func TestUpstreamPriceCheckReadsYouzanPublicPriceList(t *testing.T) {
 		_, _ = w.Write([]byte(`{"success":true,"data":[
 			{"model_name":"o-magi","billing_expr":"` + perVideo("480p", "5") + perVideo("1080p", "7") + `tier(\"video-rate-v1:unmatched\", -1)","duration_by_resolution":{"1080p":{"min":4,"max":30}}},
 			{"model_name":"o-flat","billing_expr":"` + perVideo("720p", "1.5") + `tier(\"video-rate-v1:unmatched\", -1)"},
+			{"model_name":"o-wan","billing_expr":"u(\"resolution\") == \"720P\" ? tier(\"720P\", u(\"requests\") * 3.5) : tier(\"1080P\", u(\"requests\") * 4.5)"},
 			{"model_name":"o-chat","billing_expr":"tier(\"base\", p * 1.65 + c * 8.25)"},
 			{"model_name":"o-unserved","billing_expr":"` + perVideo("720p", "4") + `tier(\"video-rate-v1:unmatched\", -1)"}]}`))
 	}))
@@ -630,7 +631,7 @@ func TestUpstreamPriceCheckReadsYouzanPublicPriceList(t *testing.T) {
 	setting := `{"task_plugin_key":"youzan"}`
 	require.NoError(t, model.DB.Create(&model.Channel{
 		Id: 1, Type: constant.ChannelTypeTaskPlugin, Key: "channel-key", Status: common.ChannelStatusEnabled, Name: "youzan",
-		Group: "default", Models: "magi-shared,o-flat,o-chat", BaseURL: &baseURL, Setting: &setting,
+		Group: "default", Models: "magi-shared,wan-shared,o-flat,o-chat", BaseURL: &baseURL, Setting: &setting,
 	}).Error)
 	require.True(t, hasUpstreamPricingToken(), "a youzan channel needs no stored token for the scheduled check")
 
@@ -641,6 +642,7 @@ func TestUpstreamPriceCheckReadsYouzanPublicPriceList(t *testing.T) {
 	snapshot := readOnboardingOption[map[string]upstreamPriceSnapshot](onboardingPriceSnapshotOption)["1"]
 	assert.Equal(t, map[string]map[string]any{
 		"magi-shared": {"billing_mode": "tiered_expr", upstreamKeyGroupRatioField: 1.0, "billing_expr": `tier("1080p", u("videos") * 7)`},
+		"wan-shared":  {"billing_mode": "tiered_expr", upstreamKeyGroupRatioField: 1.0, "billing_expr": `u("resolution") == "720P" ? tier("720P", u("videos") * 3.5) : tier("1080p", u("videos") * 4.5)`},
 		"o-flat":      {"billing_mode": "tiered_expr", upstreamKeyGroupRatioField: 1.0, "billing_expr": `tier("720p", u("videos") * 1.5)`},
 	}, snapshot.Latest, "a served model takes the per-video price of the site id its plugin declares, in yuan, without the resolutions the site does not generate; token models and models the channel does not serve are left out")
 	assert.InDelta(t, 7.0/8, model.GetModelRouteCosts()["magi-shared"][1], 1e-9, "the route line costs the site's price at the local rate of 8")
@@ -666,14 +668,18 @@ export const meta = {
 	name: "MaxForAI",
 	version: "1.0.0",
 	author: {name: "Test"},
-	models: ["kling-MF", "wan-MF", "image-MF"],
-	upstreamModels: {"kling-MF": "XK-kling", "wan-MF": "官转-wan", "image-MF": "IMG-1"},
+	models: ["kling-MF", "wan-MF", "image-MF", "shared-card"],
+	upstreamModels: {"kling-MF": "XK-kling", "wan-MF": "官转-wan", "image-MF": "IMG-1", "shared-card": "line-one"},
 	fetchMode: "per_task",
 	usageSchema: perSecond,
 	usageProfiles: [
 		{models: ["kling-MF"], schema: perSecond},
 		{models: ["wan-MF"], schema: withReferences},
 		{models: ["image-MF"], schema: perImage},
+		{models: ["shared-card"], schema: {
+			videos: {type: "number", unit: "count", description: "Video generation unit price"},
+			resolution: {enum: ["480p", "720p"], description: "Output video resolution"},
+		}},
 	],
 };
 export function buildSubmitRequest() { return {}; }
@@ -756,6 +762,48 @@ func TestUpstreamPriceCheckReadsMaxforaiPriceListWithTheChannelKey(t *testing.T)
 	require.Len(t, changes, 1, "a new list price reprices only that model")
 	assert.Equal(t, "kling-MF", changes[0].ModelName)
 	assert.Equal(t, "changed", changes[0].Kind)
+}
+
+// Two channels of one supplier sell one shared model: the second names the
+// supplier's other line in its model mapping, and each line is costed at its
+// own price.
+func TestUpstreamPriceCheckCostsEachLineOfAModelOneSupplierSellsTwice(t *testing.T) {
+	modelManagementDB(t, "sqlite", "")
+	service.InitHttpClient()
+	previous := operation_setting.USDExchangeRate
+	operation_setting.USDExchangeRate = 8
+	t.Cleanup(func() { operation_setting.USDExchangeRate = previous })
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"currency":"CNY","group":"auto","data":[
+			{"model":"line-one","capability":"video","pricing":{"billing_type":"per_request","status":"ready","tiers":[{"resolution":"720p","unit":"per_request","price":4}]}},
+			{"model":"line-two","capability":"video","pricing":{"billing_type":"per_request","status":"ready","reference_video_billing":"double_unit_price_with_reference_video","tiers":[{"resolution":"480p","unit":"per_request","price":1},{"resolution":"720p","unit":"per_request","price":2},{"resolution":"720p","video_reference":true,"unit":"per_request","price":9}]}}
+		]}`))
+	}))
+	t.Cleanup(upstream.Close)
+	require.NoError(t, model.DB.AutoMigrate(&model.TaskPlugin{}))
+	require.NoError(t, model.SaveTaskPlugin(&model.TaskPlugin{Key: "maxforai", APIVersion: 1, Version: "1.0.0", Source: maxforaiTestPluginSource, SourceHash: "maxforai-1", Enabled: true}))
+	require.NoError(t, model.ActivateTaskPlugin("maxforai", "1.0.0"))
+	require.NoError(t, syncTaskPluginsOnce())
+	t.Cleanup(func() { jsplugin.DefaultRegistry.Unregister("maxforai") })
+	baseURL, setting, mapping := upstream.URL, `{"task_plugin_key":"maxforai"}`, `{"shared-card":"line-two"}`
+	for id, modelMapping := range map[int]*string{1: nil, 2: &mapping} {
+		require.NoError(t, model.DB.Create(&model.Channel{
+			Id: id, Type: constant.ChannelTypeTaskPlugin, Key: "channel-key", Status: common.ChannelStatusEnabled, Name: "maxforai",
+			Group: "default", Models: "shared-card", BaseURL: &baseURL, Setting: &setting, ModelMapping: modelMapping,
+		}).Error)
+	}
+
+	_, err := checkUpstreamPrices(context.Background())
+	require.NoError(t, err)
+
+	exprs := model.GetModelRouteCostExprs()["shared-card"]
+	require.Len(t, exprs, 2)
+	first, ok := model.ExpressionRequestCost(exprs[1], map[string]any{"videos": 1.0, "resolution": "720p"})
+	require.True(t, ok)
+	second, ok := model.ExpressionRequestCost(exprs[2], map[string]any{"videos": 1.0, "resolution": "720p"})
+	require.True(t, ok)
+	assert.InDelta(t, 4.0/8, first, 1e-9)
+	assert.InDelta(t, 2.0/8, second, 1e-9, "the price of an order with a reference video is left out")
 }
 
 const aimaskerTestPluginSource = `

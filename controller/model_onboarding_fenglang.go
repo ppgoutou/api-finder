@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"slices"
 	"strconv"
@@ -178,6 +179,21 @@ func resolutionTierExpression(tiers map[string]float64, quantities ...string) st
 // supplierSingleTier names the one tier of a model a supplier prices without
 // resolutions.
 const supplierSingleTier = "default"
+
+// channelPluginMeta is the plugin's declaration as one channel serves it: a
+// model the channel maps to another name sells that supplier id instead of
+// the one the plugin declares.
+func channelPluginMeta(meta jsplugin.Meta, mapping map[string]string) *jsplugin.Meta {
+	if len(mapping) > 0 {
+		upstream := make(map[string]string, len(meta.UpstreamModels)+len(mapping))
+		maps.Copy(upstream, meta.UpstreamModels)
+		for name, mapped := range mapping {
+			upstream[name] = meta.UpstreamModel(mapped)
+		}
+		meta.UpstreamModels = upstream
+	}
+	return &meta
+}
 
 // addPluginSupplierRows adds a supplier model's resolution tiers to models
 // as rows keyed by each served model the task plugin declares as selling

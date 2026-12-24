@@ -43,7 +43,7 @@ type aimaskerModel struct {
 // turns it into supplier rows shaped like new-api /api/pricing rows, in yuan:
 // a "task" model charges per video at its resolution, a "second" model per
 // output second. Rows are keyed as addPluginSupplierRows describes.
-func fetchAimaskerPricing(ctx context.Context, baseURL, key string, served []string) (map[string]map[string]any, map[string]any, *upstreamCurrency, *upstreamKeyGroup, error) {
+func fetchAimaskerPricing(ctx context.Context, baseURL, key string, served []string, mapping map[string]string) (map[string]map[string]any, map[string]any, *upstreamCurrency, *upstreamKeyGroup, error) {
 	ctx, cancel := context.WithTimeout(ctx, onboardingPriceFetchTimeout)
 	defer cancel()
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimRight(baseURL, "/")+"/v1/models?intake=open", nil)
@@ -78,7 +78,7 @@ func fetchAimaskerPricing(ctx context.Context, baseURL, key string, served []str
 
 	var meta *jsplugin.Meta
 	if plugin, ok := jsplugin.DefaultRegistry.Get(aimaskerPluginKey); ok {
-		meta = &plugin.Meta
+		meta = channelPluginMeta(plugin.Meta, mapping)
 	}
 	models := make(map[string]map[string]any)
 	for _, entry := range entries {
