@@ -17,34 +17,103 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { Link } from '@tanstack/react-router'
-import { Check, X } from 'lucide-react'
+import {
+  CalendarDays,
+  Image,
+  MessageCircle,
+  Plus,
+  RectangleEllipsis,
+  Sparkles,
+  Ticket,
+  Video,
+  Wallet,
+} from 'lucide-react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { SiteLogoMark } from '@/components/site-name-mark'
 import { Button } from '@/components/ui/button'
 import { useStudioModels } from '@/features/video-studio/hooks/use-studio-models'
 import { formatQuota } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { useSystemConfigStore } from '@/stores/system-config-store'
 
 import { useVideoCards } from '../hooks/use-video-cards'
 import { formatCardDate, nextExpiringBatch } from '../lib/cards'
-import { officialModelName } from '../lib/model-card-art'
+import { cardCompanies, officialModelName } from '../lib/model-card-art'
 import { CardGlyph } from './card-glyph'
+import { CardWeaveLayer } from './card-weave'
+import { FoilMark } from './foil-mark'
 
-/** One line saying what a payment method does or does not pay for. */
-function Coverage(props: { covers: boolean; text: string }) {
-  const Icon = props.covers ? Check : X
+// Narrower on a phone, where two of them share a row.
+const ACTION = 'font-semibold max-sm:gap-1.5 max-sm:px-3 max-sm:text-body'
+const MAIN_ACTION = `${ACTION} bg-white hover:bg-white/90`
+const OTHER_ACTION = `${ACTION} border-white/35 bg-white/10 text-white hover:bg-white/20 hover:text-white dark:border-white/35 dark:bg-white/10 dark:hover:bg-white/20`
+
+/** The frame both means of payment share: a card with the site's logo on it. */
+function WalletCard(props: {
+  id: string
+  kind: 'balance' | 'cards'
+  title: ReactNode
+  children: ReactNode
+}) {
+  const systemName = useSystemConfigStore((state) => state.config.systemName)
   return (
-    <li className='flex items-start gap-2'>
-      <Icon
-        className={cn(
-          'mt-0.5 size-4 shrink-0',
-          props.covers ? 'text-success' : 'text-muted-foreground'
-        )}
+    <section
+      aria-labelledby={props.id}
+      className='wallet-card holo-edge holo-flow rounded-panel'
+      data-kind={props.kind}
+    >
+      {props.kind === 'cards' && (
+        <>
+          <img
+            className='wallet-card-media'
+            src='/video-card/card-poster.jpg'
+            alt=''
+          />
+          <div className='wallet-card-scrim' />
+        </>
+      )}
+      <CardWeaveLayer plain={props.kind === 'balance'} />
+      <div className='relative flex h-full flex-col gap-4 p-5 sm:gap-5 sm:p-6'>
+        <div className='flex items-center justify-between gap-3'>
+          <h2
+            id={props.id}
+            className='text-body-sm flex items-center gap-2 font-semibold'
+          >
+            {props.title}
+          </h2>
+          <SiteLogoMark name={systemName} variant='symbol' className='h-6.5' />
+        </div>
+        {props.children}
+      </div>
+      <div className='card-shine' />
+    </section>
+  )
+}
+
+/** Something the balance pays for, as an icon with its name. */
+function Use(props: { icon: ReactNode; text: string }) {
+  return (
+    <span className='flex flex-auto flex-col items-center gap-1'>
+      {props.icon}
+      {props.text}
+    </span>
+  )
+}
+
+/** What a means of payment is not for, set apart and crossed out. */
+function NotFor(props: { icon: ReactNode; text: string; note: string }) {
+  return (
+    <li className='flex shrink-0 border-s border-white/25 ps-3 sm:ps-5'>
+      <span
         aria-hidden
-      />
-      <span className={cn(!props.covers && 'text-muted-foreground')}>
+        className='flex flex-col items-center gap-1 text-center max-sm:max-w-22'
+      >
+        <span className='struck-icon'>{props.icon}</span>
         {props.text}
       </span>
+      <span className='sr-only'>{props.note}</span>
     </li>
   )
 }
@@ -57,8 +126,8 @@ interface WalletProductsProps {
 }
 
 /**
- * The balance and the video cards side by side, each saying which product it
- * pays for. Renders nothing for an account outside the card pool.
+ * The balance and the video cards side by side as two cards, each showing in
+ * icons what it pays for. Renders nothing for an account outside the card pool.
  */
 export function WalletProducts(props: WalletProductsProps) {
   const { t } = useTranslation()
@@ -67,107 +136,143 @@ export function WalletProducts(props: WalletProductsProps) {
   if (!cards.open) return null
 
   const expiring = nextExpiringBatch(cards.batches)
-  // Two lines of one model, such as a fast one, share its official name.
-  const names = new Set(
-    cards.pool.map((item) =>
-      officialModelName(
-        studioModels.find((model) => model.name === item.model)?.label ??
-          item.model
-      )
-    )
+  const models = cards.pool.map((item) => {
+    const studio = studioModels.find((model) => model.name === item.model)
+    return {
+      // Two lines of one model, such as a fast one, share its official name.
+      name: officialModelName(studio?.label ?? item.model),
+      icon: studio?.icon,
+    }
+  })
+  const names = new Set(models.map((model) => model.name))
+  // The number stands out from the word around it, wherever a language puts it.
+  const [before, after] = t('{{count}} cards', { count: cards.cards }).split(
+    String(cards.cards)
   )
 
   return (
     <div className='grid gap-4 md:grid-cols-2'>
-      <section
-        aria-labelledby='wallet-balance'
-        className='bg-card rounded-panel flex flex-col gap-4 border p-5 sm:p-6'
-      >
-        <div>
-          <h2
-            id='wallet-balance'
-            className='text-muted-foreground text-body-sm'
-          >
+      <WalletCard
+        id='wallet-balance'
+        kind='balance'
+        title={
+          <>
+            <Wallet className='size-5' aria-hidden />
             {t('Balance')}
-          </h2>
-          <p className='text-heading-1 font-display tabular-nums'>
-            {formatQuota(props.quota ?? 0)}
-          </p>
-        </div>
-        <ul className='text-body-sm flex flex-col gap-1.5'>
-          <Coverage
-            covers
-            text={t('Standard models: video, image and chat')}
-          />
-          <Coverage
-            covers={false}
-            text={t('Does not pay for fun video card models')}
+          </>
+        }
+      >
+        <p className='wallet-card-amount tabular-nums'>
+          {formatQuota(props.quota ?? 0)}
+        </p>
+        <ul className='wallet-card-strip'>
+          <li className='flex flex-1'>
+            <span aria-hidden className='flex flex-1 gap-2'>
+              <Use icon={<Video />} text={t('Video')} />
+              <Use icon={<Image />} text={t('Image')} />
+              <Use icon={<MessageCircle />} text={t('Chat')} />
+            </span>
+            <span className='sr-only'>
+              {t('Standard models: video, image and chat')}
+            </span>
+          </li>
+          <NotFor
+            icon={<RectangleEllipsis />}
+            text={t('Fun video cards')}
+            note={t('Does not pay for fun video card models')}
           />
         </ul>
         <div className='mt-auto flex flex-wrap gap-2.5'>
           {props.onTopUp && (
-            <Button size='lg' onClick={props.onTopUp}>
-              {t('Top up online')}
+            <Button
+              size='xl'
+              className={cn(MAIN_ACTION, 'text-brand')}
+              onClick={props.onTopUp}
+            >
+              <Plus aria-hidden />
+              {t('Top up')}
             </Button>
           )}
-          <Button size='lg' variant='outline' onClick={props.onRedeem}>
-            {t('Top up with a code')}
+          <Button
+            size='xl'
+            variant='outline'
+            className={OTHER_ACTION}
+            onClick={props.onRedeem}
+          >
+            <Ticket aria-hidden />
+            {t('Use a code')}
           </Button>
         </div>
-      </section>
+      </WalletCard>
 
-      <section
-        aria-labelledby='wallet-video-cards'
-        className='dark night-surface holo-edge holo-glow rounded-panel text-foreground flex flex-col gap-4 p-5 sm:p-6'
-      >
-        <div>
-          <h2
-            id='wallet-video-cards'
-            className='text-muted-foreground text-body-sm flex items-center gap-2'
-          >
-            <CardGlyph className='h-4 w-6' />
+      <WalletCard
+        id='wallet-video-cards'
+        kind='cards'
+        title={
+          <>
+            <CardGlyph className='h-4.5 w-6.5' />
             {t('Fun video cards')}
-          </h2>
-          <p className='text-heading-1 font-display tabular-nums'>
-            {t('{{count}} cards', { count: cards.cards })}
+          </>
+        }
+      >
+        <div className='flex flex-wrap items-end justify-between gap-x-4 gap-y-1'>
+          <p className='text-body-lg font-semibold tabular-nums'>
+            {before}
+            <span className='wallet-card-amount card-foil card-emboss'>
+              {cards.cards}
+            </span>
+            {after}
           </p>
           {expiring && (
-            <p className='text-muted-foreground text-body-sm'>
-              {t('{{count}} of them expire on {{date}}', {
-                count: expiring.remaining,
-                date: formatCardDate(expiring.expires_at),
-              })}
+            <p className='text-body-sm flex items-center gap-1.5 tabular-nums'>
+              <CalendarDays className='size-4' aria-hidden />
+              <span aria-hidden>{formatCardDate(expiring.expires_at)}</span>
+              <span className='sr-only'>
+                {t('{{count}} of them expire on {{date}}', {
+                  count: expiring.remaining,
+                  date: formatCardDate(expiring.expires_at),
+                })}
+              </span>
             </p>
           )}
         </div>
-        <ul className='text-body-sm flex flex-col gap-1.5'>
+        <ul className='wallet-card-strip'>
           {names.size > 0 && (
-            <Coverage
-              covers
-              text={t('Fun video card models: {{models}}', {
-                models: [...names].join(' · '),
-              })}
-            />
+            <li className='flex min-w-0 flex-1 items-center justify-between'>
+              {cardCompanies(models.map((model) => model.icon))
+                .slice(0, 6)
+                .map((brand) => (
+                  <FoilMark key={brand.logo} brand={brand} />
+                ))}
+              <span className='sr-only'>
+                {t('Fun video card models: {{models}}', {
+                  models: [...names].join(' · '),
+                })}
+              </span>
+            </li>
           )}
-          <Coverage
-            covers={false}
-            text={t(
+          <NotFor
+            icon={<Wallet />}
+            text={t('Balance')}
+            note={t(
               'Does not pay for standard models and cannot be turned into balance'
             )}
           />
         </ul>
         <div className='mt-auto flex flex-wrap gap-2.5'>
           <Button
-            size='lg'
-            className='text-night bg-white font-semibold hover:bg-white/90'
+            size='xl'
+            className={cn(MAIN_ACTION, 'text-night')}
             nativeButton={false}
             render={<Link to='/video-cards' hash='video-card-packs' />}
           >
-            {t('Get video cards')}
+            <Plus aria-hidden />
+            {t('Get cards')}
           </Button>
           <Button
-            size='lg'
+            size='xl'
             variant='outline'
+            className={OTHER_ACTION}
             nativeButton={false}
             render={
               <Link
@@ -176,10 +281,11 @@ export function WalletProducts(props: WalletProductsProps) {
               />
             }
           >
+            <Sparkles aria-hidden />
             {t('Make a video')}
           </Button>
         </div>
-      </section>
+      </WalletCard>
     </div>
   )
 }

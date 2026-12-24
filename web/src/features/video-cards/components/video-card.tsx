@@ -16,29 +16,39 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { Clock, Scaling, Undo2, Wallet, type LucideIcon } from 'lucide-react'
 import { useReducedMotion } from 'motion/react'
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { SiteLogoMark, SiteNameMark } from '@/components/site-name-mark'
 import { Button } from '@/components/ui/button'
-import { getLobeIcon } from '@/lib/lobe-icon'
 import { cn } from '@/lib/utils'
 import { useSystemConfigStore } from '@/stores/system-config-store'
 
 import { formatCardDate } from '../lib/cards'
+import {
+  cardCompanies,
+  modelCardBrand,
+  modelFamily,
+} from '../lib/model-card-art'
+import { CardWeaveLayer } from './card-weave'
+import { FoilMark } from './foil-mark'
 
 const CARD_LOOP = '/video-card/card-loop.mp4'
 const CARD_POSTER = '/video-card/card-poster.jpg'
-/** Logos that fit on the card's front beside the label. */
+/** Company logos that fit across the card's front. */
 const FRONT_LOGOS = 6
-/** Model names that fit on the card's back. */
-const BACK_MODELS = 4
+/** Model series that fit in the two columns of the card's back. */
+const BACK_SERIES = 8
+/** The site's logo again and again on the stripe across the back. */
+const STRIPE = [0, 1, 2, 3, 4]
 
 /** A pool model as the card names it. */
 export interface VideoCardModel {
   name: string
   label: string
-  /** Model plaza icon, such as "Doubao.Color"; drawn in one colour here. */
+  /** Model plaza icon, such as "Doubao.Color". */
   icon?: string
 }
 
@@ -55,10 +65,11 @@ interface VideoCardProps {
   className?: string
 }
 
-function modelLogo(model: VideoCardModel) {
-  if (!model.icon) return null
-  // The plain icon name selects the one-colour drawing of the logo.
-  return getLobeIcon(model.icon.split('.')[0], 22)
+/** How long the title is in Latin letters; an ideograph takes nearly two. */
+function titleLength(title: string): number {
+  let length = 0
+  for (const letter of title) length += letter >= '\u2e80' ? 1.8 : 1
+  return length
 }
 
 function CardMedia(props: { still: boolean }) {
@@ -97,12 +108,16 @@ export function VideoCard(props: VideoCardProps) {
     props.count === undefined
       ? ''
       : t('{{count}} cards', { count: props.count })
-  const withLogo = props.models.filter((model) => model.icon)
-  const rules = [
-    t('Each video takes the cards shown for its resolution'),
-    t('The length of the video does not change the number'),
-    t('A failed video returns its cards automatically'),
-    t('Cards cannot be turned back into balance'),
+  const title = t('Fun video card')
+  const companies = cardCompanies(props.models.map((model) => model.icon))
+  const series = new Map(
+    props.models.map((model) => [modelFamily(model.label), model.icon])
+  )
+  const rules: { icon: LucideIcon; text: string; struck?: boolean }[] = [
+    { icon: Scaling, text: t('Charged by resolution') },
+    { icon: Clock, text: t('Any length, same cards') },
+    { icon: Undo2, text: t('Failed videos return cards') },
+    { icon: Wallet, text: t('No exchange for balance'), struck: true },
   ]
 
   return (
@@ -111,85 +126,105 @@ export function VideoCard(props: VideoCardProps) {
         <div className='video-card-face' aria-hidden={flipped}>
           <CardMedia still={Boolean(reduceMotion)} />
           <div className='video-card-scrim' />
-          <div className='video-card-sheen' />
+          <CardWeaveLayer />
           <div className='video-card-body'>
-            <div className='video-card-row'>
-              <span className='inline-flex items-center'>
-                <span className='video-card-brand'>{systemName}</span>
-                <span className='video-card-pill'>VIDEO CARD</span>
+            <div className='video-card-row items-start'>
+              <span className='video-card-brand'>
+                <SiteLogoMark
+                  name={systemName}
+                  variant='lockup'
+                  className='video-card-lockup'
+                />
               </span>
-              <span className='video-card-meta'>{validUntil}</span>
+              <span className='flex flex-col items-end'>
+                <span className='video-card-held card-foil'>{held}</span>
+                <span className='video-card-until'>{validUntil}</span>
+              </span>
             </div>
             <div>
-              <div className='video-card-title'>{t('Fun video card')}</div>
+              <div
+                className='video-card-title card-foil card-emboss'
+                style={
+                  { '--title-length': titleLength(title) } as CSSProperties
+                }
+              >
+                {title}
+              </div>
               <div className='video-card-tagline'>
                 {t('One card for every model · from {{count}} per video', {
                   count: props.fewestCards ?? 1,
                 })}
               </div>
             </div>
-            <div className='video-card-row video-card-foot'>
-              <span className='inline-flex min-w-0 items-center'>
-                <span className='video-card-label'>
-                  {t('Models it works with')}
-                </span>
-                <span className='video-card-logos'>
-                  {withLogo.slice(0, FRONT_LOGOS).map((model) => (
-                    <span
-                      key={model.name}
-                      role='img'
-                      aria-label={model.label}
-                      className='inline-flex'
-                    >
-                      {modelLogo(model)}
-                    </span>
-                  ))}
-                </span>
-              </span>
-              <span className='video-card-meta'>{held}</span>
-            </div>
           </div>
+          <div
+            className='video-card-strip'
+            role='img'
+            aria-label={`${t('Models it works with')}: ${[...series.keys()].join(', ')}`}
+          >
+            {companies.slice(0, FRONT_LOGOS).map((brand) => (
+              <FoilMark key={brand.logo} brand={brand} />
+            ))}
+          </div>
+          <div className='card-shine' />
         </div>
 
         <div className='video-card-face video-card-back' aria-hidden={!flipped}>
           <CardMedia still />
           <div className='video-card-scrim' />
-          <div className='video-card-foil' aria-hidden>
-            {Array.from({ length: 4 }, () => `VIDEO CARD · ${systemName}`)
-              .join(' · ')
-              .toUpperCase()}
+          <CardWeaveLayer />
+          <div className='video-card-stripe' aria-hidden>
+            {STRIPE.map((copy) => (
+              <span key={copy} className='contents'>
+                <SiteNameMark
+                  name={systemName}
+                  className='video-card-stripe-name'
+                />
+                <SiteLogoMark
+                  name={systemName}
+                  variant='symbol'
+                  className='video-card-stripe-symbol'
+                />
+              </span>
+            ))}
           </div>
           <div className='video-card-body'>
             <div className='video-card-columns'>
               <div className='min-w-0'>
-                <div className='video-card-label'>{t('Card rules')}</div>
+                <div className='video-card-label card-foil'>
+                  {t('Card rules')}
+                </div>
                 <ul className='video-card-list'>
                   {rules.map((rule) => (
-                    <li key={rule}>
-                      <span>{rule}</span>
+                    <li key={rule.text}>
+                      <span className={cn(rule.struck && 'struck-icon')}>
+                        <rule.icon aria-hidden />
+                      </span>
+                      <span>{rule.text}</span>
                     </li>
                   ))}
                 </ul>
               </div>
-              <div className='min-w-0'>
-                <div className='video-card-label'>
+              <div>
+                <div className='video-card-label card-foil'>
                   {t('Models it works with')}
                 </div>
-                <ul className='video-card-list'>
-                  {props.models.slice(0, BACK_MODELS).map((model) => (
-                    <li key={model.name}>
-                      {modelLogo(model)}
-                      <span>{model.label}</span>
+                <ul className='video-card-list video-card-series'>
+                  {[...series].slice(0, BACK_SERIES).map(([name, icon]) => (
+                    <li key={name}>
+                      {icon && <FoilMark brand={modelCardBrand(icon)} />}
+                      <span>{name}</span>
                     </li>
                   ))}
                 </ul>
               </div>
             </div>
             <div className='video-card-row video-card-foot'>
-              <span className='video-card-meta'>{held}</span>
-              <span className='video-card-meta'>{validUntil}</span>
+              <span className='font-semibold'>{held}</span>
+              <span>{validUntil}</span>
             </div>
           </div>
+          <div className='card-shine' />
         </div>
       </div>
       {props.flippable && (

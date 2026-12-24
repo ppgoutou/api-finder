@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 
 import type { StudioModel } from '@/features/video-studio/constants'
@@ -55,8 +55,8 @@ test('a model on offer shows its official name, limits and cards per resolution'
   const card = screen.getByRole('article', { name: 'Seedance 2.5' })
   // On the card, and under it for where the card is too small to print on.
   expect(within(card).getByText('ByteDance')).toBeInTheDocument()
-  expect(within(card).getByText('4–30 s · Up to 30 images')).toBeInTheDocument()
-  expect(within(card).getByText('4–30 s')).toBeInTheDocument()
+  expect(within(card).getAllByText('4–30 s')).toHaveLength(2)
+  expect(within(card).getByText('Up to 30 images')).toBeInTheDocument()
   expect(
     within(card)
       .getAllByRole('listitem')
@@ -85,4 +85,34 @@ test('a model the studio does not list is shown as not on offer', () => {
   expect(
     screen.getByRole('button', { name: 'Not on offer right now' })
   ).toBeDisabled()
+})
+
+test('only the card the pointer is on plays its whole effect', () => {
+  const { container } = render(
+    <>
+      <PoolModelCard item={item} studio={studio} />
+      <PoolModelCard
+        item={{ ...item, model: 'kling-4.5' }}
+        studio={{ ...studio, name: 'kling-4.5', label: 'Kling 4.5' }}
+      />
+    </>
+  )
+  const [first, second] = screen.getAllByRole('heading')
+  const active = () =>
+    [...container.querySelectorAll('[data-active="true"]')].map(
+      (card) => within(card as HTMLElement).getByRole('heading').textContent
+    )
+  expect(active()).toEqual([])
+
+  fireEvent.pointerEnter(first, { pointerType: 'mouse' })
+  expect(active()).toEqual(['Seedance 2.5'])
+  fireEvent.pointerLeave(first, { pointerType: 'mouse' })
+  expect(active()).toEqual([])
+
+  // A finger lifts right after the tap: the effect goes on until the next one.
+  fireEvent.pointerEnter(first, { pointerType: 'touch' })
+  fireEvent.pointerLeave(first, { pointerType: 'touch' })
+  expect(active()).toEqual(['Seedance 2.5'])
+  fireEvent.pointerEnter(second, { pointerType: 'touch' })
+  expect(active()).toEqual(['Kling 4.5'])
 })
