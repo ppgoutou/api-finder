@@ -66,7 +66,7 @@ test('an account outside the card pool sees neither product switch nor panels', 
 
 test('on a page the tiles link to each product and mark the one shown', () => {
   render(<ProductSwitch value='cards' />)
-  expect(screen.getByRole('link', { name: /Standard models/ })).toHaveAttribute(
+  expect(screen.getByRole('link', { name: /Model Square/ })).toHaveAttribute(
     'href',
     '/pricing'
   )
@@ -79,7 +79,7 @@ test('on a page the tiles link to each product and mark the one shown', () => {
 test('in the studio a tile changes the product, and the shown one does nothing', async () => {
   const onChange = vi.fn()
   render(<ProductSwitch value='standard' onChange={onChange} />)
-  await userEvent.click(screen.getByRole('button', { name: /Standard/ }))
+  await userEvent.click(screen.getByRole('button', { name: /Model Square/ }))
   expect(onChange).not.toHaveBeenCalled()
   await userEvent.click(screen.getByRole('button', { name: /Fun video/ }))
   expect(onChange).toHaveBeenCalledWith('cards')
@@ -93,7 +93,7 @@ test('in the studio each tile shows what there is to spend on its product', () =
       funds={{ standard: '$12.40', cards: '12' }}
     />
   )
-  expect(screen.getByRole('button', { name: /Standard/ })).toHaveTextContent(
+  expect(screen.getByRole('button', { name: /Model Square/ })).toHaveTextContent(
     '$12.40'
   )
   expect(screen.getByRole('button', { name: /Fun video/ })).toHaveTextContent(

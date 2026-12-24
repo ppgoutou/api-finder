@@ -49,7 +49,7 @@ function UsageRow(props: { task: TaskLog }) {
             {model ? officialModelName(displayName(model)) : task.task_id}
           </span>
           <Badge variant={paidWithCards ? 'secondary' : 'outline'}>
-            {paidWithCards ? t('Fun video cards') : t('Standard models')}
+            {paidWithCards ? t('Fun video cards') : t('Model Square')}
           </Badge>
         </p>
         <p className='text-muted-foreground text-caption tabular-nums'>

@@ -81,7 +81,7 @@ export function ProductCompare(props: { pool: readonly VideoCardPoolItem[] }) {
               <span className='sr-only'>{t('Compare')}</span>
             </TableHead>
             <TableHead className='px-4 py-3.5 text-white'>
-              {t('Standard models')}
+              {t('Model Square')}
             </TableHead>
             <TableHead className='bg-vip/30 px-4 py-3.5 text-white'>
               {t('Fun video cards')}

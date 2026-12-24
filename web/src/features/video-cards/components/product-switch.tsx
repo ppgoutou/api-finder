@@ -67,7 +67,7 @@ export function ProductSwitch(props: ProductSwitchProps) {
           aria-hidden
         />
       ),
-      title: t('Standard models'),
+      title: t('Model Square'),
       note: t('Paid from your balance, by usage'),
     },
     {
