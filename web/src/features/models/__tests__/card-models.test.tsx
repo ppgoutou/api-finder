@@ -33,6 +33,7 @@ import type {
 } from '@/features/video-cards/api'
 import { api } from '@/lib/api'
 import { useAuthStore } from '@/stores/auth-store'
+import { usePricingPreferencesStore } from '@/stores/pricing-preferences-store'
 
 import { CardModelsSection } from '../components/card-models-section'
 import { CardModelAddDialog } from '../components/dialogs/card-model-add-dialog'
@@ -92,6 +93,7 @@ function show(ui: React.ReactNode) {
 beforeEach(() => {
   saved = undefined
   settings = SETTINGS
+  usePricingPreferencesStore.setState({ cardCurrency: 'CNY' })
   useAuthStore.getState().auth.setUser({ id: 1, username: 'admin', role: 100 })
   vi.spyOn(api, 'get').mockImplementation(async (url) => {
     if (url === '/api/video-card/settings') {
@@ -120,9 +122,32 @@ describe('models paid with video cards', () => {
     // 4 of 5 yuan plus a 5% fee leaves 15%; 2 of 5 without a fee leaves 60%.
     expect(cells(/720p/)).toEqual(expect.arrayContaining(['¥2.00 – ¥4.00']))
     expect(screen.getByText('15% – 60%')).toHaveClass('text-destructive')
-    expect(cells(/1080p/)).toEqual(expect.arrayContaining(['¥5.00']))
+    expect(cells(/1080p/)).toEqual(
+      expect.arrayContaining(['¥5.00¥2.50 per card'])
+    )
     expect(cells(/4k/)).toEqual(expect.arrayContaining(['Unknown', '-']))
     expect(screen.getByText('No longer sold per video')).toBeInTheDocument()
+  })
+
+  test('shows every amount in dollars once switched, with the same margins', async () => {
+    const user = userEvent.setup()
+    show(<CardModelsSection />)
+
+    expect(await screen.findByText('A card brings in ¥5.00')).toBeVisible()
+    expect(screen.getByText(/^¥50 for 10 cards/)).toBeVisible()
+    // 1080p takes two cards, so each stands for half of the 5 yuan.
+    expect(screen.getByText('¥2.50 per card')).toBeVisible()
+
+    await user.click(screen.getByRole('button', { name: 'Dollars ($)' }))
+    expect(screen.getByRole('button', { name: 'Dollars ($)' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    )
+    expect(screen.getByText('A card brings in $1.00')).toBeVisible()
+    expect(screen.getByText(/^\$10 for 10 cards/)).toBeVisible()
+    expect(screen.getByText('$0.40 – $0.80')).toBeVisible()
+    expect(screen.getByText('$0.50 per card')).toBeVisible()
+    expect(screen.getByText('15% – 60%')).toBeVisible()
   })
 
   test('saves changed card counts together and leaves the rest alone', async () => {

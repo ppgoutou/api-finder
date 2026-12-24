@@ -24,8 +24,10 @@ import { describe, expect, test, vi } from 'vitest'
 import type { VideoCardBatch } from '@/features/video-cards/api'
 import { cardMargin, cardSales } from '@/features/video-cards/lib/card-pool'
 import { api } from '@/lib/api'
+import { usePricingPreferencesStore } from '@/stores/pricing-preferences-store'
 
 import { VideoCardGrantForm } from '../video-card-grant-form'
+import { VideoCardPacksEditor } from '../video-card-packs-editor'
 import {
   draftFromVideoCardSettings,
   parseUserIds,
@@ -300,4 +302,36 @@ describe('taking cards back', () => {
       })
     )
   })
+})
+
+test('switching to yuan changes what is read, not the dollar price typed', async () => {
+  const user = userEvent.setup()
+  usePricingPreferencesStore.setState({ cardCurrency: 'USD' })
+  const onChange = vi.fn()
+  render(
+    <VideoCardPacksEditor
+      packs={[
+        {
+          price: '10',
+          cards: '20',
+          newUserBonus: '5',
+          usdtBonus: '0',
+          recommended: false,
+        },
+      ]}
+      cnyPerUsd={6.8}
+      onChange={onChange}
+    />
+  )
+  expect(screen.getByRole('cell', { name: '$0.50' })).toBeVisible()
+
+  await user.click(screen.getByRole('button', { name: 'Yuan (¥)' }))
+
+  expect(screen.getByRole('cell', { name: '¥3.40' })).toBeVisible()
+  expect(screen.getByRole('cell', { name: '¥2.72' })).toBeVisible()
+  expect(screen.getByText('¥68.00')).toBeVisible()
+  expect(
+    screen.getByRole('textbox', { name: 'Price (dollars), pack 1' })
+  ).toHaveValue('10')
+  expect(onChange).not.toHaveBeenCalled()
 })

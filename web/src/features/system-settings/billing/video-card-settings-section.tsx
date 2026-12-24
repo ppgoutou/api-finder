@@ -361,6 +361,7 @@ function SettingsEditor(props: {
       >
         <VideoCardPacksEditor
           packs={draft.packs}
+          cnyPerUsd={props.settings.cny_per_usd ?? 0}
           onChange={(packs) => update({ packs })}
         />
         <p className='text-muted-foreground text-xs'>

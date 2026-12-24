@@ -21,6 +21,9 @@ import { persist } from 'zustand/middleware'
 
 export type PricingCurrencyPreference = 'USD' | 'site'
 
+/** What administrators read the money of video cards in. */
+export type CardCurrency = 'USD' | 'CNY'
+
 /** Which prices model cards show when a model has a VIP price. */
 export type PricingVipPriceView = 'vip' | 'standard'
 
@@ -35,6 +38,8 @@ export interface PricingVipSwitchOrigin {
 type PricingPreferences = {
   currency: PricingCurrencyPreference
   setCurrency: (currency: PricingCurrencyPreference) => void
+  cardCurrency: CardCurrency
+  setCardCurrency: (cardCurrency: CardCurrency) => void
   /** Null until the viewer switches; cards then follow their membership. */
   vipPriceView: PricingVipPriceView | null
   /** The card of the last switch; not kept across visits. */
@@ -50,6 +55,8 @@ export const usePricingPreferencesStore = create<PricingPreferences>()(
     (set) => ({
       currency: 'USD',
       setCurrency: (currency) => set({ currency }),
+      cardCurrency: 'USD',
+      setCardCurrency: (cardCurrency) => set({ cardCurrency }),
       vipPriceView: null,
       vipSwitchOrigin: null,
       setVipPriceView: (vipPriceView, origin) =>
@@ -59,6 +66,7 @@ export const usePricingPreferencesStore = create<PricingPreferences>()(
       name: 'model-pricing-preferences',
       partialize: (state) => ({
         currency: state.currency,
+        cardCurrency: state.cardCurrency,
         vipPriceView: state.vipPriceView,
       }),
     }

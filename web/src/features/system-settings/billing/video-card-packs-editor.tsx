@@ -30,6 +30,12 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { CardCurrencyToggle } from '@/features/video-cards/components/card-currency-toggle'
+import {
+  type CardMoney,
+  useCardMoney,
+} from '@/features/video-cards/hooks/use-card-money'
+import { usePricingPreferencesStore } from '@/stores/pricing-preferences-store'
 
 import {
   pricePerCard,
@@ -47,17 +53,29 @@ const EMPTY_PACK: PackRow = {
   recommended: false,
 }
 
-function perCardText(pack: PackRow, withExtras: boolean): string {
+function perCardText(
+  pack: PackRow,
+  withExtras: boolean,
+  money: CardMoney
+): string {
   const usd = pricePerCard(pack, withExtras)
-  return usd === null ? '-' : `$${usd.toFixed(2)}`
+  return usd === null ? '-' : money.fromUsd(usd)
 }
 
-/** The packs on sale, priced in dollars, and what a card comes to in each. */
+/**
+ * The packs on sale and what a card comes to in each. Prices are always typed
+ * in dollars, which is what customers pay; yuan is only for reading.
+ */
 export function VideoCardPacksEditor(props: {
   packs: PackRow[]
+  cnyPerUsd: number
   onChange: (packs: PackRow[]) => void
 }) {
   const { t } = useTranslation()
+  const money = useCardMoney(props.cnyPerUsd)
+  const inYuan =
+    usePricingPreferencesStore((state) => state.cardCurrency) === 'CNY' &&
+    props.cnyPerUsd > 0
   const update = (index: number, patch: Partial<PackRow>) =>
     props.onChange(
       props.packs.map((pack, at) =>
@@ -85,6 +103,11 @@ export function VideoCardPacksEditor(props: {
   return (
     <div className='flex flex-col gap-3'>
       {props.packs.length > 0 && (
+        <div className='self-end'>
+          <CardCurrencyToggle cnyPerUsd={props.cnyPerUsd} />
+        </div>
+      )}
+      {props.packs.length > 0 && (
         <div className='rounded-card overflow-x-auto border'>
           <Table>
             <TableHeader>
@@ -111,13 +134,20 @@ export function VideoCardPacksEditor(props: {
                 // eslint-disable-next-line react/no-array-index-key
                 <TableRow key={index}>
                   <TableCell>
-                    {field(index, 'price', t('Price (dollars)'), 'decimal')}
+                    <div className='flex items-center gap-2'>
+                      {field(index, 'price', t('Price (dollars)'), 'decimal')}
+                      {inYuan && Number(pack.price) > 0 && (
+                        <span className='text-muted-foreground text-xs tabular-nums'>
+                          {money.fromUsd(Number(pack.price))}
+                        </span>
+                      )}
+                    </div>
                   </TableCell>
                   <TableCell>
                     {field(index, 'cards', t('Number of cards'))}
                   </TableCell>
                   <TableCell className='text-end tabular-nums'>
-                    {perCardText(pack, false)}
+                    {perCardText(pack, false, money)}
                   </TableCell>
                   <TableCell className='ps-6'>
                     {field(index, 'newUserBonus', t('Extra for new users'))}
@@ -126,7 +156,7 @@ export function VideoCardPacksEditor(props: {
                     {field(index, 'usdtBonus', t('Extra for USDT'))}
                   </TableCell>
                   <TableCell className='text-end tabular-nums'>
-                    {perCardText(pack, true)}
+                    {perCardText(pack, true, money)}
                   </TableCell>
                   <TableCell className='ps-6'>
                     <Switch
