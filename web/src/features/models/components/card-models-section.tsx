@@ -40,7 +40,9 @@ import {
 } from '@/components/ui/table'
 import { FormNavigationGuard } from '@/features/system-settings/components/form-navigation-guard'
 import type { VideoCardSettings } from '@/features/video-cards/api'
+import { CardCurrencyToggle } from '@/features/video-cards/components/card-currency-toggle'
 import { PoolResolutionCells } from '@/features/video-cards/components/pool-resolution-cells'
+import { useCardMoney } from '@/features/video-cards/hooks/use-card-money'
 import {
   saveVideoCardPool,
   useCardPrices,
@@ -100,20 +102,19 @@ function CardPriceStrip(props: {
   prices: CardPrices
 }) {
   const { t } = useTranslation()
+  const money = useCardMoney(props.prices.cnyPerUsd)
   const values = props.prices.sales.map((sale) => sale.usd)
   const low = Math.min(...values)
   const high = Math.max(...values)
   const packs = props.settings.packs
     .map((pack) =>
-      t('${{price}} for {{count}} cards', {
-        price: Number.isInteger(pack.price_usd)
-          ? pack.price_usd
-          : pack.price_usd.toFixed(2),
+      t('{{price}} for {{count}} cards', {
+        // Packs are mostly whole amounts, which read better without cents.
+        price: money.fromUsd(pack.price_usd).replace(/\.00$/, ''),
         count: pack.cards,
       })
     )
     .join(' · ')
-  const yuan = (usd: number) => `¥${(usd * props.prices.cnyPerUsd).toFixed(2)}`
   return (
     <div className='bg-muted/50 rounded-control flex shrink-0 flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-2.5 text-sm'>
       {values.length === 0 ? (
@@ -121,9 +122,8 @@ function CardPriceStrip(props: {
       ) : (
         <span>
           <span className='font-semibold tabular-nums'>
-            {t('A card brings in {{usd}} ({{cny}})', {
-              usd: rangeText(`$${low.toFixed(2)}`, `$${high.toFixed(2)}`),
-              cny: rangeText(yuan(low), yuan(high)),
+            {t('A card brings in {{amount}}', {
+              amount: rangeText(money.fromUsd(low), money.fromUsd(high)),
             })}
           </span>
           <span className='text-muted-foreground ms-3'>
@@ -131,19 +131,22 @@ function CardPriceStrip(props: {
           </span>
         </span>
       )}
-      <Button
-        variant='link'
-        size='sm'
-        className='h-auto p-0'
-        render={
-          <Link
-            to='/system-settings/billing/$section'
-            params={{ section: 'video-cards' }}
-          />
-        }
-      >
-        {t('Change pack prices')}
-      </Button>
+      <div className='flex flex-wrap items-center gap-x-4 gap-y-2'>
+        <CardCurrencyToggle cnyPerUsd={props.prices.cnyPerUsd} />
+        <Button
+          variant='link'
+          size='sm'
+          className='h-auto p-0'
+          render={
+            <Link
+              to='/system-settings/billing/$section'
+              params={{ section: 'video-cards' }}
+            />
+          }
+        >
+          {t('Change pack prices')}
+        </Button>
+      </div>
     </div>
   )
 }

@@ -29,6 +29,7 @@ import {
 import { TableCell } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
 
+import { useCardMoney } from '../hooks/use-card-money'
 import {
   cardMargin,
   type CardPrices,
@@ -95,6 +96,7 @@ export function PoolResolutionCells(props: {
 }) {
   const { t } = useTranslation()
   const { entry, row } = props
+  const money = useCardMoney(props.prices.cnyPerUsd)
   const resolution = entry.resolution || t('Each video')
   const cost = supplyCost(row.offered, entry.resolution)
   const margin = cardMargin(
@@ -106,13 +108,20 @@ export function PoolResolutionCells(props: {
   return (
     <>
       <TableCell>{resolution}</TableCell>
-      <TableCell className='text-end'>
+      <TableCell className='text-end tabular-nums'>
         {cost
-          ? rangeText(
-              `¥${cost.low_cny.toFixed(2)}`,
-              `¥${cost.high_cny.toFixed(2)}`
-            )
+          ? rangeText(money.fromCny(cost.low_cny), money.fromCny(cost.high_cny))
           : t('Unknown')}
+        {cost && entry.cards > 1 && (
+          <p className='text-muted-foreground text-xs'>
+            {t('{{cost}} per card', {
+              cost: rangeText(
+                money.fromCny(cost.low_cny / entry.cards),
+                money.fromCny(cost.high_cny / entry.cards)
+              ),
+            })}
+          </p>
+        )}
       </TableCell>
       <TableCell className='ps-8'>
         <CardCountSelect
