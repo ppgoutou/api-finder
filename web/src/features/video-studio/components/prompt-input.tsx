@@ -16,7 +16,13 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useRef, useState, type KeyboardEvent } from 'react'
+import {
+  useImperativeHandle,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type Ref,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Textarea } from '@/components/ui/textarea'
@@ -46,7 +52,14 @@ export interface MentionOption {
   preview?: { kind: 'image' | 'video'; url: string }
 }
 
+/** What a button outside the prompt box can do in it. */
+export interface PromptInputHandle {
+  /** Types "@" at the caret and lists the references. */
+  startMention: () => void
+}
+
 interface PromptInputProps {
+  ref?: Ref<PromptInputHandle>
   /** Prompt as the model reads it, mentions such as "@图片1" included. */
   value: string
   onChange: (value: string) => void
@@ -54,7 +67,7 @@ interface PromptInputProps {
   mentions: MentionOption[]
   /** What to write, shown in the empty box. */
   placeholder: string
-  /** A smaller example line under the placeholder. */
+  /** How to mention a file, read out with the placeholder. */
   placeholderExample?: string
   /**
    * Example prompts the empty, unfocused box types out in turn after the
@@ -118,6 +131,19 @@ export function PromptInput(props: PromptInputProps) {
     })
   }
 
+  useImperativeHandle(props.ref, () => ({
+    startMention: () => {
+      const caret = textareaRef.current?.selectionStart ?? shown.length
+      change(`${shown.slice(0, caret)}@${shown.slice(caret)}`)
+      setMentionAt(caret + 1)
+      setHighlighted(0)
+      requestAnimationFrame(() => {
+        textareaRef.current?.focus()
+        textareaRef.current?.setSelectionRange(caret + 1, caret + 1)
+      })
+    },
+  }))
+
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (menuOpen && props.mentions.length > 0) {
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -169,11 +195,6 @@ export function PromptInput(props: PromptInputProps) {
                 />
               ) : (
                 props.placeholder
-              )}
-              {props.placeholderExample && (
-                <span className='text-body-sm mt-1 block'>
-                  {props.placeholderExample}
-                </span>
               )}
             </span>
           )}

@@ -26,13 +26,14 @@ import {
   Maximize,
   Type,
 } from 'lucide-react'
-import { useId, useState, type ReactNode } from 'react'
+import { useId, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { CardGlyph } from '@/features/video-cards/components/card-glyph'
 import { ProductSwitch } from '@/features/video-cards/components/product-switch'
 import { VideoCardShortfallDialog } from '@/features/video-cards/components/video-card-shortfall-dialog'
 import { useVideoCards } from '@/features/video-cards/hooks/use-video-cards'
@@ -47,8 +48,8 @@ import { QuickTopupDialog } from '@/features/wallet/components/quick-topup-dialo
 import { useIsMobile } from '@/hooks/use-mobile'
 import { toIntlLocale } from '@/i18n/languages'
 import { trackEvent } from '@/lib/analytics'
+import { formatQuotaWithCurrency } from '@/lib/currency'
 import { formatNumber } from '@/lib/format'
-import { getLobeIcon } from '@/lib/lobe-icon'
 import { useAuthStore } from '@/stores/auth-store'
 
 import { STUDIO_MAX_COUNT, type StudioModel } from '../constants'
@@ -85,10 +86,11 @@ import type { StudioDraft, StudioMode, StudioRatio } from '../types'
 import { ChoiceMenu } from './choice-menu'
 import { ComposerCard } from './composer-card'
 import { DurationPicker } from './duration-picker'
-import { FileProblems, ReferenceUsage } from './file-notes'
+import { FileProblems, ReferenceCounts, ReferenceOverflow } from './file-notes'
 import { FlaggedReferenceDialog } from './flagged-reference-dialog'
+import { ModelMenu, type ModelMenuSpec } from './model-menu'
 import { ParamsPopover } from './params-popover'
-import { PromptInput } from './prompt-input'
+import { PromptInput, type PromptInputHandle } from './prompt-input'
 import { RatioPicker } from './ratio-picker'
 import { RecentDrafts } from './recent-drafts'
 import {
@@ -178,6 +180,7 @@ export function Composer(props: ComposerProps) {
     : 'No video model is available'
   const guide = promptGuide(model?.name, model?.promptMaxLength)
   const hintId = useId()
+  const promptRef = useRef<PromptInputHandle>(null)
   if (!problem && model && promptLength(draft.prompt) > guide.maxLength) {
     problem = PROMPT_TOO_LONG
   }
@@ -223,12 +226,13 @@ export function Composer(props: ComposerProps) {
 
   const submit = async () => {
     if (submitting) return
-    if (problem) {
-      toast.error(t(problem, problemParams))
-      return
-    }
+    // The button says so, whatever the prompt still lacks.
     if (cardsShort) {
       setCardsOpen(true)
+      return
+    }
+    if (problem) {
+      toast.error(t(problem, problemParams))
       return
     }
     if (insufficient) {
@@ -258,50 +262,70 @@ export function Composer(props: ComposerProps) {
       value: 'text',
       label: t('Text to video'),
       hint: t('Only words, no files needed'),
-      icon: <Type className='size-3.5 max-sm:hidden' aria-hidden />,
+      icon: <Type className='size-3.5' aria-hidden />,
     },
     {
       value: 'image',
       label: t('Image to video'),
       hint: t('One image as the opening frame'),
-      icon: <ImageIcon className='size-3.5 max-sm:hidden' aria-hidden />,
+      icon: <ImageIcon className='size-3.5' aria-hidden />,
     },
     {
       value: 'frames',
       label: t('First and last frame'),
       hint: t('Two images, the video moves between them'),
-      icon: <Layers className='size-3.5 max-sm:hidden' aria-hidden />,
+      icon: <Layers className='size-3.5' aria-hidden />,
     },
     {
       value: 'reference',
-      label: t('All-in-one reference'),
+      label: t('Reference'),
       hint: t('Images, videos or audio, mentioned with @'),
-      icon: <Images className='size-3.5 max-sm:hidden' aria-hidden />,
+      icon: <Images className='size-3.5' aria-hidden />,
     },
   ]
+  const offeredModes = modes.filter((mode) => allowedModes.includes(mode.value))
 
-  const describeModel = (option: StudioModel) => {
+  const modelSpecs = (option: StudioModel): ModelMenuSpec[] => {
+    const resolutions = paysWithCards
+      ? option.resolutions.filter(
+          (resolution) =>
+            cardsForVideo(videoCards.pool, option.name, resolution) !== null
+        )
+      : option.resolutions
     const [shortest, longest] = option.duration
-    if (paysWithCards) {
-      const costs = option.resolutions.flatMap((resolution) => {
-        const cards = cardsForVideo(videoCards.pool, option.name, resolution)
-        if (cards === null) return []
-        const count = t('{{count}} cards', { count: cards })
-        return [`${resolution.toUpperCase()} ${count}`]
+    const specs: ModelMenuSpec[] = [
+      {
+        kind: 'resolution',
+        label: t('Resolution'),
+        value: [...new Set([resolutions[0], resolutions.at(-1)])]
+          .filter(Boolean)
+          .join('–')
+          .toUpperCase(),
+      },
+      {
+        kind: 'duration',
+        label: t('Video duration'),
+        value: t('{{min}}–{{max}} s', { min: shortest, max: longest }),
+      },
+    ]
+    const images = referenceLimitsOf(option).image
+    if (images > 0) {
+      specs.push({
+        kind: 'references',
+        label: t('Reference images'),
+        value: String(images),
       })
-      costs.push(t('{{min}}–{{max}} s', { min: shortest, max: longest }))
-      return costs.join(' · ')
     }
-    const specs = t('{{shortest}}–{{longest}}s · up to {{resolution}}', {
-      shortest,
-      longest,
-      resolution: (option.resolutions.at(-1) ?? '').toUpperCase(),
-    })
     const typical = typicalSeconds(recentTasks, option.name)
-    if (typical === null) return specs
-    return `${specs} · ${t('your recent ones took about {{count}} min', {
-      count: Math.max(1, Math.round(typical / 60)),
-    })}`
+    if (typical !== null) {
+      const count = Math.max(1, Math.round(typical / 60))
+      specs.push({
+        kind: 'typical',
+        label: t('your recent ones took about {{count}} min', { count }),
+        value: t('≈ {{count}} min', { count }),
+      })
+    }
+    return specs
   }
   // Each model priced for the current settings, cheapest first on request;
   // models that cannot run now go last.
@@ -345,11 +369,27 @@ export function Composer(props: ComposerProps) {
     unitPrice.perVideo
       ? t('{{unit}}/video', { unit: unitPrice.unitLabel })
       : t('{{unit}}/s', { unit: unitPrice.unitLabel })
-  const modelCostDetail = (entry: (typeof modelOptions)[number]) => {
-    if (entry.cards !== null) {
-      return t('{{count}} cards/video', { count: entry.cards })
+  const modelCost = (entry: (typeof modelOptions)[number]) => {
+    if (entry.cards === null) {
+      return entry.price ? unitPriceDetail(entry.price) : undefined
     }
-    return entry.price ? unitPriceDetail(entry.price) : undefined
+    const costs = entry.option.resolutions.flatMap(
+      (resolution) =>
+        cardsForVideo(videoCards.pool, entry.option.name, resolution) ?? []
+    )
+    const min = Math.min(...costs)
+    const max = Math.max(...costs)
+    return (
+      <>
+        <CardGlyph className='h-4.5 w-6.5' />
+        <span aria-hidden>{min === max ? min : `${min}–${max}`}</span>
+        <span className='sr-only'>
+          {min === max
+            ? t('{{count}} cards/video', { count: min })
+            : t('{{min}}–{{max}} cards/video', { min, max })}
+        </span>
+      </>
+    )
   }
   let costDetail: string | undefined
   if (price?.perVideo) {
@@ -365,6 +405,21 @@ export function Composer(props: ComposerProps) {
     })
   }
 
+  let generateLabel = t('Generate video')
+  if (cardsShort) generateLabel = t('Get cards')
+  else if (insufficient) generateLabel = t('Top up and generate')
+
+  const mentionTip =
+    draft.mode === 'reference'
+      ? t(
+          'Type @ to mention an uploaded file, e.g. use the motion of @{{video}} and the character in @{{image}}.',
+          {
+            video: localizeMentions('@视频1', language).slice(1),
+            image: localizeMentions('@图片1', language).slice(1),
+          }
+        )
+      : undefined
+
   let modelMenuLabel = t('Model')
   if (videoCards.open) {
     modelMenuLabel = paysWithCards
@@ -377,6 +432,17 @@ export function Composer(props: ComposerProps) {
       <ProductSwitch
         value={product}
         onChange={switchProduct}
+        funds={{
+          standard:
+            balance.quota === null
+              ? undefined
+              : formatQuotaWithCurrency(balance.quota, {
+                  digitsLarge: 2,
+                  digitsSmall: 2,
+                  abbreviate: false,
+                }),
+          cards: formatNumber(videoCards.cards, locale),
+        }}
         className='mb-3'
       />
       <ComposerCard
@@ -394,8 +460,22 @@ export function Composer(props: ComposerProps) {
         saved={studio.stored}
         onClear={studio.clear}
         onFiles={addFiles}
+        onMention={
+          draft.mode === 'reference'
+            ? () => promptRef.current?.startMention()
+            : undefined
+        }
+        mentionTip={mentionTip}
         header={
-          <div className='flex flex-wrap items-center gap-x-4 gap-y-1'>
+          isMobile ? (
+            <ChoiceMenu
+              chevron
+              label={t('Mode')}
+              value={draft.mode}
+              options={offeredModes}
+              onChange={(mode) => studio.update({ mode })}
+            />
+          ) : (
             <ToggleGroup
               aria-label={t('Mode')}
               value={[draft.mode]}
@@ -405,28 +485,23 @@ export function Composer(props: ComposerProps) {
               spacing={1}
               className='flex-wrap'
             >
-              {modes
-                .filter((mode) => allowedModes.includes(mode.value))
-                .map((mode) => (
-                  <ToggleGroupItem
-                    key={mode.value}
-                    value={mode.value}
-                    className='data-[pressed]:bg-brand-soft data-[pressed]:text-primary dark:data-[pressed]:bg-primary/20 text-body-sm gap-1.5 px-2.5'
-                  >
-                    {mode.icon}
-                    {mode.label}
-                  </ToggleGroupItem>
-                ))}
+              {offeredModes.map((mode) => (
+                <ToggleGroupItem
+                  key={mode.value}
+                  value={mode.value}
+                  title={mode.hint}
+                  className='text-muted-foreground data-[pressed]:bg-brand-soft data-[pressed]:text-primary dark:data-[pressed]:bg-primary/20 text-body px-3 data-[pressed]:font-semibold'
+                >
+                  {mode.label}
+                </ToggleGroupItem>
+              ))}
             </ToggleGroup>
-            <span className='text-muted-foreground ml-auto px-1 text-xs max-lg:hidden'>
-              {modes.find((mode) => mode.value === draft.mode)?.hint}
-            </span>
-          </div>
+          )
         }
         files={
           <>
             {draft.mode === 'reference' && (
-              <ReferenceUsage
+              <ReferenceOverflow
                 references={draft.references}
                 limits={limits}
                 switchTo={
@@ -453,31 +528,22 @@ export function Composer(props: ComposerProps) {
         toolbar={
           <>
             {model && (
-              <ChoiceMenu
+              <ModelMenu
                 label={modelMenuLabel}
                 value={draft.model}
                 defaultOpen={props.pickModel}
-                toggle={{
-                  label: t('Cheapest first'),
+                fallbackIcon={Film}
+                cheapestFirst={{
                   checked: cheapestFirst,
                   onChange: setCheapestFirst,
                 }}
                 options={modelOptions.map((entry) => ({
                   value: entry.option.name,
                   label: entry.option.label ?? entry.option.name,
-                  group: cheapestFirst ? undefined : entry.option.group,
-                  icon: entry.option.icon ? (
-                    <span className='flex size-4 shrink-0 items-center justify-center'>
-                      {getLobeIcon(entry.option.icon, 16)}
-                    </span>
-                  ) : (
-                    <Film className='size-3.5' aria-hidden />
-                  ),
-                  badge: entry.option.recommended
-                    ? t('Recommended')
-                    : undefined,
-                  description: describeModel(entry.option),
-                  detail: modelCostDetail(entry),
+                  icon: entry.option.icon,
+                  recommended: entry.option.recommended,
+                  specs: modelSpecs(entry.option),
+                  cost: modelCost(entry),
                   unavailableLabel: entry.option.unavailable
                     ? t('Under maintenance')
                     : undefined,
@@ -530,6 +596,7 @@ export function Composer(props: ComposerProps) {
                 <ChoiceMenu
                   label={t('Number of videos')}
                   value={String(draft.count)}
+                  triggerText={`×${draft.count}`}
                   options={Array.from(
                     { length: STUDIO_MAX_COUNT },
                     (_, index) => ({
@@ -564,7 +631,9 @@ export function Composer(props: ComposerProps) {
                 onClick={submit}
                 disabled={submitting || unavailable}
                 title={
-                  problem ? t(problem, problemParams) : t('Generate video')
+                  problem && !cardsShort
+                    ? t(problem, problemParams)
+                    : generateLabel
                 }
               >
                 {submitting ? (
@@ -572,7 +641,7 @@ export function Composer(props: ComposerProps) {
                 ) : (
                   <Clapperboard aria-hidden />
                 )}
-                {insufficient ? t('Top up and generate') : t('Generate video')}
+                {generateLabel}
               </Button>
               <StudioShortfallBadge shortfallUSD={balance.shortfallUSD} />
             </div>
@@ -592,6 +661,9 @@ export function Composer(props: ComposerProps) {
         {draft.mode === 'reference' && (
           <ReferencePanel
             references={draft.references}
+            counts={
+              <ReferenceCounts references={draft.references} limits={limits} />
+            }
             onAddFiles={addFiles}
             onRemove={studio.removeReference}
           />
@@ -606,6 +678,7 @@ export function Composer(props: ComposerProps) {
           />
         )}
         <PromptInput
+          ref={promptRef}
           value={draft.prompt}
           onChange={(prompt) => studio.update({ prompt })}
           mentions={
@@ -627,17 +700,7 @@ export function Composer(props: ComposerProps) {
                 )
               : t('Describe the video you want to create')
           }
-          placeholderExample={
-            draft.mode === 'reference'
-              ? t(
-                  'Type @ to mention an uploaded file, e.g. use the motion of @{{video}} and the character in @{{image}}.',
-                  {
-                    video: localizeMentions('@视频1', language).slice(1),
-                    image: localizeMentions('@图片1', language).slice(1),
-                  }
-                )
-              : undefined
-          }
+          placeholderExample={mentionTip}
           examples={
             draft.mode === 'frames'
               ? [

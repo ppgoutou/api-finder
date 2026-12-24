@@ -16,7 +16,6 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { Clock } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -111,9 +110,9 @@ export function ParamsPopover(props: ParamsPopoverProps) {
         render={
           <Button
             type='button'
-            variant='ghost'
-            size='sm'
-            className='h-8 gap-1.5 rounded-full px-2.5 text-xs'
+            variant='secondary'
+            size='lg'
+            className='text-foreground text-body-sm h-9 px-3'
           />
         }
       >
@@ -122,10 +121,12 @@ export function ParamsPopover(props: ParamsPopoverProps) {
         <span className='text-muted-foreground'>·</span>
         {draft.resolution.toUpperCase()}
         <span className='text-muted-foreground'>·</span>
-        <Clock className='size-3.5' aria-hidden />
         {t('{{seconds}}s', { seconds: draft.seconds })}
         <span className='text-muted-foreground'>·</span>
-        {t('{{count}} video(s)', { count: draft.count })}
+        <span aria-hidden>×{draft.count}</span>
+        <span className='sr-only'>
+          {t('{{count}} video(s)', { count: draft.count })}
+        </span>
       </PopoverTrigger>
       <PopoverContent align='start' className='flex w-80 flex-col gap-4'>
         <div className='flex flex-col gap-1.5'>

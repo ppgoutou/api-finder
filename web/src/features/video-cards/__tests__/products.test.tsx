@@ -66,9 +66,10 @@ test('an account outside the card pool sees neither product switch nor panels', 
 
 test('on a page the tiles link to each product and mark the one shown', () => {
   render(<ProductSwitch value='cards' />)
-  expect(
-    screen.getByRole('link', { name: /Standard models/ })
-  ).toHaveAttribute('href', '/pricing')
+  expect(screen.getByRole('link', { name: /Standard models/ })).toHaveAttribute(
+    'href',
+    '/pricing'
+  )
   const current = screen.getByRole('link', { name: /Fun video cards/ })
   expect(current).toHaveAttribute('href', '/video-cards')
   expect(current).toHaveAttribute('aria-current', 'page')
@@ -84,9 +85,23 @@ test('in the studio a tile changes the product, and the shown one does nothing',
   expect(onChange).toHaveBeenCalledWith('cards')
 })
 
+test('in the studio each tile shows what there is to spend on its product', () => {
+  render(
+    <ProductSwitch
+      value='cards'
+      onChange={() => {}}
+      funds={{ standard: '$12.40', cards: '12' }}
+    />
+  )
+  expect(screen.getByRole('button', { name: /Standard/ })).toHaveTextContent(
+    '$12.40'
+  )
+  expect(screen.getByRole('button', { name: /Fun video/ })).toHaveTextContent(
+    /12$/
+  )
+})
+
 test('the wallet names each model of the pool once, by its official name', () => {
   render(<WalletProducts quota={1} onRedeem={() => {}} />)
-  expect(
-    screen.getByText('Fun video card models: MAGI-2')
-  ).toBeInTheDocument()
+  expect(screen.getByText('Fun video card models: MAGI-2')).toBeInTheDocument()
 })

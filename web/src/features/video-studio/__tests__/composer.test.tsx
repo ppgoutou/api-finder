@@ -250,7 +250,7 @@ describe('Composer', () => {
     const modes = within(screen.getByRole('group', { name: 'Mode' }))
       .getAllByRole('button')
       .map((button) => button.textContent)
-    expect(modes).toEqual(['Text to video', 'All-in-one reference'])
+    expect(modes).toEqual(['Text to video', 'Reference'])
   })
 
   it('leaves out the video count for a model that takes no reference videos', () => {
@@ -296,9 +296,10 @@ describe('Composer', () => {
       />
     )
 
-    expect(
-      screen.getByRole('button', { name: 'All-in-one reference' })
-    ).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Reference' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    )
     await user.click(screen.getByRole('button', { name: 'Generate video' }))
 
     await waitFor(() => expect(createMock).toHaveBeenCalledOnce())
@@ -439,9 +440,9 @@ describe('Composer', () => {
     expect(
       screen.getAllByRole('menuitemradio').map((item) => item.textContent)
     ).toEqual([
-      'seedance-2.04–15s · up to 4K¥0.15/s',
-      'seedance-2.54–30s · up to 1080P¥0.15/s',
-      'seedance2.0-720p-P5–15s · up to 720P¥0.15/s',
+      'seedance-2.0Resolution 480P–4KVideo duration 4–15 sReference images 9¥0.15/s',
+      'seedance-2.5Resolution 480P–1080PVideo duration 4–30 sReference images 9¥0.15/s',
+      'seedance2.0-720p-PResolution 720PVideo duration 5–15 sReference images 9¥0.15/s',
     ])
     await user.click(
       screen.getByRole('menuitemradio', { name: /^seedance2.0-720p-P/ })
@@ -532,25 +533,6 @@ describe('Composer', () => {
     ).toBeInTheDocument()
   })
 
-  it('heads the models of each plaza category with the category name', async () => {
-    studioModels.current = [
-      { ...studioModels.current[1], group: 'Seedance 2.5' },
-      { ...studioModels.current[0], group: 'Seedance 2.0' },
-      { ...studioModels.current[2], group: '' },
-    ]
-    const user = userEvent.setup()
-    render(<Composer onSubmitted={vi.fn()} />)
-
-    await user.click(screen.getByRole('button', { name: /^Model:/ }))
-
-    expect(screen.getByText('Seedance 2.5')).toBeInTheDocument()
-    expect(screen.getByText('Seedance 2.0')).toBeInTheDocument()
-    const items = screen.getAllByRole('menuitemradio')
-    expect(items[0]).toHaveTextContent(/^seedance-2\.5/)
-    expect(items[1]).toHaveTextContent(/^seedance-2\.0/)
-    expect(items[2]).toHaveTextContent(/^seedance2\.0-720p-P/)
-  })
-
   it('marks the models the plaza recommends in the model menu', async () => {
     studioModels.current = [
       { ...studioModels.current[1], recommended: true },
@@ -564,6 +546,20 @@ describe('Composer', () => {
     const items = screen.getAllByRole('menuitemradio')
     expect(items[0]).toHaveTextContent('Recommended')
     expect(items[1]).not.toHaveTextContent('Recommended')
+  })
+
+  it('marks no model as recommended when all of them are', async () => {
+    studioModels.current = studioModels.current.map((model) => ({
+      ...model,
+      recommended: true,
+    }))
+    const user = userEvent.setup()
+    render(<Composer onSubmitted={vi.fn()} />)
+
+    await user.click(screen.getByRole('button', { name: /^Model:/ }))
+
+    expect(screen.getAllByRole('menuitemradio')).toHaveLength(3)
+    expect(screen.queryByText('Recommended')).not.toBeInTheDocument()
   })
 
   it('keeps each model name of the model menu on a single line', async () => {
@@ -660,7 +656,7 @@ describe('Composer video cards', () => {
       screen.getByRole('textbox', { name: 'Video prompt' }),
       'a cat runs'
     )
-    await user.click(screen.getByRole('button', { name: 'Generate video' }))
+    await user.click(screen.getByRole('button', { name: 'Get cards' }))
 
     expect(
       await screen.findByRole('dialog', {
@@ -685,6 +681,20 @@ describe('Composer video cards', () => {
     expect(screen.getByText('¥0.75')).toBeVisible()
   })
 
+  it('opens the way to more cards before the prompt is written', async () => {
+    Object.assign(videoCards, { open: true, cards: 0 })
+    const user = userEvent.setup()
+    render(<Composer onSubmitted={vi.fn()} initialModel='seedance-2.0' />)
+
+    await user.click(screen.getByRole('button', { name: 'Get cards' }))
+
+    expect(
+      await screen.findByRole('dialog', {
+        name: 'Video cards pay here, not your balance',
+      })
+    ).toBeVisible()
+  })
+
   it('lists only the models of the product on screen', async () => {
     Object.assign(videoCards, { open: true, cards: 9 })
     const user = userEvent.setup()
@@ -695,6 +705,8 @@ describe('Composer video cards', () => {
     const listed = await screen.findAllByRole('menuitemradio')
     expect(listed).toHaveLength(1)
     expect(listed[0]).toHaveTextContent('seedance-2.0')
+    // 2 cards, but 3 at 1080P.
+    expect(listed[0]).toHaveTextContent('2–3 cards/video')
   })
 
   it('lists the cards each resolution takes', async () => {
@@ -767,12 +779,12 @@ describe('Composer prompt length guide', () => {
 })
 
 describe('Composer prompt card layout', () => {
-  it('shows the placeholder and its example line in the empty prompt box, and hides them once typing starts', async () => {
+  it('shows the placeholder in the empty prompt box and hides it once typing starts', async () => {
     const user = userEvent.setup()
     render(<Composer onSubmitted={vi.fn()} />)
     const placeholder = screen.getByTestId('prompt-placeholder')
     expect(placeholder).toHaveTextContent(
-      /^Describe the video you want to createType @ to mention/
+      /^Describe the video you want to create/
     )
 
     await user.type(
@@ -783,18 +795,39 @@ describe('Composer prompt card layout', () => {
     expect(screen.queryByTestId('prompt-placeholder')).toBeNull()
   })
 
-  it('keeps the reference retention note in the card footer after typing', async () => {
+  it('keeps the prompt advice, mentions and file rules behind the tips button', async () => {
     const user = userEvent.setup()
     render(<Composer onSubmitted={vi.fn()} />)
+    expect(screen.queryByText(/Reference files are deleted/)).toBeNull()
 
-    await user.type(
-      screen.getByRole('textbox', { name: 'Video prompt' }),
-      'a cat'
-    )
+    await user.click(screen.getByRole('button', { name: 'Tips' }))
 
-    expect(screen.getByTestId('composer-card')).toHaveTextContent(
-      /Reference files are kept for \d+ days/
+    const tips = within(await screen.findByRole('list'))
+      .getAllByRole('listitem')
+      .map((tip) => tip.textContent)
+    expect(tips).toEqual([
+      expect.stringMatching(/^Seedance works best/),
+      expect.stringMatching(/^Type @ to mention/),
+      expect.stringMatching(/^Reference files are deleted after \d+ days/),
+      'Uploading needs a positive balance',
+    ])
+  })
+
+  it('starts a mention at the caret from the @ button', async () => {
+    const user = userEvent.setup()
+    render(<Composer onSubmitted={vi.fn()} />)
+    await uploadImage(user)
+    const prompt = screen.getByRole('textbox', { name: 'Video prompt' })
+    await user.type(prompt, 'the cat in ')
+
+    await user.click(
+      screen.getByRole('button', { name: 'Mention a reference' })
     )
+    expect(screen.getByRole('option', { name: /@Image1/ })).toBeInTheDocument()
+    await waitFor(() => expect(prompt).toHaveFocus())
+    await user.keyboard('{Enter}')
+
+    expect(prompt).toHaveValue('the cat in @Image1 ')
   })
 })
 
@@ -873,9 +906,7 @@ describe('Composer modes', () => {
     render(<Composer onSubmitted={vi.fn()} />)
     await uploadImage(user)
     await user.click(screen.getByRole('button', { name: 'Text to video' }))
-    await user.click(
-      screen.getByRole('button', { name: 'All-in-one reference' })
-    )
+    await user.click(screen.getByRole('button', { name: 'Reference' }))
     expect(screen.getByText('@Image1')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Text to video' }))
     await user.type(

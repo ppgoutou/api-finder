@@ -16,7 +16,6 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { ChevronDown } from 'lucide-react'
 import { useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -126,16 +125,15 @@ export function RatioPicker(props: RatioPickerProps) {
         render={
           <Button
             type='button'
-            variant='ghost'
-            size='sm'
+            variant='secondary'
+            size='lg'
             aria-label={`${t('Aspect ratio')}: ${label}`}
-            className='h-8 gap-1.5 rounded-full px-2.5 text-xs'
+            className='text-foreground text-body-sm h-9 px-3'
           />
         }
       >
         <RatioIcon ratio={props.value} />
         {label}
-        <ChevronDown className='size-3.5 opacity-60' aria-hidden />
       </PopoverTrigger>
       <PopoverContent align='start' className='flex w-auto flex-col gap-2 p-2'>
         <span className='text-muted-foreground px-1 text-xs font-medium'>

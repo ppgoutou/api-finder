@@ -26,7 +26,6 @@ import { QuickTopupDialog } from '@/features/wallet/components/quick-topup-dialo
 import { toIntlLocale } from '@/i18n/languages'
 import { trackEvent } from '@/lib/analytics'
 import { formatNumber } from '@/lib/format'
-import { getLobeIcon } from '@/lib/lobe-icon'
 import { useAuthStore } from '@/stores/auth-store'
 
 import {
@@ -64,7 +63,8 @@ import type { StudioDraft } from '../types'
 import { ChoiceMenu } from './choice-menu'
 import { ComposerCard } from './composer-card'
 import { FileProblems } from './file-notes'
-import { PromptInput } from './prompt-input'
+import { ModelMenu } from './model-menu'
+import { PromptInput, type PromptInputHandle } from './prompt-input'
 import { RatioIcon } from './ratio-picker'
 import { RecentDrafts } from './recent-drafts'
 import { REFERENCES_BESIDE_PROMPT, ReferencePanel } from './reference-panel'
@@ -132,6 +132,7 @@ export function ImageComposer(props: ImageComposerProps) {
     : 'No image model is available'
   const guide = promptGuide(model?.name, model?.promptMaxLength)
   const hintId = useId()
+  const promptRef = useRef<PromptInputHandle>(null)
   if (!problem && model && promptLength(draft.prompt) > guide.maxLength) {
     problem = PROMPT_TOO_LONG
   }
@@ -139,6 +140,17 @@ export function ImageComposer(props: ImageComposerProps) {
     problem =
       'This model is temporarily unavailable and under maintenance. Please switch to another model.'
   }
+  const takesReferences =
+    plugin?.maxReferences !== 0 || draft.references.length > 0
+  const mentionTip = t(
+    'Type @ to mention an uploaded image, e.g. put the character in @{{image}} on a beach.',
+    {
+      image: localizeMentions(
+        '@图片1',
+        i18n.resolvedLanguage || i18n.language
+      ).slice(1),
+    }
+  )
   const problemParams = { max: formatNumber(guide.maxLength, locale) }
 
   const addReferences = (files: File[]) => {
@@ -187,25 +199,23 @@ export function ImageComposer(props: ImageComposerProps) {
         saved={studio.stored}
         onClear={studio.clear}
         onFiles={addReferences}
+        onMention={
+          takesReferences ? () => promptRef.current?.startMention() : undefined
+        }
+        mentionTip={takesReferences ? mentionTip : undefined}
         files={<FileProblems assets={draft.references} />}
         toolbar={
           <>
             {model && (
-              <ChoiceMenu
+              <ModelMenu
                 label={t('Model')}
                 value={model.name}
+                fallbackIcon={ImageIcon}
                 options={models.map((option) => ({
                   value: option.name,
                   label: option.label ?? option.name,
-                  group: option.group,
-                  badge: option.recommended ? t('Recommended') : undefined,
-                  icon: option.icon ? (
-                    <span className='flex size-4 shrink-0 items-center justify-center'>
-                      {getLobeIcon(option.icon, 16)}
-                    </span>
-                  ) : (
-                    <ImageIcon className='size-3.5' aria-hidden />
-                  ),
+                  icon: option.icon,
+                  recommended: option.recommended,
                   unavailableLabel: option.unavailable
                     ? t('Under maintenance')
                     : undefined,
@@ -252,6 +262,7 @@ export function ImageComposer(props: ImageComposerProps) {
             <ChoiceMenu
               label={t('Images')}
               value={String(draft.count)}
+              triggerText={`×${draft.count}`}
               options={Array.from(
                 { length: STUDIO_MAX_IMAGE_COUNT },
                 (_, index) => ({
@@ -304,7 +315,7 @@ export function ImageComposer(props: ImageComposerProps) {
           )
         }
       >
-        {(plugin?.maxReferences !== 0 || draft.references.length > 0) && (
+        {takesReferences && (
           <ReferencePanel
             references={draft.references}
             accept={ASSET_ACCEPT.image}
@@ -313,6 +324,7 @@ export function ImageComposer(props: ImageComposerProps) {
           />
         )}
         <PromptInput
+          ref={promptRef}
           value={draft.prompt}
           onChange={(prompt) => studio.update({ prompt })}
           mentions={labelReferences(draft.references).map(
@@ -323,15 +335,7 @@ export function ImageComposer(props: ImageComposerProps) {
             })
           )}
           placeholder={t('Describe the image you want to create')}
-          placeholderExample={t(
-            'Type @ to mention an uploaded image, e.g. put the character in @{{image}} on a beach.',
-            {
-              image: localizeMentions(
-                '@图片1',
-                i18n.resolvedLanguage || i18n.language
-              ).slice(1),
-            }
-          )}
+          placeholderExample={mentionTip}
           examples={[
             t(
               'A cozy cabin in a snowy forest at dusk, warm light in the windows, watercolor style'

@@ -5741,7 +5741,6 @@
     "Redirects to {{model}}": "{{model}} にリダイレクト",
     "Reduces cache hit rate": "キャッシュヒット率が低下します",
     "Reduces repeated wording": "同じ表現の繰り返しを抑えます",
-    "Reference files are kept for {{days}} days and then deleted automatically. Uploading requires a positive balance.": "参照素材は {{days}} 日間保存され、その後自動で削除されます。アップロードには残高が必要です。",
     "Reference generation": "参照生成",
     "Reference image (optional)": "参照画像（任意）",
     "Reference video": "参考動画",
@@ -8973,7 +8972,6 @@
     "Your video is ready": "動画ができました",
     "{{count}} generating": "生成中 {{count}}",
     "{{name}} is {{size}} MB. Images can be up to 10 MB, videos up to 50 MB and audio up to 15 MB.": "{{name}} は {{size}} MB です。上限は画像 10 MB、動画 50 MB、音声 15 MB です。",
-    "{{shortest}}–{{longest}}s · up to {{resolution}}": "{{shortest}}～{{longest}} 秒・最大 {{resolution}}",
     "Could not delete the work": "作品を削除できませんでした",
     "Keep creation prompts": "作成プロンプトを保存",
     "Keeps the prompt and settings of works made on the creation page, so users see them on every device. Turn it on only after the privacy policy says so and any notice period in it has passed.": "作成ページの作品のプロンプトと設定を保存し、どの端末でも表示します。プライバシーポリシーに明記し、告知期間が過ぎてから有効にしてください。",
@@ -8981,7 +8979,6 @@
     "The image is removed from your works in this browser, and its prompt from our servers if it is kept there. Its usage record is kept.": "画像はこのブラウザの作品から削除され、サーバーに保存されたプロンプトも削除されます。利用記録は残ります。",
     "The video has been deleted.": "動画は削除されました。",
     "Account": "アカウント",
-    "All-in-one reference": "オールインワン参照",
     "Balance {{amount}}, open the wallet": "残高 {{amount}}、ウォレットを開く",
     "Cheapest first": "安い順",
     "Developer": "開発者",
@@ -10466,7 +10463,6 @@
     "Each video": "動画1本",
     "No model is sold per video right now": "現在、動画単位のモデルはありません",
     "Top up your balance or get video cards before uploading reference files.": "参照素材をアップロードするには、先にチャージするか動画カードを入手してください。",
-    "Reference files are kept for {{days}} days and then deleted automatically. Uploading requires a positive balance or video cards.": "参照素材は {{days}} 日間保存され、その後自動で削除されます。アップロードには残高または動画カードが必要です。",
     "No pack is on offer right now.": "現在交換できるパックはありません。",
     "Cards received": "カード獲得",
     "Cards taken back by the site": "サイトによる回収",
@@ -10793,6 +10789,13 @@
     "No other line is tried after this long. 0 sets no limit.": "この時間を過ぎると別の回線を試しません。0 で無制限。",
     "Sent when one model has this many margin refusals in an hour. 0 turns this off.": "1 つのモデルで 1 時間の利益率による拒否がこの件数に達すると通知します。0 でオフ。",
     "Cannot be shorter than the count reset above": "上のカウントリセット間隔より短くできません",
-    "Enter a non-negative number or leave empty": "0 以上の数を入力するか、空欄にしてください"
+    "Enter a non-negative number or leave empty": "0 以上の数を入力するか、空欄にしてください",
+    "Get cards": "カードを入手",
+    "Reference": "参照",
+    "≈ {{count}} min": "約 {{count}} 分",
+    "{{min}}–{{max}} cards/video": "{{min}}–{{max}} 枚/本",
+    "Reference files are deleted after {{days}} days": "参照素材は {{days}} 日後に自動で削除されます",
+    "Uploading needs a positive balance": "アップロードには残高が必要です",
+    "Uploading needs a positive balance or video cards": "アップロードには残高または動画カードが必要です"
   }
 }
