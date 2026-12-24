@@ -45,12 +45,12 @@ export const ROUTE_MODES: {
   {
     value: 'weighted',
     label: 'Split by weight',
-    hint: 'Requests are shared among the lines by weight; equal when all weights are 0.',
+    hint: 'Requests are shared among the lines by weight; equal when all weights are 0. Lines under the success floor are tried last.',
   },
   {
     value: 'tiered',
     label: 'Tiers with weights',
-    hint: 'Lines of the lowest tier share requests by weight; once all of them failed, the next tier takes over.',
+    hint: 'Lines of the lowest tier share requests by weight; once all of them failed, the next tier takes over. Lines under the success floor are tried last.',
   },
   {
     value: 'cost',

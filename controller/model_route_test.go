@@ -506,7 +506,8 @@ func TestRouteMarginFloorHoldsOnPluginDefaults(t *testing.T) {
 
 // TestCostRouteWeighsSuccessAgainstCost checks a cost-first route treats
 // lines costing within the tolerance of the cheapest as equally cheap, ranked
-// by success rate, and sends a line under the success floor to the back.
+// by success rate, and sends a line under the success floor to the back, as
+// weighted and tiered routes do.
 func TestCostRouteWeighsSuccessAgainstCost(t *testing.T) {
 	settings := *system_setting.GetModelRouteSettings()
 	t.Cleanup(func() {
@@ -544,6 +545,19 @@ func TestCostRouteWeighsSuccessAgainstCost(t *testing.T) {
 	assert.Equal(t, [][]int{{2}, {3}, {1}}, order(), "a line under the success floor over enough attempts goes last, whatever it costs")
 	system_setting.GetModelRouteSettings().SuccessFloorPercent = 0
 	assert.Equal(t, [][]int{{2}, {1}, {3}}, order(), "a floor of 0 leaves it among the equally cheap, ranked by success")
+
+	route = model.ModelRoute{Mode: model.RouteModeWeighted, Lines: []model.ModelRouteLine{{ChannelID: 1, Weight: 4}, {ChannelID: 2, Weight: 6}, {ChannelID: 3}}}
+	assert.Equal(t, [][]int{{1, 2, 3}}, order(), "a floor of 0 leaves a weighted route one tier")
+	system_setting.GetModelRouteSettings().SuccessFloorPercent = 80
+	assert.Equal(t, [][]int{{2, 3}, {1}}, order(), "a weighted line under the floor waits behind the others; one with too few attempts stays")
+	route.Mode = model.RouteModeTiered
+	route.Lines[1].Tier, route.Lines[2].Tier = 2, 3
+	assert.Equal(t, [][]int{{2}, {3}, {1}}, order(), "a first-tier line under the floor goes behind every tier")
+	record(2, 0, 10)
+	assert.Equal(t, [][]int{{3}, {1}, {2}}, order(), "lines under the floor keep their tiers among themselves")
+	record(3, 0, 10)
+	route.Mode = model.RouteModeWeighted
+	assert.Equal(t, [][]int{{1, 2, 3}}, order(), "with every line under the floor the split by weight stays")
 }
 
 // TestRouteGroupsBackupShareAndWalletPause routes one model over two lines

@@ -812,7 +812,7 @@ export type ModelRouteSettings = {
   min_margin_percent: number
   /** Margin refusals of one model in an hour that alert Feishu; 0 is off. */
   margin_alert_per_hour: number
-  /** Cost-first: success rate under which a line goes last; 0 is off. */
+  /** Cost-first, weighted and tiered: success rate under which a line goes last; 0 is off. */
   success_floor_percent: number
   /** Attempts a line needs in the window before the success floor applies. */
   success_floor_min_requests: number
