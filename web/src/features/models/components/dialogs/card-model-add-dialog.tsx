@@ -51,6 +51,7 @@ import {
   useVideoCardSettings,
 } from '@/features/video-cards/hooks/use-video-card-settings'
 import {
+  mayKeepForTesters,
   newPoolRow,
   offersCards,
   poolItem,
@@ -96,8 +97,13 @@ export function CardModelAddDialog(props: {
   // It went live a moment ago, and its price may still be on its way here.
   const unpriced = joined !== undefined && !model
   const fresh = model && newPoolRow(model)
+  const startsWithTesters = joined?.testers_only ?? fresh?.testersOnly ?? false
+  const testersChoosable =
+    !!fresh &&
+    mayKeepForTesters({ model: fresh.model, testersOnly: startsWithTesters })
+  // A choice made for another model does not carry over to one without it.
   const testersOnly =
-    testersChoice ?? joined?.testers_only ?? fresh?.testersOnly ?? false
+    (testersChoosable ? testersChoice : undefined) ?? startsWithTesters
   let row: PoolRow | null = null
   if (fresh) {
     row = {
@@ -258,7 +264,7 @@ export function CardModelAddDialog(props: {
               {t('Offer at least one resolution')}
             </p>
           )}
-          {settings && !settings.open_to_all && (
+          {settings && !settings.open_to_all && testersChoosable && (
             <div className='flex items-center gap-2'>
               <Switch
                 id={`${id}-testers`}

@@ -209,6 +209,10 @@ describe('models paid with video cards', () => {
     await user.click(await screen.findByRole('combobox', { name: 'Model' }))
     expect(screen.queryByRole('option', { name: /model-a/ })).toBeNull()
     await user.click(await screen.findByRole('option', { name: /model-b/ }))
+    // Customers buy it already, so it cannot be kept for the testers.
+    expect(
+      screen.queryByRole('switch', { name: 'Testers only for now' })
+    ).toBeNull()
     await user.click(screen.getByRole('combobox', { name: 'model-b 1080p' }))
     await user.click(await screen.findByRole('option', { name: '2 cards' }))
     await user.click(screen.getByRole('button', { name: 'Add model' }))
@@ -252,13 +256,15 @@ describe('models paid with video cards', () => {
     )
   })
 
-  test('keeps a model for testers only after a yes, and its cards as they are', async () => {
+  test('keeps a card model for testers only after a yes, and its cards as they are', async () => {
+    const pool = [...SETTINGS.pool, { model: 'model-c-card', cards: 2 }]
+    settings = { ...SETTINGS, pool }
     const user = userEvent.setup()
     show(<CardModelsSection />)
 
     await user.click(
       await screen.findByRole('switch', {
-        name: 'Keep model-a for testers only',
+        name: 'Keep model-c-card for testers only',
       })
     )
     const dialog = await screen.findByRole('alertdialog')
@@ -269,10 +275,27 @@ describe('models paid with video cards', () => {
 
     await waitFor(() =>
       expect(saved).toEqual([
-        { ...SETTINGS.pool[0], testers_only: true },
-        SETTINGS.pool[1],
+        ...SETTINGS.pool,
+        { ...pool[2], testers_only: true },
       ])
     )
+  })
+
+  test('has no testers switch for a model customers already buy, unless it is on', async () => {
+    settings = {
+      ...SETTINGS,
+      pool: [SETTINGS.pool[0], { ...SETTINGS.pool[1], testers_only: true }],
+    }
+    show(<CardModelsSection />)
+
+    expect(
+      await screen.findByRole('switch', {
+        name: 'Keep model-gone for testers only',
+      })
+    ).toBeChecked()
+    expect(
+      screen.getAllByRole('switch', { name: /testers only/ })
+    ).toHaveLength(1)
   })
 
   test('has no testers switch once cards are open to everyone', async () => {

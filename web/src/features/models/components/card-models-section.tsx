@@ -51,6 +51,7 @@ import {
 } from '@/features/video-cards/hooks/use-video-card-settings'
 import {
   type CardPrices,
+  mayKeepForTesters,
   offersCards,
   poolItem,
   poolRow,
@@ -164,7 +165,10 @@ function CardModelRows(props: {
   changes: Record<string, number> | undefined
   onChange: (resolution: string, cards: number) => void
   onRemove: () => void
-  /** Missing once video cards are open to everyone, when it has no effect. */
+  /**
+   * Missing for a model customers already buy, and once video cards are open
+   * to everyone, when it has no effect.
+   */
   onTestersOnly?: (testersOnly: boolean) => void
 }) {
   const { t } = useTranslation()
@@ -528,10 +532,10 @@ export function CardModelsSection() {
                     })
                   }
                   onTestersOnly={
-                    settings.open_to_all
-                      ? undefined
-                      : (testersOnly) =>
+                    !settings.open_to_all && mayKeepForTesters(row)
+                      ? (testersOnly) =>
                           setVisibility({ model: row.model, name, testersOnly })
+                      : undefined
                   }
                 />
               )

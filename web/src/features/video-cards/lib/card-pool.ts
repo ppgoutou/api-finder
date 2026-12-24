@@ -63,6 +63,21 @@ export function poolRow(
   }
 }
 
+/** Whether the model is made for video cards by its name, as the server tells. */
+function madeForCards(modelName: string): boolean {
+  return modelName.endsWith('-card')
+}
+
+/**
+ * Whether a model may be kept for the testers. One already on sale to customers
+ * may not: they would lose it at once, partners who call it by API too.
+ */
+export function mayKeepForTesters(
+  row: Pick<PoolRow, 'model' | 'testersOnly'>
+): boolean {
+  return row.testersOnly === true || madeForCards(row.model)
+}
+
 /**
  * The row of a model about to join: one card a video at every resolution. One
  * made for video cards by its name starts with the testers alone; any other is
@@ -73,7 +88,7 @@ export function newPoolRow(model: PerVideoModel): PoolRow {
     {
       model: model.model,
       cards: 1,
-      testers_only: model.model.endsWith('-card'),
+      testers_only: madeForCards(model.model),
     },
     [model]
   )
