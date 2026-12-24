@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/QuantumNous/new-api/constant"
+	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -142,26 +143,30 @@ func TestTaskDurationBounds(t *testing.T) {
 }
 
 func TestValidateTaskPromptLength(t *testing.T) {
-	atLimit := strings.Repeat("猫", MaxTaskPromptLength)
+	atLimit := strings.Repeat("猫", operation_setting.MaxTaskPromptLength)
 	for _, tc := range []struct {
 		name    string
 		request any
 		model   string
 		wantErr bool
 	}{
-		{"legacy request at the limit", TaskSubmitReq{Prompt: atLimit}, "magi-2-MF", false},
-		{"legacy request one over", TaskSubmitReq{Prompt: atLimit + "猫"}, "magi-2-MF", true},
+		{"legacy request at the limit", TaskSubmitReq{Prompt: atLimit}, "nanobanana-2-MF", false},
+		{"legacy request one over", TaskSubmitReq{Prompt: atLimit + "猫"}, "nanobanana-2-MF", true},
 		{"decoded body one over", map[string]any{"prompt": atLimit + "a"}, "", true},
 		{"surrounding spaces are not counted", map[string]any{"prompt": "  " + atLimit + "\n"}, "", false},
-		{"seedance at its limit", map[string]any{"prompt": strings.Repeat("猫", 8000)}, "seedance-2.0-YH", false},
+		{"seedance at its limit", map[string]any{"prompt": strings.Repeat("猫", 8000)}, "seedance-2.5-stable-YH", false},
 		{"seedance one over", map[string]any{"prompt": strings.Repeat("猫", 8001)}, "C-seedance-2.0", true},
+		{"a model's own limit wins over its family's", map[string]any{"prompt": strings.Repeat("猫", 4000)}, "seedance-2.0-fast-YH", false},
+		{"seedance 2.0 fast one over", map[string]any{"prompt": strings.Repeat("猫", 4001)}, "seedance-2.0-fast-YH", true},
+		{"magi-2 at its limit", map[string]any{"prompt": strings.Repeat("猫", 15000)}, "magi-2-MF", false},
+		{"magi-2 one over", map[string]any{"prompt": strings.Repeat("猫", 15001)}, "magi-2-MF", true},
 		{"wan3 at its limit", map[string]any{"prompt": strings.Repeat("猫", 8000)}, "wan3-YH", false},
 		{"wan 3.0 one over", map[string]any{"prompt": strings.Repeat("猫", 8001)}, "D-wan-3.0-P", true},
 		{"happywan at its limit", map[string]any{"prompt": strings.Repeat("猫", 10000)}, "happywan-AM", false},
-		{"happywan one over", map[string]any{"prompt": strings.Repeat("猫", 10001)}, "happywan-YH", true},
+		{"happywan one over", map[string]any{"prompt": strings.Repeat("猫", 10001)}, "happywan-AM", true},
 		{"muse video 2 x at its limit", map[string]any{"prompt": strings.Repeat("猫", 25000)}, "muse-video-2-x-MF", false},
 		{"muse video 2 x one over", map[string]any{"prompt": strings.Repeat("猫", 25001)}, "muse-video-2-x-MF", true},
-		{"other muse line one over the default", map[string]any{"prompt": atLimit + "猫"}, "muse-video-2-MF", true},
+		{"other muse line one over its own limit", map[string]any{"prompt": strings.Repeat("猫", 10001)}, "muse-video-2-MF", true},
 		{"seedream 5.5 at its limit", map[string]any{"prompt": strings.Repeat("猫", 1900)}, "seedream-5.5-MF", false},
 		{"seedream 5.5 one over", map[string]any{"prompt": strings.Repeat("猫", 1901)}, "seedream-5.5-MF", true},
 		{"body without a prompt", map[string]any{"model": "m"}, "m", false},

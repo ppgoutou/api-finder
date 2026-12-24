@@ -19,8 +19,8 @@ For commercial licensing, please contact support@quantumnous.com
 
 /**
  * Longest prompt the studio accepts for a model without a limit of its own,
- * in Unicode characters. The gateway holds task prompts to the same per-model
- * numbers (TaskPromptMaxLength in relay/common/relay_utils.go).
+ * in Unicode characters. The pricing list carries the gateway's limit per
+ * model; this and the family limits below cover names it does not list.
  */
 export const STUDIO_PROMPT_MAX_LENGTH = 5000
 
@@ -29,7 +29,7 @@ export const STUDIO_PROMPT_MAX_LENGTH = 5000
  * pasted prompt stays whole and the counter shows how much to cut, instead
  * of the box dropping the end silently.
  */
-export const PROMPT_INPUT_CAP = 30000
+export const PROMPT_INPUT_CAP = 60000
 
 /** Prompt length as the gateway counts it: Unicode characters, trimmed. */
 export function promptLength(prompt: string): number {
@@ -52,10 +52,22 @@ export interface PromptGuide {
 }
 
 /**
- * Prompt length advice for a model, matched on its family name since the
+ * Prompt length advice for a model: the limit the pricing list states for it,
+ * or else its family's.
+ */
+export function promptGuide(
+  modelName: string | undefined,
+  statedMaxLength?: number
+): PromptGuide {
+  const guide = familyPromptGuide(modelName)
+  return statedMaxLength ? { ...guide, maxLength: statedMaxLength } : guide
+}
+
+/**
+ * Prompt length advice for a model family, matched on its family name since the
  * catalog names carry supplier line prefixes ("C-seedance-2.0", "D-wan-3.0-P").
  */
-export function promptGuide(modelName: string | undefined): PromptGuide {
+function familyPromptGuide(modelName: string | undefined): PromptGuide {
   const name = (modelName ?? '').toLowerCase()
   // Seedream 5.5 rejects prompts longer than 1900 characters.
   if (name.includes('seedream-5.5')) {

@@ -30,6 +30,7 @@ describe('promptGuide', () => {
     ['happywan-YH', 10000, /^Wan/],
     ['wan2.5-i2v', 5000, /^Wan/],
     ['magi-2-MF', 5000, undefined],
+    ['nanobanana-2-MF', 5000, undefined],
     ['muse-video-2-x-MF', 25000, undefined],
     ['muse-video-2-MF', 5000, undefined],
     ['H-MiniMax-H3-Fast', 2000, /^MiniMax/],
@@ -45,6 +46,12 @@ describe('promptGuide', () => {
       else expect(guide.hint).toBeUndefined()
     }
   )
+
+  it('takes the limit the pricing list states over the family limit', () => {
+    const guide = promptGuide('seedance-2.0-fast-YH', 4000)
+    expect(guide.maxLength).toBe(4000)
+    expect(guide.hint).toMatch(/^Seedance/)
+  })
 
   it('counts a prompt in Unicode characters after trimming, as the gateway does', () => {
     expect(promptLength('  猫😀a  ')).toBe(3)

@@ -68,6 +68,11 @@ const upstreamAutoKeyGroup = "auto"
 // is not a price and never takes part in price comparisons.
 const upstreamStateField = "supplier_state"
 
+// upstreamPromptLimitField is stamped on the supplier row of a model whose
+// catalog states the longest prompt it takes, in characters. It never takes
+// part in price comparisons; syncUpstreamPromptLimits reads it.
+const upstreamPromptLimitField = "prompt_max_length"
+
 // upstreamComparedFields are the per-model fields a price check compares.
 var upstreamComparedFields = append(slices.Clone(upstreamPriceFields), upstreamKeyGroupRatioField)
 
@@ -1256,6 +1261,7 @@ func checkUpstreamPricesOf(ctx context.Context, only []string) (upstreamPriceChe
 	notifyUpstreamCostRises(rises, snapshots)
 	gone := upstreamGoneLines(lines, snapshots)
 	notifyUpstreamGoneLines(gone)
+	syncUpstreamPromptLimits(rows, snapshots)
 	restoreUpstreamUnavailableModels(lines)
 	return upstreamPriceCheckResult{Rows: rows, Applied: applied, Adapted: adapted, Waiting: waiting, Lowered: lowered, Rises: len(rises), Gone: len(gone)}, nil
 }

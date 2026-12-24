@@ -38,6 +38,9 @@ type maxforaiPricing struct {
 				Price      float64 `json:"price"`
 			} `json:"tiers"`
 		} `json:"pricing"`
+		Controls struct {
+			PromptMaxLength float64 `json:"prompt_max_length"`
+		} `json:"controls"`
 		Health struct {
 			Status string `json:"status"`
 		} `json:"health"`
@@ -132,6 +135,7 @@ func fetchMaxforaiPricing(ctx context.Context, baseURL, key string, served []str
 		}
 
 		keyed := addPluginSupplierRows(models, meta, served, entry.Model, tiers, quantities...)
+		stampUpstreamPromptLimit(models, keyed, entry.Controls.PromptMaxLength)
 		if slices.Contains(maxforaiDownStates, entry.Health.Status) {
 			for _, name := range keyed {
 				models[name][upstreamStateField] = entry.Health.Status

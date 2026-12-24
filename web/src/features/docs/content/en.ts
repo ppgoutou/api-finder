@@ -241,7 +241,7 @@ Models differ in resolution, duration and billing, see Choosing a model, Image g
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
 | \`model\` | \`string\` | Yes | Model name, see Choosing a model |
-| \`prompt\` | \`string\` | Yes | Video description, not empty, at most 5000 characters |
+| \`prompt\` | \`string\` | Yes | Video description, not empty. The longest prompt depends on the model: 5000 characters by default, 4000 for Seedance 2.0, 15000 for Seedance 2.5 and 2.6, 20000 for HappyWan and Wan 3.0 Prime. \`GET /api/pricing\` returns each model's limit as \`prompt_max_length\` |
 | \`seconds\` | \`integer\` | Recommended | Duration in whole seconds, within the model's range; models other than the official one default to 5 s (\`seedance-2.0-fast-deal-YH\` is always 15 s) |
 | \`resolution\` | \`string\` | Recommended | \`360p\`, \`480p\`, \`720p\`, \`1080p\` or \`4k\`, one the model supports; models other than the official one default to 720p |
 | \`ratio\` | \`string\` | No | Aspect ratio such as \`16:9\`, \`9:16\` or \`1:1\`, see Choosing a model; models other than the official one default to \`16:9\` |
@@ -526,7 +526,7 @@ Billed per token, with separate input and output prices. \`DeepSeek-Flash\` char
 | --- | --- | --- |
 | \`balance_insufficient\` | Balance too low | Top up on the Wallet page, then submit again |
 | \`prompt_required\` | No prompt | Send a \`prompt\` |
-| \`prompt_too_long\` | Prompt too long (over 5000 characters) | Shorten the prompt and submit again |
+| \`prompt_too_long\` | Prompt over the model's length limit | Shorten the prompt and submit again |
 | \`invalid_duration\` | Duration not supported by the model | Adjust \`seconds\` per Choosing a model |
 | \`invalid_resolution\` | Resolution or size not supported | Adjust the resolution per Choosing a model |
 | \`request_too_large\` | Request too large | Send fewer or smaller files |

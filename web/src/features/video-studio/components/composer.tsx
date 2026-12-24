@@ -176,7 +176,7 @@ export function Composer(props: ComposerProps) {
   let problem = model
     ? validateDraft(draft, model)
     : 'No video model is available'
-  const guide = promptGuide(model?.name)
+  const guide = promptGuide(model?.name, model?.promptMaxLength)
   const hintId = useId()
   if (!problem && model && promptLength(draft.prompt) > guide.maxLength) {
     problem = PROMPT_TOO_LONG

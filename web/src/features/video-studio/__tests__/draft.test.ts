@@ -166,6 +166,7 @@ describe('studioModelsFromPricing', () => {
         billing_expr: '',
         model_limits: { minDuration: 4, maxDuration: 30 },
         video_card: { resolutions },
+        prompt_max_length: 15000,
       })
     const models = studioModelsFromPricing([
       cardModel('magi-2', ['1080p']),
@@ -176,6 +177,7 @@ describe('studioModelsFromPricing', () => {
       name: 'magi-2',
       resolutions: ['1080p'],
       duration: [4, 30],
+      promptMaxLength: 15000,
     })
   })
 

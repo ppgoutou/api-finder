@@ -145,6 +145,13 @@ const (
 	MsgUpstreamGoneDigest = "upstream_gone.digest"
 )
 
+// Prompt limit notes of the run digest.
+const (
+	MsgPromptLimitChanged = "prompt_limit.changed"
+	MsgPromptLimitRaised  = "prompt_limit.raised"
+	MsgPromptLimitRefused = "prompt_limit.refused"
+)
+
 // Payment notices sent to the balance alert's Feishu bot, always in zh-CN
 const (
 	MsgPaymentNotice        = "payment_notice.received"

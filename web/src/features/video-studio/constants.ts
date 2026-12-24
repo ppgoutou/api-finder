@@ -28,6 +28,8 @@ export interface StudioModelAvailability {
 }
 
 export interface StudioModel extends StudioModelAvailability {
+  /** Longest prompt the gateway takes for the model, when it states one. */
+  promptMaxLength?: number
   name: string
   /** Name shown in menus; requests still send `name`. */
   label?: string
@@ -158,6 +160,8 @@ export const DEFAULT_DRAFT: StudioDraft = {
 }
 
 export interface StudioImageModel extends StudioModelAvailability {
+  /** Longest prompt the gateway takes for the model, when it states one. */
+  promptMaxLength?: number
   name: string
   /** Name shown in menus; requests still send `name`. */
   label?: string

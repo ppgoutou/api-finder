@@ -229,7 +229,7 @@ export const ZH_DOCS: DocContent = {
 | 参数 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | \`model\` | \`string\` | 是 | 模型名，见「选择模型」 |
-| \`prompt\` | \`string\` | 是 | 视频描述，不能为空，最多 5000 个字符 |
+| \`prompt\` | \`string\` | 是 | 视频描述，不能为空。长度上限因模型而异：默认 5000 个字符，Seedance 2.0 为 4000，Seedance 2.5 和 2.6 为 15000，HappyWan 和 Wan 3.0 Prime 为 20000。各模型的上限见 \`GET /api/pricing\` 返回的 \`prompt_max_length\` |
 | \`seconds\` | \`integer\` | 建议 | 时长（秒），整数，需在模型支持的范围内；官方模型以外不传时为 5 秒（\`seedance-2.0-fast-deal-YH\` 固定 15 秒） |
 | \`resolution\` | \`string\` | 建议 | \`360p\`、\`480p\`、\`720p\`、\`1080p\`、\`4k\`，需为模型支持的分辨率；官方模型以外不传时为 720p |
 | \`ratio\` | \`string\` | 否 | 画面比例，如 \`16:9\`、\`9:16\`、\`1:1\`，可选值见「选择模型」；官方模型以外不传时为 \`16:9\` |
@@ -509,7 +509,7 @@ export const ZH_DOCS: DocContent = {
 | --- | --- | --- |
 | \`balance_insufficient\` | 余额不足 | 到「钱包」充值后再提交 |
 | \`prompt_required\` | 未填写提示词 | 补充 \`prompt\` |
-| \`prompt_too_long\` | 提示词过长（超过 5000 个字符） | 缩短提示词后重新提交 |
+| \`prompt_too_long\` | 提示词超过该模型的长度上限 | 缩短提示词后重新提交 |
 | \`invalid_duration\` | 模型不支持该时长 | 按「选择模型」调整 \`seconds\` |
 | \`invalid_resolution\` | 模型不支持该分辨率或尺寸 | 按「选择模型」调整分辨率 |
 | \`request_too_large\` | 请求内容过大 | 减少或压缩素材 |

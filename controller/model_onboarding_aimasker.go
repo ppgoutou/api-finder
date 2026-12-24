@@ -24,7 +24,10 @@ const aimaskerPluginKey = "aimasker"
 const aimaskerKeyGroup = "list"
 
 type aimaskerModel struct {
-	ID      string `json:"id"`
+	ID           string `json:"id"`
+	Capabilities struct {
+		MaxPromptChars float64 `json:"maxPromptChars"`
+	} `json:"capabilities"`
 	Pricing struct {
 		Unit             string             `json:"unit"`
 		Price            *float64           `json:"price"`
@@ -104,7 +107,8 @@ func fetchAimaskerPricing(ctx context.Context, baseURL, key string, served []str
 		if strings.TrimSpace(entry.ID) == "" || len(tiers) == 0 {
 			continue
 		}
-		addPluginSupplierRows(models, meta, served, strings.TrimSpace(entry.ID), tiers, quantity)
+		keyed := addPluginSupplierRows(models, meta, served, strings.TrimSpace(entry.ID), tiers, quantity)
+		stampUpstreamPromptLimit(models, keyed, entry.Capabilities.MaxPromptChars)
 	}
 	currency := &upstreamCurrency{DisplayType: operation_setting.QuotaDisplayTypeCNY, Rate: 1}
 	return models, map[string]any{aimaskerKeyGroup: 1.0}, currency, &upstreamKeyGroup{Name: aimaskerKeyGroup, Ratio: 1}, nil
