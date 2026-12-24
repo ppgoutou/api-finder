@@ -16,60 +16,84 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { Image as ImageIcon, Music, Video } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
-import { countReferences } from '../lib/draft'
+import { countReferences, excessReferences } from '../lib/draft'
 import type { AssetKind, StudioAsset } from '../types'
 
-interface ReferenceUsageProps {
+interface ReferenceCountsProps {
   references: StudioAsset[]
   limits: Readonly<Record<AssetKind, number>>
-  onRemoveExtra: () => void
-  /** A model that takes all the files, when the picked one does not. */
-  switchTo?: { label: string; onSwitch: () => void }
 }
 
-/** How many reference files the model takes and how many are added. */
-export function ReferenceUsage(props: ReferenceUsageProps) {
+/**
+ * How many reference files the model takes and how many are added, as an
+ * icon per kind; the numbers alone say the limit until a file is added.
+ */
+export function ReferenceCounts(props: ReferenceCountsProps) {
   const { t } = useTranslation()
   const used = countReferences(props.references)
   // A kind the model takes none of is shown only while files of it are added.
   const kinds = (
     [
-      { kind: 'image', label: t('Image') },
-      { kind: 'video', label: t('Video') },
-      { kind: 'audio', label: t('Audio') },
-    ] satisfies { kind: AssetKind; label: string }[]
+      { kind: 'image', label: t('Image'), icon: ImageIcon },
+      { kind: 'video', label: t('Video'), icon: Video },
+      { kind: 'audio', label: t('Audio'), icon: Music },
+    ] as const
   ).filter(({ kind }) => props.limits[kind] > 0 || used[kind] > 0)
-  const over = kinds.some(({ kind }) => used[kind] > props.limits[kind])
 
   return (
-    <span className='inline-flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums'>
-      {kinds.map(({ kind, label }) => (
-        <span
-          key={kind}
-          className={cn(
-            used[kind] > props.limits[kind] && 'text-destructive font-medium'
-          )}
-        >
-          {label} {used[kind]}/{props.limits[kind]}
-        </span>
-      ))}
-      {over ? (
-        <Button
-          type='button'
-          variant='link'
-          size='inline'
-          className='text-destructive font-medium'
-          onClick={props.onRemoveExtra}
-        >
-          {t('Remove the extra files')}
-        </Button>
-      ) : null}
-      {over && props.switchTo && (
+    <span className='text-caption flex items-center gap-2 tabular-nums'>
+      {kinds.map((entry) => {
+        const count = used[entry.kind]
+        const limit = props.limits[entry.kind]
+        return (
+          <span
+            key={entry.kind}
+            title={`${entry.label} ${count}/${limit}`}
+            className={cn(
+              'inline-flex items-center gap-1',
+              count > limit && 'text-destructive font-medium'
+            )}
+          >
+            <entry.icon className='size-3.5' aria-hidden />
+            <span aria-hidden>{count > 0 ? `${count}/${limit}` : limit}</span>
+            <span className='sr-only'>
+              {entry.label} {count}/{limit}
+            </span>
+          </span>
+        )
+      })}
+    </span>
+  )
+}
+
+interface ReferenceOverflowProps extends ReferenceCountsProps {
+  onRemoveExtra: () => void
+  /** A model that takes all the files, when the picked one does not. */
+  switchTo?: { label: string; onSwitch: () => void }
+}
+
+/** The ways out when more files are added than the model takes. */
+export function ReferenceOverflow(props: ReferenceOverflowProps) {
+  const { t } = useTranslation()
+  if (excessReferences(props.references, props.limits).length === 0) return null
+  return (
+    <span className='inline-flex flex-wrap items-center gap-x-3 gap-y-1'>
+      <Button
+        type='button'
+        variant='link'
+        size='inline'
+        className='text-destructive font-medium'
+        onClick={props.onRemoveExtra}
+      >
+        {t('Remove the extra files')}
+      </Button>
+      {props.switchTo && (
         <Button
           type='button'
           variant='link'
@@ -79,9 +103,6 @@ export function ReferenceUsage(props: ReferenceUsageProps) {
         >
           {t('Switch to {{model}}', { model: props.switchTo.label })}
         </Button>
-      )}
-      {!over && (
-        <span className='max-md:hidden'>{t('Drop or paste to upload')}</span>
       )}
     </span>
   )

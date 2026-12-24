@@ -5741,7 +5741,6 @@
     "Redirects to {{model}}": "Redirige vers {{model}}",
     "Reduces cache hit rate": "Réduit le taux de succès du cache",
     "Reduces repeated wording": "Réduit les formulations répétées",
-    "Reference files are kept for {{days}} days and then deleted automatically. Uploading requires a positive balance.": "Les fichiers de référence sont conservés {{days}} jours puis supprimés automatiquement. L'importation nécessite un solde positif.",
     "Reference generation": "Génération par références",
     "Reference image (optional)": "Image de référence (facultatif)",
     "Reference video": "Vidéo de référence",
@@ -8973,7 +8972,6 @@
     "Your video is ready": "Votre vidéo est prête",
     "{{count}} generating": "{{count}} en cours",
     "{{name}} is {{size}} MB. Images can be up to 10 MB, videos up to 50 MB and audio up to 15 MB.": "{{name}} fait {{size}} Mo. Limites : images 10 Mo, vidéos 50 Mo, audio 15 Mo.",
-    "{{shortest}}–{{longest}}s · up to {{resolution}}": "{{shortest}}–{{longest}} s · jusqu’à {{resolution}}",
     "Could not delete the work": "Impossible de supprimer la création",
     "Keep creation prompts": "Conserver les prompts de création",
     "Keeps the prompt and settings of works made on the creation page, so users see them on every device. Turn it on only after the privacy policy says so and any notice period in it has passed.": "Conserve le prompt et les réglages des créations, visibles sur tous les appareils. À activer seulement une fois indiqué dans la politique de confidentialité et après le délai de préavis.",
@@ -8981,7 +8979,6 @@
     "The image is removed from your works in this browser, and its prompt from our servers if it is kept there. Its usage record is kept.": "L'image est retirée de vos créations dans ce navigateur, et son prompt de nos serveurs s’il y est conservé. L’historique de consommation est gardé.",
     "The video has been deleted.": "La vidéo a été supprimée.",
     "Account": "Compte",
-    "All-in-one reference": "Référence complète",
     "Balance {{amount}}, open the wallet": "Solde {{amount}}, ouvrir le portefeuille",
     "Cheapest first": "Moins cher d’abord",
     "Developer": "Développeur",
@@ -10466,7 +10463,6 @@
     "Each video": "Chaque vidéo",
     "No model is sold per video right now": "Aucun modèle n'est vendu à la vidéo pour le moment",
     "Top up your balance or get video cards before uploading reference files.": "Rechargez votre solde ou obtenez des cartes vidéo avant d'importer des fichiers de référence.",
-    "Reference files are kept for {{days}} days and then deleted automatically. Uploading requires a positive balance or video cards.": "Les fichiers de référence sont conservés {{days}} jours puis supprimés automatiquement. L'importation nécessite un solde positif ou des cartes vidéo.",
     "No pack is on offer right now.": "Aucun lot n'est proposé pour le moment.",
     "Cards received": "Cartes reçues",
     "Cards taken back by the site": "Cartes reprises par le site",
@@ -10793,6 +10789,13 @@
     "No other line is tried after this long. 0 sets no limit.": "Passé ce délai, aucune autre ligne n’est essayée. 0 : sans limite.",
     "Sent when one model has this many margin refusals in an hour. 0 turns this off.": "Envoyée quand un modèle atteint ce nombre de refus de marge en une heure. 0 désactive.",
     "Cannot be shorter than the count reset above": "Ne peut pas être plus court que la remise à zéro ci-dessus",
-    "Enter a non-negative number or leave empty": "Saisissez un nombre positif ou nul, ou laissez vide"
+    "Enter a non-negative number or leave empty": "Saisissez un nombre positif ou nul, ou laissez vide",
+    "Get cards": "Obtenir des cartes",
+    "Reference": "Référence",
+    "≈ {{count}} min": "≈ {{count}} min",
+    "{{min}}–{{max}} cards/video": "{{min}}–{{max}} cartes/vidéo",
+    "Reference files are deleted after {{days}} days": "Les fichiers de référence sont supprimés après {{days}} jours",
+    "Uploading needs a positive balance": "Un solde positif est nécessaire pour importer des fichiers",
+    "Uploading needs a positive balance or video cards": "Un solde positif ou des cartes vidéo sont nécessaires pour importer des fichiers"
   }
 }

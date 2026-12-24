@@ -32,6 +32,11 @@ interface ProductSwitchProps {
   value: ModelProduct
   /** Changes the product in place; without it each tile links to its page. */
   onChange?: (product: ModelProduct) => void
+  /**
+   * What the user has to spend on each product, shown in place of the note
+   * about how it is paid; one that is not known yet is left out.
+   */
+  funds?: Partial<Record<ModelProduct, string>>
   className?: string
 }
 
@@ -103,9 +108,18 @@ export function ProductSwitch(props: ProductSwitchProps) {
                 <span className='text-body-sm sm:text-body leading-6 font-semibold whitespace-nowrap'>
                   {tile.title}
                 </span>
-                <span className='product-tile-note text-body-sm leading-6 whitespace-nowrap max-sm:hidden'>
-                  {tile.note}
-                </span>
+                {props.funds ? (
+                  <>
+                    <span className='sr-only'>{tile.note}</span>
+                    <span className='product-tile-note text-body-sm ml-auto leading-6 font-medium whitespace-nowrap tabular-nums'>
+                      {props.funds[tile.product]}
+                    </span>
+                  </>
+                ) : (
+                  <span className='product-tile-note text-body-sm leading-6 whitespace-nowrap max-sm:hidden'>
+                    {tile.note}
+                  </span>
+                )}
               </span>
               {active && (
                 <span className='product-tile-check' aria-hidden>

@@ -64,10 +64,8 @@ export function StudioCost(props: StudioCostProps) {
   return (
     <div className='flex flex-col items-end gap-1'>
       <span className='flex items-center gap-1'>
-        <span className='text-muted-foreground text-xs'>
-          {t('Estimated fee')}
-        </span>
-        <span className='text-foreground text-base font-semibold tabular-nums'>
+        <span className='sr-only'>{t('Estimated fee')}</span>
+        <span className='text-foreground text-xl font-semibold tabular-nums'>
           {props.price.label}
         </span>
         {props.detail && (

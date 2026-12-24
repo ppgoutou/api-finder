@@ -20,38 +20,38 @@ import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
 import { CardGlyph } from '@/features/video-cards/components/card-glyph'
-import { cn } from '@/lib/utils'
 
 /**
  * What a pool model's request costs an account in the video card pool: the
- * cards it takes and how many the account holds, leading to the card plaza.
+ * cards it takes, leading to the card page. How many are held shows on hover
+ * and is read out, since the product tile above already says it.
  */
 export function StudioCardCost(props: { cards: number; held: number }) {
   const { t } = useTranslation()
   const short = props.cards > props.held
+  const held = short
+    ? t('You have {{count}}, get more cards', { count: props.held })
+    : t('You have {{held}}, {{left}} left after this', {
+        held: props.held,
+        left: props.held - props.cards,
+      })
   return (
-    <div className='flex flex-col items-end gap-1'>
-      <span className='flex items-center gap-1.5'>
-        <span className='text-muted-foreground text-xs'>{t('Takes')}</span>
-        <CardGlyph className='h-4 w-6' />
-        <span className='text-foreground text-base font-semibold tabular-nums'>
-          {t('{{count}} video cards', { count: props.cards })}
-        </span>
-      </span>
-      <Link
-        to='/video-cards'
-        className={cn(
-          'text-xs underline-offset-2 hover:underline',
-          short ? 'text-destructive font-medium' : 'text-muted-foreground'
-        )}
+    <Link
+      to='/video-cards'
+      title={held}
+      className='focus-visible:ring-ring/50 flex items-center gap-2 rounded-md px-1 outline-none focus-visible:ring-3'
+    >
+      <CardGlyph className='h-5 w-[30px]' />
+      <span
+        aria-hidden
+        className='text-foreground text-xl font-semibold tabular-nums'
       >
-        {short
-          ? t('You have {{count}}, get more cards', { count: props.held })
-          : t('You have {{held}}, {{left}} left after this', {
-              held: props.held,
-              left: props.held - props.cards,
-            })}
-      </Link>
-    </div>
+        {props.cards}
+      </span>
+      <span className='sr-only'>
+        {t('Takes')} {t('{{count}} video cards', { count: props.cards })}.{' '}
+        {held}
+      </span>
+    </Link>
   )
 }

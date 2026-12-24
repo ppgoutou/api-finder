@@ -5741,7 +5741,6 @@
     "Redirects to {{model}}": "Перенаправляется на {{model}}",
     "Reduces cache hit rate": "Снижает долю попаданий в кэш",
     "Reduces repeated wording": "Уменьшает повторение формулировок",
-    "Reference files are kept for {{days}} days and then deleted automatically. Uploading requires a positive balance.": "Референсы хранятся {{days}} дней, затем удаляются автоматически. Для загрузки нужен положительный баланс.",
     "Reference generation": "Генерация по референсам",
     "Reference image (optional)": "Референс-изображение (необязательно)",
     "Reference video": "Референсное видео",
@@ -8973,7 +8972,6 @@
     "Your video is ready": "Ваше видео готово",
     "{{count}} generating": "Создаётся: {{count}}",
     "{{name}} is {{size}} MB. Images can be up to 10 MB, videos up to 50 MB and audio up to 15 MB.": "{{name}}: {{size}} МБ. Предел: изображения 10 МБ, видео 50 МБ, аудио 15 МБ.",
-    "{{shortest}}–{{longest}}s · up to {{resolution}}": "{{shortest}}–{{longest}} с · до {{resolution}}",
     "Could not delete the work": "Не удалось удалить работу",
     "Keep creation prompts": "Хранить промпты со страницы создания",
     "Keeps the prompt and settings of works made on the creation page, so users see them on every device. Turn it on only after the privacy policy says so and any notice period in it has passed.": "Хранит промпт и настройки работ, чтобы они были видны на всех устройствах. Включайте только после указания этого в политике конфиденциальности и окончания срока уведомления.",
@@ -8981,7 +8979,6 @@
     "The image is removed from your works in this browser, and its prompt from our servers if it is kept there. Its usage record is kept.": "Изображение удаляется из ваших работ в этом браузере, а его промпт — с наших серверов, если он там хранится. Запись об использовании остаётся.",
     "The video has been deleted.": "Видео удалено.",
     "Account": "Аккаунт",
-    "All-in-one reference": "Универсальная референс",
     "Balance {{amount}}, open the wallet": "Баланс {{amount}}, открыть кошелёк",
     "Cheapest first": "Сначала дешёвые",
     "Developer": "Разработчикам",
@@ -10466,7 +10463,6 @@
     "Each video": "За каждое видео",
     "No model is sold per video right now": "Сейчас нет моделей с оплатой за видео",
     "Top up your balance or get video cards before uploading reference files.": "Пополните баланс или получите карты для видео, чтобы загружать референсы.",
-    "Reference files are kept for {{days}} days and then deleted automatically. Uploading requires a positive balance or video cards.": "Референсы хранятся {{days}} дней, затем удаляются автоматически. Для загрузки нужен положительный баланс или карты для видео.",
     "No pack is on offer right now.": "Сейчас нет доступных наборов.",
     "Cards received": "Карты получены",
     "Cards taken back by the site": "Карты списаны сайтом",
@@ -10793,6 +10789,13 @@
     "No other line is tried after this long. 0 sets no limit.": "После этого времени другие линии не пробуются. 0 — без ограничения.",
     "Sent when one model has this many margin refusals in an hour. 0 turns this off.": "Отправляется, когда у модели столько отказов по марже за час. 0 — выключено.",
     "Cannot be shorter than the count reset above": "Не может быть короче сброса счётчика выше",
-    "Enter a non-negative number or leave empty": "Введите неотрицательное число или оставьте пустым"
+    "Enter a non-negative number or leave empty": "Введите неотрицательное число или оставьте пустым",
+    "Get cards": "Получить карты",
+    "Reference": "Референс",
+    "≈ {{count}} min": "≈ {{count}} мин",
+    "{{min}}–{{max}} cards/video": "{{min}}–{{max}} карт/видео",
+    "Reference files are deleted after {{days}} days": "Файлы референсов удаляются через {{days}} дн.",
+    "Uploading needs a positive balance": "Для загрузки нужен положительный баланс",
+    "Uploading needs a positive balance or video cards": "Для загрузки нужен положительный баланс или карты для видео"
   }
 }

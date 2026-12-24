@@ -57,10 +57,18 @@ export function RecentDrafts(props: {
       }}
     >
       <DropdownMenuTrigger
-        render={<Button type='button' variant='ghost' size='xs' />}
+        render={
+          <Button
+            type='button'
+            variant='ghost'
+            size='icon'
+            className='text-muted-foreground'
+            title={t('Recent drafts')}
+            aria-label={t('Recent drafts')}
+          />
+        }
       >
         <History aria-hidden />
-        {t('Recent drafts')}
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align='end'

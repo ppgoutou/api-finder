@@ -5741,7 +5741,6 @@
     "Redirects to {{model}}": "重新導向至 {{model}}",
     "Reduces cache hit rate": "會降低快取命中率",
     "Reduces repeated wording": "減少重複措辭",
-    "Reference files are kept for {{days}} days and then deleted automatically. Uploading requires a positive balance.": "參考素材保留 {{days}} 天，到期自動刪除。上傳素材需要帳戶有餘額。",
     "Reference generation": "參考生成",
     "Reference image (optional)": "參考圖（選填）",
     "Reference video": "參考影片",
@@ -8973,7 +8972,6 @@
     "Your video is ready": "影片生成好了",
     "{{count}} generating": "生成中 {{count}}",
     "{{name}} is {{size}} MB. Images can be up to 10 MB, videos up to 50 MB and audio up to 15 MB.": "{{name}} 有 {{size}} MB。圖片需在 10 MB 以內，影片 50 MB 以內，音訊 15 MB 以內。",
-    "{{shortest}}–{{longest}}s · up to {{resolution}}": "{{shortest}}–{{longest}} 秒 · 最高 {{resolution}}",
     "Could not delete the work": "無法刪除作品",
     "Keep creation prompts": "儲存創作提示詞",
     "Keeps the prompt and settings of works made on the creation page, so users see them on every device. Turn it on only after the privacy policy says so and any notice period in it has passed.": "儲存創作頁作品的提示詞和參數，使用者換裝置也能看到。請先在隱私政策中寫明，並等政策裡的公告期滿後再開啟。",
@@ -8981,7 +8979,6 @@
     "The image is removed from your works in this browser, and its prompt from our servers if it is kept there. Its usage record is kept.": "圖片會從本瀏覽器的作品中移除；如果伺服器儲存了提示詞，也會一併刪除。消費記錄會保留。",
     "The video has been deleted.": "影片已刪除。",
     "Account": "帳戶",
-    "All-in-one reference": "全能參考",
     "Balance {{amount}}, open the wallet": "餘額 {{amount}}，開啟錢包",
     "Cheapest first": "價格從低到高",
     "Developer": "開發者",
@@ -10466,7 +10463,6 @@
     "Each video": "每個影片",
     "No model is sold per video right now": "目前沒有按條計費的模型",
     "Top up your balance or get video cards before uploading reference files.": "請先儲值或取得影片卡，再上傳參考素材。",
-    "Reference files are kept for {{days}} days and then deleted automatically. Uploading requires a positive balance or video cards.": "參考素材保留 {{days}} 天，到期自動刪除。上傳素材需要帳戶有餘額或影片卡。",
     "No pack is on offer right now.": "暫時沒有可兌換的禮包。",
     "Cards received": "獲得",
     "Cards taken back by the site": "網站扣回",
@@ -10793,6 +10789,13 @@
     "No other line is tried after this long. 0 sets no limit.": "超過後不再換線路，填 0 不限時間。",
     "Sent when one model has this many margin refusals in an hour. 0 turns this off.": "一個模型每小時拒單達到這個數時提醒，填 0 關閉。",
     "Cannot be shorter than the count reset above": "不能短於上面的計數清零間隔",
-    "Enter a non-negative number or leave empty": "填 0 或正數，也可以留空"
+    "Enter a non-negative number or leave empty": "填 0 或正數，也可以留空",
+    "Get cards": "取得影片卡",
+    "Reference": "全能參考",
+    "≈ {{count}} min": "≈ {{count}} 分鐘",
+    "{{min}}–{{max}} cards/video": "{{min}}–{{max}} 張/部",
+    "Reference files are deleted after {{days}} days": "參考素材保留 {{days}} 天，到期自動刪除",
+    "Uploading needs a positive balance": "帳戶有餘額才能上傳素材",
+    "Uploading needs a positive balance or video cards": "帳戶有餘額或影片卡才能上傳素材"
   }
 }

@@ -17,7 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { ImagePlus, Plus } from 'lucide-react'
-import { useRef } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
@@ -32,11 +32,14 @@ interface AddTileProps {
   label: string
   accept: string
   multiple?: boolean
+  /** Shown under the icon in place of the label, which is still read out. */
+  note?: ReactNode
   onFiles: (files: File[]) => void
 }
 
 /** Dashed tile that opens the file picker. */
 function AddTile(props: AddTileProps) {
+  const { t } = useTranslation()
   const inputRef = useRef<HTMLInputElement>(null)
   return (
     <>
@@ -45,14 +48,18 @@ function AddTile(props: AddTileProps) {
         size='inline'
         type='button'
         onClick={() => inputRef.current?.click()}
-        className='border-border text-muted-foreground hover:border-primary hover:text-primary text-caption flex size-17 shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg border border-dashed transition-colors'
+        className='border-border text-muted-foreground hover:border-primary hover:text-primary text-caption flex h-17 min-w-17 shrink-0 flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed px-2.5 transition-colors'
+        title={props.note ? t('Drop or paste to upload') : undefined}
       >
         {props.multiple ? (
           <Plus className='size-4' aria-hidden />
         ) : (
           <ImagePlus className='size-4' aria-hidden />
         )}
-        {props.label}
+        <span className={props.note ? 'sr-only' : undefined}>
+          {props.label}
+        </span>
+        {props.note}
       </Button>
       <input
         ref={inputRef}
@@ -81,6 +88,8 @@ interface ReferencePanelProps {
   references: StudioAsset[]
   onAddFiles: (files: File[]) => void
   onRemove: (asset: StudioAsset) => void
+  /** How many files the model takes, shown on the tile that adds them. */
+  counts?: ReactNode
   /** File types the picker offers; images, videos and audio by default. */
   accept?: string
 }
@@ -96,6 +105,7 @@ export function ReferencePanel(props: ReferencePanelProps) {
         label={t('References')}
         accept={accept}
         multiple
+        note={props.counts}
         onFiles={props.onAddFiles}
       />
       {labelReferences(props.references).map(({ asset, token }) => (

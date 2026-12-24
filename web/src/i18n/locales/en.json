@@ -5741,7 +5741,6 @@
     "Redirects to {{model}}": "Redirects to {{model}}",
     "Reduces cache hit rate": "Reduces cache hit rate",
     "Reduces repeated wording": "Reduces repeated wording",
-    "Reference files are kept for {{days}} days and then deleted automatically. Uploading requires a positive balance.": "Reference files are kept for {{days}} days and then deleted automatically. Uploading requires a positive balance.",
     "Reference generation": "Reference generation",
     "Reference image (optional)": "Reference image (optional)",
     "Reference video": "Reference video",
@@ -8973,7 +8972,6 @@
     "Your video is ready": "Your video is ready",
     "{{count}} generating": "{{count}} generating",
     "{{name}} is {{size}} MB. Images can be up to 10 MB, videos up to 50 MB and audio up to 15 MB.": "{{name}} is {{size}} MB. Images can be up to 10 MB, videos up to 50 MB and audio up to 15 MB.",
-    "{{shortest}}–{{longest}}s · up to {{resolution}}": "{{shortest}}–{{longest}}s · up to {{resolution}}",
     "Could not delete the work": "Could not delete the work",
     "Keep creation prompts": "Keep creation prompts",
     "Keeps the prompt and settings of works made on the creation page, so users see them on every device. Turn it on only after the privacy policy says so and any notice period in it has passed.": "Keeps the prompt and settings of works made on the creation page, so users see them on every device. Turn it on only after the privacy policy says so and any notice period in it has passed.",
@@ -8981,7 +8979,6 @@
     "The image is removed from your works in this browser, and its prompt from our servers if it is kept there. Its usage record is kept.": "The image is removed from your works in this browser, and its prompt from our servers if it is kept there. Its usage record is kept.",
     "The video has been deleted.": "The video has been deleted.",
     "Account": "Account",
-    "All-in-one reference": "All-in-one reference",
     "Balance {{amount}}, open the wallet": "Balance {{amount}}, open the wallet",
     "Cheapest first": "Cheapest first",
     "Developer": "Developer",
@@ -10466,7 +10463,6 @@
     "Each video": "Each video",
     "No model is sold per video right now": "No model is sold per video right now",
     "Top up your balance or get video cards before uploading reference files.": "Top up your balance or get video cards before uploading reference files.",
-    "Reference files are kept for {{days}} days and then deleted automatically. Uploading requires a positive balance or video cards.": "Reference files are kept for {{days}} days and then deleted automatically. Uploading requires a positive balance or video cards.",
     "No pack is on offer right now.": "No pack is on offer right now.",
     "Cards received": "Cards received",
     "Cards taken back by the site": "Cards taken back by the site",
@@ -10793,6 +10789,13 @@
     "No other line is tried after this long. 0 sets no limit.": "No other line is tried after this long. 0 sets no limit.",
     "Sent when one model has this many margin refusals in an hour. 0 turns this off.": "Sent when one model has this many margin refusals in an hour. 0 turns this off.",
     "Cannot be shorter than the count reset above": "Cannot be shorter than the count reset above",
-    "Enter a non-negative number or leave empty": "Enter a non-negative number or leave empty"
+    "Enter a non-negative number or leave empty": "Enter a non-negative number or leave empty",
+    "Get cards": "Get cards",
+    "Reference": "Reference",
+    "≈ {{count}} min": "≈ {{count}} min",
+    "{{min}}–{{max}} cards/video": "{{min}}–{{max}} cards/video",
+    "Reference files are deleted after {{days}} days": "Reference files are deleted after {{days}} days",
+    "Uploading needs a positive balance": "Uploading needs a positive balance",
+    "Uploading needs a positive balance or video cards": "Uploading needs a positive balance or video cards"
   }
 }
