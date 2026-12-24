@@ -19,6 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 import { useId, type CSSProperties } from 'react'
 
 import type { ModelCardEffect as Effect } from '../lib/model-card-art'
+import { CardWeave } from './card-weave'
 
 /** The drawing's size, and where the middle of the logo is on it. */
 const WIDTH = 560
@@ -35,8 +36,8 @@ const META_OUTLINE =
 const META_RIBBON =
   'M12 11.2C14 14.6 15.6 18.4 18.8 18.6C21.4 18.7 22.9 16.6 22.8 13.8C22.7 9.6 20.6 5.3 17.2 5.3C14.8 5.3 13.2 8.4 12 11.2C10.4 14.6 8.4 18.4 5.2 18.6C2.6 18.7 1.2 16.6 1.2 13.8C1.3 9.6 3.6 5.3 6.9 5.3C9.2 5.3 10.8 8.4 12 11.2'
 
-const BYTEDANCE_COLORS = ['#325ab4', '#3c8cff', '#00c8d2', '#78e6dc']
-const PIXEL_COLORS = ['#c4b5fd', '#f9a8d4', '#fdba74']
+const BAR_COLORS = ['#8b7bf8', '#60a5fa', '#6b78f5', '#c4b5fd']
+const PIXEL_COLORS = ['#c4b5fd', '#f0abfc', '#8df0fb']
 
 /** Evenly scattered numbers from 0 to 1, the same on every render. */
 function scatter(index: number, seed: number): number {
@@ -81,7 +82,7 @@ const BARS = [38, 62, 50, 78, 64, 90, 74, 98, 84, 70, 96].map(
   (height, index) => ({
     x: 296 + index * 24,
     height,
-    color: BYTEDANCE_COLORS[index % 4],
+    color: BAR_COLORS[index % 4],
     style: phase([1.3, 1, 1.6, 2][index % 4], scatter(index, 1)),
   })
 )
@@ -153,10 +154,10 @@ function Orbit() {
   return (
     <>
       <g className='pool-fx-spin'>
-        <Light x={502} y={153} size={118} color='#3186ff' opacity={0.8} />
-        <Light x={410} y={61} size={118} color='#f94543' opacity={0.6} />
-        <Light x={318} y={153} size={118} color='#fabc12' opacity={0.5} />
-        <Light x={410} y={245} size={118} color='#08b962' opacity={0.6} />
+        <Light x={502} y={153} size={118} color='#4f8dfb' opacity={0.8} />
+        <Light x={410} y={61} size={118} color='#d58af5' opacity={0.6} />
+        <Light x={318} y={153} size={118} color='#8b7bf8' opacity={0.5} />
+        <Light x={410} y={245} size={118} color='#38bdf8' opacity={0.6} />
       </g>
       <OutlineRings outline={GEMINI_OUTLINE} scale={7} color='#ffffff' />
       {SPARKS.map((spark) => (
@@ -182,7 +183,7 @@ function Sand() {
         x={LOGO_X}
         y={169}
         size={170}
-        color='#c79a5b'
+        color='#7c6cf2'
         opacity={0.72}
       />
       <linearGradient id={`${id}-fade`}>
@@ -201,7 +202,7 @@ function Sand() {
             data-back={index % 2 === 0}
             d={`M-300 ${y}${'q50-26 100 0t100 0'.repeat(6)}`}
             fill='none'
-            stroke='#ecd0a0'
+            stroke='#b9c4ff'
             strokeWidth='2'
             opacity={0.36 + 0.07 * index}
           />
@@ -213,7 +214,7 @@ function Sand() {
           className='pool-fx-grain'
           cx={grain.x}
           r={grain.size}
-          fill='#ffe2b0'
+          fill='#e4e0ff'
           style={grain.style}
         />
       ))}
@@ -229,10 +230,10 @@ function Equalizer() {
         x={LOGO_X}
         y={173}
         size={180}
-        color='#00c8d2'
+        color='#6b78f5'
         opacity={0.6}
       />
-      <Light x={520} y={330} size={130} color='#3c8cff' opacity={0.5} />
+      <Light x={520} y={330} size={130} color='#60a5fa' opacity={0.5} />
       {BARS.map((bar) => (
         <rect
           key={bar.x}
@@ -254,7 +255,7 @@ function Equalizer() {
           cx={bead.x}
           cy={HEIGHT}
           r={bead.size}
-          fill={BYTEDANCE_COLORS[1 + (index % 3)]}
+          fill={BAR_COLORS[1 + (index % 3)]}
           style={bead.style}
         />
       ))}
@@ -270,10 +271,10 @@ function Pixels() {
         x={360}
         y={113}
         size={140}
-        color='#a78bfa'
+        color='#7c6cf2'
         opacity={0.62}
       />
-      <Light x={470} y={223} size={130} color='#f472b6' opacity={0.5} />
+      <Light x={470} y={223} size={130} color='#b57bf0' opacity={0.5} />
       {PIXELS.map((pixel, index) => (
         <rect
           key={pixel.id}
@@ -291,7 +292,7 @@ function Pixels() {
   )
 }
 
-function Scene(props: { effect: Effect; glow: string }) {
+function Scene(props: { effect: Effect }) {
   switch (props.effect) {
     case 'orbit':
       return <Orbit />
@@ -309,19 +310,19 @@ function Scene(props: { effect: Effect; glow: string }) {
             x={LOGO_X}
             y={LOGO_Y}
             size={190}
-            color='#0082fb'
+            color='#5b7cf7'
             opacity={0.78}
           />
-          <OutlineRings outline={META_OUTLINE} scale={9.4} color='#6db8ff' />
+          <OutlineRings outline={META_OUTLINE} scale={9.4} color='#b9c4ff' />
         </>
       )
     case 'swirl':
       return (
         <g className='pool-fx-spin'>
-          <Light x={330} y={183} size={120} color='#04a6f0' opacity={0.7} />
-          <Light x={490} y={113} size={120} color='#0df35e' opacity={0.55} />
-          <Light x={420} y={243} size={100} color='#0bf2f9' opacity={0.45} />
-          <Light x={390} y={63} size={80} color='#fff959' opacity={0.35} />
+          <Light x={330} y={183} size={120} color='#4f8dfb' opacity={0.7} />
+          <Light x={490} y={113} size={120} color='#8b7bf8' opacity={0.55} />
+          <Light x={420} y={243} size={100} color='#38bdf8' opacity={0.45} />
+          <Light x={390} y={63} size={80} color='#d58af5' opacity={0.35} />
         </g>
       )
     case 'ripple':
@@ -332,7 +333,7 @@ function Scene(props: { effect: Effect; glow: string }) {
             x={LOGO_X}
             y={LOGO_Y}
             size={180}
-            color='#ff6003'
+            color='#7466f3'
             opacity={0.72}
           />
           {RINGS.map((ring) => (
@@ -343,7 +344,7 @@ function Scene(props: { effect: Effect; glow: string }) {
               cy={LOGO_Y}
               r='84'
               fill='none'
-              stroke='#ffb27d'
+              stroke='#c4b5fd'
               strokeWidth='1.6'
               style={ring.style}
             />
@@ -357,7 +358,7 @@ function Scene(props: { effect: Effect; glow: string }) {
           x={LOGO_X}
           y={LOGO_Y}
           size={180}
-          color={props.glow}
+          color='#7466f3'
           opacity={0.6}
         />
       )
@@ -365,7 +366,7 @@ function Scene(props: { effect: Effect; glow: string }) {
 }
 
 /** The moving scene behind the logo of a pool model's card. */
-export function ModelCardScene(props: { effect: Effect; glow: string }) {
+export function ModelCardScene(props: { effect: Effect }) {
   return (
     <svg
       className='pool-card-scene'
@@ -373,7 +374,8 @@ export function ModelCardScene(props: { effect: Effect; glow: string }) {
       preserveAspectRatio='xMidYMid slice'
       aria-hidden
     >
-      <Scene effect={props.effect} glow={`rgb(${props.glow})`} />
+      <CardWeave />
+      <Scene effect={props.effect} />
     </svg>
   )
 }

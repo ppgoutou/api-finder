@@ -36,10 +36,6 @@ export interface ModelCardBrand {
   /** Width of the logo as a share of the card's width. */
   logoSize: number
   effect: ModelCardEffect
-  /** Colours running around the card's edge. */
-  edge: string
-  /** Colour of the light under the card as "r g b". */
-  glow: string
 }
 
 const GOOGLE: ModelCardBrand = {
@@ -47,56 +43,42 @@ const GOOGLE: ModelCardBrand = {
   logo: 'Gemini.Color',
   logoSize: 0.293,
   effect: 'orbit',
-  edge: '#3186ff, #f94543, #fabc12, #08b962, #3186ff',
-  glow: '49 134 255',
 }
 const SAND_AI: ModelCardBrand = {
   company: 'Sand.ai',
   logo: 'SandAI',
   logoSize: 0.282,
   effect: 'sand',
-  edge: '#fff1d6, #b98d52, #ecd6ae, #7a5a30, #fff1d6',
-  glow: '200 160 100',
 }
 const META: ModelCardBrand = {
   company: 'Meta',
   logo: 'Meta.Color',
   logoSize: 0.382,
   effect: 'ribbon',
-  edge: '#0082fb, #7cc4ff, #ffffff, #0064e0, #0082fb',
-  glow: '0 130 251',
 }
 const BYTEDANCE: ModelCardBrand = {
   company: 'ByteDance',
   logo: 'ByteDance.Color',
   logoSize: 0.307,
   effect: 'equalizer',
-  edge: '#78e6dc, #3c8cff, #e6fffb, #00c8d2, #78e6dc',
-  glow: '0 200 210',
 }
 const KLING: ModelCardBrand = {
   company: 'Kling AI',
   logo: 'Kling.Color',
   logoSize: 0.304,
   effect: 'swirl',
-  edge: '#fff959, #0df35e, #0bf2f9, #04a6f0, #fff959',
-  glow: '13 243 94',
 }
 const ALIBABA: ModelCardBrand = {
   company: 'Alibaba',
   logo: 'Alibaba.Color',
   logoSize: 0.357,
   effect: 'ripple',
-  edge: '#ffd9bf, #ff6003, #ffffff, #e65300, #ffd9bf',
-  glow: '255 96 3',
 }
 const PIXVERSE: ModelCardBrand = {
   company: 'PixVerse',
   logo: 'PixVerse.Color',
   logoSize: 0.279,
   effect: 'pixels',
-  edge: '#a78bfa, #f472b6, #ffffff, #7c3aed, #a78bfa',
-  glow: '167 139 250',
 }
 
 /** Companies by the icon their models carry in the catalog. */
@@ -119,7 +101,7 @@ const BRAND_BY_ICON: Record<string, ModelCardBrand> = {
 
 /**
  * The company a model comes from and how its card looks. A company without a
- * look of its own keeps the model's icon, in the colours of the video card.
+ * look of its own keeps the model's icon.
  */
 export function modelCardBrand(icon?: string): ModelCardBrand {
   return (
@@ -128,8 +110,6 @@ export function modelCardBrand(icon?: string): ModelCardBrand {
       logo: icon ?? '',
       logoSize: 0.28,
       effect: 'glow',
-      edge: '#60a5fa, #a78bfa, #f0abfc, #67e8f9, #60a5fa',
-      glow: '96 165 250',
     }
   )
 }
@@ -140,4 +120,25 @@ export function modelCardBrand(icon?: string): ModelCardBrand {
  */
 export function officialModelName(label: string): string {
   return label.trim().replace(/[\s-]+(?:flat|stable)$/i, '')
+}
+
+/** The companies behind some models by their icons, each once. */
+export function cardCompanies(
+  icons: readonly (string | undefined)[]
+): ModelCardBrand[] {
+  const companies = new Map<string, ModelCardBrand>()
+  for (const icon of icons) {
+    const brand = modelCardBrand(icon)
+    if (brand.logo) companies.set(brand.logo, brand)
+  }
+  return [...companies.values()]
+}
+
+/**
+ * The series a model belongs to: its name without the version and what follows
+ * it, such as "Seedance" for "Seedance 2.0 Fast", or the "Prime" of a tier.
+ */
+export function modelFamily(label: string): string {
+  const name = officialModelName(label)
+  return name.replace(/[\s-]*(?:(?:\bv)?\d.*|\sprime)$/i, '') || name
 }

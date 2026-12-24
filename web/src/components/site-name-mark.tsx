@@ -20,6 +20,8 @@ import type { ReactNode } from 'react'
 
 import {
   API_FINDER_SITE_NAME,
+  ApiFinderLockup,
+  ApiFinderSymbol,
   ApiFinderWordmark,
 } from '@/assets/custom/api-finder-wordmark'
 import { cn } from '@/lib/utils'
@@ -39,4 +41,22 @@ export function SiteNameMark(props: {
     )
   }
   return props.name
+}
+
+/**
+ * The site's logo for places that show more than the name: the symbol alone,
+ * or the symbol beside the wordmark. Another site name shows as text.
+ */
+export function SiteLogoMark(props: {
+  name: string
+  variant: 'symbol' | 'lockup'
+  className?: string
+}): ReactNode {
+  if (props.name !== API_FINDER_SITE_NAME) return props.name
+  if (props.variant === 'lockup') {
+    return <ApiFinderLockup className={cn('block shrink-0', props.className)} />
+  }
+  return (
+    <ApiFinderSymbol small className={cn('block shrink-0', props.className)} />
+  )
 }

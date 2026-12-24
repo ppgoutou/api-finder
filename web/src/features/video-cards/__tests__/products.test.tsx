@@ -105,3 +105,17 @@ test('the wallet names each model of the pool once, by its official name', () =>
   render(<WalletProducts quota={1} onRedeem={() => {}} />)
   expect(screen.getByText('Fun video card models: MAGI-2')).toBeInTheDocument()
 })
+
+test('each wallet card says what it pays for and what it does not', () => {
+  render(<WalletProducts quota={1} onRedeem={() => {}} />)
+  const balance = screen.getByRole('region', { name: 'Balance' })
+  expect(balance).toHaveTextContent('Standard models: video, image and chat')
+  expect(balance).toHaveTextContent('Does not pay for fun video card models')
+  const held = screen.getByRole('region', { name: 'Fun video cards' })
+  expect(held).toHaveTextContent('12 cards')
+  expect(held).toHaveTextContent('cannot be turned into balance')
+  expect(screen.getByRole('button', { name: 'Get cards' })).toHaveAttribute(
+    'href',
+    '/video-cards'
+  )
+})

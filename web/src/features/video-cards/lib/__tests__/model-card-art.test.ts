@@ -18,7 +18,12 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { describe, expect, test } from 'vitest'
 
-import { modelCardBrand, officialModelName } from '../model-card-art'
+import {
+  cardCompanies,
+  modelCardBrand,
+  modelFamily,
+  officialModelName,
+} from '../model-card-art'
 
 describe('officialModelName', () => {
   test.each([
@@ -51,4 +56,31 @@ describe('modelCardBrand', () => {
     })
     expect(modelCardBrand().logo).toBe('')
   })
+})
+
+describe('modelFamily', () => {
+  test.each([
+    ['Gemini Omni 1.2 Flash', 'Gemini Omni'],
+    ['Seedance 2.0 Fast', 'Seedance'],
+    ['Seedance 2.5 Flat', 'Seedance'],
+    ['HappyWan Prime', 'HappyWan'],
+    ['MAGI-2', 'MAGI'],
+    ['PixVerse V7', 'PixVerse'],
+    ['Wan3 Prime', 'Wan'],
+    ['Muse Video 2', 'Muse Video'],
+  ])('puts %s in the series %s', (label, family) => {
+    expect(modelFamily(label)).toBe(family)
+  })
+})
+
+test('cardCompanies names a company once however many models it has', () => {
+  expect(
+    cardCompanies([
+      'Doubao.Color',
+      'ByteDance.Color',
+      'Wan',
+      undefined,
+      'Bailian.Color',
+    ]).map((brand) => brand.company)
+  ).toEqual(['ByteDance', 'Alibaba'])
 })

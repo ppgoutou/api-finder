@@ -17,9 +17,11 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { Link } from '@tanstack/react-router'
-import { useEffect, useRef, type CSSProperties } from 'react'
+import { Clock, Image } from 'lucide-react'
+import { useEffect, useRef, type CSSProperties, type PointerEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { SiteLogoMark } from '@/components/site-name-mark'
 import { Button } from '@/components/ui/button'
 import type { StudioModel } from '@/features/video-studio/constants'
 import { getLobeIcon } from '@/lib/lobe-icon'
@@ -36,19 +38,46 @@ interface PoolModelCardProps {
   studio?: StudioModel
 }
 
-/** Lets the card's effects run only while the card is on the screen. */
-function usePlaysInView() {
+/** The one card that plays its whole effect; on the others only logos move. */
+let playing: HTMLElement | null = null
+
+function play(card: HTMLElement | null) {
+  if (playing === card) return
+  if (playing) playing.dataset.active = 'false'
+  if (card) card.dataset.active = 'true'
+  playing = card
+}
+
+/**
+ * Keeps the card still while it is off the screen, and plays its whole effect
+ * while the pointer is on it, or from a touch until another card is touched.
+ */
+function useCardPlay() {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    const element = ref.current
-    if (!element || typeof IntersectionObserver === 'undefined') return
+    const card = ref.current
+    if (!card) return
+    const stop = () => {
+      if (playing === card) play(null)
+    }
+    if (typeof IntersectionObserver === 'undefined') return stop
     const observer = new IntersectionObserver(([entry]) => {
-      element.dataset.playing = String(entry.isIntersecting)
+      card.dataset.playing = String(entry.isIntersecting)
+      if (!entry.isIntersecting) stop()
     })
-    observer.observe(element)
-    return () => observer.disconnect()
+    observer.observe(card)
+    return () => {
+      observer.disconnect()
+      stop()
+    }
   }, [])
-  return ref
+  return {
+    ref,
+    onPointerEnter: () => play(ref.current),
+    onPointerLeave: (event: PointerEvent) => {
+      if (event.pointerType === 'mouse') play(null)
+    },
+  }
 }
 
 /**
@@ -62,7 +91,7 @@ export function PoolModelCard(props: PoolModelCardProps) {
   const { item, studio } = props
   const name = officialModelName(studio?.label ?? item.model)
   const brand = modelCardBrand(studio?.icon)
-  const face = usePlaysInView()
+  const face = useCardPlay()
 
   const prices: { resolution: string; cards: number }[] = []
   for (const resolution of studio?.resolutions ?? []) {
@@ -78,39 +107,23 @@ export function PoolModelCard(props: PoolModelCardProps) {
   if (!studio || lowest === null) closed = t('Not on offer right now')
   else if (studio.unavailable) closed = t('Under maintenance')
 
-  // The print on the card is English in every language, like a bank card's.
-  const print: string[] = []
-  let length = ''
-  if (studio) {
-    const [min, max] = studio.duration
-    length = t('{{min}}–{{max}} s', { min, max })
-    print.push(t('{{min}}–{{max}} s', { min, max, lng: 'en' }))
-  }
-  if (studio?.referenceLimits?.image) {
-    print.push(
-      t('Up to {{count}} images', {
-        count: studio.referenceLimits.image,
-        lng: 'en',
-      })
-    )
-  }
+  const [min, max] = studio?.duration ?? []
+  const images = studio?.referenceLimits?.image
 
   return (
     <article className='pool-card' aria-label={name}>
-      <div className='pool-card-stage'>
+      <div
+        className='pool-card-stage'
+        onPointerEnter={face.onPointerEnter}
+        onPointerLeave={face.onPointerLeave}
+      >
         <div
-          ref={face}
+          ref={face.ref}
           className='pool-card-face'
           data-closed={closed !== ''}
-          style={
-            {
-              '--card-edge': brand.edge,
-              '--card-glow': brand.glow,
-              '--card-logo': brand.logoSize,
-            } as CSSProperties
-          }
+          style={{ '--card-logo': brand.logoSize } as CSSProperties}
         >
-          <ModelCardScene effect={brand.effect} glow={brand.glow} />
+          <ModelCardScene effect={brand.effect} />
           {brand.logo && (
             <div className='pool-card-logo' data-effect={brand.effect}>
               <div className='pool-card-logo-motion'>
@@ -120,15 +133,40 @@ export function PoolModelCard(props: PoolModelCardProps) {
             </div>
           )}
           <div className='pool-card-scrim' />
-          <div className='pool-card-shine' />
+          <div className='card-shine' />
+          {/* The print is English in every language, like a bank card's. */}
           <div className='pool-card-body' lang='en'>
             <div className='pool-card-head'>
-              <span className='pool-card-company'>{brand.company}</span>
-              <span className='pool-card-brand'>{systemName}</span>
+              <span className='pool-card-company card-foil'>
+                {brand.company}
+              </span>
+              <span className='pool-card-brand'>
+                <SiteLogoMark
+                  name={systemName}
+                  variant='symbol'
+                  className='pool-card-symbol'
+                />
+              </span>
             </div>
             <div>
-              <h3 className='pool-card-name'>{name}</h3>
-              <p className='pool-card-specs'>{print.join(' · ')}</p>
+              <h3 className='pool-card-name card-foil card-emboss'>{name}</h3>
+              <p className='pool-card-specs'>
+                {studio && (
+                  <span>
+                    <Clock aria-hidden />
+                    {t('{{min}}–{{max}} s', { min, max, lng: 'en' })}
+                  </span>
+                )}
+                {!!images && (
+                  <span>
+                    <Image aria-hidden />
+                    <span aria-hidden>{images}</span>
+                    <span className='sr-only'>
+                      {t('Up to {{count}} images', { count: images })}
+                    </span>
+                  </span>
+                )}
+              </p>
             </div>
           </div>
         </div>
@@ -136,7 +174,11 @@ export function PoolModelCard(props: PoolModelCardProps) {
       {/* Stands in for the print on the card where the card is too small. */}
       <div className='pool-card-caption' aria-hidden>
         <p className='font-semibold'>{name}</p>
-        {length && <p className='text-muted-foreground'>{length}</p>}
+        {studio && (
+          <p className='text-muted-foreground'>
+            {t('{{min}}–{{max}} s', { min, max })}
+          </p>
+        )}
       </div>
       <ul className='pool-card-prices'>
         {prices.map((price) => (
