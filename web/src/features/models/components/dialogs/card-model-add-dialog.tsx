@@ -95,11 +95,15 @@ export function CardModelAddDialog(props: {
   const joined = settings?.pool.find((item) => item.model === picked)
   // It went live a moment ago, and its price may still be on its way here.
   const unpriced = joined !== undefined && !model
-  const testersOnly = testersChoice ?? joined?.testers_only ?? false
+  const fresh = model && newPoolRow(model)
+  const testersOnly =
+    testersChoice ?? joined?.testers_only ?? fresh?.testersOnly ?? false
   let row: PoolRow | null = null
-  if (model) {
-    const current = edited?.model === model.model ? edited : newPoolRow(model)
-    row = { ...current, testersOnly }
+  if (fresh) {
+    row = {
+      ...(edited?.model === fresh.model ? edited : fresh),
+      testersOnly,
+    }
   }
 
   const join = useMutation({
