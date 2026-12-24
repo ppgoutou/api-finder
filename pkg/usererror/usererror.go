@@ -321,7 +321,7 @@ var (
 		"source video could not be resolved", "video file cannot be read"}
 	// An asset the supplier could not take in, including one it calls not ready,
 	// expired or of the wrong type.
-	materialProcessingPatterns = []string{"上传资产库失败", "参考图片传输失败", "参考图片确认上传失败", "未能确认参考素材已转存", "素材文件尚未就绪", "已失效或类型不匹配", "素材处理失败或已过期"}
+	materialProcessingPatterns = []string{"上传资产库失败", "参考图片传输失败", "参考图片确认上传失败", "未能确认参考素材已转存", "准备参考素材失败", "素材文件尚未就绪", "已失效或类型不匹配", "素材处理失败或已过期"}
 	// "不支持的「首帧…」" is a relay's capability_unsupported text, nested in a supplier's UPSTREAM_ERROR.
 	noFramesPatterns          = []string{"不支持首帧", "takes reference media only", "不支持的「首帧", "不支持的「首尾帧", "不支持的「尾帧"}
 	materialFrameRatePatterns = []string{"frame rate must", "参考视频帧率", "帧率不符合"}
@@ -527,9 +527,10 @@ var failReasonRules = []rule{
 	// "生成失败，请重试", which name no cause. "任务已取消" is AiMasker dropping
 	// tasks it had accepted, many at once; customers cannot cancel a task here.
 	// "generation returned http 429" is MaxForAI's own line being rate limited.
+	// "当前请求暂时无法处理" is Fenglang ending a task with no cause given.
 	{CodeTaskServiceUnavailable, []string{"502 bad gateway", "504 gateway time-out", "冻结积分已退回", "本次生成未成功",
 		"生成失败，请重试", "生成失败，请稍后重试", "上游请求暂时异常",
-		"任务已取消", "generation returned http 429"}},
+		"任务已取消", "generation returned http 429", "当前请求暂时无法处理"}},
 }
 
 // A supplier that stops tasks after 30 minutes reported the stop with the text
