@@ -79,6 +79,7 @@
     "Write a prompt for a 5-second video of a cat walking toward the camera in morning light": "Напиши промпт для 5-секундного видео: кошка идёт к камере в утреннем свете",
     "Write three short scripts for a product video": "Напиши три коротких сценария для видео о товаре",
     "You have already opened your welcome gift": "Вы уже открыли приветственный подарок",
+    "The supplier lists one base price for this model, and its tiers are set by hand as multiples of it. The base moved by {{change}}: following it moves every tier by the same ratio, and keeping the sale price only accepts the new base.": "Поставщик указывает для этой модели одну базовую цену, а её уровни заданы вручную как кратные ей. Базовая цена изменилась на {{change}}: при следовании каждый уровень изменится в той же пропорции, а при сохранении цены продажи новая базовая цена только принимается.",
     "The welcome gift is not available for your account": "Приветственный подарок недоступен для вашего аккаунта",
     "Welcome gift: {{amount}} yuan of test credit was added to your wallet": "Приветственный подарок: {{amount}} юаней тестового баланса зачислено в кошелёк",
     "Test credit expired: {{amount}} yuan of unused test credit was removed from your wallet": "Тестовый баланс истёк: {{amount}} юаней неиспользованного тестового баланса списано из кошелька",

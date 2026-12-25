@@ -521,6 +521,8 @@ describe('UpstreamPriceDialog', () => {
       baseline?: Record<string, unknown>
       entry?: ReturnType<typeof pricingEntry>
       markup?: OnboardingMarkup
+      priceRatio?: number
+      onAcknowledge?: () => void
     } = {}
   ) {
     render(
@@ -763,6 +765,68 @@ describe('UpstreamPriceDialog', () => {
     expect(
       screen.getByRole('button', { name: 'Keep current price' })
     ).toBeTruthy()
+  })
+
+  describe('a model priced by hand as multiples of one supplier base price', () => {
+    const handPriced = {
+      entry: pricingEntry(imageExpr, { usage_schema: imageSchema }),
+      markup: undefined,
+      priceRatio: 0.9,
+    }
+    const baseExpr = 'tier("default", u("image_count") * 0.045)'
+
+    it('moves every tier by the ratio when the final price follows', async () => {
+      const user = userEvent.setup()
+      const onApply = vi.fn()
+      const onAcknowledge = vi.fn()
+      renderDialog(onApply, baseExpr, {}, { ...handPriced, onAcknowledge })
+
+      expect(screen.getByRole('note').textContent).toContain('-10%')
+      const row = screen.getByRole('cell', { name: /0\.1200\/image/ })
+        .parentElement as HTMLElement
+      expect(within(row).getByText(/0\.1080\/image/)).toBeTruthy()
+      expect(screen.queryByRole('button', { name: 'Sync' })).toBeNull()
+      await user.click(
+        screen.getByRole('button', { name: 'Apply upstream price' })
+      )
+
+      expect(onApply).toHaveBeenCalledWith(undefined)
+      expect(onAcknowledge).not.toHaveBeenCalled()
+    })
+
+    it('only accepts the new base when the sale price is kept', async () => {
+      const user = userEvent.setup()
+      const onApply = vi.fn()
+      const onAcknowledge = vi.fn()
+      renderDialog(onApply, baseExpr, {}, { ...handPriced, onAcknowledge })
+
+      await user.click(
+        screen.getByRole('radio', { name: /Keep the sale price/ })
+      )
+      const row = screen.getAllByRole('cell', { name: /0\.1200\/image/ })[0]
+        .parentElement as HTMLElement
+      expect(within(row).queryByText(/0\.1080\/image/)).toBeNull()
+      await user.click(
+        screen.getByRole('button', { name: 'Apply upstream price' })
+      )
+
+      expect(onAcknowledge).toHaveBeenCalledOnce()
+      expect(onApply).not.toHaveBeenCalled()
+    })
+
+    it('compares tiers as before without a ratio from the line', () => {
+      renderDialog(
+        vi.fn(),
+        baseExpr,
+        {},
+        { ...handPriced, priceRatio: undefined }
+      )
+
+      expect(screen.queryByRole('note')).toBeNull()
+      expect(
+        screen.queryByRole('radio', { name: /Keep the sale price/ })
+      ).toBeNull()
+    })
   })
 })
 

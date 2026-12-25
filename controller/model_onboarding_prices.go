@@ -589,6 +589,10 @@ type upstreamModelLine struct {
 	Changed bool `json:"changed"`
 	// Gone reports a model the supplier's latest list dropped.
 	Gone bool `json:"gone,omitempty"`
+	// PriceRatio is set for a model priced by hand as multiples of this
+	// line's one base price: how far the base moved since it was handled,
+	// which applying the supplier price moves every charged tier by.
+	PriceRatio float64 `json:"price_ratio,omitempty"`
 	// State is the supplier's own word for a listed model it cannot serve
 	// now, such as "unavailable"; empty while it serves it or says nothing.
 	State string `json:"state,omitempty"`
@@ -962,6 +966,24 @@ func upstreamPriceReport(rows []upstreamPriceChannel) (gin.H, error) {
 		}
 	}
 	lines := upstreamModelLines(rows, snapshots, changes)
+	if len(lines) > 0 {
+		local, err := model.GetModelPricingSnapshot(slices.Collect(maps.Keys(lines)))
+		if err != nil {
+			return nil, err
+		}
+		markups := readOnboardingOption[map[string]onboardingMarkup](onboardingMarkupOption)
+		for _, entry := range local.Entries {
+			if _, marked := markups[entry.ModelName]; marked {
+				continue
+			}
+			charged := chargedModelPricing(entry.Configured)
+			for i, line := range lines[entry.ModelName] {
+				if ratio, ok := supplierBaseRatio(charged, line.Baseline, line.Latest); ok && line.Serving {
+					lines[entry.ModelName][i].PriceRatio = ratio.InexactFloat64()
+				}
+			}
+		}
+	}
 	unavailable, err := upstreamUnavailableLines(lines)
 	if err != nil {
 		return nil, err
@@ -1369,9 +1391,10 @@ func ApplyOnboardingUpstreamPrice(c *gin.Context) {
 	rows := upstreamPriceChannelRows(channels)
 	snapshots := readOnboardingOption[map[string]upstreamPriceSnapshot](onboardingPriceSnapshotOption)
 	price, ok := upstreamModelPrices(rows, snapshots)[name]
+	lines := upstreamModelLines(rows, snapshots, nil)[name]
 	if request.ChannelID > 0 {
 		price, ok = upstreamModelPrice{}, false
-		for _, line := range upstreamModelLines(rows, snapshots, nil)[name] {
+		for _, line := range lines {
 			if line.ChannelID == request.ChannelID && line.Serving {
 				price, ok = upstreamModelPrice{ChannelID: line.ChannelID, ChannelName: line.ChannelName, Pricing: line.Latest}, true
 			}
@@ -1391,6 +1414,22 @@ func ApplyOnboardingUpstreamPrice(c *gin.Context) {
 	previousExpr := readOnboardingOption[map[string]onboardingMarkup](onboardingMarkupOption)[name].BaseExpr
 	if previousExpr == "" {
 		previousExpr, _ = local.Entries[0].Configured["billing_setting.billing_expr"].(string)
+		// A price set by hand as multiples of the supplier's one base price
+		// follows the base: every charged tier moves by what the base moved,
+		// rather than the base replacing them all.
+		charged := chargedModelPricing(local.Entries[0].Configured)
+		at := slices.IndexFunc(lines, func(line upstreamModelLine) bool { return line.ChannelID == price.ChannelID && line.Serving })
+		if at >= 0 && request.Markup == nil {
+			if ratio, byRatio := supplierBaseRatio(charged, lines[at].Baseline, price.Pricing); byRatio {
+				scaled, err := billingexpr.ScalePrices(previousExpr, ratio)
+				if err != nil {
+					common.ApiErrorStatus(c, http.StatusBadRequest, common.NewMessage(err.Error()))
+					return
+				}
+				charged["billing_setting.billing_expr"] = scaled
+				price.Pricing = charged
+			}
+		}
 	}
 	pricing, markup, err := markedUpPricing(name, price.Pricing, request.Markup)
 	if err != nil {

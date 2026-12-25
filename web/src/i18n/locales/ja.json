@@ -79,6 +79,7 @@
     "Write a prompt for a 5-second video of a cat walking toward the camera in morning light": "朝の光の中、猫がカメラに向かって歩く 5 秒動画のプロンプトを書いて",
     "Write three short scripts for a product video": "商品紹介動画の短い台本を 3 本書いて",
     "You have already opened your welcome gift": "ウェルカムギフトはすでに開封済みです",
+    "The supplier lists one base price for this model, and its tiers are set by hand as multiples of it. The base moved by {{change}}: following it moves every tier by the same ratio, and keeping the sale price only accepts the new base.": "仕入先はこのモデルに基準価格を 1 つだけ提示しており、各段階の価格はその倍数として手動で設定されています。基準価格は {{change}} 変動しました。追従するとすべての段階が同じ比率で変わり、販売価格を維持すると新しい基準価格を確認するだけになります。",
     "The welcome gift is not available for your account": "このアカウントはウェルカムギフトの対象外です",
     "Welcome gift: {{amount}} yuan of test credit was added to your wallet": "ウェルカムギフト：テストクレジット {{amount}} 元をウォレットに追加しました",
     "Test credit expired: {{amount}} yuan of unused test credit was removed from your wallet": "テストクレジットの有効期限切れ：未使用の {{amount}} 元をウォレットから回収しました",
