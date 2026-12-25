@@ -163,26 +163,24 @@ it('shows a standard member the way to VIP and picks the VIP amount on click', (
 
 const vip = { ...standard, is_vip: true, vip_support_telegram: '@help' }
 
-it('gives a VIP member a balance card, a VIP card with the money saved, and usage', () => {
+it('gives a VIP member one card with the balance and the money VIP saved, and usage', () => {
   const props = renderCard({
     membership: vip,
     vipSavings: { spentQuota: 9_200_000, savedQuota: 800_000 },
   })
-  const balance = within(screen.getByRole('region', { name: '余额' }))
+  expect(screen.queryByRole('region', { name: 'VIP' })).toBeNull()
+  const balance = within(screen.getByRole('region', { name: /余额/ }))
   expect(balance.getByText('按近 30 天用量约可用 300 天')).toBeInTheDocument()
   fireEvent.click(balance.getByRole('button', { name: '充值' }))
   fireEvent.click(balance.getByRole('button', { name: '兑换码' }))
   expect(props.onTopUp).toHaveBeenCalled()
   expect(props.onRedeem).toHaveBeenCalled()
 
-  const card = within(screen.getByRole('region', { name: 'VIP' }))
-  expect(card.getByText('近 30 天已省')).toBeInTheDocument()
-  expect(card.getByText(formatQuota(800_000))).toBeInTheDocument()
-  expect(card.getByText(formatQuota(10_000_000))).toBeInTheDocument()
-  expect(card.getAllByRole('listitem').map((item) => item.textContent)).toEqual(
-    ['8% 全站模型优惠', '100 个任务同时运行', '7×24 小时专属客服']
-  )
-  expect(card.getByRole('link', { name: '联系客服' })).toHaveAttribute(
+  expect(balance.getByText('近 30 天已省')).toBeInTheDocument()
+  expect(balance.getByText(formatQuota(800_000))).toBeInTheDocument()
+  expect(balance.getByText(formatQuota(10_000_000))).toBeInTheDocument()
+  expect(balance.getByRole('button', { name: '全部权益' })).toBeInTheDocument()
+  expect(balance.getByRole('link', { name: '联系客服' })).toHaveAttribute(
     'href',
     'https://t.me/help'
   )
@@ -192,14 +190,14 @@ it('gives a VIP member a balance card, a VIP card with the money saved, and usag
   expect(screen.queryByText('两种方式成为 VIP')).toBeNull()
 })
 
-it('leaves the balance out for a VIP member who sees it above', () => {
+it('shows a VIP member only usage when the balance card is above', () => {
   renderCard({ membership: vip, balanceShownAbove: true })
-  expect(screen.queryByRole('region', { name: '余额' })).toBeNull()
-  expect(screen.getByRole('region', { name: 'VIP' })).toBeInTheDocument()
+  expect(screen.queryByRole('region', { name: /余额/ })).toBeNull()
+  expect(screen.queryByRole('region', { name: 'VIP' })).toBeNull()
   expect(screen.getByRole('region', { name: '用量' })).toBeInTheDocument()
 })
 
-it('leads with the discount and says usage is empty for a new VIP member', () => {
+it('names the discount on the balance of a VIP member who saved nothing yet', () => {
   renderCard({
     membership: vip,
     user: {
@@ -211,13 +209,19 @@ it('leads with the discount and says usage is empty for a new VIP member', () =>
     spendAverageQuota: 0,
     vipSavings: { spentQuota: 0, savedQuota: 0 },
   })
-  const card = within(screen.getByRole('region', { name: 'VIP' }))
-  expect(card.queryByText('近 30 天已省')).toBeNull()
-  expect(card.getByText('全站模型优惠')).toBeInTheDocument()
-  expect(card.getAllByRole('listitem')).toHaveLength(2)
+  const balance = within(screen.getByRole('region', { name: /余额/ }))
+  expect(balance.queryByText('近 30 天已省')).toBeNull()
+  expect(balance.getByText('8%')).toBeInTheDocument()
+  expect(balance.getByText('全站模型优惠')).toBeInTheDocument()
   expect(screen.getByText('约可生成 50 条 720P 视频')).toBeInTheDocument()
   expect(screen.getByText('暂无使用记录')).toBeInTheDocument()
   expect(screen.queryByRole('table')).toBeNull()
+})
+
+it('keeps the membership off the balance card of a standard member', () => {
+  renderCard()
+  expect(screen.queryByRole('button', { name: '全部权益' })).toBeNull()
+  expect(screen.queryByRole('link', { name: '联系客服' })).toBeNull()
 })
 
 it('warns a VIP member whose balance ran out and suggests a month of top-up', () => {
@@ -229,7 +233,7 @@ it('warns a VIP member whose balance ran out and suggests a month of top-up', ()
       request_count: 40,
     } as UserWalletData,
   })
-  const balance = within(screen.getByRole('region', { name: '余额' }))
+  const balance = within(screen.getByRole('region', { name: /余额/ }))
   expect(balance.getByText('余额不足')).toBeInTheDocument()
   expect(balance.getByText(/约够用 30 天/)).toBeInTheDocument()
 })

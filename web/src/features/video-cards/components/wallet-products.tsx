@@ -31,6 +31,7 @@ import { useStudioModels } from '@/features/video-studio/hooks/use-studio-models
 import {
   BalanceCard,
   type BalanceOutlook,
+  type BalanceVip,
 } from '@/features/wallet/components/balance-card'
 import {
   WALLET_CARD_ACTION,
@@ -52,6 +53,8 @@ interface WalletProductsProps {
   quota?: number
   /** Said on the balance card when nothing below repeats it. */
   outlook?: BalanceOutlook
+  /** Makes the balance card a VIP member's. */
+  vip?: BalanceVip
   /** Opens the online top-up; left out while every gateway is off. */
   onTopUp?: () => void
   onRedeem: () => void
@@ -92,6 +95,7 @@ export function WalletProducts(props: WalletProductsProps) {
       <BalanceCard
         quota={props.quota ?? 0}
         outlook={props.outlook}
+        vip={props.vip}
         onTopUp={props.onTopUp}
         onRedeem={props.onRedeem}
         notFor={

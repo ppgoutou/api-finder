@@ -381,6 +381,11 @@ export function Wallet(props: WalletProps) {
                     }
                   : undefined
               }
+              vip={
+                membership?.is_vip
+                  ? { membership, savings: spend.vipSavings }
+                  : undefined
+              }
               onTopUp={
                 showRechargeCard ? () => showPurchase('online') : undefined
               }
