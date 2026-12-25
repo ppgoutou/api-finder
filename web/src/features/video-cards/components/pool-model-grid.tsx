@@ -45,7 +45,7 @@ export function PoolModelGrid(props: PoolModelGridProps) {
   const loading = props.studioModels.length === 0
   return (
     <div
-      className='grid grid-cols-4 gap-x-2 gap-y-5 sm:gap-x-4 sm:gap-y-7'
+      className='grid grid-cols-4 gap-x-2 gap-y-6 sm:gap-x-5 sm:gap-y-9 xl:gap-x-8 xl:gap-y-12 2xl:gap-x-10 2xl:gap-y-14'
       aria-busy={loading}
     >
       {loading && (
