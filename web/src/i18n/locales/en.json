@@ -10869,6 +10869,9 @@
     "One pack of cards plays every model on this page.": "One pack of cards plays every model on this page.",
     "From {{count}} per video": "From {{count}} card per video",
     "Length costs nothing extra": "Length costs nothing extra",
-    "Failed videos give the cards back": "Failed videos give the cards back"
+    "Failed videos give the cards back": "Failed videos give the cards back",
+    "Sign-up IP": "Sign-up IP",
+    "Risk": "Risk",
+    "Normal": "Normal"
   }
 }

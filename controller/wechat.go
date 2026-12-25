@@ -90,6 +90,7 @@ func WeChatAuth(c *gin.Context) {
 			user.Role = common.RoleCommonUser
 			user.Status = common.UserStatusEnabled
 			user.RegisterCountry = common.VisitorCountry(c)
+			user.RegisterIP = common.VisitorIP(c)
 
 			if err := user.Insert(0); err != nil {
 				common.ApiError(c, err)

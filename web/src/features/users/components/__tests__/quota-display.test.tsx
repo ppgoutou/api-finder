@@ -277,6 +277,8 @@ async function renderUsersList(emptyInvitation = false, group = 'default') {
             inviter_id: emptyInvitation ? 0 : 42,
             inviter_username: emptyInvitation ? undefined : 'alice',
             register_country: emptyInvitation ? null : 'JP',
+            register_ip: emptyInvitation ? '' : '198.51.100.7',
+            register_ip_risk: !emptyInvitation,
           },
         ],
         total: 1,
@@ -389,6 +391,8 @@ it('keeps the row to username and email, without default group, ID or direct sig
     'Available Balance ($)',
     'Calls',
     'Source',
+    'Sign-up IP',
+    'Risk',
     'Last login',
     'Actions',
   ])
@@ -418,6 +422,25 @@ it('shows the sign-up country by flag and name', async () => {
   })
   expect(within(row).getByText('Japan')).toBeInTheDocument()
   expect(within(row).getByText('🇯🇵')).toBeInTheDocument()
+})
+
+it('marks an account risky when an earlier one signed up from its IP', async () => {
+  await renderUsersList()
+  const row = screen.getByRole('row', {
+    name: /long-user-name-for-table-layout/,
+  })
+  expect(within(row).getByText('198.51.100.7')).toBeInTheDocument()
+  expect(within(row).getByText('Risk')).toBeInTheDocument()
+  expect(within(row).queryByText('Normal')).not.toBeInTheDocument()
+})
+
+it('marks an account normal when no sign-up IP is recorded', async () => {
+  await renderUsersList(true)
+  const row = screen.getByRole('row', {
+    name: /long-user-name-for-table-layout/,
+  })
+  expect(within(row).getByText('Normal')).toBeInTheDocument()
+  expect(within(row).queryByText('Risk')).not.toBeInTheDocument()
 })
 
 it('updates the header unit and converted amounts together when currency settings change', () => {

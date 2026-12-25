@@ -10869,6 +10869,9 @@
     "One pack of cards plays every model on this page.": "买一包视频卡，这里的模型随便选。",
     "From {{count}} per video": "{{count}} 张起生成一个视频",
     "Length costs nothing extra": "视频长短不加价",
-    "Failed videos give the cards back": "失败自动退卡"
+    "Failed videos give the cards back": "失败自动退卡",
+    "Sign-up IP": "注册 IP",
+    "Risk": "风险",
+    "Normal": "正常"
   }
 }

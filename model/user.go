@@ -140,7 +140,13 @@ type User struct {
 	// RegisterCountry is the Cloudflare country of the sign-up request. Users
 	// who signed up before it was recorded get the country of their next
 	// browser visit instead. Empty when unknown.
-	RegisterCountry  string                     `json:"register_country" gorm:"type:varchar(8);column:register_country;index"`
+	RegisterCountry string `json:"register_country" gorm:"type:varchar(8);column:register_country;index"`
+	// RegisterIP is the visitor address of the sign-up request (an IPv6
+	// address as its /64). Empty when it was not recorded.
+	RegisterIP string `json:"register_ip" gorm:"type:varchar(64);column:register_ip;index"`
+	// RegisterIPRisk is true when an earlier account signed up from the same
+	// RegisterIP; filled by the admin list and detail.
+	RegisterIPRisk   bool                       `json:"register_ip_risk" gorm:"-:all"`
 	AuthVersion      int64                      `json:"-" gorm:"type:bigint;not null;default:1;column:auth_version"`
 	AdminPermissions map[string]map[string]bool `json:"admin_permissions,omitempty" gorm:"-:all"`
 	// Sign-in state and invitation rebate totals, filled only by the admin user detail.
@@ -563,6 +569,9 @@ func GetAllUsers(pageInfo *common.PageInfo, sortOptions ...UserSortOptions) (use
 	if err = FillInviteInfo(users); err != nil {
 		return nil, 0, err
 	}
+	if err = FillRegisterIPRisk(users); err != nil {
+		return nil, 0, err
+	}
 	return users, total, nil
 }
 
@@ -594,8 +603,9 @@ func SearchUsers(keyword string, group string, role *int, status *int, startIdx 
 	query := tx.Unscoped().Model(&User{})
 
 	// 构建搜索条件
-	likeCondition := "username LIKE ? OR email LIKE ? OR display_name LIKE ?"
-	likeArgs := []any{"%" + keyword + "%", "%" + keyword + "%", "%" + keyword + "%"}
+	// A register IP matches as a whole, so an address lists its accounts.
+	likeCondition := "username LIKE ? OR email LIKE ? OR display_name LIKE ? OR register_ip = ?"
+	likeArgs := []any{"%" + keyword + "%", "%" + keyword + "%", "%" + keyword + "%", keyword}
 
 	// 尝试将关键字转换为整数ID
 	keywordInt, err := strconv.Atoi(keyword)
@@ -641,6 +651,9 @@ func SearchUsers(keyword string, group string, role *int, status *int, startIdx 
 	}
 
 	if err = FillInviteInfo(users); err != nil {
+		return nil, 0, err
+	}
+	if err = FillRegisterIPRisk(users); err != nil {
 		return nil, 0, err
 	}
 	return users, total, nil
@@ -1143,6 +1156,7 @@ func (user *User) UpdateWithTx(tx *gorm.DB, updatePassword bool) error {
 		"aff_history",
 		"auth_version",
 		"register_country",
+		"register_ip",
 	).Updates(newUser).Error; err != nil {
 		return err
 	}

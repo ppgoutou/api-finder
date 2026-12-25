@@ -10869,6 +10869,9 @@
     "One pack of cards plays every model on this page.": "Một gói thẻ dùng được cho mọi mô hình trên trang này.",
     "From {{count}} per video": "Từ {{count}} thẻ mỗi video",
     "Length costs nothing extra": "Video dài hơn không tốn thêm",
-    "Failed videos give the cards back": "Video lỗi được hoàn thẻ"
+    "Failed videos give the cards back": "Video lỗi được hoàn thẻ",
+    "Sign-up IP": "IP đăng ký",
+    "Risk": "Rủi ro",
+    "Normal": "Bình thường"
   }
 }

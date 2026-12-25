@@ -10869,6 +10869,9 @@
     "One pack of cards plays every model on this page.": "Один набор карт подходит для любой модели на этой странице.",
     "From {{count}} per video": "От {{count}} карты за видео",
     "Length costs nothing extra": "Длина не влияет на цену",
-    "Failed videos give the cards back": "При сбое карты возвращаются"
+    "Failed videos give the cards back": "При сбое карты возвращаются",
+    "Sign-up IP": "IP регистрации",
+    "Risk": "Риск",
+    "Normal": "Норма"
   }
 }

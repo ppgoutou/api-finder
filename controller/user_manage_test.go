@@ -708,6 +708,9 @@ func TestRegisterRejectsUnknownInvitationCodeAndAcceptsLowerCase(t *testing.T) {
 		body := fmt.Sprintf(`{"username":%q,"password":"password123","aff_code":%q}`, username, affCode)
 		c.Request = httptest.NewRequest(http.MethodPost, "/api/user/register", strings.NewReader(body))
 		c.Request.Header.Set("CF-IPCountry", "jp")
+		// The peer is a Cloudflare edge, so the visitor is the forwarded one.
+		c.Request.RemoteAddr = "172.69.1.1:443"
+		c.Request.Header.Set("CF-Connecting-IP", "203.0.113.7")
 		Register(c)
 		var response map[string]any
 		require.NoError(t, common.Unmarshal(recorder.Body.Bytes(), &response))
@@ -728,6 +731,7 @@ func TestRegisterRejectsUnknownInvitationCodeAndAcceptsLowerCase(t *testing.T) {
 	assert.Equal(t, inviter.Id, invited.InviterId)
 	assert.Regexp(t, `^[A-HJ-NP-Z2-9]{8}$`, invited.AffCode)
 	assert.Equal(t, "JP", invited.RegisterCountry)
+	assert.Equal(t, "203.0.113.7", invited.RegisterIP)
 }
 
 func TestGetAffInviteesMasksIdentityAndOnlyListsOwnInvitees(t *testing.T) {

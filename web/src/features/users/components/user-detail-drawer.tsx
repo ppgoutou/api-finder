@@ -39,6 +39,7 @@ import {
 import { AccountRow } from '@/features/account/components/account-row'
 import { UserSubscriptionsDialog } from '@/features/subscriptions/components/dialogs/user-subscriptions-dialog'
 import { BillingHistoryDialog } from '@/features/wallet/components/dialogs/billing-history-dialog'
+import { useShortTime } from '@/hooks/use-short-time'
 import { toIntlLocale } from '@/i18n/languages'
 import { formatNumber, formatQuota } from '@/lib/format'
 import { requireServerSuccess } from '@/lib/server-error-message'
@@ -50,7 +51,6 @@ import {
   USER_ROLES,
   USER_STATUS,
 } from '../constants'
-import { useShortTime } from '@/hooks/use-short-time'
 import { useUserAccountActions } from '../hooks/use-user-account-actions'
 import { formatRegisterCountry } from '../lib'
 import type { User } from '../types'
@@ -105,6 +105,7 @@ function UserDetail(props: { user: User; loaded: boolean }) {
           {[
             `ID ${user.id}`,
             formatRegisterCountry(user.register_country ?? undefined, locale),
+            user.register_ip,
             user.created_at &&
               t('Signed up {{date}}', { date: time.day(user.created_at) }),
             user.last_login_at &&
