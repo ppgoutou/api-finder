@@ -26,6 +26,11 @@ export type GrossMargin = {
   revenueQuota: number
   /** The supplier price of that charge. */
   supplyQuota: number
+  /**
+   * True when supplyQuota is what the supplier reported it charged for the
+   * task, false when it is estimated from the supply price.
+   */
+  suppliedByUpstream: boolean
   profitQuota: number
   /** Profit over revenue, in percent; null when gifted video cards paid. */
   percent: number | null
@@ -55,6 +60,7 @@ export function getGrossMargin(
   return {
     revenueQuota,
     supplyQuota,
+    suppliedByUpstream: margin.supply_source === 'upstream',
     profitQuota,
     percent: revenueQuota > 0 ? (profitQuota / revenueQuota) * 100 : null,
   }

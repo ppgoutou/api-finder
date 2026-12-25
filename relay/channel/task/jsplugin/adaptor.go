@@ -98,6 +98,28 @@ type taskResult struct {
 	CompletionTokens float64 `json:"completionTokens"`
 	TotalTokens      float64 `json:"totalTokens"`
 	State            any     `json:"state"`
+	UpstreamCharge   any     `json:"upstreamCharge"`
+}
+
+// maxUpstreamChargeAmount bounds the charge a plugin may report for one task,
+// in the supplier's currency.
+const maxUpstreamChargeAmount = 100000
+
+// reportedUpstreamCharge is the supplier's own charge a plugin reports with a
+// successful result. Anything else than a finite amount within bounds in CNY
+// or USD is dropped with a warning, so the log keeps its estimated cost.
+func (a *TaskAdaptor) reportedUpstreamCharge(status string, reported any) *relaycommon.TaskUpstreamCharge {
+	if reported == nil || status != model.TaskStatusSuccess {
+		return nil
+	}
+	var charge relaycommon.TaskUpstreamCharge
+	err := convert(reported, &charge)
+	if err != nil || math.IsNaN(charge.Amount) || charge.Amount < 0 || charge.Amount > maxUpstreamChargeAmount ||
+		(charge.Currency != "CNY" && charge.Currency != "USD") {
+		logger.LogWarn(context.Background(), common.LogText("task plugin %s reported an invalid upstream charge", a.plugin.Meta.Key))
+		return nil
+	}
+	return &charge
 }
 
 var taskArtifactKeyPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._~-]{0,127}$`)
@@ -899,6 +921,8 @@ func (a *TaskAdaptor) ParseBatchResult(tasks []*model.Task, resp *http.Response,
 		FinishTime int64  `json:"finishTime"`
 		Data       any    `json:"data"`
 		State      any    `json:"state"`
+		// UpstreamCharge is the supplier's own charge for a finished task.
+		UpstreamCharge any `json:"upstreamCharge"`
 	}
 	if err = a.plugin.Engine.CallInto(pluginruntime.WithFetcher(context.Background(), a.hookFetcher(baseURL, proxy)), &parsed, "parseBatchResult", ctx, input, hookHTTPResponse(resp)); err != nil {
 		reason := "hook_failed"
@@ -915,7 +939,8 @@ func (a *TaskAdaptor) ParseBatchResult(tasks []*model.Task, resp *http.Response,
 		if strings.TrimSpace(item.TaskID) == "" {
 			continue
 		}
-		info := relaycommon.TaskInfo{TaskID: item.TaskID, Status: item.Status, Progress: item.Progress, Reason: failureReason(item.Status, item.ErrorCode, item.Reason), Url: item.URL}
+		info := relaycommon.TaskInfo{TaskID: item.TaskID, Status: item.Status, Progress: item.Progress, Reason: failureReason(item.Status, item.ErrorCode, item.Reason), Url: item.URL,
+			UpstreamCharge: a.reportedUpstreamCharge(item.Status, item.UpstreamCharge)}
 		if item.State != nil {
 			pluginState, marshalErr := common.Marshal(item.State)
 			if marshalErr != nil || len(pluginState) > maxTaskPluginPersistedJSONBytes {
@@ -992,6 +1017,7 @@ func (a *TaskAdaptor) ParseTaskResult(task *model.Task, resp *http.Response, bod
 		RemoteUrl:        parsed.RemoteURL,
 		CompletionTokens: positiveInt(parsed.CompletionTokens),
 		TotalTokens:      positiveInt(parsed.TotalTokens),
+		UpstreamCharge:   a.reportedUpstreamCharge(parsed.Status, parsed.UpstreamCharge),
 	}
 	if pluginState, present := encodeReturnedPluginState(value); present {
 		if len(pluginState) > maxTaskPluginPersistedJSONBytes {

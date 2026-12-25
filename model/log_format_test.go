@@ -506,6 +506,8 @@ func TestLogListsCarryBilledTaskStatus(t *testing.T) {
 			require.NoError(t, db.Create([]*Task{
 				{TaskID: "task_running", UserId: 7, Status: TaskStatusInProgress, Progress: "40%"},
 				{TaskID: "task_other_user", UserId: 8, Status: TaskStatusSuccess, Progress: "100%"},
+				{TaskID: "task_charged", UserId: 7, Status: TaskStatusSuccess, Progress: "100%", Quota: 900,
+					PrivateData: TaskPrivateData{UpstreamChargeQuota: common.GetPointer(640)}},
 			}).Error)
 			taskOther := func(taskID string) string {
 				other := NewLogOther()
@@ -539,6 +541,37 @@ func TestLogListsCarryBilledTaskStatus(t *testing.T) {
 			adminLogs, _, err := GetAllLogs(LogFilter{}, 0, 10)
 			require.NoError(t, err)
 			assert.Equal(t, want, statuses(adminLogs))
+
+			// A task's log shows what the supplier charged once the task
+			// succeeded with a reported charge, over the task's settled total.
+			marginOther := func(taskID string, source string) string {
+				other := NewLogOther()
+				other.SetPublic("is_task", true)
+				other.SetPublic("task_id", taskID)
+				if source != "" {
+					other.SetPublic("billing_source", source)
+				}
+				other.SetAdmin("gross_margin", map[string]any{"revenue_quota": 1000, "supply_quota": 700})
+				return other.JSONString()
+			}
+			require.NoError(t, db.Create([]*Log{
+				{UserId: 7, Type: LogTypeConsume, Other: marginOther("task_charged", ""), RequestId: "charged", CreatedAt: 4},
+				{UserId: 7, Type: LogTypeConsume, Other: marginOther("task_charged", "card"), RequestId: "charged_card", CreatedAt: 5},
+				{UserId: 7, Type: LogTypeConsume, Other: marginOther("task_running", ""), RequestId: "estimated", CreatedAt: 6},
+			}).Error)
+			adminLogs, _, err = GetAllLogs(LogFilter{}, 0, 10)
+			require.NoError(t, err)
+			margins := map[string]any{}
+			for _, log := range adminLogs {
+				if adminInfo, ok := parseLogOtherValues(log.Other)["admin_info"].(map[string]any); ok && adminInfo["gross_margin"] != nil {
+					margins[log.RequestId] = adminInfo["gross_margin"]
+				}
+			}
+			assert.Equal(t, map[string]any{
+				"charged":      map[string]any{"revenue_quota": float64(900), "supply_quota": float64(640), "supply_source": "upstream"},
+				"charged_card": map[string]any{"revenue_quota": float64(1000), "supply_quota": float64(640), "supply_source": "upstream"},
+				"estimated":    map[string]any{"revenue_quota": float64(1000), "supply_quota": float64(700)},
+			}, margins)
 		})
 	}
 }

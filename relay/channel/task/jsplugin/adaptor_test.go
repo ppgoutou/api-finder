@@ -1281,6 +1281,40 @@ export function parseTaskResult(ctx, body) { return {status: "SUCCESS", completi
 	assert.Nil(t, result.UsageFacts)
 }
 
+func TestTaskAdaptorKeepsOnlyValidUpstreamCharges(t *testing.T) {
+	source := `
+export const meta = {apiVersion:1,key:"charge",name:"Charge",version:"1.0.0",author:{name:"Test"},models:["m"],fetchMode:"per_task"};
+export function buildSubmitRequest(ctx) { return {url: ctx.baseUrl + "/submit"}; }
+export function parseSubmitResponse() { return {taskId: "task"}; }
+export function buildQueryRequest(ctx) { return {url: ctx.baseUrl + "/query"}; }
+export function parseTaskResult(ctx, body) { return {status: body.status, upstreamCharge: body.charge}; }
+`
+	plugin, err := pluginruntime.NewRegistry().Register(source, pluginruntime.Options{})
+	require.NoError(t, err)
+	adaptor := New(plugin)
+
+	for _, testCase := range []struct {
+		name string
+		body string
+		want *relaycommon.TaskUpstreamCharge
+	}{
+		{name: "yuan charge of a finished task", body: `{"status":"SUCCESS","charge":{"amount":1.19,"currency":"CNY"}}`, want: &relaycommon.TaskUpstreamCharge{Amount: 1.19, Currency: "CNY"}},
+		{name: "free task", body: `{"status":"SUCCESS","charge":{"amount":0,"currency":"USD"}}`, want: &relaycommon.TaskUpstreamCharge{Amount: 0, Currency: "USD"}},
+		{name: "no charge reported", body: `{"status":"SUCCESS"}`},
+		{name: "failed task", body: `{"status":"FAILURE","charge":{"amount":1.19,"currency":"CNY"}}`},
+		{name: "unknown currency", body: `{"status":"SUCCESS","charge":{"amount":1.19,"currency":"credit"}}`},
+		{name: "negative amount", body: `{"status":"SUCCESS","charge":{"amount":-1,"currency":"CNY"}}`},
+		{name: "amount over the bound", body: `{"status":"SUCCESS","charge":{"amount":100001,"currency":"CNY"}}`},
+		{name: "not an object", body: `{"status":"SUCCESS","charge":"1.19"}`},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			result, err := adaptor.ParseTaskResult(&model.Task{}, &http.Response{StatusCode: http.StatusOK, Header: make(http.Header)}, []byte(testCase.body))
+			require.NoError(t, err)
+			assert.Equal(t, testCase.want, result.UpstreamCharge)
+		})
+	}
+}
+
 func TestSubmitContextExposesOriginTasks(t *testing.T) {
 	plugin, err := pluginruntime.NewRegistry().Register(mockPlugin, pluginruntime.Options{})
 	require.NoError(t, err)

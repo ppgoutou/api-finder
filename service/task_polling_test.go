@@ -17,6 +17,7 @@ import (
 	"github.com/QuantumNous/new-api/pkg/billingexpr"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
 	"github.com/QuantumNous/new-api/relaykit/dto"
+	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"github.com/QuantumNous/new-api/setting/system_setting"
 	"github.com/bytedance/gopkg/util/gopool"
 	"github.com/stretchr/testify/assert"
@@ -1237,4 +1238,27 @@ func TestRefundWatchReportsGatewayRefundsAndRechecksUpstream(t *testing.T) {
 
 	// No check ever takes the refund back or charges again.
 	assert.Equal(t, initialQuota+4*taskQuota, getUserQuota(t, userID))
+}
+
+func TestKeepUpstreamChargeConvertsToQuota(t *testing.T) {
+	rate := operation_setting.USDExchangeRate
+	operation_setting.USDExchangeRate = 6.8
+	t.Cleanup(func() { operation_setting.USDExchangeRate = rate })
+
+	for _, testCase := range []struct {
+		name   string
+		charge *relaycommon.TaskUpstreamCharge
+		want   *int
+	}{
+		{name: "yuan at the site's rate", charge: &relaycommon.TaskUpstreamCharge{Amount: 1.19, Currency: "CNY"}, want: common.GetPointer(common.QuotaRound(1.19 / 6.8 * common.QuotaPerUnit))},
+		{name: "dollars as they are", charge: &relaycommon.TaskUpstreamCharge{Amount: 0.25, Currency: "USD"}, want: common.GetPointer(common.QuotaRound(0.25 * common.QuotaPerUnit))},
+		{name: "a free task keeps its zero", charge: &relaycommon.TaskUpstreamCharge{Currency: "CNY"}, want: common.GetPointer(0)},
+		{name: "no report leaves the estimate", charge: nil, want: nil},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			task := &model.Task{}
+			keepUpstreamCharge(task, testCase.charge)
+			assert.Equal(t, testCase.want, task.PrivateData.UpstreamChargeQuota)
+		})
+	}
 }
