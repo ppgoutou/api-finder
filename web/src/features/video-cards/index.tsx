@@ -17,7 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { Link } from '@tanstack/react-router'
-import { FlaskConical } from 'lucide-react'
+import { ArrowRight, CircleCheck, FlaskConical } from 'lucide-react'
 import { useLayoutEffect, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -39,9 +39,9 @@ import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
 
 import type { VideoCardBatch } from './api'
+import { CardGlyph } from './components/card-glyph'
 import { PoolModelGrid } from './components/pool-model-grid'
 import { ProductCompare } from './components/product-compare'
-import { ProductSwitch } from './components/product-switch'
 import { VideoCard, type VideoCardModel } from './components/video-card'
 import { VideoCardGuide } from './components/video-card-guide'
 import { VideoCardHistory } from './components/video-card-history'
@@ -197,102 +197,117 @@ export function VideoCards() {
     <PublicLayout showMainContainer={false}>
       <div className='cards-stage night-surface min-h-svh text-white'>
         <main className={cn(PAGE_CLASS, 'flex flex-col gap-12 sm:gap-16')}>
-          <div className='flex flex-col gap-6 sm:gap-10'>
-            <ProductSwitch value='cards' />
-            <section className='grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] lg:items-center lg:gap-14 2xl:grid-cols-[minmax(0,1fr)_minmax(0,32.5rem)]'>
-              {/* As tall as the card beside it: top and bottom line up. */}
-              <div className='flex flex-col items-start justify-between gap-4 max-lg:order-2 lg:gap-3 lg:self-stretch'>
-                <div className='flex flex-wrap items-center gap-x-4 gap-y-2'>
-                  <h1
-                    className={cn(
-                      'font-display flex flex-col',
-                      // Longer languages keep to one line each as well.
-                      headline.some((line) => line.length > HEADLINE_FITS)
-                        ? 'text-heading-2'
-                        : 'text-heading-1'
-                    )}
+          <section className='grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] lg:items-center lg:gap-14 2xl:grid-cols-[minmax(0,1fr)_minmax(0,32.5rem)]'>
+            <div className='flex flex-col items-start gap-5 max-lg:order-2 sm:gap-6'>
+              <div className='flex flex-wrap items-center gap-2.5'>
+                <span className='text-body-sm flex items-center gap-2 rounded-full border border-white/20 bg-white/8 py-1.5 ps-2.5 pe-3.5 font-semibold'>
+                  <CardGlyph className='h-4 w-6' />
+                  {t('Fun video cards')}
+                </span>
+                {cards.testing && (
+                  <Badge
+                    variant='outline'
+                    className='border-white/30 text-white'
                   >
-                    <span className='holo-text'>{headline[0]}</span>
-                    <span>{headline[1]}</span>
-                  </h1>
-                  {cards.testing && (
-                    <Badge
-                      variant='outline'
-                      className='self-start border-white/30 text-white lg:mt-4'
-                    >
-                      <FlaskConical aria-hidden />
-                      {t('Internal testing')}
-                    </Badge>
-                  )}
-                </div>
-                <p className='text-body max-w-xl text-white/75'>
-                  {t(
-                    'Buy a pack of video cards and use them on any model here, from {{count}} per video. Length costs nothing extra, and a failed video gives the cards back.',
-                    { count: range?.min ?? 1 }
-                  )}
-                </p>
-                {signedIn && (
-                  <dl className='flex flex-wrap gap-x-5 gap-y-1'>
-                    <CardFact
-                      label={t('Your cards')}
-                      value={t('{{count}} cards', { count: cards.cards })}
-                    />
-                    {cards.apiCards !== cards.cards && (
-                      <CardFact
-                        label={t('Usable through the API')}
-                        value={t('{{count}} cards', { count: cards.apiCards })}
-                      />
-                    )}
-                    {expiring && (
-                      <CardFact
-                        label={t('Next to expire')}
-                        value={formatCardDate(expiring.expires_at)}
-                      />
-                    )}
-                  </dl>
+                    <FlaskConical aria-hidden />
+                    {t('Internal testing')}
+                  </Badge>
                 )}
-                <div className='flex flex-wrap gap-2.5'>
-                  {cards.packs.length > 0 && (
-                    <Button
-                      size='lg'
-                      className='text-night rounded-control bg-white font-semibold hover:bg-white/90'
-                      nativeButton={false}
-                      render={<Link to='/wallet' search={{ buy: 'cards' }} />}
-                    >
-                      {t('Get video cards')}
-                    </Button>
+              </div>
+              <div className='flex flex-col gap-4'>
+                <h1
+                  className={cn(
+                    'font-display flex flex-col',
+                    // Longer languages keep to one line each as well.
+                    headline.some((line) => line.length > HEADLINE_FITS)
+                      ? 'text-heading-2'
+                      : 'text-heading-1'
                   )}
+                >
+                  <span className='holo-text'>{headline[0]}</span>
+                  <span>{headline[1]}</span>
+                </h1>
+                <p className='text-body-lg max-w-xl text-white/80 sm:text-lg'>
+                  {t('One pack of cards plays every model on this page.')}
+                </p>
+              </div>
+              <ul className='text-body-sm flex flex-wrap gap-x-5 gap-y-2 font-medium text-white/90'>
+                {[
+                  t('From {{count}} per video', { count: range?.min ?? 1 }),
+                  t('Length costs nothing extra'),
+                  t('Failed videos give the cards back'),
+                ].map((point) => (
+                  <li key={point} className='flex items-center gap-1.5'>
+                    <CircleCheck
+                      className='text-success size-4 shrink-0'
+                      aria-hidden
+                    />
+                    {point}
+                  </li>
+                ))}
+              </ul>
+              <div className='flex flex-wrap gap-3 pt-1'>
+                {cards.packs.length > 0 && (
                   <Button
                     size='lg'
-                    variant='outline'
-                    className='rounded-control font-semibold'
+                    className='text-night rounded-control text-body h-12 bg-white px-6 font-semibold hover:bg-white/90'
                     nativeButton={false}
-                    render={
-                      <Link
-                        to='/video-studio'
-                        search={{ model: playable?.item.model }}
-                      />
-                    }
+                    render={<Link to='/wallet' search={{ buy: 'cards' }} />}
                   >
-                    {t('Make a video')}
+                    {t('Get video cards')}
+                    <ArrowRight aria-hidden />
                   </Button>
-                </div>
+                )}
+                <Button
+                  size='lg'
+                  variant='outline'
+                  className='rounded-control text-body h-12 px-6 font-semibold'
+                  nativeButton={false}
+                  render={
+                    <Link
+                      to='/video-studio'
+                      search={{ model: playable?.item.model }}
+                    />
+                  }
+                >
+                  {t('Make a video')}
+                </Button>
               </div>
-              <div className='relative flex flex-col items-center gap-3'>
-                <VideoCard
-                  className='w-full max-w-md 2xl:max-w-[32.5rem]'
-                  count={signedIn ? cards.cards : undefined}
-                  expiresAt={expiring?.expires_at}
-                  models={cardModels}
-                  fewestCards={range?.min}
-                  flippable
-                />
-                <p className='text-caption text-white/65 lg:absolute lg:top-full lg:mt-2.5'>
-                  {t('Click the card to see its back')}
-                </p>
-              </div>
-            </section>
-          </div>
+              {signedIn && (
+                <dl className='flex flex-wrap gap-x-5 gap-y-1 border-t border-white/12 pt-4'>
+                  <CardFact
+                    label={t('Your cards')}
+                    value={t('{{count}} cards', { count: cards.cards })}
+                  />
+                  {cards.apiCards !== cards.cards && (
+                    <CardFact
+                      label={t('Usable through the API')}
+                      value={t('{{count}} cards', { count: cards.apiCards })}
+                    />
+                  )}
+                  {expiring && (
+                    <CardFact
+                      label={t('Next to expire')}
+                      value={formatCardDate(expiring.expires_at)}
+                    />
+                  )}
+                </dl>
+              )}
+            </div>
+            <div className='relative flex flex-col items-center gap-3'>
+              <VideoCard
+                className='w-full max-w-md 2xl:max-w-[32.5rem]'
+                count={signedIn ? cards.cards : undefined}
+                expiresAt={expiring?.expires_at}
+                models={cardModels}
+                fewestCards={range?.min}
+                flippable
+              />
+              <p className='text-caption text-white/65 lg:absolute lg:top-full lg:mt-2.5'>
+                {t('Click the card to see its back')}
+              </p>
+            </div>
+          </section>
 
           <Section
             title={t('Models you can play now')}

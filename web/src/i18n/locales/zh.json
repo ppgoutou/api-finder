@@ -10866,6 +10866,10 @@
     "Switching between the two": "能否互换",
     "Balance cannot buy video cards": "余额不能用来买视频卡",
     "Cards cannot be turned into balance or refunded": "视频卡不能换成余额，也不能退款",
-    "Open Model Square": "去模型广场"
+    "Open Model Square": "去模型广场",
+    "One pack of cards plays every model on this page.": "买一包视频卡，这里的模型随便选。",
+    "From {{count}} per video": "{{count}} 张起生成一个视频",
+    "Length costs nothing extra": "视频长短不加价",
+    "Failed videos give the cards back": "失败自动退卡"
   }
 }

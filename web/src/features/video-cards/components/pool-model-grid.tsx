@@ -18,6 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useTranslation } from 'react-i18next'
 
+import { Spinner } from '@/components/ui/spinner'
 import type { StudioModel } from '@/features/video-studio/constants'
 import { cn } from '@/lib/utils'
 
@@ -68,11 +69,23 @@ export function PoolModelGrid(props: PoolModelGridProps) {
       {/* Fills the row's free place on wide screens. */}
       <aside
         className={cn(
-          'rounded-card col-span-4 flex flex-col justify-center gap-2 border border-dashed border-white/30 p-5',
+          'pool-more rounded-card col-span-4 flex flex-col justify-center gap-2 border border-dashed border-white/30 p-5',
           props.pool.length % 4 !== 0 && 'lg:col-span-1'
         )}
       >
-        <h3 className='text-heading-3'>{t('More models on the way')}</h3>
+        <Spinner
+          className='mb-1 size-7 text-white/80'
+          role='presentation'
+          aria-hidden
+        />
+        <h3 className='text-heading-3 flex items-baseline gap-1.5'>
+          {t('More models on the way')}
+          <span className='pool-more-dots' aria-hidden>
+            <span />
+            <span />
+            <span />
+          </span>
+        </h3>
         <p className='text-body-sm text-white/75'>
           {t(
             'New models join this page as they come out. Cards are not tied to a model: the cards you hold work on every model listed here.'
