@@ -502,34 +502,17 @@ func updatePricing() {
 			// Every line charges the model's own price on the same fields, so
 			// per-supplier tabs would only show visitors who the suppliers are.
 			// The model offers every option any of its lines serves.
+			lines := make([]map[string]jsplugin.UsageFieldSchema, 0, len(pricing.BillingPluginVariants))
+			for _, variant := range pricing.BillingPluginVariants {
+				lines = append(lines, variant.BillingUsageSchema)
+			}
 			withdrawn := GetModelWithdrawnOptions()[model]
 			for key := range billingexpr.UsedUsageKeys(pricing.BillingExpr) {
-				if pricing.BillingUsageSchema == nil {
-					break
-				}
-				offered := pricing.BillingUsageSchema[key]
-				offered.Enum, offered.EnumLabels = nil, nil
-				// The line with the most options sets their order.
-				for _, variant := range pricing.BillingPluginVariants {
-					if declared := variant.BillingUsageSchema[key].Enum; len(declared) > len(offered.Enum) {
-						offered.Enum = slices.Clone(declared)
-					}
-				}
-				for _, variant := range pricing.BillingPluginVariants {
-					declared := variant.BillingUsageSchema[key]
-					for _, option := range declared.Enum {
-						if !slices.Contains(offered.Enum, option) {
-							offered.Enum = append(offered.Enum, option)
-						}
-					}
-					if len(declared.EnumLabels) > 0 && offered.EnumLabels == nil {
-						offered.EnumLabels = map[string]jsplugin.LocalizedText{}
-					}
-					maps.Copy(offered.EnumLabels, declared.EnumLabels)
-				}
-				if len(offered.Enum) == 0 {
+				offered, declared := pricing.BillingUsageSchema[key]
+				if !declared {
 					continue
 				}
+				offered = offerLineOptions(offered, key, lines)
 				offered.Enum = slices.DeleteFunc(offered.Enum, func(option string) bool {
 					return slices.Contains(withdrawn[key], option)
 				})
@@ -568,6 +551,35 @@ func updatePricing() {
 // GetSupportedEndpointMap 返回全局端点到路径的映射
 func GetSupportedEndpointMap() map[string]common.EndpointInfo {
 	return supportedEndpointMap
+}
+
+// offerLineOptions gives a field of a model several supplier lines serve every
+// option any of those lines declares for it. The line with the most options
+// sets their order. A field no line gives options keeps its own.
+func offerLineOptions(field jsplugin.UsageFieldSchema, key string, lines []map[string]jsplugin.UsageFieldSchema) jsplugin.UsageFieldSchema {
+	var options []string
+	for _, line := range lines {
+		if declared := line[key].Enum; len(declared) > len(options) {
+			options = slices.Clone(declared)
+		}
+	}
+	if len(options) == 0 {
+		return field
+	}
+	labels := map[string]jsplugin.LocalizedText{}
+	for _, line := range lines {
+		for _, option := range line[key].Enum {
+			if !slices.Contains(options, option) {
+				options = append(options, option)
+			}
+		}
+		maps.Copy(labels, line[key].EnumLabels)
+	}
+	field.Enum, field.EnumLabels = options, nil
+	if len(labels) > 0 {
+		field.EnumLabels = labels
+	}
+	return field
 }
 
 // variantsMatchModel reports whether every plugin variant prices the model

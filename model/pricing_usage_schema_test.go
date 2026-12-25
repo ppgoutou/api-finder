@@ -391,6 +391,11 @@ func TestPricingSharedPluginVariantsUseEachSchemaAndExpression(t *testing.T) {
 	offered := pricingByModel(GetPricing())["pricing-usage-model"]
 	assert.Empty(t, offered.BillingPluginVariants)
 	assert.Equal(t, []string{"480p", "720p", "1080p"}, offered.BillingUsageSchema["resolution"].Enum)
+	// The admin price table gets a row for each of them too.
+	configured, err := GetModelPricingSnapshot([]string{"pricing-usage-model"})
+	require.NoError(t, err)
+	require.Len(t, configured.Entries, 1)
+	assert.Equal(t, []string{"480p", "720p", "1080p"}, configured.Entries[0].UsageSchema["resolution"].Enum)
 	require.NoError(t, LoadModelWithdrawnOptions(`{"pricing-usage-model":{"resolution":["1080p"]}}`))
 	t.Cleanup(func() { require.NoError(t, LoadModelWithdrawnOptions(`{}`)) })
 	InvalidatePricingCache()
