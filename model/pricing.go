@@ -1,6 +1,7 @@
 package model
 
 import (
+	"maps"
 	"reflect"
 	"slices"
 	"strings"
@@ -500,6 +501,43 @@ func updatePricing() {
 		if variantsMatchModel(pricing) {
 			// Every line charges the model's own price on the same fields, so
 			// per-supplier tabs would only show visitors who the suppliers are.
+			// The model offers every option any of its lines serves.
+			withdrawn := GetModelWithdrawnOptions()[model]
+			for key := range billingexpr.UsedUsageKeys(pricing.BillingExpr) {
+				if pricing.BillingUsageSchema == nil {
+					break
+				}
+				offered := pricing.BillingUsageSchema[key]
+				offered.Enum, offered.EnumLabels = nil, nil
+				// The line with the most options sets their order.
+				for _, variant := range pricing.BillingPluginVariants {
+					if declared := variant.BillingUsageSchema[key].Enum; len(declared) > len(offered.Enum) {
+						offered.Enum = slices.Clone(declared)
+					}
+				}
+				for _, variant := range pricing.BillingPluginVariants {
+					declared := variant.BillingUsageSchema[key]
+					for _, option := range declared.Enum {
+						if !slices.Contains(offered.Enum, option) {
+							offered.Enum = append(offered.Enum, option)
+						}
+					}
+					if len(declared.EnumLabels) > 0 && offered.EnumLabels == nil {
+						offered.EnumLabels = map[string]jsplugin.LocalizedText{}
+					}
+					maps.Copy(offered.EnumLabels, declared.EnumLabels)
+				}
+				if len(offered.Enum) == 0 {
+					continue
+				}
+				offered.Enum = slices.DeleteFunc(offered.Enum, func(option string) bool {
+					return slices.Contains(withdrawn[key], option)
+				})
+				for _, option := range withdrawn[key] {
+					delete(offered.EnumLabels, option)
+				}
+				pricing.BillingUsageSchema[key] = offered
+			}
 			pricing.BillingPluginVariants = nil
 		}
 		pricingMap = append(pricingMap, pricing)
@@ -534,8 +572,9 @@ func GetSupportedEndpointMap() map[string]common.EndpointInfo {
 
 // variantsMatchModel reports whether every plugin variant prices the model
 // exactly as the model's own price does: same mode, same expression, and the
-// same declaration of each usage field that expression reads. Fields the
-// price never reads do not change what a request costs.
+// same declaration of each usage field that expression reads, whichever of
+// its options a line serves. Fields the price never reads do not change what
+// a request costs.
 func variantsMatchModel(pricing Pricing) bool {
 	if len(pricing.BillingPluginVariants) == 0 {
 		return false
@@ -549,6 +588,10 @@ func variantsMatchModel(pricing Pricing) bool {
 		for key := range used {
 			declared, ok := variant.BillingUsageSchema[key]
 			expected, expectedOK := first.BillingUsageSchema[key]
+			// A line may serve only some of the options: which ones a line
+			// takes is routing, not a different price.
+			declared.Enum, declared.EnumLabels = nil, nil
+			expected.Enum, expected.EnumLabels = nil, nil
 			if ok != expectedOK || !reflect.DeepEqual(declared, expected) {
 				return false
 			}

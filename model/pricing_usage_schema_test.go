@@ -375,6 +375,26 @@ func TestPricingSharedPluginVariantsUseEachSchemaAndExpression(t *testing.T) {
 	require.NoError(t, err)
 	InvalidatePricingCache()
 	assert.Empty(t, pricingByModel(GetPricing())["pricing-usage-model"].BillingPluginVariants)
+
+	// A line that serves an option the other does not is still the same price:
+	// the model offers every option, less the withdrawn ones, and names no line.
+	require.NoError(t, config.GlobalConfig.LoadFromDB(map[string]string{
+		"billing_setting.billing_expr": `{"pricing-usage-model":"u(\"resolution\") == \"480p\" ? tier(\"480p\", u(\"seconds\") * 0.2) : tier(\"720p\", u(\"seconds\") * 0.4)"}`,
+	}))
+	for key, options := range map[string]string{"pricing-alpha": `["720p","1080p"]`, "pricing-beta": `["480p","720p","1080p"]`} {
+		jsplugin.DefaultRegistry.Unregister(key)
+		source := strings.ReplaceAll(pricingUsagePluginSource("1.0.0", `{seconds:{type:"number",unit:"second"},resolution:{enum:`+options+`}}`), "pricing-usage-probe", key)
+		_, err := jsplugin.DefaultRegistry.Register(source, jsplugin.Options{})
+		require.NoError(t, err)
+	}
+	InvalidatePricingCache()
+	offered := pricingByModel(GetPricing())["pricing-usage-model"]
+	assert.Empty(t, offered.BillingPluginVariants)
+	assert.Equal(t, []string{"480p", "720p", "1080p"}, offered.BillingUsageSchema["resolution"].Enum)
+	require.NoError(t, LoadModelWithdrawnOptions(`{"pricing-usage-model":{"resolution":["1080p"]}}`))
+	t.Cleanup(func() { require.NoError(t, LoadModelWithdrawnOptions(`{}`)) })
+	InvalidatePricingCache()
+	assert.Equal(t, []string{"480p", "720p"}, pricingByModel(GetPricing())["pricing-usage-model"].BillingUsageSchema["resolution"].Enum)
 }
 
 func TestOfficialPriceExprIsDisplayOnlyAndValidatedAgainstPluginSchema(t *testing.T) {
