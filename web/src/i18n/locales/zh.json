@@ -10564,6 +10564,7 @@
     "{{from}}% to {{to}}%: {{count}} tasks_one": "{{from}}% 至 {{to}}%：{{count}} 条任务",
     "First payment": "首次付费加送",
     "Pay with USDT": "USDT 付款加送",
+    "Most you can get": "最多可得",
     "+{{count}} cards": "+{{count}} 张",
     "Extra cards": "加送",
     "You get": "共得到",

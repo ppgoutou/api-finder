@@ -10564,6 +10564,7 @@
     "{{from}}% to {{to}}%: {{count}} tasks_one": "{{from}}%〜{{to}}%：{{count}} 件",
     "First payment": "初回のお支払い",
     "Pay with USDT": "USDT でのお支払い",
+    "Most you can get": "最大でもらえる枚数",
     "+{{count}} cards": "+{{count}} 枚",
     "Extra cards": "追加カード",
     "You get": "受け取る枚数",

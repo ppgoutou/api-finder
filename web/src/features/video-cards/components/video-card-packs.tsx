@@ -26,6 +26,11 @@ import { cn } from '@/lib/utils'
 
 import type { VideoCardPack } from '../api'
 import { useVideoCards } from '../hooks/use-video-cards'
+import {
+  CARD_STACK_BASE,
+  CARD_STACK_STEP,
+  packStackLayers,
+} from '../lib/pack-stack'
 import { VideoCardCodeForm } from './video-card-code-form'
 import { VideoCardPurchaseDialog } from './video-card-purchase-dialog'
 
@@ -38,6 +43,30 @@ function BonusLine(props: { label: string; count: number }) {
         {t('+{{count}} cards', { count: props.count })}
       </span>
     </li>
+  )
+}
+
+/** The pack drawn as a pile of video cards, thicker the more it holds. */
+function PackStack(props: { cards: number }) {
+  const layers = packStackLayers(props.cards)
+  return (
+    <div aria-hidden className='card-stack'>
+      {Array.from({ length: layers }, (_, layer) => (
+        <span
+          key={layer}
+          className='card-stack-layer'
+          style={{ bottom: CARD_STACK_BASE + layer * CARD_STACK_STEP }}
+        />
+      ))}
+      <span
+        className='card-stack-layer card-stack-top holo-edge'
+        style={{ bottom: CARD_STACK_BASE + layers * CARD_STACK_STEP }}
+      >
+        <svg viewBox='0 0 10 10' fill='currentColor'>
+          <path d='M3 1.8v6.4a.5.5 0 0 0 .77.42l5-3.2a.5.5 0 0 0 0-.84l-5-3.2A.5.5 0 0 0 3 1.8Z' />
+        </svg>
+      </span>
+    </div>
   )
 }
 
@@ -55,10 +84,11 @@ function PackTile(props: {
   return (
     <div
       className={cn(
-        'bg-card rounded-card flex flex-col gap-3 border p-4',
+        'bg-card rounded-card flex flex-col gap-3 border p-4 transition-transform hover:-translate-y-1 motion-reduce:transition-none',
         pack.recommended && 'holo-edge [--holo-fill:var(--card)]'
       )}
     >
+      <PackStack cards={pack.cards} />
       <div className='flex items-center justify-between gap-2'>
         <p className='text-heading-3 tabular-nums'>
           {t('{{count}} cards', { count: pack.cards })}
@@ -79,6 +109,14 @@ function PackTile(props: {
           {usdtBonus > 0 && (
             <BonusLine label={t('Pay with USDT')} count={usdtBonus} />
           )}
+          <li className='border-success/30 mt-1 flex items-center justify-between gap-2 border-t pt-2'>
+            <span>{t('Most you can get')}</span>
+            <span className='font-semibold tabular-nums'>
+              {t('{{count}} cards', {
+                count: pack.cards + newUserBonus + usdtBonus,
+              })}
+            </span>
+          </li>
         </ul>
       )}
       <Button
