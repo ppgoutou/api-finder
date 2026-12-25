@@ -400,6 +400,9 @@ export type BillingSettings = {
   'welcome_gift_setting.credit_email_domains': string
   'welcome_gift_setting.credit_ip_days': number
   'welcome_gift_setting.credit_daily_cny': number
+  'welcome_gift_setting.card_daily_limit': number
+  'welcome_gift_setting.credit_valid_days': number
+  'welcome_gift_setting.card_valid_days': number
   'new_user_topup_bonus_setting.enabled': boolean
   'new_user_topup_bonus_setting.window_hours': number
   'new_user_topup_bonus_setting.percent': number

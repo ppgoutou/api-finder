@@ -139,6 +139,43 @@ test('using a credit prize opens the video page, where the sample first video wa
   expect(router.state.location.search).toEqual({ kind: 'video' })
 })
 
+test('using a video cards prize opens the video cards page with the cards and their validity shown', async () => {
+  mockStatus(true)
+  vi.spyOn(api, 'post').mockResolvedValue({
+    data: {
+      success: true,
+      data: {
+        kind: 'cards',
+        vip_days: 0,
+        quota: 0,
+        cards: 3,
+        created_at: 1_700_000_000,
+        cards_expires_at: 1_700_000_000 + 14 * 86400,
+      },
+    },
+  })
+  const user = userEvent.setup()
+  const router = renderGift()
+
+  await user.click(
+    await screen.findByRole('button', { name: 'Open the gift box' })
+  )
+  const use = await screen.findByRole(
+    'button',
+    { name: 'Use my video cards' },
+    { timeout: 3000 }
+  )
+  expect(screen.getByText('3 video cards')).toBeInTheDocument()
+  expect(
+    screen.getByText('The cards are in your account. Use them within 14 days.')
+  ).toBeInTheDocument()
+  await user.click(use)
+
+  await waitFor(() =>
+    expect(router.state.location.pathname).toBe('/video-cards')
+  )
+})
+
 test('a user who made nothing yet is reminded of a first video and sent to the creation page', async () => {
   mockStatus(false, true)
   const user = userEvent.setup()

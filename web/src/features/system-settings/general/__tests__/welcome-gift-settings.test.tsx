@@ -55,6 +55,9 @@ function Fixture(props: {
             creditEmailDomains: 'gmail.com,qq.com',
             creditIPDays: 30,
             creditDailyCNY: 200,
+            cardDailyLimit: 100,
+            creditValidDays: 7,
+            cardValidDays: 30,
           }}
         />
       </SettingsPageProvider>
@@ -166,8 +169,8 @@ test('removing a prize saves the remaining prizes as JSON', async () => {
     expect(savedValue('welcome_gift_setting.prizes')).toBeDefined()
   )
   expect(JSON.parse(savedValue('welcome_gift_setting.prizes') ?? '')).toEqual([
-    { kind: 'vip', vip_days: 1, credit_cny: 0, percent: 40 },
-    { kind: 'credit', vip_days: 0, credit_cny: 5, percent: 30 },
+    { kind: 'vip', vip_days: 1, credit_cny: 0, cards: 0, percent: 40 },
+    { kind: 'credit', vip_days: 0, credit_cny: 5, cards: 0, percent: 30 },
   ])
   expect(savedValue('welcome_gift_setting.enabled')).toBeUndefined()
 })
@@ -176,9 +179,11 @@ test('the credit rules sit in the gift section and save only what changed', asyn
   const user = userEvent.setup()
   await renderSettings(true, 1_700_000_000)
 
-  expect(screen.getByText('Who can win test credit')).toBeInTheDocument()
+  expect(
+    screen.getByText('Who can win test credit or video cards')
+  ).toBeInTheDocument()
   const domains = screen.getByRole('textbox', {
-    name: 'Email domains that can win credit',
+    name: 'Email domains that can win credit or video cards',
   })
   await user.clear(domains)
   await user.type(domains, 'gmail.com')
@@ -196,4 +201,62 @@ test('the credit rules sit in the gift section and save only what changed', asyn
     'gmail.com'
   )
   expect(savedValue('welcome_gift_setting.credit_daily_cny')).toBe('100')
+})
+
+test('a video cards prize loads with its count and saves it with the validity and daily limit', async () => {
+  const user = userEvent.setup()
+  await renderSettings(
+    true,
+    1_700_000_000,
+    '[{"kind":"cards","cards":3,"percent":50}]'
+  )
+
+  const count = screen.getByRole('spinbutton', { name: 'Video cards (count)' })
+  expect(count).toHaveValue(3)
+  await user.clear(count)
+  await user.type(count, '5')
+  const fields: Array<[string, string]> = [
+    ['Video cards handed out in 24 hours, at most', '60'],
+    ['Test credit lasts (days)', '3'],
+    ['Video cards last (days)', '14'],
+  ]
+  for (const [name, value] of fields) {
+    const input = screen.getByRole('spinbutton', { name })
+    await user.clear(input)
+    await user.type(input, value)
+  }
+  await user.click(
+    screen.getByRole('button', { name: 'Save welcome gift settings' })
+  )
+
+  await waitFor(() => expect(api.put).toHaveBeenCalledTimes(4))
+  expect(JSON.parse(savedValue('welcome_gift_setting.prizes') ?? '')).toEqual([
+    { kind: 'cards', vip_days: 0, credit_cny: 0, cards: 5, percent: 50 },
+  ])
+  expect(savedValue('welcome_gift_setting.card_daily_limit')).toBe('60')
+  expect(savedValue('welcome_gift_setting.credit_valid_days')).toBe('3')
+  expect(savedValue('welcome_gift_setting.card_valid_days')).toBe('14')
+})
+
+test('a fraction of a video card shows an error and is not saved', async () => {
+  const user = userEvent.setup()
+  await renderSettings(
+    true,
+    1_700_000_000,
+    '[{"kind":"cards","cards":3,"percent":50}]'
+  )
+
+  const count = screen.getByRole('spinbutton', { name: 'Video cards (count)' })
+  await user.clear(count)
+  await user.type(count, '2.5')
+  await user.click(
+    screen.getByRole('button', { name: 'Save welcome gift settings' })
+  )
+
+  expect(
+    await screen.findByText(
+      'Enter a whole number of video cards, 10,000 at most'
+    )
+  ).toBeInTheDocument()
+  expect(api.put).not.toHaveBeenCalled()
 })

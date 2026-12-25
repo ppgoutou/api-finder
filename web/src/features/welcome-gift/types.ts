@@ -25,6 +25,8 @@ export type WelcomeGiftPrize =
    * `validDays` is how long it stays in the wallet.
    */
   | { kind: 'credit'; amount: string; validDays?: number }
+  /** Video cards; `validDays` is how long they can be used. */
+  | { kind: 'cards'; cards: number; validDays?: number }
   /** The draw won nothing. */
   | { kind: 'none' }
 

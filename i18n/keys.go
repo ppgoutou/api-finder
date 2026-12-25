@@ -72,6 +72,7 @@ const (
 	MsgEmailPromoGiftBoth         = "email.promo.gift_both"
 	MsgEmailPromoGiftCredit       = "email.promo.gift_credit"
 	MsgEmailPromoGiftVip          = "email.promo.gift_vip"
+	MsgEmailPromoGiftCards        = "email.promo.gift_cards"
 	MsgEmailPromoTopupBonus       = "email.promo.topup_bonus"
 	MsgEmailPromoTopupBonusCapped = "email.promo.topup_bonus_capped"
 	MsgEmailPromoUSDT             = "email.promo.usdt"

@@ -5,6 +5,7 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/setting/operation_setting"
 
 	"github.com/gin-gonic/gin"
 )
@@ -12,7 +13,8 @@ import (
 // GetWelcomeGift tells the signed-in user whether they can open the welcome
 // gift box, and what they won if they already have. first_video_pending says
 // they have not been charged for anything yet, gift or not, so the site keeps
-// offering them a sample first video.
+// offering them a sample first video. A winner of video cards is not offered
+// it: the sample is paid from the wallet, and theirs is empty.
 func GetWelcomeGift(c *gin.Context) {
 	user, err := model.GetUserById(c.GetInt("id"), false)
 	if err != nil {
@@ -27,7 +29,7 @@ func GetWelcomeGift(c *gin.Context) {
 	common.ApiSuccess(c, gin.H{
 		"eligible":            eligible,
 		"draw":                draw,
-		"first_video_pending": user.UsedQuota == 0,
+		"first_video_pending": user.UsedQuota == 0 && (draw == nil || draw.Kind != operation_setting.WelcomeGiftPrizeCards),
 	})
 }
 

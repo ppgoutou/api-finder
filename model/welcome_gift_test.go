@@ -428,3 +428,82 @@ func TestBackfillRegisterIPsUsesTheFirstSignInWithinADay(t *testing.T) {
 	BackfillRegisterIPs()
 	assert.Empty(t, registerIP(late.Id))
 }
+
+func TestWelcomeGiftCardsPrize(t *testing.T) {
+	threeCards := operation_setting.WelcomeGiftPrize{Kind: operation_setting.WelcomeGiftPrizeCards, Cards: 3, Percent: 100}
+	now := common.GetTimestamp()
+
+	cases := []struct {
+		name       string
+		poolOpen   bool
+		dailyLimit int
+		before     []WelcomeGiftDraw
+		ip         string
+		wantKind   string
+		wantErr    error
+	}{
+		{name: "pool open hands out web-only cards", poolOpen: true, ip: "1.1.1.1", wantKind: operation_setting.WelcomeGiftPrizeCards},
+		{name: "pool closed has nothing to draw", poolOpen: false, ip: "1.1.1.2", wantErr: ErrWelcomeGiftUnavailable},
+		{name: "prize that fits the daily limit is drawn", poolOpen: true, dailyLimit: 10, ip: "1.1.1.3",
+			before:   []WelcomeGiftDraw{{UserId: 9101, Kind: operation_setting.WelcomeGiftPrizeCards, Cards: 7, IP: "9.9.9.1", CreatedAt: now - 3600}},
+			wantKind: operation_setting.WelcomeGiftPrizeCards},
+		{name: "prize past the daily limit is not drawn", poolOpen: true, dailyLimit: 10, ip: "1.1.1.4",
+			before:   []WelcomeGiftDraw{{UserId: 9102, Kind: operation_setting.WelcomeGiftPrizeCards, Cards: 8, IP: "9.9.9.2", CreatedAt: now - 3600}},
+			wantKind: operation_setting.WelcomeGiftPrizeNone},
+		{name: "cards of more than a day ago do not count", poolOpen: true, dailyLimit: 10, ip: "1.1.1.5",
+			before:   []WelcomeGiftDraw{{UserId: 9103, Kind: operation_setting.WelcomeGiftPrizeCards, Cards: 10, IP: "9.9.9.3", CreatedAt: now - 25*3600}},
+			wantKind: operation_setting.WelcomeGiftPrizeCards},
+		{name: "IP that won credit this month wins no cards", poolOpen: true, ip: "2.2.2.2",
+			before:   []WelcomeGiftDraw{{UserId: 9104, Kind: operation_setting.WelcomeGiftPrizeCredit, CreditCNY: 5, IP: "2.2.2.2", CreatedAt: now - 3600}},
+			wantKind: operation_setting.WelcomeGiftPrizeNone},
+	}
+	for i, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			setupWelcomeGiftTest(t, threeCards)
+			setupVideoCardTest(t, operation_setting.VideoCardSetting{Enabled: tc.poolOpen, OpenToAll: tc.poolOpen})
+			setting := operation_setting.GetWelcomeGiftSetting()
+			setting.CardDailyLimit = tc.dailyLimit
+			setting.CardValidDays = 14
+			setting.CreditIPDays = 30
+			for _, draw := range tc.before {
+				require.NoError(t, DB.Create(&draw).Error)
+			}
+			userId := 700 + i
+			insertWelcomeGiftUser(t, userId, "default", welcomeGiftStart+10)
+
+			draw, err := DrawWelcomeGift(userId, tc.ip)
+			if tc.wantErr != nil {
+				require.ErrorIs(t, err, tc.wantErr)
+				return
+			}
+			require.NoError(t, err)
+			require.Equal(t, tc.wantKind, draw.Kind)
+			batches, err := GetVideoCardBatches(userId)
+			require.NoError(t, err)
+			if tc.wantKind != operation_setting.WelcomeGiftPrizeCards {
+				assert.Empty(t, batches)
+				return
+			}
+			require.Len(t, batches, 1)
+			assert.Equal(t, 3, draw.Cards)
+			assert.Equal(t, draw.CreatedAt+14*24*3600, draw.CardsExpiresAt)
+			assert.Equal(t, 3, batches[0].Remaining)
+			assert.True(t, batches[0].WebOnly)
+			assert.Equal(t, VideoCardSourceGift, batches[0].Source)
+			assert.Equal(t, draw.CardsExpiresAt, batches[0].ExpiresAt)
+		})
+	}
+}
+
+func TestWelcomeGiftCreditLastsTheSetDays(t *testing.T) {
+	setupWelcomeGiftTest(t, fiveYuanTC)
+	operation_setting.GetWelcomeGiftSetting().CreditValidDays = 3
+	insertWelcomeGiftUser(t, 760, "default", welcomeGiftStart+10)
+
+	draw, err := DrawWelcomeGift(760, "")
+	require.NoError(t, err)
+	assert.Equal(t, draw.CreatedAt+3*24*3600, draw.CreditExpiresAt)
+	var credit TestCredit
+	require.NoError(t, DB.Where("user_id = ?", 760).First(&credit).Error)
+	assert.Equal(t, draw.CreditExpiresAt, credit.ExpiresAt)
+}

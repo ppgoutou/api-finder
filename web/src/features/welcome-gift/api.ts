@@ -22,7 +22,7 @@ export const WELCOME_GIFT_QUERY_KEY = ['welcome-gift'] as const
 
 /** The user's welcome-gift draw as the server stores it. */
 export type WelcomeGiftDraw = {
-  kind: 'vip' | 'credit' | 'none'
+  kind: 'vip' | 'credit' | 'cards' | 'none'
   vip_days: number
   credit_cny: number
   quota: number
@@ -30,6 +30,10 @@ export type WelcomeGiftDraw = {
   created_at: number
   /** When a credit prize expires; sent with the draw itself only. */
   credit_expires_at?: number
+  /** How many video cards a cards prize gave. */
+  cards?: number
+  /** When a cards prize expires; sent with the draw itself only. */
+  cards_expires_at?: number
 }
 
 export type WelcomeGiftStatusResponse = {
