@@ -10820,6 +10820,8 @@
     "Card income": "Thu từ thẻ",
     "{{cards}} cards": "{{cards}} thẻ",
     "Under the {{floor}} floor": "Dưới mức sàn {{floor}}",
-    "Paid with video cards, the same for every group": "Trả bằng thẻ video, giống nhau cho mọi nhóm"
+    "Paid with video cards, the same for every group": "Trả bằng thẻ video, giống nhau cho mọi nhóm",
+    "{{count}} video card models are left out: their price follows the supplier cost by itself.": "{{count}} mô hình thẻ video không nằm ở đây: giá của chúng tự đi theo chi phí nhà cung cấp.",
+    "Sold for video cards: nobody pays this price. It follows the supplier cost by itself, so there is nothing to set here. Change how many cards a video takes instead.": "Bán bằng thẻ video: không ai trả mức giá này. Giá tự đi theo chi phí nhà cung cấp nên không cần đặt ở đây. Hãy đổi số thẻ cho mỗi video."
   }
 }

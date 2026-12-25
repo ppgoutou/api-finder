@@ -202,6 +202,67 @@ func lowerUpstreamCosts(rows []upstreamPriceChannel, snapshots map[string]upstre
 	return lowered
 }
 
+// followCardModelCosts handles the cost rises of the models sold for video
+// cards alone. Nobody pays their wallet price, so there is nothing to decide:
+// on the line the price is built on, it is composed again from the latest
+// supplier price and the saved markup; another line only costs more. Either
+// way the line's latest row becomes the handled one. A price that cannot be
+// composed waits for review like any other. Models in skip, priced by this
+// check, are left alone. It returns the rises it handled, for the notice that
+// tells what the cards keep at the new cost.
+func followCardModelCosts(rows []upstreamPriceChannel, snapshots map[string]upstreamPriceSnapshot, skip []string) []upstreamCostRise {
+	cards := operation_setting.GetVideoCardSetting()
+	lines := upstreamModelLines(rows, snapshots, nil)
+	prices := upstreamModelPrices(rows, snapshots)
+	followed := make([]upstreamCostRise, 0)
+	for _, name := range slices.Sorted(maps.Keys(lines)) {
+		if !cards.SoldForCardsAlone(name) || slices.Contains(skip, name) {
+			continue
+		}
+		for _, line := range lines[name] {
+			if !line.Serving {
+				continue
+			}
+			_, up, maxRise, ok := upstreamCostMove(line.Baseline, line.Latest)
+			if !ok || !up {
+				continue
+			}
+			if basis := prices[name]; basis.ChannelID == line.ChannelID && !basis.pending {
+				local, err := model.GetModelPricingSnapshot([]string{name})
+				var pricing model.PricingValues
+				var markup *onboardingMarkup
+				if err == nil {
+					pricing, markup, err = markedUpPricing(name, line.Latest, nil)
+				}
+				if err == nil {
+					err = applyUpstreamModelPrice(name, local.Entries[0], pricing)
+				}
+				if err == nil && markup != nil {
+					markup.ChannelID = line.ChannelID
+					err = saveOnboardingMarkup(name, markup)
+				}
+				if err != nil {
+					common.SysLog(common.LogText("card model %s: supplier cost rose on channel %d but its price could not follow: %s", name, line.ChannelID, err.Error()))
+					continue
+				}
+			}
+			key := strconv.Itoa(line.ChannelID)
+			snapshot := snapshots[key]
+			snapshot.Baseline[name] = snapshot.Latest[name]
+			snapshots[key] = snapshot
+			followed = append(followed, upstreamCostRise{ModelName: name, ChannelID: line.ChannelID, ChannelName: line.ChannelName, MaxRise: maxRise})
+		}
+	}
+	if len(followed) > 0 {
+		names := make([]string, 0, len(followed))
+		for _, rise := range followed {
+			names = append(names, fmt.Sprintf("%s (%s)", rise.ModelName, rise.ChannelName))
+		}
+		common.SysLog(common.LogText("supplier costs rose on card models, prices followed: %s", strings.Join(names, ", ")))
+	}
+	return followed
+}
+
 // keepSalePrice moves a model's price onto the latest supplier price of the
 // line it is built on, with the markup raised so every unit price customers
 // pay stays the same. It refuses a price that is not the line's handled

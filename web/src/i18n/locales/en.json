@@ -10820,6 +10820,8 @@
     "Card income": "Card income",
     "{{cards}} cards": "{{cards}} cards",
     "Under the {{floor}} floor": "Under the {{floor}} floor",
-    "Paid with video cards, the same for every group": "Paid with video cards, the same for every group"
+    "Paid with video cards, the same for every group": "Paid with video cards, the same for every group",
+    "{{count}} video card models are left out: their price follows the supplier cost by itself.": "{{count}} video card models are left out: their price follows the supplier cost by itself.",
+    "Sold for video cards: nobody pays this price. It follows the supplier cost by itself, so there is nothing to set here. Change how many cards a video takes instead.": "Sold for video cards: nobody pays this price. It follows the supplier cost by itself, so there is nothing to set here. Change how many cards a video takes instead."
   }
 }

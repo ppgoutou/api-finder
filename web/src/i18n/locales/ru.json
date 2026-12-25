@@ -10820,6 +10820,8 @@
     "Card income": "Доход от карт",
     "{{cards}} cards": "{{cards}} карт",
     "Under the {{floor}} floor": "Ниже порога {{floor}}",
-    "Paid with video cards, the same for every group": "Оплата видеокартами, одинаково для всех групп"
+    "Paid with video cards, the same for every group": "Оплата видеокартами, одинаково для всех групп",
+    "{{count}} video card models are left out: their price follows the supplier cost by itself.": "{{count}} моделей за видеокарты здесь нет: их цена сама следует за себестоимостью поставщика.",
+    "Sold for video cards: nobody pays this price. It follows the supplier cost by itself, so there is nothing to set here. Change how many cards a video takes instead.": "Продаётся за видеокарты: эту цену никто не платит. Она сама следует за себестоимостью поставщика, настраивать здесь нечего. Меняйте число карт за видео."
   }
 }

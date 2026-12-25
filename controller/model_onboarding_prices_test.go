@@ -2223,6 +2223,26 @@ func TestUpstreamPriceCheckKeepsSalePricesWhenCostsFallAndListsRises(t *testing.
 	assert.Equal(t, []string{"video (supplier)"}, result.Lowered, "a fall below the handled price is handled even after a rise")
 	assert.Equal(t, 1, result.Rises)
 	assert.InDelta(t, videoSale, unitPrice(), 1e-9)
+
+	// Nobody pays the wallet price of a model sold for video cards alone, so
+	// it follows a rise by itself and nothing waits for review.
+	cardSetting := operation_setting.GetVideoCardSetting()
+	previousCards := *cardSetting
+	t.Cleanup(func() { *cardSetting = previousCards })
+	*cardSetting = operation_setting.VideoCardSetting{Enabled: true,
+		Pool: map[string]operation_setting.VideoCardPoolModel{"video": {Cards: 1, TestersOnly: true}}}
+	videoPrice = "0.09"
+	result, err = checkUpstreamPrices(context.Background())
+	require.NoError(t, err)
+	assert.Equal(t, 1, result.Rises, "only the image still waits")
+	assert.InDelta(t, videoSale+0.02, unitPrice(), 1e-9, "the price is the new cost plus the same markup")
+	assert.Equal(t, `tier("720p", u("seconds") * 0.09)`, readOnboardingOption[map[string]onboardingMarkup](onboardingMarkupOption)["video"].BaseExpr)
+	report, err := upstreamPriceReport(result.Rows)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"video"}, report["card_models"])
+	for _, rise := range report["cost_rises"].([]upstreamCostRise) {
+		assert.NotEqual(t, "video", rise.ModelName)
+	}
 }
 
 func TestUpstreamPriceCheckListsServingLinesGoneFromTheSupplierList(t *testing.T) {

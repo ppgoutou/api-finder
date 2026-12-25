@@ -25,8 +25,13 @@ const partnerPricingOption = operation_setting.PartnerPricingOptionKey
 // plus that markup: partners pay that supply price over one minus their
 // margin. A model missing from supply keeps the site's price for partners.
 func GetPartnerPricing(c *gin.Context) {
+	// A model sold for video cards alone has no wallet price to agree on.
+	cards := operation_setting.GetVideoCardSetting()
 	supply := map[string]onboardingMarkup{}
 	for name := range readOnboardingOption[map[string]onboardingMarkup](onboardingMarkupOption) {
+		if cards.SoldForCardsAlone(name) {
+			continue
+		}
 		if markup, ok := model.GetCurrentSupplyPrice(name); ok {
 			supply[name] = markup
 		}
@@ -42,6 +47,9 @@ func GetPartnerPricing(c *gin.Context) {
 	// pricing list: a partner is shown only those of the group it shares.
 	liveModels := map[string][]string{}
 	for _, item := range model.GetPricing() {
+		if cards.SoldForCardsAlone(item.ModelName) {
+			continue
+		}
 		for _, group := range groups {
 			if slices.Contains(item.EnableGroup, group) || slices.Contains(item.EnableGroup, "all") {
 				liveModels[group] = append(liveModels[group], item.ModelName)
