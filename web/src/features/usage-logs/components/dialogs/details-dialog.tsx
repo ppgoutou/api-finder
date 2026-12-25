@@ -908,6 +908,14 @@ export function DetailsDialog(props: DetailsDialogProps) {
               mono
             />
             <DetailRow
+              label={t('Cost source')}
+              value={
+                grossMargin.suppliedByUpstream
+                  ? t('Supplier charge')
+                  : t('Estimated from the supply price')
+              }
+            />
+            <DetailRow
               label={t('Gross profit')}
               value={formatLogQuota(grossMargin.profitQuota)}
               mono

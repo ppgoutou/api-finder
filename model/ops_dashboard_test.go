@@ -393,7 +393,12 @@ func TestGetOpsDashboardAddsUpSupplyPricesFromBillingLogs(t *testing.T) {
 	}
 	require.NoError(t, DB.Create(&logs).Error)
 	tasks := []Task{
-		{TaskID: "task-ok", UserId: 2, ChannelId: 1, Status: TaskStatusSuccess, CreatedAt: at},
+		// The supplier reported its own charge for these two, which replaces
+		// the supply price their logs estimated.
+		{TaskID: "task-ok", UserId: 2, ChannelId: 1, Status: TaskStatusSuccess, CreatedAt: at, Quota: 80,
+			PrivateData: TaskPrivateData{UpstreamChargeQuota: common.GetPointer(30)}},
+		{TaskID: "task-gift-only", UserId: 3, ChannelId: 4, Status: TaskStatusSuccess, CreatedAt: at,
+			PrivateData: TaskPrivateData{UpstreamChargeQuota: common.GetPointer(6)}},
 		{TaskID: "task-failed", UserId: 2, ChannelId: 1, Status: TaskStatusFailure, CreatedAt: at},
 		{TaskID: "task-card-failed", UserId: 3, ChannelId: 2, Status: TaskStatusFailure, CreatedAt: at},
 	}
@@ -406,7 +411,7 @@ func TestGetOpsDashboardAddsUpSupplyPricesFromBillingLogs(t *testing.T) {
 	for _, row := range got.Upstream {
 		byId[row.ChannelId] = row
 	}
-	assert.Equal(t, int64(40+32), byId[1].SupplyCostQuota)
+	assert.Equal(t, int64(40+30), byId[1].SupplyCostQuota)
 	assert.Equal(t, int64(100+80), byId[1].SupplyCoveredQuota)
 	assert.Zero(t, byId[1].SupplyEstimatedQuota, "the logs cover all of the channel's revenue")
 	assert.Equal(t, int64(10+9), byId[2].SupplyCoveredQuota)
@@ -414,12 +419,12 @@ func TestGetOpsDashboardAddsUpSupplyPricesFromBillingLogs(t *testing.T) {
 	assert.Equal(t, int64(18+5+4), byId[2].SupplyCostQuota)
 	assert.Equal(t, int64(30+9), byId[2].Quota, "what the spent cards were bought for is revenue")
 	assert.Zero(t, byId[4].SupplyCoveredQuota)
-	assert.Equal(t, int64(7), byId[4].SupplyCostQuota, "gifted cards cost the site without any revenue")
+	assert.Equal(t, int64(6), byId[4].SupplyCostQuota, "gifted cards cost the site without any revenue")
 
 	cost, known, err := GetSupplyCost([]int{2, 4}, opsTestStart, opsTestStart+opsTestDay-1)
 	require.NoError(t, err)
 	assert.True(t, known)
-	assert.Equal(t, int64(6+5+4+7), cost, "card videos draw on the supplier balance too")
+	assert.Equal(t, int64(6+5+4+6), cost, "card videos draw on the supplier balance too")
 }
 
 func TestFenglangTaskChargeReadsCreditsAsYuan(t *testing.T) {

@@ -167,6 +167,9 @@ export interface LogOtherData {
     gross_margin?: {
       revenue_quota: number
       supply_quota: number
+      // "upstream" when the supply cost is what the supplier reported it
+      // charged for the task; absent when it is estimated from the supply price.
+      supply_source?: string
     }
     // The margin-priced partner group and gross margin the request was
     // priced at; its group ratio is 1 / (1 - margin).

@@ -655,7 +655,53 @@ func GetAllLogs(filter LogFilter, startIdx int, num int) (logs []*Log, total int
 	}
 
 	attachLogTaskStatus(logs)
+	attachLogUpstreamCharge(logs)
 	return logs, total, err
+}
+
+// attachLogUpstreamCharge replaces the estimated supply cost of each task
+// billing log with what the supplier reported it charged for the task, once
+// the task succeeded with a reported charge. The log then stands for the
+// whole task: its revenue becomes the task's settled charge, except for a
+// task paid with video cards, whose revenue is what the cards were bought
+// for. The source is marked for the admins who read the margin.
+func attachLogUpstreamCharge(logs []*Log) {
+	logsByTask := map[string][]*Log{}
+	for _, log := range logs {
+		if (log.Type != LogTypeConsume && log.Type != LogTypeRefund) || !strings.Contains(log.Other, logOtherGrossMarginKey) {
+			continue
+		}
+		if taskID, _ := parseLogOtherValues(log.Other)["task_id"].(string); taskID != "" {
+			logsByTask[taskID] = append(logsByTask[taskID], log)
+		}
+	}
+	if len(logsByTask) == 0 {
+		return
+	}
+	charges, err := taskUpstreamCharges(slices.Collect(maps.Keys(logsByTask)))
+	if err != nil {
+		common.SysError(common.LogText("failed to read upstream charges for logs: %s", err.Error()))
+		return
+	}
+	for taskID, charge := range charges {
+		for _, log := range logsByTask[taskID] {
+			if log.UserId != charge.userId {
+				continue
+			}
+			values := parseLogOtherValues(log.Other)
+			adminInfo, _ := values[logOtherAdminInfoKey].(map[string]any)
+			margin, _ := adminInfo[logOtherGrossMarginKey].(map[string]any)
+			if margin == nil {
+				continue
+			}
+			if source, _ := values["billing_source"].(string); source != opsVideoCardBillingSource {
+				margin["revenue_quota"] = charge.revenue
+			}
+			margin["supply_quota"] = charge.supply
+			margin["supply_source"] = "upstream"
+			marshalLogOtherValues(log, values)
+		}
+	}
 }
 
 // attachLogTaskStatus fills the current status of the async task each task

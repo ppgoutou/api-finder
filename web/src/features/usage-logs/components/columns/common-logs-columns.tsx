@@ -960,6 +960,7 @@ export function useCommonLogsColumns(
                     : t('Gross margin {{percent}}', {
                         percent: formatPercent(margin.percent),
                       })}
+                  {margin.suppliedByUpstream && ` · ${t('Supplier charge')}`}
                 </span>
               )}
             </div>

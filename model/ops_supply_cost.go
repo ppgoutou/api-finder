@@ -33,6 +33,39 @@ type opsSupplyEntry struct {
 // opsVideoCardBillingSource is the billing source of a log paid with cards.
 const opsVideoCardBillingSource = "card"
 
+// logOtherGrossMarginKey holds, under admin_info, a billing log's revenue and
+// supply cost.
+const logOtherGrossMarginKey = "gross_margin"
+
+// taskUpstreamCharge is what a finished task earned and what its supplier
+// reported it charged for it, both in quota.
+type taskUpstreamCharge struct {
+	userId  int
+	revenue int
+	supply  int
+}
+
+// taskUpstreamCharges returns, by task id, the supplier's reported charge of
+// the tasks that succeeded with one.
+func taskUpstreamCharges(taskIds []string) (map[string]taskUpstreamCharge, error) {
+	slices.Sort(taskIds)
+	charges := make(map[string]taskUpstreamCharge)
+	for chunk := range slices.Chunk(taskIds, opsTaskStatusChunk) {
+		var tasks []*Task
+		err := DB.Model(&Task{}).Select("task_id, user_id, quota, private_data").
+			Where("task_id IN ? AND status = ?", chunk, TaskStatusSuccess).Find(&tasks).Error
+		if err != nil {
+			return nil, err
+		}
+		for _, task := range tasks {
+			if charge := task.PrivateData.UpstreamChargeQuota; charge != nil {
+				charges[task.TaskID] = taskUpstreamCharge{userId: task.UserId, revenue: task.Quota, supply: *charge}
+			}
+		}
+	}
+	return charges, nil
+}
+
 // costFor is the supply cost of a channel's revenue: what the logs recorded, plus
 // an estimate at the same ratio for the revenue they do not cover.
 func (entry opsSupplyEntry) costFor(revenue int64) (cost int64, estimated int64) {
@@ -97,6 +130,7 @@ func opsSupplyByChannel(scope opsScope, start, end int64) (map[int]*opsSupplyEnt
 
 	var entries []opsSupplyEntry
 	latestByTask := make(map[string]opsSupplyEntry)
+	cardPaid := make(map[string]bool)
 	for _, log := range logs {
 		var other opsSupplyLogOther
 		if common.UnmarshalJsonStr(log.Other, &other) != nil || other.AdminInfo.GrossMargin == nil {
@@ -109,6 +143,7 @@ func opsSupplyByChannel(scope opsScope, start, end int64) (map[int]*opsSupplyEnt
 		}
 		if other.TaskId != "" {
 			latestByTask[other.TaskId] = entry
+			cardPaid[other.TaskId] = other.BillingSource == opsVideoCardBillingSource
 			continue
 		}
 		// A relay refund returns part of a charge whose own log carries
@@ -134,10 +169,24 @@ func opsSupplyByChannel(scope opsScope, start, end int64) (map[int]*opsSupplyEnt
 			failed[id] = true
 		}
 	}
+	charges, err := taskUpstreamCharges(taskIds)
+	if err != nil {
+		return nil, err
+	}
 	for _, taskId := range taskIds {
-		if !failed[taskId] {
-			entries = append(entries, latestByTask[taskId])
+		if failed[taskId] {
+			continue
 		}
+		entry := latestByTask[taskId]
+		// The supplier's own charge for the task replaces the estimate.
+		if charge, reported := charges[taskId]; reported {
+			if cardPaid[taskId] {
+				entry.cardSupply = int64(charge.supply)
+			} else {
+				entry.revenue, entry.supply = int64(charge.revenue), int64(charge.supply)
+			}
+		}
+		entries = append(entries, entry)
 	}
 
 	covered := make(map[int]*opsSupplyEntry)

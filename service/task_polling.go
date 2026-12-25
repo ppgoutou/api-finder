@@ -18,6 +18,7 @@ import (
 	perfmetrics "github.com/QuantumNous/new-api/pkg/perf_metrics"
 	"github.com/QuantumNous/new-api/relay/channel/task/taskcommon"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
+	"github.com/QuantumNous/new-api/setting/operation_setting"
 
 	"github.com/bytedance/gopkg/util/gopool"
 	"github.com/samber/lo"
@@ -353,6 +354,7 @@ func updateBatchTasks(ctx context.Context, adaptor BatchTaskPollingAdaptor, chan
 		}
 		if responseItem.TaskInfo.Status == model.TaskStatusSuccess {
 			task.Progress = "100%"
+			keepUpstreamCharge(task, responseItem.TaskInfo.UpstreamCharge)
 		}
 		if responseItem.Data != nil {
 			task.SetData(responseItem.Data)
@@ -571,6 +573,7 @@ func updateVideoSingleTask(ctx context.Context, adaptor TaskPollingAdaptor, ch *
 			// No URL from adaptor — construct proxy URL using public task ID
 			task.PrivateData.ResultURL = taskcommon.BuildProxyURL(task.TaskID)
 		}
+		keepUpstreamCharge(task, taskResult.UpstreamCharge)
 		shouldFinalizeBilling = true
 	case model.TaskStatusFailure:
 		logger.LogJson(ctx, common.LogText("Task %s failed", taskId), task)
@@ -623,6 +626,24 @@ func RecordTaskGenerationTime(ctx context.Context, task *model.Task) {
 }
 
 // finalizeTerminalTask 终态统一收尾（状态 CAS 赢家调用，恰好一次）：采样 + 结算 + 失败兜底退款。
+// keepUpstreamCharge stores, in quota, what the supplier reported it charged
+// for a task that succeeded, so billing logs show the real cost of the task
+// in place of an estimate. A charge in yuan is converted at the site's rate.
+func keepUpstreamCharge(task *model.Task, charge *relaycommon.TaskUpstreamCharge) {
+	if charge == nil {
+		return
+	}
+	amount := charge.Amount
+	if charge.Currency == "CNY" {
+		if operation_setting.USDExchangeRate <= 0 {
+			return
+		}
+		amount /= operation_setting.USDExchangeRate
+	}
+	quota := common.QuotaRound(amount * common.QuotaPerUnit)
+	task.PrivateData.UpstreamChargeQuota = &quota
+}
+
 func finalizeTerminalTask(ctx context.Context, adaptor TaskPollingAdaptor, task *model.Task, taskResult *relaycommon.TaskInfo) {
 	perfmetrics.RecordTaskResult(task, taskResult)
 	routeModel := task.Properties.OriginModelName

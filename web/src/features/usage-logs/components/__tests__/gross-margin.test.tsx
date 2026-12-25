@@ -99,6 +99,30 @@ describe('usage log gross margin', () => {
     ).toBeInTheDocument()
   })
 
+  test('names the cost source as estimated when the log carries no supplier charge', () => {
+    renderDetails(true, withMargin)
+
+    expect(
+      screen.getByText('Estimated from the supply price')
+    ).toBeInTheDocument()
+    expect(screen.queryByText('Supplier charge')).toBeNull()
+  })
+
+  test('names the cost source as the supplier charge when the supplier reported one', () => {
+    renderDetails(true, {
+      admin_info: {
+        gross_margin: {
+          revenue_quota: 1000,
+          supply_quota: 600,
+          supply_source: 'upstream',
+        },
+      },
+    })
+
+    expect(screen.getByText('Supplier charge')).toBeInTheDocument()
+    expect(screen.queryByText('Estimated from the supply price')).toBeNull()
+  })
+
   test('hides the margin from non-admin viewers', () => {
     renderDetails(false, withMargin)
 

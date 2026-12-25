@@ -1130,6 +1130,16 @@ type TaskInfo struct {
 	TotalTokens      int             `json:"total_tokens,omitempty"`      // 用于按倍率计费
 	UsageFacts       map[string]any  `json:"usage_facts,omitempty"`
 	PluginState      json.RawMessage `json:"plugin_state,omitempty"`
+	// UpstreamCharge is what the supplier reports it charged for a task that
+	// succeeded. Nil when the plugin reports none.
+	UpstreamCharge *TaskUpstreamCharge `json:"upstream_charge,omitempty"`
+}
+
+// TaskUpstreamCharge is a supplier's own charge for one task, in the
+// supplier's currency: CNY or USD.
+type TaskUpstreamCharge struct {
+	Amount   float64 `json:"amount"`
+	Currency string  `json:"currency"`
 }
 
 func FailTaskInfo(reason string) *TaskInfo {

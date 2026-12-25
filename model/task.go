@@ -164,6 +164,10 @@ type TaskPrivateData struct {
 	// order the plugin passes them on, so a review refusal that names an asset
 	// by its place can be traced to it. Nil when the request sent none.
 	References *TaskReferences `json:"references,omitempty"`
+	// UpstreamChargeQuota is what the supplier reported it charged for the
+	// finished task, in quota. Nil when its plugin reports no charge, which
+	// leaves the task's cost to be estimated from the supply price.
+	UpstreamChargeQuota *int `json:"upstream_charge_quota,omitempty"`
 }
 
 // TaskRefundWatch follows a refund the gateway decided on its own.
@@ -284,7 +288,8 @@ func (p TaskPrivateData) Value() (driver.Value, error) {
 		p.TokenId == 0 && p.NodeName == "" && p.BillingContext == nil &&
 		!p.ResponsesBackground && len(p.PluginState) == 0 && p.PollFailures == 0 &&
 		!p.ResultDiscarded && p.StoredMedia == nil && p.RefundedQuota == 0 &&
-		p.RefundWatch == nil && p.References == nil && p.VideoCards == 0 {
+		p.RefundWatch == nil && p.References == nil && p.VideoCards == 0 &&
+		p.UpstreamChargeQuota == nil {
 		return nil, nil
 	}
 	// 同 Properties.Value:string 避免 PG simple protocol 的 bytea 编码。
