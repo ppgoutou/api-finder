@@ -31,7 +31,7 @@ vi.mock('@/stores/auth-store', () => ({
   useAuthStore: () => ({ auth: { user: null } }),
 }))
 
-const videoCards = vi.hoisted(() => ({ open: false }))
+const videoCards = vi.hoisted(() => ({ open: false, testing: true }))
 vi.mock('@/features/video-cards/hooks/use-video-cards', () => ({
   useVideoCards: () => videoCards,
 }))
@@ -51,7 +51,14 @@ describe('useTopNavLinks', () => {
       ['Model Square', '/pricing', undefined],
       ['Video cards', '/video-cards', 'Beta'],
     ])
+    videoCards.testing = false
+    expect(products().at(-1)).toEqual([
+      'Video cards',
+      '/video-cards',
+      undefined,
+    ])
     videoCards.open = false
+    videoCards.testing = true
   })
 
   it('ends the header with Q&A then Invite, without About', () => {

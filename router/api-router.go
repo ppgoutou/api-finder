@@ -49,6 +49,7 @@ func SetApiRouter(router *gin.Engine) {
 			homeMediaRoute.DELETE("/:name", controller.DeleteHomeMedia)
 		}
 		apiRouter.GET("/pricing", middleware.HeaderNavModuleAuth("pricing"), controller.GetPricing)
+		apiRouter.GET("/video-cards", controller.GetVideoCardOffer)
 		apiRouter.GET("/seo/video-api", getSEOLanding)
 		apiRouter.GET("/seo/video-api/:slug", getSEOLanding)
 		apiRouter.GET("/seo/image-api", getSEOLanding)

@@ -913,7 +913,7 @@ var robotsDisallow = []string{
 	"/users",
 	"/models", "/redemption-codes", "/subscriptions", "/task-plugins",
 	"/playground", "/chat", "/video-studio", "/my-works", "/setup", "/oauth",
-	"/design", "/video-cards",
+	"/design",
 }
 
 // robotsAllow are the sign-in-free read endpoints the public pages load their
@@ -922,7 +922,7 @@ var robotsDisallow = []string{
 // and Google reported them as soft 404s. The longer rule wins over
 // "Disallow: /api/", and "$" keeps a rule from covering deeper paths.
 var robotsAllow = []string{
-	"/api/status$", "/api/seo/", "/api/pricing$", "/api/membership$",
+	"/api/status$", "/api/seo/", "/api/pricing$", "/api/video-cards$", "/api/membership$",
 	"/api/about$", "/api/user-agreement$", "/api/privacy-policy$",
 	"/api/refund-policy$", "/api/commercial-disclosure$",
 	"/api/home_page_content$", "/api/home_showcase$", "/api/studio_gallery$",
@@ -937,7 +937,11 @@ func serveRobotsTxt(c *gin.Context) {
 		b.WriteString(path)
 		b.WriteString("\n")
 	}
-	for _, path := range robotsDisallow {
+	disallow := robotsDisallow
+	if !operation_setting.GetVideoCardSetting().OpenToEveryone() {
+		disallow = append(slices.Clone(disallow), "/video-cards")
+	}
+	for _, path := range disallow {
 		b.WriteString("Disallow: ")
 		b.WriteString(path)
 		b.WriteString("\n")

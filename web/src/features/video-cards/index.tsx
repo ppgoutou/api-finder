@@ -36,6 +36,7 @@ import { TitledCard } from '@/components/ui/titled-card'
 import { useTheme } from '@/context/theme-provider'
 import { useStudioModels } from '@/features/video-studio/hooks/use-studio-models'
 import { cn } from '@/lib/utils'
+import { useAuthStore } from '@/stores/auth-store'
 
 import type { VideoCardBatch } from './api'
 import { PoolModelCard } from './components/pool-model-card'
@@ -111,14 +112,15 @@ function BatchRow(props: { batch: VideoCardBatch }) {
 /**
  * The page of the "Fun video cards" product, on a night stage of its own: the
  * card, the models it pays for, the packs on offer and how it differs from the
- * standard models, then the account's own cards. Only for accounts that take
- * part in the card pool.
+ * standard models, then the account's own cards. For accounts that take part in
+ * the card pool, and for visitors once it is open to everyone.
  */
 export function VideoCards() {
   const { t } = useTranslation()
   const { cards: returned } = route.useSearch()
   const navigate = route.useNavigate()
   const cards = useVideoCards()
+  const signedIn = useAuthStore((state) => state.auth.user !== null)
   const studioModels = useStudioModels()
   const { setForcedTheme } = useTheme()
   // The product keeps its night look whatever theme the account picked.
@@ -221,36 +223,38 @@ export function VideoCards() {
                     { count: range?.min ?? 1 }
                   )}
                 </p>
-                <dl className='flex flex-wrap gap-x-10 gap-y-3'>
-                  <div>
-                    <dt className='text-body-sm text-white/65'>
-                      {t('Your cards')}
-                    </dt>
-                    <dd className='text-heading-2 font-display tabular-nums'>
-                      {t('{{count}} cards', { count: cards.cards })}
-                    </dd>
-                  </div>
-                  {cards.apiCards !== cards.cards && (
+                {signedIn && (
+                  <dl className='flex flex-wrap gap-x-10 gap-y-3'>
                     <div>
                       <dt className='text-body-sm text-white/65'>
-                        {t('Usable through the API')}
+                        {t('Your cards')}
                       </dt>
                       <dd className='text-heading-2 font-display tabular-nums'>
-                        {t('{{count}} cards', { count: cards.apiCards })}
+                        {t('{{count}} cards', { count: cards.cards })}
                       </dd>
                     </div>
-                  )}
-                  {expiring && (
-                    <div>
-                      <dt className='text-body-sm text-white/65'>
-                        {t('Next to expire')}
-                      </dt>
-                      <dd className='text-heading-2 font-display tabular-nums'>
-                        {formatCardDate(expiring.expires_at)}
-                      </dd>
-                    </div>
-                  )}
-                </dl>
+                    {cards.apiCards !== cards.cards && (
+                      <div>
+                        <dt className='text-body-sm text-white/65'>
+                          {t('Usable through the API')}
+                        </dt>
+                        <dd className='text-heading-2 font-display tabular-nums'>
+                          {t('{{count}} cards', { count: cards.apiCards })}
+                        </dd>
+                      </div>
+                    )}
+                    {expiring && (
+                      <div>
+                        <dt className='text-body-sm text-white/65'>
+                          {t('Next to expire')}
+                        </dt>
+                        <dd className='text-heading-2 font-display tabular-nums'>
+                          {formatCardDate(expiring.expires_at)}
+                        </dd>
+                      </div>
+                    )}
+                  </dl>
+                )}
                 <div className='flex flex-wrap gap-3'>
                   {cards.packs.length > 0 && (
                     <Button
@@ -281,7 +285,7 @@ export function VideoCards() {
               <div className='flex flex-col items-center gap-3'>
                 <VideoCard
                   className='w-full max-w-md'
-                  count={cards.cards}
+                  count={signedIn ? cards.cards : undefined}
                   expiresAt={expiring?.expires_at}
                   models={cardModels}
                   fewestCards={range?.min}
@@ -353,28 +357,32 @@ export function VideoCards() {
           </Section>
 
           <div className='flex flex-col gap-4 sm:gap-5'>
-            <TitledCard
-              title={t('Your cards')}
-              description={t(
-                'The cards that expire first are used first. Gifted cards pay for videos made on the site only.'
-              )}
-              disableHoverEffect
-              contentClassName='px-3 py-1 sm:px-5'
-            >
-              {cards.batches.length === 0 ? (
-                <p className='text-muted-foreground py-3 text-sm'>
-                  {t('You have no video cards yet.')}
-                </p>
-              ) : (
-                <ul className='divide-y'>
-                  {cards.batches.map((batch) => (
-                    <BatchRow key={batch.id} batch={batch} />
-                  ))}
-                </ul>
-              )}
-            </TitledCard>
+            {signedIn && (
+              <>
+                <TitledCard
+                  title={t('Your cards')}
+                  description={t(
+                    'The cards that expire first are used first. Gifted cards pay for videos made on the site only.'
+                  )}
+                  disableHoverEffect
+                  contentClassName='px-3 py-1 sm:px-5'
+                >
+                  {cards.batches.length === 0 ? (
+                    <p className='text-muted-foreground py-3 text-sm'>
+                      {t('You have no video cards yet.')}
+                    </p>
+                  ) : (
+                    <ul className='divide-y'>
+                      {cards.batches.map((batch) => (
+                        <BatchRow key={batch.id} batch={batch} />
+                      ))}
+                    </ul>
+                  )}
+                </TitledCard>
 
-            <VideoCardHistory />
+                <VideoCardHistory />
+              </>
+            )}
 
             <VideoCardGuide validDays={cards.purchaseValidDays} />
           </div>

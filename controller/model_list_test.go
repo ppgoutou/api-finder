@@ -488,6 +488,16 @@ func TestListModelsLeavesOutCardModelsWithoutCards(t *testing.T) {
 	assert.Equal(t, 1, listed(0), "a visitor")
 	cards.OpenToAll = true
 	assert.Equal(t, 2, listed(0), "opening to everyone lifts it")
+
+	// A customer who keeps wallet billing has no cards to pay for a card model
+	// with, and it is not sold for balance.
+	require.NoError(t, db.Create(&model.User{Id: 962, Username: "user962", Group: "default", Role: common.RoleCommonUser, AffCode: "a962"}).Error)
+	assert.NotContains(t, list(962), "zz-new-card", "without cards the API does not list it")
+	assert.Equal(t, 1, len(withoutHiddenCardModels([]model.Pricing{{ModelName: "zz-new-card"}}, 962)))
+	cards.WalletUserIds = []int{962}
+	assert.Equal(t, 0, len(withoutHiddenCardModels([]model.Pricing{{ModelName: "zz-new-card"}}, 962)))
+	assert.NotContains(t, list(962), "zz-new-card")
+	assert.Contains(t, list(962), "zz-for-cards", "a model sold for balance before stays on sale to the customer")
 }
 
 func TestListModelsTokenLimitUsesResolvedCustomAutoGroups(t *testing.T) {

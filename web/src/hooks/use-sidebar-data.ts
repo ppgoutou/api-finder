@@ -107,7 +107,7 @@ export function useSidebarData(): SidebarData {
                   title: t('Video cards'),
                   url: '/video-cards' as const,
                   icon: Ticket,
-                  tag: t('Beta'),
+                  tag: videoCards.testing ? t('Beta') : undefined,
                   badge: String(videoCards.cards),
                 },
               ]

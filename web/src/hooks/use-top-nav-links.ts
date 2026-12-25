@@ -91,12 +91,12 @@ export function useTopNavLinks(options?: TopNavLinkOptions): TopNavLink[] {
   if (pricing && typeof pricing === 'object' && pricing.enabled) {
     const requiresAuth = pricing.requireAuth && !isAuthed
     links.push({ title: t('Model Square'), href: '/pricing', requiresAuth })
-    // An account in the card pool gets one more entry, still in testing.
+    // Whoever can use video cards gets one more entry, marked while in testing.
     if (videoCards.open) {
       links.push({
         title: t('Video cards'),
         href: '/video-cards',
-        badge: t('Beta'),
+        badge: videoCards.testing ? t('Beta') : undefined,
       })
     }
   }
