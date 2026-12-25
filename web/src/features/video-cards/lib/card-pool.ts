@@ -193,6 +193,39 @@ export function cardMargin(
   }
 }
 
+/**
+ * The fewest cards a video at the resolution can take and still keep what the
+ * model's orders must earn, on the dearest line with the cards that brought in
+ * the least. One card when the cost or the card price is not known.
+ */
+export function suggestedCards(
+  model: PerVideoModel,
+  resolution: string,
+  prices: CardPrices
+): number {
+  for (let cards = 1; cards <= MAX_CARDS_PER_VIDEO; cards++) {
+    const margin = cardMargin(model, resolution, cards, prices)
+    if (!margin) return 1
+    if (!margin.tooLow && margin.low >= 0) return cards
+  }
+  return MAX_CARDS_PER_VIDEO
+}
+
+/** The row of a model about to join, with the suggested cards per video. */
+export function suggestedPoolRow(
+  model: PerVideoModel,
+  prices: CardPrices
+): PoolRow {
+  const row = newPoolRow(model)
+  return {
+    ...row,
+    entries: row.entries.map((entry) => ({
+      ...entry,
+      cards: suggestedCards(model, entry.resolution, prices),
+    })),
+  }
+}
+
 /** Both ends of a range, or one value when they read the same. */
 export function rangeText(low: string, high: string): string {
   return low === high ? low : `${low} – ${high}`

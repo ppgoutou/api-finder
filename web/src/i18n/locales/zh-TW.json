@@ -10823,6 +10823,14 @@
     "Under the {{floor}} floor": "低於 {{floor}} 底線",
     "Paid with video cards, the same for every group": "用影片卡付款，所有使用者群組一樣",
     "{{count}} video card models are left out: their price follows the supplier cost by itself.": "{{count}} 個影片卡模型不在這裡：它們的餘額價會跟著供應商成本自動產生。",
-    "Sold for video cards: nobody pays this price. It follows the supplier cost by itself, so there is nothing to set here. Change how many cards a video takes instead.": "這是影片卡模型：沒有人按這個價格付款，它會跟著供應商成本自動產生，這裡不用設定。要改的是每支影片扣幾張卡。"
+    "Sold for video cards: nobody pays this price. It follows the supplier cost by itself, so there is nothing to set here. Change how many cards a video takes instead.": "這是影片卡模型：沒有人按這個價格付款，它會跟著供應商成本自動產生，這裡不用設定。要改的是每支影片扣幾張卡。",
+    "The cards filled in are the fewest that keep the margin this model must earn. Change them if you like.": "已按成本填好張數：能保住這個模型最低毛利的最少張數，可以再改。",
+    "{{percent}}% of {{count}} orders succeeded": "{{count}} 單成功 {{percent}}%",
+    "Everyone sees them now": "已對所有人開放",
+    "{{count}} for testers only": "{{count}} 個僅內測",
+    "{{count}} without cards set": "{{count}} 個未設張數",
+    "{{count}} with issues to handle": "{{count}} 個有問題待處理",
+    "Open {{count}} tested models to everyone": "把 {{count}} 個內測模型對所有人開放",
+    "Show {{count}} models to everyone now?": "現在把 {{count}} 個模型對所有人開放？"
   }
 }

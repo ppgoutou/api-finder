@@ -52,7 +52,7 @@ import {
 } from '@/features/video-cards/hooks/use-video-card-settings'
 import {
   mayKeepForTesters,
-  newPoolRow,
+  suggestedPoolRow,
   offersCards,
   poolItem,
   type PoolRow,
@@ -96,7 +96,7 @@ export function CardModelAddDialog(props: {
   const joined = settings?.pool.find((item) => item.model === picked)
   // It went live a moment ago, and its price may still be on its way here.
   const unpriced = joined !== undefined && !model
-  const fresh = model && newPoolRow(model)
+  const fresh = model && suggestedPoolRow(model, prices)
   const startsWithTesters = joined?.testers_only ?? fresh?.testersOnly ?? false
   const testersChoosable =
     !!fresh &&
@@ -258,6 +258,13 @@ export function CardModelAddDialog(props: {
                 </TableBody>
               </Table>
             </div>
+          )}
+          {row && (
+            <p className='text-muted-foreground text-sm'>
+              {t(
+                'The cards filled in are the fewest that keep the margin this model must earn. Change them if you like.'
+              )}
+            </p>
           )}
           {row && !poolItem(row) && (
             <p className='text-destructive text-sm'>

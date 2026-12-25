@@ -10823,6 +10823,14 @@
     "Under the {{floor}} floor": "Under the {{floor}} floor",
     "Paid with video cards, the same for every group": "Paid with video cards, the same for every group",
     "{{count}} video card models are left out: their price follows the supplier cost by itself.": "{{count}} video card models are left out: their price follows the supplier cost by itself.",
-    "Sold for video cards: nobody pays this price. It follows the supplier cost by itself, so there is nothing to set here. Change how many cards a video takes instead.": "Sold for video cards: nobody pays this price. It follows the supplier cost by itself, so there is nothing to set here. Change how many cards a video takes instead."
+    "Sold for video cards: nobody pays this price. It follows the supplier cost by itself, so there is nothing to set here. Change how many cards a video takes instead.": "Sold for video cards: nobody pays this price. It follows the supplier cost by itself, so there is nothing to set here. Change how many cards a video takes instead.",
+    "The cards filled in are the fewest that keep the margin this model must earn. Change them if you like.": "The cards filled in are the fewest that keep the margin this model must earn. Change them if you like.",
+    "{{percent}}% of {{count}} orders succeeded": "{{percent}}% of {{count}} orders succeeded",
+    "Everyone sees them now": "Everyone sees them now",
+    "{{count}} for testers only": "{{count}} for testers only",
+    "{{count}} without cards set": "{{count}} without cards set",
+    "{{count}} with issues to handle": "{{count}} with issues to handle",
+    "Open {{count}} tested models to everyone": "Open {{count}} tested models to everyone",
+    "Show {{count}} models to everyone now?": "Show {{count}} models to everyone now?"
   }
 }

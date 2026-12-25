@@ -65,7 +65,9 @@ import { requireServerSuccess } from '@/lib/server-error-message'
 import { cn } from '@/lib/utils'
 
 import { getModelLines, getModels, getVendors } from '../api'
+import { useModelDiagnosis } from '../hooks/use-model-diagnosis'
 import { modelsQueryKeys, vendorsQueryKeys } from '../lib'
+import { openIssues } from '../lib/diagnosis'
 import { routeModeLabel } from '../lib/route-modes'
 import type { GetModelsParams, Model, ModelLinesView } from '../types'
 import { ModelAvailabilityToggle } from './model-availability-toggle'
@@ -161,6 +163,8 @@ function CardModelRows(props: {
   icon: ReactNode
   lines?: ModelLinesView
   linesLoading: boolean
+  /** Open diagnosis issues of the model. */
+  issues: number
   prices: CardPrices
   changes: Record<string, number> | undefined
   onChange: (resolution: string, cards: number) => void
@@ -176,6 +180,13 @@ function CardModelRows(props: {
   const [linesOpen, setLinesOpen] = useState(false)
   const { metadata, name, row } = props
   const count = props.lines?.lines.length ?? 0
+  const orders = (props.lines?.lines ?? []).reduce(
+    (sum, line) => ({
+      successes: sum.successes + line.success.successes,
+      total: sum.total + line.success.total,
+    }),
+    { successes: 0, total: 0 }
+  )
   const span = row.entries.length
   const cardsSet = row.entries.some((entry) => entry.cards > 0)
   return (
@@ -220,6 +231,21 @@ function CardModelRows(props: {
                       {t('No longer sold per video')}
                     </Badge>
                   )}
+                  {props.issues > 0 && (
+                    <Button
+                      variant='link'
+                      className='text-warning h-auto p-0 text-xs'
+                      render={
+                        <Link
+                          to='/models/$section'
+                          params={{ section: 'diagnosis' }}
+                          search={{ issue_model: row.model }}
+                        />
+                      }
+                    >
+                      {t('{{count}} issues to handle', { count: props.issues })}
+                    </Button>
+                  )}
                 </div>
               </div>
             </TableCell>
@@ -260,6 +286,16 @@ function CardModelRows(props: {
                           ? t('No backup line')
                           : t(routeModeLabel(props.lines.mode))}
                       </span>
+                      {orders.total > 0 && (
+                        <span className='text-muted-foreground block text-xs'>
+                          {t('{{percent}}% of {{count}} orders succeeded', {
+                            percent: Math.round(
+                              (orders.successes / orders.total) * 100
+                            ),
+                            count: orders.total,
+                          })}
+                        </span>
+                      )}
                     </span>
                   </Button>
                 ) : (
@@ -348,6 +384,8 @@ export function CardModelsSection() {
     name: string
     testersOnly: boolean
   } | null>(null)
+  const [openingAll, setOpeningAll] = useState(false)
+  const diagnosis = useModelDiagnosis()
 
   const metadataQuery = useQuery({
     queryKey: modelsQueryKeys.list(LIST_PARAMS),
@@ -435,6 +473,22 @@ export function CardModelsSection() {
     onError: (error) => handleServerError(error, t('Operation failed')),
   })
 
+  const openAll = useMutation({
+    mutationFn: async (models: string[]) => {
+      await saveVideoCardPool((pool) =>
+        pool.map((item) =>
+          models.includes(item.model) ? { ...item, testers_only: false } : item
+        )
+      )
+    },
+    onSuccess: () => {
+      toast.success(t('Everyone sees them now'))
+      setOpeningAll(false)
+      refresh()
+    },
+    onError: (error) => handleServerError(error, t('Operation failed')),
+  })
+
   if (query.isPending) return <LoadingState />
   if (!settings) {
     return (
@@ -477,6 +531,31 @@ export function CardModelsSection() {
     )
     return getLobeIcon(metadata?.icon || vendor?.icon || name[0], 24)
   }
+  const issues = openIssues(diagnosis.data?.issues)
+  const issuesOf = (name: string) =>
+    issues.filter((issue) => issue.model_name === name).length
+  // Tested and ready: kept for testers, with its cards set.
+  const ready = settings.open_to_all
+    ? []
+    : rows.filter(
+        (row) =>
+          row.testersOnly === true &&
+          row.entries.some((entry) => entry.cards > 0)
+      )
+  const overview = [
+    t('{{count}} models', { count: rows.length }),
+    t('{{count}} for testers only', {
+      count: rows.filter((row) => row.testersOnly === true).length,
+    }),
+    t('{{count}} without cards set', {
+      count: rows.filter((row) =>
+        row.entries.every((entry) => entry.cards <= 0)
+      ).length,
+    }),
+    t('{{count}} with issues to handle', {
+      count: rows.filter((row) => issuesOf(row.model) > 0).length,
+    }),
+  ].join(' · ')
   let status = t('Cards per video are saved')
   if (changed > 0) status = t('{{count}} changes not saved', { count: changed })
   if (emptied) {
@@ -488,6 +567,21 @@ export function CardModelsSection() {
   return (
     <div className='flex h-full min-h-0 flex-col gap-3'>
       <CardPriceStrip settings={settings} prices={prices} />
+      <div className='flex shrink-0 flex-wrap items-center justify-between gap-3'>
+        <p className='text-muted-foreground text-sm'>{overview}</p>
+        {ready.length > 0 && (
+          <Button
+            variant='outline'
+            size='sm'
+            disabled={changed > 0}
+            onClick={() => setOpeningAll(true)}
+          >
+            {t('Open {{count}} tested models to everyone', {
+              count: ready.length,
+            })}
+          </Button>
+        )}
+      </div>
       <div className='rounded-card min-h-0 overflow-auto border'>
         <Table>
           <TableHeader>
@@ -518,6 +612,7 @@ export function CardModelsSection() {
                   icon={iconOf(metadata, row.model)}
                   lines={linesQuery.data?.[row.model]}
                   linesLoading={linesQuery.isLoading}
+                  issues={issuesOf(row.model)}
                   prices={prices}
                   changes={edits[row.model]}
                   onChange={(resolution, cards) =>
@@ -619,6 +714,28 @@ export function CardModelsSection() {
         handleConfirm={() => {
           if (removing) remove.mutate(removing.model)
         }}
+      />
+      <ConfirmDialog
+        open={openingAll}
+        onOpenChange={(open) => {
+          if (!open && !openAll.isPending) setOpeningAll(false)
+        }}
+        title={t('Show {{count}} models to everyone now?', {
+          count: ready.length,
+        })}
+        desc={
+          <div className='flex flex-col gap-2'>
+            <p>{ready.map((row) => row.model).join(', ')}</p>
+            <p>
+              {t(
+                'Until video cards open to everyone, customers who are not testers see it at its price and pay for it from the balance.'
+              )}
+            </p>
+          </div>
+        }
+        confirmText={t('Show to everyone')}
+        isLoading={openAll.isPending}
+        handleConfirm={() => openAll.mutate(ready.map((row) => row.model))}
       />
       <ConfirmDialog
         open={visibility !== null}
