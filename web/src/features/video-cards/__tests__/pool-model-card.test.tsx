@@ -62,9 +62,42 @@ test('a model on offer shows its official name, limits and cards per resolution'
       .getAllByRole('listitem')
       .map((row) => row.textContent)
   ).toEqual(['720P1 cards', '1080P2 cards'])
-  expect(
-    within(card).getByRole('link', { name: 'Generate with it' })
-  ).toHaveAttribute('href', '/video-studio?model=seedance-2.5-flat')
+  expect(within(card).getByRole('link', { name: 'Generate' })).toHaveAttribute(
+    'href',
+    '/video-studio?model=seedance-2.5-flat'
+  )
+})
+
+test('resolutions that take the same cards share a cell', () => {
+  const cells = (
+    resolutions: string[],
+    resolutionCards: Record<string, number>
+  ) => {
+    const view = render(
+      <PoolModelCard
+        item={{ ...item, resolution_cards: resolutionCards }}
+        studio={{ ...studio, resolutions }}
+      />
+    )
+    const texts = screen.getAllByRole('listitem').map((row) => row.textContent)
+    view.unmount()
+    return texts
+  }
+
+  // Three in a row read as a range, two are named.
+  expect(cells(['480p', '720p', '1080p', '4k'], { '4k': 3 })).toEqual([
+    '480P–1080P1 cards',
+    '4K3 cards',
+  ])
+  expect(cells(['480p', '720p', '1080p'], { '1080p': 3 })).toEqual([
+    '480P / 720P1 cards',
+    '1080P3 cards',
+  ])
+  // A range never covers a resolution that costs something else.
+  expect(cells(['480p', '720p', '1080p', '4k'], { '720p': 2 })).toEqual([
+    '480P / 1080P / 4K1 cards',
+    '720P2 cards',
+  ])
 })
 
 test('a model under maintenance cannot be opened', () => {

@@ -93,12 +93,27 @@ export function PoolModelCard(props: PoolModelCardProps) {
   const brand = modelCardBrand(studio?.icon)
   const face = useCardPlay()
 
-  const prices: { resolution: string; cards: number }[] = []
-  for (const resolution of studio?.resolutions ?? []) {
+  // Resolutions that take the same number of cards share one cell.
+  const offered = studio?.resolutions ?? []
+  const groups: { cards: number; at: number[] }[] = []
+  offered.forEach((resolution, at) => {
     const cards = cardsForVideo([item], item.model, resolution)
-    if (cards !== null) prices.push({ resolution, cards })
-  }
-  const lowest = lowestCardsForModel(item, studio?.resolutions ?? [])
+    if (cards === null) return
+    const group = groups.find((entry) => entry.cards === cards)
+    if (group) group.at.push(at)
+    else groups.push({ cards, at: [at] })
+  })
+  const prices = groups.map((group) => {
+    const names = group.at.map((at) => offered[at].toUpperCase())
+    const span = (group.at.at(-1) ?? 0) - group.at[0] + 1
+    // Three or more in a row read as a range.
+    const inARow = names.length >= 3 && span === names.length
+    return {
+      cards: group.cards,
+      resolution: inARow ? `${names[0]}–${names.at(-1)}` : names.join(' / '),
+    }
+  })
+  const lowest = lowestCardsForModel(item, offered)
   if (prices.length === 0 && lowest !== null) {
     prices.push({ resolution: '', cards: lowest })
   }
@@ -187,9 +202,7 @@ export function PoolModelCard(props: PoolModelCardProps) {
             className='pool-card-price bg-card rounded-control border'
           >
             {price.resolution && (
-              <span className='text-muted-foreground'>
-                {price.resolution.toUpperCase()}
-              </span>
+              <span className='text-muted-foreground'>{price.resolution}</span>
             )}
             <span className='font-semibold tabular-nums'>
               {t('{{count}} cards', { count: price.cards })}
@@ -207,7 +220,7 @@ export function PoolModelCard(props: PoolModelCardProps) {
           nativeButton={false}
           render={<Link to='/video-studio' search={{ model: item.model }} />}
         >
-          {t('Generate with it')}
+          {t('Generate')}
         </Button>
       )}
     </article>

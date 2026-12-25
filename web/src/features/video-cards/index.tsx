@@ -320,10 +320,12 @@ export function VideoCards() {
                     entries.length % 4 !== 0 && 'lg:col-span-1'
                   )}
                 >
-                  <h3 className='text-heading-3'>{t('The models change')}</h3>
+                  <h3 className='text-heading-3'>
+                    {t('More models on the way')}
+                  </h3>
                   <p className='text-body-sm text-white/75'>
                     {t(
-                      'What you can play is what this page lists today. Cards are not tied to a model: when one is replaced, the cards you hold still work.'
+                      'New models join this page as they come out. Cards are not tied to a model: the cards you hold work on every model listed here.'
                     )}
                   </p>
                 </aside>
