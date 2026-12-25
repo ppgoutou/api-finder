@@ -20,13 +20,14 @@ import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
+import { useAuthStore } from '@/stores/auth-store'
 
 import { useVideoCards } from '../hooks/use-video-cards'
 import { CardGlyph } from './card-glyph'
 
 /**
  * The video cards held, in the header, leading to the card plaza. Renders
- * nothing for an account outside the card pool.
+ * nothing for an account outside the card pool or a visitor.
  */
 export function VideoCardHeaderChip(props: {
   className?: string
@@ -34,7 +35,8 @@ export function VideoCardHeaderChip(props: {
 }) {
   const { t } = useTranslation()
   const cards = useVideoCards()
-  if (!cards.open) return null
+  const signedIn = useAuthStore((state) => state.auth.user !== null)
+  if (!cards.open || !signedIn) return null
 
   return (
     <Button

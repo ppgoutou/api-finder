@@ -21,6 +21,7 @@ import z from 'zod'
 
 import { VideoCards } from '@/features/video-cards'
 import { resolveAuthentication } from '@/lib/auth-session'
+import { statusQueryOptions } from '@/lib/status-query'
 import { useAuthStore } from '@/stores/auth-store'
 
 const videoCardsSearchSchema = z.object({
@@ -30,11 +31,18 @@ const videoCardsSearchSchema = z.object({
 
 export const Route = createFileRoute('/video-cards/')({
   validateSearch: videoCardsSearchSchema,
-  beforeLoad: async ({ location }) => {
-    // The cards, packs and models shown are the signed-in account's own.
+  beforeLoad: async ({ context, location, search }) => {
     await resolveAuthentication()
     const { auth } = useAuthStore.getState()
     if (!auth.user || !auth.accessToken) {
+      // Once cards are open to everyone a visitor may look at them; whoever
+      // comes back from paying still has to sign in to see the cards bought.
+      if (!search.cards) {
+        const status = await context.queryClient
+          .fetchQuery(statusQueryOptions)
+          .catch(() => null)
+        if (status?.video_cards_open === true) return
+      }
       throw redirect({
         to: '/sign-in',
         search: { redirect: location.href },

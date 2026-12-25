@@ -27,6 +27,10 @@ import { PricingKindTabs } from '../components/pricing-kind-tabs'
 import { VideoCardEntry } from '../components/video-card-entry'
 import type { PricingModel } from '../types'
 
+const videoCards = vi.hoisted(() => ({ testing: true }))
+vi.mock('@/features/video-cards/hooks/use-video-cards', () => ({
+  useVideoCards: () => videoCards,
+}))
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-router')>()),
   Link: (props: { to: string; children: ReactNode }) => (
@@ -141,6 +145,23 @@ describe('the entry to the video cards', () => {
     const link = screen.getByRole('link', { name: /Video cards/ })
     expect(link).toHaveAttribute('href', '/video-cards')
     expect(link).toHaveTextContent('Uses cards, not your balance')
+  })
+
+  it('is marked as a beta only while the cards are in testing', () => {
+    const entry = (
+      <VideoCardEntry
+        models={[
+          { ...model('kling-4.5-card'), video_card: { resolutions: ['480p'] } },
+        ]}
+      />
+    )
+    const { rerender } = render(entry)
+    expect(screen.getByRole('link')).toHaveTextContent('Beta')
+
+    videoCards.testing = false
+    rerender(<div>{entry}</div>)
+    expect(screen.getByRole('link')).not.toHaveTextContent('Beta')
+    videoCards.testing = true
   })
 
   it('stays away when no card model is on offer', () => {

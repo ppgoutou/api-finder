@@ -106,6 +106,14 @@ export async function getVideoCards(): Promise<ApiResponse<VideoCardsData>> {
   return res.data
 }
 
+/** The pool and the packs, for a visitor who is not signed in. */
+export async function getVideoCardOffer(): Promise<
+  ApiResponse<VideoCardsData>
+> {
+  const res = await api.get('/api/video-cards', { skipErrorHandler: true })
+  return res.data
+}
+
 export async function getVideoCardLogs(
   page: number,
   pageSize: number

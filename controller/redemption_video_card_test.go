@@ -119,9 +119,14 @@ func TestVideoCardsOpenToAllNeedsSomethingToBuyAndSpend(t *testing.T) {
 	assert.Contains(t, save(true, `[]`), `"success":false`, "no pack on sale")
 	assert.Contains(t, save(true, `[{"cards":30}]`), `"success":false`, "a pack without a price")
 	assert.False(t, cards.OpenToAll)
+	visitorSees := func() string { return put(GetVideoCardOffer, "") }
+	assert.JSONEq(t, `{"success":true,"message":"","data":{"open":false,"testing":true}}`, visitorSees(), "nothing of the pool in internal testing")
 
 	assert.Contains(t, save(true, packs), `"success":true`)
 	assert.True(t, cards.OpenToEveryone())
+	assert.Contains(t, visitorSees(), `"open":true`)
+	assert.Contains(t, visitorSees(), `{"model":"flat","cards":0,"resolution_cards":{"720p":1}}`)
+	assert.NotContains(t, visitorSees(), `"batches"`, "a visitor holds no cards")
 	assert.Equal(t, 1, cards.Pool["flat"].ResolutionCards["720p"], "saving the settings leaves the pool alone")
 	assert.Equal(t, []operation_setting.VideoCardPack{{Cards: 10, PriceUSD: 10.01}, {Cards: 30, PriceUSD: 19.99}}, cards.Packs,
 		"packs are kept in dollars, one priced in yuan at what it cost at checkout")

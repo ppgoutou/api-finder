@@ -26,6 +26,7 @@ import { useAuthStore } from '@/stores/auth-store'
 
 import {
   getVideoCardLogs,
+  getVideoCardOffer,
   getVideoCards,
   purchaseVideoCards,
   type VideoCardBatch,
@@ -39,10 +40,15 @@ import { packStackLayers } from '../lib/pack-stack'
 vi.mock('../api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../api')>()),
   getVideoCardLogs: vi.fn(),
+  getVideoCardOffer: vi.fn(),
   getVideoCards: vi.fn(),
   purchaseVideoCards: vi.fn(),
 }))
 vi.mock('@/lib/api', () => ({ api: {} }))
+const site = vi.hoisted(() => ({ status: { video_cards_open: false } }))
+vi.mock('@/hooks/use-status', () => ({ useStatus: () => site }))
+const navigate = vi.hoisted(() => vi.fn())
+vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }))
 vi.mock('@/features/wallet/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/wallet/api')>()),
   redeemTopupCode: vi.fn(),
@@ -261,4 +267,38 @@ test('the history signs cards that came in and went out, and pages on', async ()
 test('a bigger pack is drawn as a thicker pile, within what a tile can hold', () => {
   const layers = [1, 19, 38, 98, 200, 100_000].map(packStackLayers)
   expect(layers).toEqual([3, 5, 8, 14, 20, 22])
+})
+
+test('a visitor sees the packs once cards are open to everyone and signs in to buy one', async () => {
+  useAuthStore.getState().auth.setUser(null)
+  site.status.video_cards_open = true
+  vi.mocked(getVideoCardOffer).mockResolvedValue({
+    success: true,
+    data: {
+      open: true,
+      testing: false,
+      packs: [{ cards: 20, price_cny: 50, price_usd: 7.36, quota: 1_000_000 }],
+      pay_methods: ['stripe'],
+      code_enabled: true,
+    },
+  })
+  const user = userEvent.setup()
+  renderWithClient(<VideoCardPacks />)
+
+  await user.click(await screen.findByRole('button', { name: /Buy for/ }))
+  expect(navigate).toHaveBeenCalledWith({
+    to: '/sign-in',
+    search: { redirect: '/video-cards' },
+  })
+  expect(getVideoCards).not.toHaveBeenCalled()
+  expect(screen.queryByLabelText('Enter redemption code')).toBeNull()
+  site.status.video_cards_open = false
+})
+
+test('a visitor asks for no packs while cards are in testing', () => {
+  useAuthStore.getState().auth.setUser(null)
+  renderWithClient(<VideoCardPacks />)
+
+  expect(getVideoCardOffer).not.toHaveBeenCalled()
+  expect(screen.queryByRole('button', { name: /Buy for/ })).toBeNull()
 })

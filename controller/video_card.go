@@ -136,26 +136,43 @@ func GetVideoCards(c *gin.Context) {
 	if err != nil || newUserEndsAt <= common.GetTimestamp() {
 		newUserEndsAt = 0
 	}
+	offer := videoCardOffer(setting, isPartnerUser(c), newUserEndsAt > 0)
+	offer["cards"] = cards
+	offer["api_cards"] = apiCards
+	offer["batches"] = batches
+	offer["new_user_ends_at"] = newUserEndsAt
+	common.ApiSuccess(c, offer)
+}
+
+// GetVideoCardOffer shows a visitor who is not signed in what video cards are:
+// the pool they pay for and the packs on offer, once they are open to everyone.
+func GetVideoCardOffer(c *gin.Context) {
+	setting := operation_setting.GetVideoCardSetting()
+	if !setting.OpenToEveryone() {
+		common.ApiSuccess(c, gin.H{"open": false, "testing": true})
+		return
+	}
+	common.ApiSuccess(c, videoCardOffer(setting, false, false))
+}
+
+// videoCardOffer is the part of the card page that is the same for everyone.
+func videoCardOffer(setting *operation_setting.VideoCardSetting, partner bool, newUser bool) gin.H {
 	// A model whose cards per video are not set yet is not on offer.
 	pool := slices.DeleteFunc(videoCardPoolItems(setting), func(item videoCardPoolItem) bool { return !item.offers() })
 	for i := range pool {
 		pool[i].TestersOnly = false
 	}
-	common.ApiSuccess(c, gin.H{
+	return gin.H{
 		"open":                true,
 		"testing":             !setting.OpenToEveryone(),
-		"cards":               cards,
-		"api_cards":           apiCards,
-		"batches":             batches,
 		"pool":                pool,
-		"packs":               videoCardPackItems(setting, isPartnerUser(c), newUserEndsAt > 0),
+		"packs":               videoCardPackItems(setting, partner, newUser),
 		"pay_methods":         videoCardPayMethods(),
-		"new_user_ends_at":    newUserEndsAt,
 		"purchase_valid_days": setting.ValidDays(false),
 		// Where codes are sold, for paying with what the checkout lacks.
 		"code_shop_url": common.TopUpLink,
 		"code_enabled":  operation_setting.IsPaymentComplianceConfirmed(),
-	})
+	}
 }
 
 // GetVideoCardLogs returns a page of the signed-in user's card movements.

@@ -2038,6 +2038,10 @@ func TestPayWithVideoCardsRefusesWhatThePoolDoesNotSell(t *testing.T) {
 	wallet := request(77, "flat", "720p")
 	require.Nil(t, PayWithVideoCards(c, wallet))
 	assert.Nil(t, wallet.Billing, "a listed customer goes on to wallet billing")
+	operation_setting.GetVideoCardSetting().Pool["flat-card"] = operation_setting.VideoCardPoolModel{Cards: 1}
+	refused = PayWithVideoCards(c, request(77, "flat-card", "720p"))
+	require.NotNil(t, refused, "a model made for video cards is never sold for balance")
+	assert.Equal(t, VideoCardNotOfferedCode, refused.Code)
 	standard := request(76, "flat-outside-the-pool", "720p")
 	require.Nil(t, PayWithVideoCards(c, standard))
 	assert.Nil(t, standard.Billing, "a model outside the pool is paid from the wallet")

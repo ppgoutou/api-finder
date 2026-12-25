@@ -22,6 +22,7 @@ import { useTranslation } from 'react-i18next'
 
 import { NavTag } from '@/components/layout/components/nav-group'
 import { CardGlyph } from '@/features/video-cards/components/card-glyph'
+import { useVideoCards } from '@/features/video-cards/hooks/use-video-cards'
 
 import type { PricingModel } from '../types'
 
@@ -31,6 +32,7 @@ import type { PricingModel } from '../types'
  */
 export function VideoCardEntry(props: { models: PricingModel[] }) {
   const { t } = useTranslation()
+  const { testing } = useVideoCards()
   // An administrator also receives the ones that are not on offer.
   const onOffer = props.models.some(
     (model) => model.video_card && model.video_card.resolutions.length > 0
@@ -45,9 +47,11 @@ export function VideoCardEntry(props: { models: PricingModel[] }) {
       <span className='flex min-w-0 flex-1 flex-col'>
         <span className='text-body flex items-center gap-1.5 font-semibold'>
           {t('Video cards')}
-          <NavTag className='border-white/35 bg-transparent text-white'>
-            {t('Beta')}
-          </NavTag>
+          {testing && (
+            <NavTag className='border-white/35 bg-transparent text-white'>
+              {t('Beta')}
+            </NavTag>
+          )}
         </span>
         <span className='text-body-sm text-white/80'>
           {t('Uses cards, not your balance')}

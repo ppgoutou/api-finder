@@ -27,6 +27,7 @@ import { getSelf } from '@/lib/api'
 import { NextOrderOffer } from '../components/next-order-offer'
 
 vi.mock('@/features/usage-logs/api', () => ({ getUserTaskLogs: vi.fn() }))
+vi.mock('@/hooks/use-status', () => ({ useStatus: () => ({ status: null }) }))
 vi.mock('@/lib/api', () => ({ getSelf: vi.fn() }))
 // The top-up dialog has its own tests; here it only has to open.
 vi.mock('@/features/wallet/components/quick-topup-dialog', () => ({

@@ -31,12 +31,18 @@ func VideoCardsOpenTo(userId int) bool {
 }
 
 // HiddenCardModels tells which models the user, or a visitor for ID 0, may
-// neither see nor call: the pool models kept for the testers, and for testers
-// too a model named for video cards that the pool does not list yet.
+// neither see nor call: those sold for cards alone while the user cannot pay
+// with cards, which includes the customers who keep wallet billing, and for
+// everyone a model named for video cards that the pool does not list yet.
 // Administrators see them, as they see everything on sale.
 func HiddenCardModels(userId int) func(modelName string) bool {
 	setting := operation_setting.GetVideoCardSetting()
-	tester := setting.IsTester(userId)
+	paysWithCards := sync.OnceValue(func() bool {
+		if userId <= 0 {
+			return setting.OpenToEveryone()
+		}
+		return VideoCardsOpenTo(userId)
+	})
 	administrator := sync.OnceValue(func() bool {
 		if userId <= 0 {
 			return false
@@ -49,7 +55,7 @@ func HiddenCardModels(userId int) func(modelName string) bool {
 		return user.Role >= common.RoleAdminUser
 	})
 	return func(modelName string) bool {
-		kept := setting.Unreleased(modelName) || !tester && setting.TestersOnly(modelName)
+		kept := setting.Unreleased(modelName) || setting.SoldForCardsAlone(modelName) && !paysWithCards()
 		return kept && !administrator()
 	}
 }

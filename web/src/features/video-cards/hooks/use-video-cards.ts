@@ -18,9 +18,11 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { useStatus } from '@/hooks/use-status'
 import { useAuthStore } from '@/stores/auth-store'
 
 import {
+  getVideoCardOffer,
   getVideoCards,
   VIDEO_CARDS_QUERY_KEY,
   type VideoCardBatch,
@@ -31,9 +33,9 @@ import {
 
 export interface VideoCardsState {
   /**
-   * Whether the signed-in account takes part in the video card pool. While
-   * the pool is in internal testing this is false for everyone but testers,
-   * and nothing about cards is shown to them.
+   * Whether the account takes part in the video card pool, or a visitor who
+   * is not signed in could. While the pool is in internal testing this is
+   * false for everyone but testers, and nothing about cards is shown to them.
    */
   open: boolean
   /** The pool is not open to everyone yet. */
@@ -61,15 +63,21 @@ const EMPTY_POOL: VideoCardPoolItem[] = []
 const EMPTY_PACKS: VideoCardPack[] = []
 const EMPTY_METHODS: VideoCardPayMethod[] = []
 
-/** The signed-in user's video cards, the pool and the packs on offer. */
+/**
+ * The signed-in user's video cards, the pool and the packs on offer. A visitor
+ * gets the pool and the packs once they are open to everyone.
+ */
 export function useVideoCards(): VideoCardsState {
   const userId = useAuthStore((state) => state.auth.user?.id ?? 0)
+  const openToVisitors = useStatus().status?.video_cards_open === true
   const queryClient = useQueryClient()
   const query = useQuery({
     queryKey: [...VIDEO_CARDS_QUERY_KEY, userId],
-    enabled: userId > 0,
+    enabled: userId > 0 || openToVisitors,
     queryFn: async () => {
-      const response = await getVideoCards()
+      const response = await (userId > 0
+        ? getVideoCards()
+        : getVideoCardOffer())
       return response.success && response.data ? response.data : null
     },
     staleTime: 60_000,
