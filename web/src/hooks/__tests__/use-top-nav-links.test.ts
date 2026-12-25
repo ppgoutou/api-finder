@@ -37,7 +37,7 @@ vi.mock('@/features/video-cards/hooks/use-video-cards', () => ({
 }))
 
 describe('useTopNavLinks', () => {
-  it('keeps the model square and adds a beta video card entry for an account in the card pool', () => {
+  it('keeps the model square and adds a video card entry marked Beta in testing and NEW once open to all', () => {
     const products = () =>
       renderHook(() => useTopNavLinks())
         .result.current.filter((link) =>
@@ -52,11 +52,7 @@ describe('useTopNavLinks', () => {
       ['Video cards', '/video-cards', 'Beta'],
     ])
     videoCards.testing = false
-    expect(products().at(-1)).toEqual([
-      'Video cards',
-      '/video-cards',
-      undefined,
-    ])
+    expect(products().at(-1)).toEqual(['Video cards', '/video-cards', 'NEW'])
     videoCards.open = false
     videoCards.testing = true
   })

@@ -89,7 +89,7 @@ export function TopNav(props: TopNavProps) {
     const content = (
       <>
         {t(link.title)}
-        {link.badge && <NavTag>{link.badge}</NavTag>}
+        {link.badge && <NavTag tone={link.badgeTone}>{link.badge}</NavTag>}
       </>
     )
     const shared = {
