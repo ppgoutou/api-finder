@@ -36,6 +36,13 @@ import {
   useVipCompare,
 } from '@/features/membership'
 import { useModelDisplayName } from '@/features/pricing/hooks'
+import { CardGlyph } from '@/features/video-cards/components/card-glyph'
+import { useVideoCards } from '@/features/video-cards/hooks/use-video-cards'
+import { packBonus } from '@/features/video-cards/lib/card-purchase'
+import { officialModelName } from '@/features/video-cards/lib/model-card-art'
+import { poolCardRange } from '@/features/video-cards/lib/products'
+import { useStudioModels } from '@/features/video-studio/hooks/use-studio-models'
+import { formatWorkCost } from '@/features/video-studio/lib/work-cost'
 import type { AffiliateProgram } from '@/features/wallet/types'
 import { toIntlLocale } from '@/i18n/languages'
 import { trackEvent } from '@/lib/analytics'
@@ -54,6 +61,10 @@ import {
   type PromoSingleModel,
   type PromoTextSize,
 } from '../../lib/promo-popup'
+import {
+  getLowestCardQuota,
+  getPromoCardSeries,
+} from '../../lib/promo-video-cards'
 import { getPriceDiscount } from '../../lib/video-home'
 
 type PromoCardProps = {
@@ -900,7 +911,221 @@ function AffiliatePromoCardBody(
   )
 }
 
+/** The picture printed on the video card itself. */
+const VIDEO_CARD_POSTER = '/video-card/card-poster.jpg'
+/** Packs that fit side by side under the header. */
+const VIDEO_CARD_PACKS = 4
+
+/**
+ * The video cards with their live offer: how many models one card plays, by
+ * series, and the packs with the extra cards they bring; the admin's title
+ * and description replace the default copy.
+ */
+function VideoCardsPromoCard(props: PromoCardProps) {
+  const { t } = useTranslation()
+  const card = props.card
+  const cards = useVideoCards()
+  const studioModels = useStudioModels()
+  const signedIn = useAuthStore((state) => Boolean(state.auth.user?.id))
+  const endLabel = useEndDateLabel(card.endsAt)
+  if (!cards.open || cards.pool.length === 0 || cards.packs.length === 0) {
+    return null
+  }
+
+  // Official names come with the studio's models; the row waits for them.
+  const series =
+    studioModels.length === 0
+      ? []
+      : getPromoCardSeries(
+          cards.pool.map((item) => {
+            const studio = studioModels.find(
+              (model) => model.name === item.model
+            )
+            return {
+              label: officialModelName(studio?.label ?? item.model),
+              icon: studio?.icon,
+            }
+          })
+        )
+  const fewest = poolCardRange(cards.pool)?.min ?? 1
+  const cardQuota = getLowestCardQuota(cards.packs)
+  const usdt = cards.payMethods.includes('usdt')
+  const packs = cards.packs.slice(0, VIDEO_CARD_PACKS)
+  const firstPaymentExtra = packs.some((pack) => (pack.new_user_bonus ?? 0) > 0)
+  const usdtExtra = usdt && packs.some((pack) => (pack.usdt_bonus ?? 0) > 0)
+  let extraNote = ''
+  if (firstPaymentExtra && usdtExtra) {
+    extraNote = t('Extra cards on your first payment and with USDT')
+  } else if (firstPaymentExtra) {
+    extraNote = t('Extra cards on your first payment')
+  } else if (usdtExtra) {
+    extraNote = t('Extra cards when you pay with USDT')
+  }
+  const facts = [
+    t('From {{count}} per video', { count: fewest }),
+    ...(cardQuota === null
+      ? []
+      : [t('From {{price}} per card', { price: formatWorkCost(cardQuota) })]),
+  ]
+
+  return (
+    <article className={CARD_CLASS}>
+      <div
+        className={cn(
+          MEDIA_CLASS,
+          'bg-night relative isolate overflow-hidden py-6 max-sm:py-4'
+        )}
+      >
+        <PromoCover src={VIDEO_CARD_POSTER} />
+        <div className='flex items-center gap-2 pr-10 sm:pr-8'>
+          <span className='flex items-center gap-1.5 rounded-full bg-white/12 py-1 pr-2.5 pl-1.5 text-xs font-semibold'>
+            <CardGlyph bright className='size-4' />
+            {t('Fun video cards')}
+          </span>
+          {endLabel && (
+            <span className='text-body-sm text-white/70'>{endLabel}</span>
+          )}
+        </div>
+        <h3
+          className={cn(
+            'holo-text mt-3 line-clamp-2 text-[28px] leading-9 font-bold max-sm:mt-2 max-sm:text-xl max-sm:leading-7',
+            TITLE_CLASS
+          )}
+        >
+          {card.title ||
+            t('One card plays {{count}} video models', {
+              count: cards.pool.length,
+            })}
+        </h3>
+        <p className='mt-1.5 flex flex-wrap gap-x-2 text-sm text-white/85 max-sm:text-xs'>
+          {facts.map((fact, index) => (
+            <span key={fact} className='whitespace-nowrap'>
+              {index > 0 && (
+                <span aria-hidden className='mr-2 text-white/40'>
+                  ·
+                </span>
+              )}
+              {fact}
+            </span>
+          ))}
+        </p>
+        <ul
+          data-slot='promo-card-series'
+          aria-label={t('Supported models')}
+          className='mt-4 flex max-h-[68px] flex-wrap gap-2 overflow-hidden max-sm:mt-2.5 max-sm:max-h-[84px] max-sm:gap-1.5'
+        >
+          {series.map((item) => (
+            <li
+              key={item.name}
+              className='flex h-[30px] items-center gap-1.5 rounded-full bg-white/10 pr-3 pl-1 text-xs font-medium ring-1 ring-white/15 max-sm:h-6 max-sm:gap-1 max-sm:pr-2 max-sm:pl-0.5 max-sm:text-[11px]'
+            >
+              {item.icon && (
+                <span
+                  aria-hidden
+                  className='flex size-[22px] shrink-0 items-center justify-center rounded-full bg-white max-sm:size-[18px]'
+                >
+                  {getLobeIcon(item.icon, 14)}
+                </span>
+              )}
+              <span className={cn('whitespace-nowrap', !item.icon && 'pl-2')}>
+                {item.name}
+              </span>
+              {item.count > 1 && (
+                <span className='text-white/60 tabular-nums'>
+                  ×{item.count}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className='flex min-h-0 flex-1 flex-col px-8 pt-4 pb-6 max-sm:px-4 max-sm:pt-3 max-sm:pb-4'>
+        {extraNote && (
+          <p
+            className={cn(
+              'mb-2 truncate text-xs font-semibold max-sm:mb-1.5',
+              SALE_TEXT_CLASS
+            )}
+          >
+            {extraNote}
+          </p>
+        )}
+        <ul
+          data-slot='promo-card-packs'
+          className='grid max-h-28 min-h-0 flex-1 gap-2 max-sm:gap-1.5'
+          style={{
+            gridTemplateColumns: `repeat(${packs.length}, minmax(0, 1fr))`,
+          }}
+        >
+          {packs.map((pack) => {
+            const extra = packBonus(pack, usdt ? 'usdt' : undefined)
+            return (
+              <li
+                key={pack.cards}
+                className={cn(
+                  'bg-surface-muted dark:bg-muted relative flex min-w-0 flex-col items-center justify-center rounded-xl px-1 py-2 text-center ring-1 ring-transparent',
+                  pack.recommended && 'ring-brand ring-2'
+                )}
+              >
+                {pack.recommended && (
+                  <span className='bg-brand absolute -top-2 rounded-full px-1.5 text-[10px] leading-4 font-semibold whitespace-nowrap text-white'>
+                    {t('Recommended')}
+                  </span>
+                )}
+                <span className='w-full truncate text-xl leading-7 font-bold tabular-nums max-sm:text-base max-sm:leading-6'>
+                  {t('{{count}} cards', { count: pack.cards })}
+                </span>
+                <span className='text-muted-foreground w-full truncate text-xs tabular-nums'>
+                  {formatWorkCost(pack.quota)}
+                </span>
+                {extra > 0 && (
+                  <span
+                    className={cn(
+                      'mt-1 w-full truncate text-xs font-semibold tabular-nums max-sm:mt-0.5 max-sm:text-[11px]',
+                      SALE_TEXT_CLASS
+                    )}
+                  >
+                    {t('+{{count}} extra', { count: extra })}
+                  </span>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+        <p className='text-muted-foreground mt-3 line-clamp-2 text-xs leading-[18px] whitespace-pre-line max-sm:hidden'>
+          {card.description ||
+            [
+              t('Length costs nothing extra'),
+              t('Failed videos give the cards back'),
+            ].join(' · ')}
+        </p>
+        <div className='mt-auto flex shrink-0 gap-3 pt-4 max-sm:pt-3'>
+          <PromoLink
+            href={
+              card.href ||
+              (signedIn ? '/wallet?buy=cards' : PROMO_DEFAULT_HREF.video_cards)
+            }
+            onNavigate={props.onNavigate}
+          >
+            {t('Get video cards')}
+          </PromoLink>
+          <PromoLink
+            href={PROMO_DEFAULT_HREF.video_cards}
+            variant='outline'
+            onNavigate={props.onNavigate}
+          >
+            {t('See all card models')}
+          </PromoLink>
+        </div>
+      </div>
+    </article>
+  )
+}
+
 export function PromoCardView(props: PromoCardProps) {
+  if (props.card.kind === 'video_cards') {
+    return <VideoCardsPromoCard {...props} />
+  }
   if (props.card.kind === 'affiliate') return <AffiliatePromoCard {...props} />
   if (props.card.kind === 'vip') return <VipPromoCard {...props} />
   if (props.card.kind === 'model') return <ModelPromoCard {...props} />

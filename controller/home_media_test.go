@@ -227,6 +227,7 @@ func TestValidatePromoPopup(t *testing.T) {
 		{"icon too long", `{"cards":[{"kind":"model","icon":"` + strings.Repeat("x", 101) + `"}]}`, false},
 		{"unknown kind", `{"cards":[{"kind":"banner"}]}`, false},
 		{"referral card", `{"cards":[{"kind":"affiliate","title_zh":"邀请返利"}]}`, true},
+		{"video cards card", `{"cards":[{"kind":"video_cards","title_zh":"畅玩视频卡"}]}`, true},
 		{"too many cards", `{"cards":[` + manyCards + `]}`, false},
 		{"javascript link", `{"cards":[{"kind":"model","href":"javascript:alert(1)"}]}`, false},
 		{"plain http link", `{"cards":[{"kind":"model","href":"http://example.com"}]}`, false},

@@ -120,6 +120,7 @@ export function PromoDialog(props: PromoDialogProps) {
     list: t('Limited-time deals'),
     vip: t('VIP membership'),
     affiliate: t('Referral rebate'),
+    video_cards: t('Fun video cards'),
   }
 
   return (

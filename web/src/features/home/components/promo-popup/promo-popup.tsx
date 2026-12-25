@@ -21,6 +21,8 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 
 import { useAffiliateProgram } from '@/features/affiliate/api'
 import { useMembership } from '@/features/membership'
+import { useVideoCards } from '@/features/video-cards/hooks/use-video-cards'
+import { useStatus } from '@/hooks/use-status'
 
 import { usePromoPopup } from '../../hooks/use-promo-popup'
 import {
@@ -55,15 +57,29 @@ export function PromoPopup() {
   const { data: program, isPending: programPending } =
     useAffiliateProgram(hasAffiliateCard)
   const showAffiliateCards = (program?.rebate_percent ?? 0) > 0
+  // Video card cards show only to who can buy cards, with models and packs on
+  // offer; an account that keeps paying from the balance never sees one.
+  const hasVideoCardsCard = popup.cards.some(
+    (card) => card.kind === 'video_cards'
+  )
+  const videoCards = useVideoCards()
+  const statusLoading = useStatus().loading
+  const showVideoCardsCards =
+    videoCards.open && videoCards.pool.length > 0 && videoCards.packs.length > 0
   const cards = popup.cards.filter((card) => {
     if (card.kind === 'vip') return showVipCards
     if (card.kind === 'affiliate') return showAffiliateCards
+    if (card.kind === 'video_cards') return showVideoCardsCards
     return true
   })
   const waitForTier =
     membershipPending && popup.cards.some((card) => card.kind === 'vip')
   const waitForProgram = hasAffiliateCard && programPending
-  const hasCards = cards.length > 0 && !waitForTier && !waitForProgram
+  // Whether cards are open to a visitor comes with the site status.
+  const waitForVideoCards =
+    hasVideoCardsCard && (statusLoading || videoCards.loading)
+  const hasCards =
+    cards.length > 0 && !waitForTier && !waitForProgram && !waitForVideoCards
   const onPopupPage = isPromoPopupPage(pathname)
   const decided = useRef(false)
   const [due, setDue] = useState(false)

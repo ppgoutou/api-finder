@@ -115,6 +115,8 @@ const cardSchema = z
     if (card.kind === 'vip') return
     // A referral card fills itself from the referral program.
     if (card.kind === 'affiliate') return
+    // A video cards card fills itself from the card pool and its packs.
+    if (card.kind === 'video_cards') return
     if (card.kind === 'recharge') {
       if (!card.tiers.some((tier) => tier.pay && tier.bonus)) {
         require(['tiers', 0, 'pay'])

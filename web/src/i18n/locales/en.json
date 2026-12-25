@@ -10869,6 +10869,13 @@
     "One pack of cards plays every model on this page.": "One pack of cards plays every model on this page.",
     "From {{count}} per video": "From {{count}} card per video",
     "Length costs nothing extra": "Length costs nothing extra",
-    "Failed videos give the cards back": "Failed videos give the cards back"
+    "Failed videos give the cards back": "Failed videos give the cards back",
+    "One card plays {{count}} video models": "One card plays {{count}} video models",
+    "From {{price}} per card": "From {{price}} per card",
+    "Extra cards on your first payment and with USDT": "Extra cards on your first payment and with USDT",
+    "Extra cards on your first payment": "Extra cards on your first payment",
+    "Extra cards when you pay with USDT": "Extra cards when you pay with USDT",
+    "+{{count}} extra": "+{{count}} extra",
+    "See all card models": "See all card models"
   }
 }

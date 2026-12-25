@@ -10869,6 +10869,13 @@
     "One pack of cards plays every model on this page.": "買一包影片卡，這裡的模型隨便選。",
     "From {{count}} per video": "{{count}} 張起生成一部影片",
     "Length costs nothing extra": "影片長短不加價",
-    "Failed videos give the cards back": "失敗自動退卡"
+    "Failed videos give the cards back": "失敗自動退卡",
+    "One card plays {{count}} video models": "一張卡暢玩 {{count}} 個影片模型",
+    "From {{price}} per card": "每張低至 {{price}}",
+    "Extra cards on your first payment and with USDT": "首次付費、USDT 付款都加送",
+    "Extra cards on your first payment": "首次付費加送",
+    "Extra cards when you pay with USDT": "USDT 付款加送",
+    "+{{count}} extra": "加送 {{count}} 張",
+    "See all card models": "查看全部模型"
   }
 }

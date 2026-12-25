@@ -10869,6 +10869,13 @@
     "One pack of cards plays every model on this page.": "Un lot de cartes donne accès à tous les modèles de cette page.",
     "From {{count}} per video": "Dès {{count}} carte par vidéo",
     "Length costs nothing extra": "La durée ne coûte rien de plus",
-    "Failed videos give the cards back": "Cartes rendues si la vidéo échoue"
+    "Failed videos give the cards back": "Cartes rendues si la vidéo échoue",
+    "One card plays {{count}} video models": "Une carte pour {{count}} modèles vidéo",
+    "From {{price}} per card": "À partir de {{price}} la carte",
+    "Extra cards on your first payment and with USDT": "Cartes en plus au premier paiement et en USDT",
+    "Extra cards on your first payment": "Cartes en plus au premier paiement",
+    "Extra cards when you pay with USDT": "Cartes en plus en payant en USDT",
+    "+{{count}} extra": "+{{count}} en plus",
+    "See all card models": "Voir tous les modèles"
   }
 }

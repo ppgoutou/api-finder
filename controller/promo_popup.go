@@ -15,7 +15,7 @@ import (
 
 const (
 	promoPopupOptionKey = "PromoPopup"
-	promoPopupMaxCards  = 5
+	promoPopupMaxCards  = 6
 	promoPopupMaxTiers  = 3
 	promoPopupMaxDeals  = 4
 	// A stored limit of 0 means the setting is absent, which shows once a day.
@@ -113,7 +113,7 @@ func promoPopupHrefAllowed(href string) bool {
 }
 
 func promoPopupCardAllowed(card promoPopupCard) bool {
-	if !slices.Contains([]string{"model", "recharge", "list", "vip", "affiliate"}, card.Kind) {
+	if !slices.Contains([]string{"model", "recharge", "list", "vip", "affiliate", "video_cards"}, card.Kind) {
 		return false
 	}
 	if card.EndsAt != "" {
