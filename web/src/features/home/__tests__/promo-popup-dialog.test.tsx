@@ -514,6 +514,83 @@ describe('VIP promotion card', () => {
   })
 })
 
+describe('video cards promotion card', () => {
+  const CARD_SETTINGS = JSON.stringify({
+    enabled: true,
+    cards: [
+      { kind: 'video_cards' },
+      { kind: 'recharge', tiers: [{ pay: '¥100', bonus: '¥10' }] },
+    ],
+  })
+  const offer = {
+    open: true,
+    testing: false,
+    pool: [
+      { model: 'seedance-2.6-card', cards: 1 },
+      { model: 'kling-4.5-card', cards: 0, resolution_cards: { '720p': 2 } },
+    ],
+    packs: [
+      { cards: 19, price_cny: 68, price_usd: 10, quota: 5_000_000 },
+      {
+        cards: 38,
+        price_cny: 136,
+        price_usd: 20,
+        quota: 10_000_000,
+        new_user_bonus: 2,
+        usdt_bonus: 3,
+        recommended: true,
+      },
+    ],
+    pay_methods: ['stripe', 'usdt'],
+  }
+  const mockCardApi = (cards: object) =>
+    vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
+      if (url === '/api/status') {
+        return { data: { success: true, data: { video_cards_open: true } } }
+      }
+      if (url === '/api/video-cards') {
+        return { data: { success: true, data: cards } }
+      }
+      return { data: { success: true, data: CARD_SETTINGS } }
+    })
+
+  it('shows a visitor how many models a card plays and what each pack brings', async () => {
+    mockCardApi(offer)
+    renderPopup()
+
+    expect(
+      await screen.findByRole('heading', {
+        name: 'One card plays 2 video models',
+      })
+    ).toBeVisible()
+    const packs = within(
+      document.querySelector('[data-slot="promo-card-packs"]') as HTMLElement
+    ).getAllByRole('listitem')
+    expect(packs).toHaveLength(2)
+    expect(within(packs[0]).queryByText(/extra/)).not.toBeInTheDocument()
+    expect(within(packs[1]).getByText('+5 extra')).toBeVisible()
+    expect(within(packs[1]).getByText('Recommended')).toBeVisible()
+    expect(
+      screen.getByText('Extra cards on your first payment and with USDT')
+    ).toBeVisible()
+    expect(
+      screen.getByRole('link', { name: 'Get video cards' })
+    ).toHaveAttribute('href', '/video-cards')
+  })
+
+  it('leaves the card out for an account outside the card pool', async () => {
+    mockCardApi({ open: false })
+    renderPopup()
+
+    expect(
+      await screen.findByRole('heading', { name: 'Pay ¥100, get ¥10 free' })
+    ).toBeVisible()
+    expect(
+      screen.queryByRole('heading', { name: /One card plays/ })
+    ).not.toBeInTheDocument()
+  })
+})
+
 describe('promo popup entry page', () => {
   it('waits until the visitor scrolls past the first screen, counting the view only then', async () => {
     delay.ms = 60_000
@@ -521,14 +598,15 @@ describe('promo popup entry page', () => {
     renderPopup()
     await waitFor(() => expect(api.get).toHaveBeenCalled())
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(localStorage.length).toBe(0)
+    // The site status keeps its own snapshot there; the view is not counted yet.
+    expect(localStorage.getItem('promo-popup-views')).toBeNull()
 
     vi.spyOn(window, 'scrollY', 'get').mockReturnValue(window.innerHeight + 1)
     await waitFor(() => {
       window.dispatchEvent(new Event('scroll'))
       expect(screen.getByRole('dialog')).toBeInTheDocument()
     })
-    expect(localStorage.length).toBeGreaterThan(0)
+    expect(localStorage.getItem('promo-popup-views')).not.toBeNull()
   })
 
   it('opens on the first page of a visit that is not the home page', async () => {

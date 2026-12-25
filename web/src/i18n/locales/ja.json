@@ -10872,6 +10872,13 @@
     "Failed videos give the cards back": "失敗時はカードを自動返却",
     "Sign-up IP": "登録 IP",
     "Risk": "リスク",
-    "Normal": "正常"
+    "Normal": "正常",
+    "One card plays {{count}} video models": "カード1種類で {{count}} の動画モデルが使えます",
+    "From {{price}} per card": "1枚 {{price}} から",
+    "Extra cards on your first payment and with USDT": "初回のお支払いと USDT 払いで追加カード",
+    "Extra cards on your first payment": "初回のお支払いで追加カード",
+    "Extra cards when you pay with USDT": "USDT 払いで追加カード",
+    "+{{count}} extra": "+{{count}} 枚",
+    "See all card models": "対応モデル一覧"
   }
 }

@@ -10872,6 +10872,13 @@
     "Failed videos give the cards back": "Video lỗi được hoàn thẻ",
     "Sign-up IP": "IP đăng ký",
     "Risk": "Rủi ro",
-    "Normal": "Bình thường"
+    "Normal": "Bình thường",
+    "One card plays {{count}} video models": "Một thẻ dùng cho {{count}} mô hình video",
+    "From {{price}} per card": "Từ {{price}} mỗi thẻ",
+    "Extra cards on your first payment and with USDT": "Tặng thêm thẻ khi thanh toán lần đầu và bằng USDT",
+    "Extra cards on your first payment": "Tặng thêm thẻ khi thanh toán lần đầu",
+    "Extra cards when you pay with USDT": "Tặng thêm thẻ khi thanh toán bằng USDT",
+    "+{{count}} extra": "+{{count}} thẻ tặng",
+    "See all card models": "Xem tất cả mô hình"
   }
 }

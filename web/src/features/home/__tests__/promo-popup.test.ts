@@ -34,6 +34,10 @@ import {
   selectPromoCards,
   serializePromoPopup,
 } from '../lib/promo-popup'
+import {
+  getLowestCardQuota,
+  getPromoCardSeries,
+} from '../lib/promo-video-cards'
 
 function modelCard(overrides: Partial<PromoCard> = {}): PromoCard {
   return {
@@ -85,6 +89,21 @@ describe('promo popup settings', () => {
     expect(
       selectPromoCards(settings, 'en', '2026-12-02').map((card) => card.kind)
     ).toEqual(['affiliate', 'vip'])
+  })
+
+  it('keeps a video cards card, which takes its content from the card pool', () => {
+    const stored = JSON.stringify({
+      enabled: true,
+      cards: [{ kind: 'video_cards' }, { kind: 'vip' }],
+    })
+    const settings = parsePromoPopup(stored)
+
+    expect(
+      selectPromoCards(settings, 'en', '2026-12-25').map((card) => card.kind)
+    ).toEqual(['video_cards', 'vip'])
+    expect(parsePromoPopup(serializePromoPopup(settings)).cards[0].kind).toBe(
+      'video_cards'
+    )
   })
 
   it('stores only the fields of the card kind and reads them back', () => {
@@ -454,4 +473,33 @@ describe('promo popup pages', () => {
       expect(isPromoPopupPage(pathname)).toBe(false)
     }
   )
+})
+
+describe('video cards promotion card', () => {
+  it('names each model series once, the one with the most models first', () => {
+    expect(
+      getPromoCardSeries([
+        { label: 'Kling 4.5', icon: 'Kling.Color' },
+        { label: 'Seedance 2.6', icon: 'Doubao.Color' },
+        { label: 'HappyWan Prime' },
+        { label: 'Seedance 2.6 Flash', icon: 'Doubao.Color' },
+      ])
+    ).toEqual([
+      { name: 'Seedance', icon: 'Doubao.Color', count: 2 },
+      { name: 'Kling', icon: 'Kling.Color', count: 1 },
+      { name: 'HappyWan', icon: undefined, count: 1 },
+    ])
+  })
+
+  it('takes the price of a card from the pack where it is cheapest', () => {
+    const pack = (cards: number, quota: number) => ({
+      cards,
+      quota,
+      price_cny: 0,
+      price_usd: 0,
+    })
+    expect(getLowestCardQuota([pack(19, 1900), pack(200, 10000)])).toBe(50)
+    expect(getLowestCardQuota([pack(19, 0)])).toBeNull()
+    expect(getLowestCardQuota([])).toBeNull()
+  })
 })

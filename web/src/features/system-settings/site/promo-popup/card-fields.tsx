@@ -343,6 +343,9 @@ export function PromoCardFields(props: PromoCardFieldsProps) {
                   <NativeSelectOption value='affiliate'>
                     {t('Referral rebate')}
                   </NativeSelectOption>
+                  <NativeSelectOption value='video_cards'>
+                    {t('Fun video cards')}
+                  </NativeSelectOption>
                 </NativeSelect>
               </FormControl>
               <FormMessage />

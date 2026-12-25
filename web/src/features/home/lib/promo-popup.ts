@@ -25,7 +25,7 @@ For commercial licensing, please contact support@quantumnous.com
 import { normalizeInterfaceLanguage } from '@/i18n/languages'
 
 export const PROMO_POPUP_OPTION_KEY = 'PromoPopup'
-export const PROMO_POPUP_MAX_CARDS = 5
+export const PROMO_POPUP_MAX_CARDS = 6
 export const PROMO_POPUP_MAX_TIERS = 3
 export const PROMO_POPUP_MAX_DEALS = 4
 export const PROMO_POPUP_DEFAULT_DAILY_LIMIT = 1
@@ -42,6 +42,7 @@ export const PROMO_CARD_KINDS = [
   'list',
   'vip',
   'affiliate',
+  'video_cards',
 ] as const
 export type PromoCardKind = (typeof PROMO_CARD_KINDS)[number]
 
@@ -111,6 +112,7 @@ export const PROMO_DEFAULT_HREF: Record<PromoCardKind, string> = {
   list: '/pricing',
   vip: '/vip',
   affiliate: '/affiliate',
+  video_cards: '/video-cards',
 }
 
 export const PROMO_ANNOUNCEMENT_MAX_LENGTH = 80
@@ -328,8 +330,14 @@ export function serializePromoPopup(settings: PromoPopupSettings): string {
 
 /** Whether a card has the content its layout needs. */
 export function isPromoCardComplete(card: PromoCard): boolean {
-  // VIP and referral cards take their content from those programs.
-  if (card.kind === 'vip' || card.kind === 'affiliate') return true
+  // VIP, referral and video card cards take their content from those programs.
+  if (
+    card.kind === 'vip' ||
+    card.kind === 'affiliate' ||
+    card.kind === 'video_cards'
+  ) {
+    return true
+  }
   if (card.kind === 'model') {
     return Boolean(card.modelName.trim() && card.salePrice.trim())
   }

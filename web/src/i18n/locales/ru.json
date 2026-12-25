@@ -10872,6 +10872,13 @@
     "Failed videos give the cards back": "При сбое карты возвращаются",
     "Sign-up IP": "IP регистрации",
     "Risk": "Риск",
-    "Normal": "Норма"
+    "Normal": "Норма",
+    "One card plays {{count}} video models": "Одна карта для {{count}} видеомоделей",
+    "From {{price}} per card": "От {{price}} за карту",
+    "Extra cards on your first payment and with USDT": "Доп. карты за первую оплату и за оплату в USDT",
+    "Extra cards on your first payment": "Доп. карты за первую оплату",
+    "Extra cards when you pay with USDT": "Доп. карты при оплате в USDT",
+    "+{{count}} extra": "+{{count}} в подарок",
+    "See all card models": "Все модели"
   }
 }
