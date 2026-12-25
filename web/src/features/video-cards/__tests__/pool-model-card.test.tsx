@@ -23,6 +23,7 @@ import type { StudioModel } from '@/features/video-studio/constants'
 
 import type { VideoCardPoolItem } from '../api'
 import { PoolModelCard } from '../components/pool-model-card'
+import { PoolModelGrid } from '../components/pool-model-grid'
 
 vi.mock('@/lib/api', () => ({ api: {} }))
 vi.mock('@tanstack/react-router', () => ({
@@ -148,4 +149,32 @@ test('only the card the pointer is on plays its whole effect', () => {
   expect(active()).toEqual(['Seedance 2.5'])
   fireEvent.pointerEnter(second, { pointerType: 'touch' })
   expect(active()).toEqual(['Kling 4.5'])
+})
+
+test('models still loading are blanks, not raw names that read as not on offer', () => {
+  const view = render(<PoolModelGrid pool={[item]} studioModels={[]} />)
+
+  expect(screen.getByRole('status')).toHaveTextContent('Loading...')
+  expect(screen.queryByRole('article')).not.toBeInTheDocument()
+  expect(screen.queryByText('Not on offer right now')).not.toBeInTheDocument()
+
+  view.rerender(<PoolModelGrid pool={[item]} studioModels={[studio]} />)
+  expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  expect(
+    screen.getByRole('article', { name: 'Seedance 2.5' })
+  ).toBeInTheDocument()
+})
+
+test('a model the studio does not have is not on offer once the others are in', () => {
+  render(
+    <PoolModelGrid
+      pool={[item, { model: 'retired-card', cards: 1 }]}
+      studioModels={[studio]}
+    />
+  )
+
+  expect(
+    screen.getByRole('button', { name: 'Not on offer right now' })
+  ).toBeDisabled()
+  expect(screen.getByRole('link', { name: 'Generate' })).toBeInTheDocument()
 })
