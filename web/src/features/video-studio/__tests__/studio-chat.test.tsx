@@ -299,6 +299,28 @@ describe('studio chat', () => {
     ).toBeInTheDocument()
   })
 
+  it('leads with the message box on a phone before the first message', async () => {
+    renderChat()
+
+    await screen.findByRole('button', { name: /DeepSeek Flash/, pressed: true })
+    expect(screen.getByTestId('studio-chat-input')).toHaveClass(
+      'max-md:order-first'
+    )
+  })
+
+  it('keeps the message box under the conversation once there are messages', async () => {
+    saveMessages([
+      reply({ key: 'q', from: 'user', versions: [{ id: 'v', content: 'Hi' }] }),
+    ])
+
+    renderChat()
+
+    await screen.findByText('This conversation')
+    expect(screen.getByTestId('studio-chat-input')).not.toHaveClass(
+      'max-md:order-first'
+    )
+  })
+
   it('shows what a kept reply was charged once its usage log is read', async () => {
     saveMessages([
       reply({ key: 'q', from: 'user', versions: [{ id: 'v', content: 'Hi' }] }),

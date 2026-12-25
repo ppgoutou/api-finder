@@ -24,6 +24,7 @@ import {
   Images,
   Layers,
   Maximize,
+  Plus,
   Type,
 } from 'lucide-react'
 import { useId, useRef, useState, type ReactNode } from 'react'
@@ -636,11 +637,9 @@ export function Composer(props: ComposerProps) {
                     : generateLabel
                 }
               >
-                {submitting ? (
-                  <Spinner className='size-4' />
-                ) : (
-                  <Clapperboard aria-hidden />
-                )}
+                {submitting && <Spinner className='size-4' />}
+                {!submitting && cardsShort && <Plus aria-hidden />}
+                {!submitting && !cardsShort && <Clapperboard aria-hidden />}
                 {generateLabel}
               </Button>
               <StudioShortfallBadge shortfallUSD={balance.shortfallUSD} />

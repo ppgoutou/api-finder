@@ -80,7 +80,8 @@ export function SystemBrand(props: SystemBrandProps) {
           </span>
           {christmas && <HolidayHat />}
         </span>
-        <span className='max-w-[12rem] truncate'>
+        {/* A bar too tight for the whole name shows the logo alone rather than a cut-off word. */}
+        <span className='hidden max-w-[12rem] truncate @min-[97px]/system-brand:block'>
           <SiteNameMark name={name} className='h-3' />
         </span>
       </Link>
