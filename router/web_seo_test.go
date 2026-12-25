@@ -170,6 +170,10 @@ func TestRobotsAndSitemapListOnlyConfiguredPublicPages(t *testing.T) {
 
 	robots := getBody(t, engine, "/robots.txt")
 	assert.Contains(t, robots, "Disallow: /api/\n")
+	// Crawlers render the public pages, so the data those pages load stays fetchable.
+	assert.Contains(t, robots, "Allow: /api/seo/\n")
+	assert.Contains(t, robots, "Allow: /api/pricing$\n")
+	assert.Contains(t, robots, "Allow: /api/status$\n")
 	assert.Contains(t, robots, "Sitemap: https://video.example.com/sitemap.xml\n")
 
 	sitemap := getBody(t, engine, "/sitemap.xml")
