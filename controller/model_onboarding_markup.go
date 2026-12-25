@@ -160,6 +160,43 @@ func supplierPriceOnMarkupTiers(markup onboardingMarkup, handled, pricing model.
 	return onLocal
 }
 
+// supplierBaseRatio tells how far a supplier's base price moved for a model
+// priced by hand as multiples of it: the supplier lists the model under one
+// plain tier with one unit price, while the charged price has its own tiers on
+// that usage field, none named like the supplier's. Every charged tier follows
+// the base by this ratio, latest over handled. It answers for a model without
+// a markup; one with a markup is compared on its markup's base.
+func supplierBaseRatio(charged, handled, latest model.PricingValues) (decimal.Decimal, bool) {
+	chargedExpr, _ := charged["billing_setting.billing_expr"].(string)
+	handledExpr, _ := handled["billing_setting.billing_expr"].(string)
+	latestExpr, _ := latest["billing_setting.billing_expr"].(string)
+	handledTiers, before, ok := flatTierPrices(handledExpr)
+	plain := []string{"base", "default"}
+	if !ok || len(handledTiers) != 1 || len(before) != 1 || !slices.Contains(plain, handledTiers[0]) {
+		return decimal.Zero, false
+	}
+	latestTiers, after, ok := flatTierPrices(latestExpr)
+	if !ok || !slices.Equal(latestTiers, handledTiers) || len(after) != 1 {
+		return decimal.Zero, false
+	}
+	fields := slices.Collect(maps.Keys(before))[0]
+	latestPrice, listed := after[fields]
+	if !listed || !before[fields].IsPositive() || !latestPrice.IsPositive() {
+		return decimal.Zero, false
+	}
+	tiers, err := billingexpr.TierTermPrices(chargedExpr)
+	if err != nil || len(tiers) < 2 {
+		return decimal.Zero, false
+	}
+	for name, prices := range tiers {
+		if _, priced := prices[fields]; name == handledTiers[0] || len(prices) != 1 || !priced {
+			return decimal.Zero, false
+		}
+	}
+	// The supplier rows carry float noise, which would spell every price long.
+	return latestPrice.Div(before[fields]).Round(10), true
+}
+
 // markupPriceFactor is the group ratio customers pay, so a markup lands on
 // their bill unchanged after the ratio multiplies the expression.
 func markupPriceFactor() decimal.Decimal {

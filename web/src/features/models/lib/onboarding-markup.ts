@@ -463,6 +463,30 @@ export type PriceComparisonRow = {
 }
 
 /**
+ * The default-group final price of every tier of a model priced by hand as
+ * multiples of its supplier's one base price, now and after every tier moves
+ * by what the base moved. Such a price holds no supply price per tier.
+ */
+export function ratioPriceRows(
+  entry: ModelPricingEntry,
+  ratio: number,
+  priceFactor: number
+): PriceComparisonRow[] {
+  const configured = entry.configured['billing_setting.billing_expr']
+  const examples =
+    entry.usage_examples ?? entry.plugin_variants?.[0]?.usage_examples
+  return markupRows(
+    typeof configured === 'string' ? configured : undefined,
+    entry.usage_schema,
+    examples
+  ).map((row) => ({
+    row,
+    currentFinal: row.supply * priceFactor,
+    latestFinal: row.supply * ratio * priceFactor,
+  }))
+}
+
+/**
  * The supply price and the default-group final price of every tier, now and
  * with the supplier's latest price. The saved adjustments stay as they are.
  * Prices without per-second, per-image or fixed rows, or without a tier in

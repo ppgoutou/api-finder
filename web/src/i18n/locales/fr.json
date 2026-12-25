@@ -79,6 +79,7 @@
     "Write a prompt for a 5-second video of a cat walking toward the camera in morning light": "Écris un prompt pour une vidéo de 5 secondes : un chat marche vers la caméra dans la lumière du matin",
     "Write three short scripts for a product video": "Écris trois courts scripts pour une vidéo produit",
     "You have already opened your welcome gift": "Vous avez déjà ouvert votre cadeau de bienvenue",
+    "The supplier lists one base price for this model, and its tiers are set by hand as multiples of it. The base moved by {{change}}: following it moves every tier by the same ratio, and keeping the sale price only accepts the new base.": "Le fournisseur indique un seul prix de base pour ce modèle, et ses paliers sont fixés à la main comme des multiples de ce prix. Le prix de base a varié de {{change}} : le suivre fait varier chaque palier dans la même proportion, et conserver le prix de vente ne fait qu’accepter le nouveau prix de base.",
     "The welcome gift is not available for your account": "Le cadeau de bienvenue n’est pas disponible pour votre compte",
     "Welcome gift: {{amount}} yuan of test credit was added to your wallet": "Cadeau de bienvenue : {{amount}} yuans de crédit d’essai ont été ajoutés à votre portefeuille",
     "Test credit expired: {{amount}} yuan of unused test credit was removed from your wallet": "Crédit d’essai expiré : {{amount}} yuans de crédit d’essai non utilisé ont été retirés de votre portefeuille",

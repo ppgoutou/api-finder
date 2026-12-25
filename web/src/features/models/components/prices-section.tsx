@@ -797,6 +797,7 @@ export function PricesSection(props: {
                 }
           }
           baseline={reviewLine.baseline}
+          priceRatio={reviewLine.price_ratio}
           channelName={reviewLine.channel_name}
           gone={reviewLine.gone}
           takingDown={takeDown.isPending}

@@ -440,6 +440,11 @@ export type UpstreamModelLine = {
   changed: boolean
   /** The supplier's latest list no longer has the model. */
   gone?: boolean
+  /**
+   * Set for a model priced by hand as multiples of this line's one base
+   * price: how far the base moved, which applying moves every tier by.
+   */
+  price_ratio?: number
 }
 
 /**

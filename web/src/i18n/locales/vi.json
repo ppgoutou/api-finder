@@ -79,6 +79,7 @@
     "Write a prompt for a 5-second video of a cat walking toward the camera in morning light": "Viết prompt cho video 5 giây: một chú mèo bước về phía máy quay trong nắng sớm",
     "Write three short scripts for a product video": "Viết ba kịch bản ngắn cho video giới thiệu sản phẩm",
     "You have already opened your welcome gift": "Bạn đã mở quà chào mừng rồi",
+    "The supplier lists one base price for this model, and its tiers are set by hand as multiples of it. The base moved by {{change}}: following it moves every tier by the same ratio, and keeping the sale price only accepts the new base.": "Nhà cung cấp chỉ niêm yết một giá gốc cho mô hình này, và các bậc giá được đặt thủ công theo bội số của giá đó. Giá gốc đã thay đổi {{change}}: đi theo sẽ đổi mọi bậc theo cùng tỷ lệ, còn giữ giá bán thì chỉ ghi nhận giá gốc mới.",
     "The welcome gift is not available for your account": "Tài khoản của bạn không thể nhận quà chào mừng",
     "Welcome gift: {{amount}} yuan of test credit was added to your wallet": "Quà chào mừng: {{amount}} tệ tín dụng dùng thử đã được thêm vào ví",
     "Test credit expired: {{amount}} yuan of unused test credit was removed from your wallet": "Tín dụng dùng thử đã hết hạn: {{amount}} tệ tín dụng dùng thử chưa dùng đã bị thu hồi khỏi ví",

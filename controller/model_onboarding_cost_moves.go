@@ -378,6 +378,11 @@ func keepSalePrice(name string, line upstreamModelLine) error {
 	entry := local.Entries[0]
 	charged := chargedModelPricing(entry.Configured)
 	markup, marked := readOnboardingOption[map[string]onboardingMarkup](onboardingMarkupOption)[name]
+	// A price set by hand as multiples of the supplier's base holds no cost
+	// to rewrite: customers keep paying it as it is.
+	if _, byRatio := supplierBaseRatio(charged, line.Baseline, line.Latest); byRatio && !marked {
+		return nil
+	}
 	factor := markupPriceFactor()
 	var replace onboardingMarkup
 	if latestPrice := supplierFixedPrice(line.Latest); latestPrice > 0 {

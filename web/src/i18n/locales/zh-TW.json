@@ -79,6 +79,7 @@
     "Write a prompt for a 5-second video of a cat walking toward the camera in morning light": "幫我寫一段 5 秒短影片的提示詞：一隻貓在晨光裡走向鏡頭",
     "Write three short scripts for a product video": "幫我的產品寫 3 條帶貨影片腳本",
     "You have already opened your welcome gift": "你已經打開過新人禮盒了",
+    "The supplier lists one base price for this model, and its tiers are set by hand as multiples of it. The base moved by {{change}}: following it moves every tier by the same ratio, and keeping the sale price only accepts the new base.": "上游只給這個模型一個基準價，各檔價格是按它的倍數手動訂的。基準價變動了 {{change}}：跟隨會讓每一檔按同一比例變動，維持售價則只確認新的基準價。",
     "The welcome gift is not available for your account": "你的帳戶暫不能參加新人禮盒抽獎",
     "Welcome gift: {{amount}} yuan of test credit was added to your wallet": "新人禮盒：{{amount}} 元測試金已發放到錢包",
     "Test credit expired: {{amount}} yuan of unused test credit was removed from your wallet": "測試金到期：未用完的 {{amount}} 元測試金已從錢包收回",
