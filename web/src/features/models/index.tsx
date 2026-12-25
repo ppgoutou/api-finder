@@ -198,7 +198,7 @@ function ModelsContent() {
     content = <VendorsTable />
   } else if (activeSection === 'prices') {
     actions = null
-    content = <PricesSection needsAction={costRises.length > 0} />
+    content = <PricesSection />
   } else if (activeSection === 'partners') {
     actions = null
     content = <PartnerPricingSection />

@@ -93,9 +93,6 @@ type SaleStatus = 'on' | 'off'
 /** The sale status picker starts on models visitors can buy now. */
 const ON_SALE: SaleStatus = 'on'
 
-/** The upstream picker value that lists models with a line to review. */
-const REPRICED = 'repriced'
-
 /** The upstream picker value that lists models whose supplier cost rose. */
 const COST_ROSE = 'cost-rose'
 
@@ -104,9 +101,28 @@ const GONE = 'gone'
 
 /**
  * The upstream picker value that lists the models the price tab badge
- * counts: a supplier cost rose or a supplier dropped the model.
+ * counts: a supplier price changed or a supplier dropped the model.
  */
 const NEEDS_ACTION = 'needs-action'
+
+/**
+ * The models the price tab badge counts: a serving line's supplier price
+ * differs from the handled one, its cost rose, or the supplier dropped the
+ * model. Models sold for video cards alone are priced by the check itself.
+ */
+function modelsToHandle(report: UpstreamPriceReport): Set<string> {
+  const cards = new Set(report.card_models ?? [])
+  const names = [
+    ...(report.cost_rises ?? []).map((rise) => rise.model_name),
+    ...(report.gone_lines ?? []).map((line) => line.model_name),
+    ...Object.entries(report.lines ?? {})
+      .filter(([, lines]) =>
+        lines.some((line) => line.serving && line.changed && !line.gone)
+      )
+      .map(([name]) => name),
+  ]
+  return new Set(names.filter((name) => !cards.has(name)))
+}
 
 /** Whether a serving supplier line of the model waits for review. */
 function hasUpstreamChange(lines: UpstreamModelLine[] | undefined): boolean {
@@ -170,22 +186,18 @@ const NAME_RULE_EXACT = 0
 export function PricesSection(props: {
   /** Shows only this model, without the filter bar. */
   modelName?: string
-  /**
-   * Opens on the models the price tab badge counts, in every sale status:
-   * a hidden model is still callable, so it needs handling too.
-   */
-  needsAction?: boolean
 }) {
   const { t } = useTranslation()
   const canEdit = useCanEditModelPricing()
   const [group, setGroup] = useState(ALL)
   const [channel, setChannel] = useState(ALL)
   const [kind, setKind] = useState(ALL)
-  const [sale, setSale] = useState<string>(props.needsAction ? ALL : ON_SALE)
+  // Until the admin picks, the page opens on the models the price tab badge
+  // counts when there are any, in every sale status: a hidden model is still
+  // callable, so it needs handling too.
+  const [pickedSale, setSale] = useState<string>()
   const [search, setSearch] = useState('')
-  const [upstream, setUpstream] = useState(
-    props.needsAction ? NEEDS_ACTION : ALL
-  )
+  const [pickedUpstream, setUpstream] = useState<string>()
   const [pricingKind, setPricingKind] = useState(ALL)
   // The model whose price the full pricing editor edits.
   const [editing, setEditing] = useState<Model | null>(null)
@@ -223,14 +235,10 @@ export function PricesSection(props: {
 
   const storeReport = (next: UpstreamPriceReport | undefined) => {
     queryClient.setQueryData(modelsQueryKeys.upstreamPrices(), next)
-    // The admin sidebar counts the same rises and gone lines.
+    // The admin sidebar counts the same models.
     if (next) {
       queryClient.setQueryData(modelsQueryKeys.costRises(), [
-        ...new Set(
-          [...(next.cost_rises ?? []), ...(next.gone_lines ?? [])].map(
-            (line) => line.model_name
-          )
-        ),
+        ...modelsToHandle(next),
       ])
     }
   }
@@ -440,11 +448,15 @@ export function PricesSection(props: {
   const gone = new Set(
     (report.data.gone_lines ?? []).map((line) => line.model_name)
   )
+  const toHandle = modelsToHandle(report.data)
+  const upstream = pickedUpstream ?? (toHandle.size > 0 ? NEEDS_ACTION : ALL)
+  const sale =
+    pickedSale ??
+    ([NEEDS_ACTION, COST_ROSE, GONE].includes(upstream) ? ALL : ON_SALE)
   const upstreamMatches = (name: string): boolean => {
-    if (upstream === REPRICED) return hasUpstreamChange(lines[name])
     if (upstream === COST_ROSE) return costRose.has(name)
     if (upstream === GONE) return gone.has(name)
-    if (upstream === NEEDS_ACTION) return costRose.has(name) || gone.has(name)
+    if (upstream === NEEDS_ACTION) return toHandle.has(name)
     return true
   }
   const shown = priced.filter((model) =>
@@ -479,12 +491,9 @@ export function PricesSection(props: {
   ]
   const upstreamItems = [
     { value: ALL, label: t('All supplier prices') },
-    { value: REPRICED, label: t('Supplier price changed') },
     {
       value: NEEDS_ACTION,
-      label: t('Needs action ({{count}})', {
-        count: new Set([...costRose, ...gone]).size,
-      }),
+      label: t('Needs action ({{count}})', { count: toHandle.size }),
     },
     {
       value: COST_ROSE,

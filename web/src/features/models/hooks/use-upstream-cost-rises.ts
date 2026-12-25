@@ -28,8 +28,8 @@ import { modelsQueryKeys } from '../lib/query-keys'
 const COST_RISES_REFRESH_MS = 5 * 60 * 1000
 
 /**
- * The models with a supplier line to review: its cost rose, or the supplier
- * dropped the model. Only super administrators see supply prices, so others
+ * The models with a supplier line to review: its price changed, or the
+ * supplier dropped the model. Only super administrators see supply prices, so others
  * get none.
  */
 export function useUpstreamCostRises(): string[] {

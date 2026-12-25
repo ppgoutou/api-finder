@@ -179,7 +179,7 @@ function mockApi(report: Record<string, unknown> = emptyReport) {
   })
 }
 
-function renderSection(props: { needsAction?: boolean } = {}) {
+function renderSection() {
   useAuthStore
     .getState()
     .auth.setUser({ id: 1, username: 'administrator', role: 100 })
@@ -188,7 +188,7 @@ function renderSection(props: { needsAction?: boolean } = {}) {
   })
   render(
     <QueryClientProvider client={client}>
-      <PricesSection needsAction={props.needsAction} />
+      <PricesSection />
     </QueryClientProvider>
   )
 }
@@ -572,21 +572,41 @@ describe('PricesSection', () => {
       ).toBeNull()
     })
 
-    it('lists only models with a line to review when asked', async () => {
+    it('opens on the models whose supplier price changed, until every model is asked for', async () => {
       mockApi(report)
       renderSection()
-      await screen.findByText('Zeta Video')
 
-      await userEvent.click(
-        screen.getByRole('combobox', { name: 'Supplier price' })
-      )
-      await userEvent.click(
-        await screen.findByRole('option', { name: 'Supplier price changed' })
-      )
-
-      expect(screen.getByText('Zeta Video')).toBeTruthy()
+      expect(await screen.findByText('Zeta Video')).toBeTruthy()
       expect(screen.queryByText('video-b')).toBeNull()
       expect(screen.getByText('1 models')).toBeTruthy()
+      const picker = screen.getByRole('combobox', { name: 'Supplier price' })
+      expect(picker.textContent).toContain('Needs action (1)')
+
+      await userEvent.click(picker)
+      await userEvent.click(
+        await screen.findByRole('option', { name: 'All supplier prices' })
+      )
+
+      expect(screen.getByText('video-b')).toBeTruthy()
+    })
+
+    it('opens on the models on sale when no supplier price changed', async () => {
+      mockApi({
+        ...report,
+        lines: Object.fromEntries(
+          Object.entries(report.lines).map(([name, lines]) => [
+            name,
+            lines.map((line) => ({ ...line, changed: false })),
+          ])
+        ),
+      })
+      renderSection()
+
+      expect(await screen.findByText('Zeta Video')).toBeTruthy()
+      expect(screen.getByText('video-b')).toBeTruthy()
+      expect(
+        screen.getByRole('combobox', { name: 'Supplier price' }).textContent
+      ).toContain('All supplier prices')
     })
 
     it('lists only models whose supplier cost went up when asked', async () => {
@@ -666,7 +686,7 @@ describe('PricesSection', () => {
           },
         ],
       })
-      renderSection({ needsAction: true })
+      renderSection()
 
       expect(await screen.findByText('Zeta Video')).toBeTruthy()
       expect(screen.getByText('image-gone')).toBeTruthy()
