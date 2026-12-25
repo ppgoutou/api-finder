@@ -2319,6 +2319,45 @@ For commercial licensing, please contact support@quantumnous.com
   max-width: 14px;
   height: auto;
 }
+/* A pack on offer, drawn as a pile of video cards lying on the table. */
+.card-stack {
+  position: relative;
+  height: 176px;
+}
+.card-stack::before {
+  content: '';
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  width: 170px;
+  height: 60px;
+  margin-left: -85px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.55), transparent);
+}
+.card-stack-layer {
+  position: absolute;
+  left: 50%;
+  width: 150px;
+  height: 96px;
+  margin-left: -75px;
+  border: 1px solid rgba(165, 180, 252, 0.5);
+  border-radius: 9px;
+  background: #0c1030;
+  transform: rotateX(58deg) rotateZ(-30deg);
+}
+.card-stack-top {
+  --holo-fill: #131836;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-width: 1.5px;
+  color: #ddd6fe;
+}
+.card-stack-top svg {
+  width: 26px;
+  height: auto;
+}
 .cards-stage {
   background:
     radial-gradient(

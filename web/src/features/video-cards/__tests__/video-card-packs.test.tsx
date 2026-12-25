@@ -34,6 +34,7 @@ import { VideoCardHistory } from '../components/video-card-history'
 import { VideoCardPacks } from '../components/video-card-packs'
 import { VideoCardReturnNotice } from '../components/video-card-return-notice'
 import { readCardPurchase, rememberCardPurchase } from '../lib/card-purchase'
+import { packStackLayers } from '../lib/pack-stack'
 
 vi.mock('../api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../api')>()),
@@ -108,6 +109,10 @@ test('a pack shows both extras and is paid for in USDT with the total said first
   renderWithClient(<VideoCardPacks />)
 
   expect(await screen.findByText('First payment')).toBeVisible()
+  // 20 cards, 3 for a first payment and 2 for USDT.
+  expect(screen.getByText('Most you can get').parentElement).toHaveTextContent(
+    '25 cards'
+  )
   await user.click(screen.getByRole('button', { name: /^Buy for/ }))
   const dialog = await screen.findByRole('dialog')
   expect(within(dialog).getByText(/Cards cannot be refunded/)).toBeVisible()
@@ -251,4 +256,9 @@ test('the history signs cards that came in and went out, and pages on', async ()
 
   await user.click(screen.getByRole('button', { name: 'Next page' }))
   expect(await screen.findByText('Cards received')).toBeVisible()
+})
+
+test('a bigger pack is drawn as a thicker pile, within what a tile can hold', () => {
+  const layers = [1, 19, 38, 98, 200, 100_000].map(packStackLayers)
+  expect(layers).toEqual([3, 5, 8, 14, 20, 22])
 })
