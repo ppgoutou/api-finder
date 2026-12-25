@@ -236,6 +236,11 @@ func UpdateOption(c *gin.Context) {
 			common.ApiErrorT(c, "Enter a valid promotion end time")
 			return
 		}
+	case operation_setting.CodeShopItemsKey:
+		if _, err := operation_setting.ParseCodeShopItems(option.Value.(string)); err != nil {
+			common.ApiErrorT(c, "Each shop product needs a price and a link that starts with https://")
+			return
+		}
 	case "USDTBonusTiers":
 		if _, err := setting.ParseUSDTBonusTiers(option.Value.(string)); err != nil {
 			common.ApiErrorT(c, "Enter bonus tiers as USDT:percent pairs, such as 100:5,500:8, with both rising and each percent at most 50")

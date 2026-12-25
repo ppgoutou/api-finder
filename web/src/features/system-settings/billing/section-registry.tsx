@@ -29,6 +29,7 @@ import { PaymentSettingsSection } from '../integrations/payment-settings-section
 import { RatioSettingsCard } from '../models/ratio-settings-card'
 import type { BillingSettings } from '../types'
 import { createSectionRegistry } from '../utils/section-registry'
+import { CodeShopSettingsSection } from './code-shop-settings-section'
 import { VideoCardSettingsSection } from './video-card-settings-section'
 
 const getModelDefaults = (settings: BillingSettings) => ({
@@ -94,6 +95,12 @@ const BILLING_SECTIONS = [
   {
     id: 'affiliate-withdrawals',
     build: () => <AffiliateWithdrawalsSection />,
+  },
+  {
+    id: 'code-shop',
+    build: (settings: BillingSettings) => (
+      <CodeShopSettingsSection stored={settings['code_shop_setting.items']} />
+    ),
   },
   {
     id: 'video-cards',

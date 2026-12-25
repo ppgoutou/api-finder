@@ -18,6 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 
+import type { CodeShopItem } from '@/features/wallet/types'
 import { useStatus } from '@/hooks/use-status'
 import { useAuthStore } from '@/stores/auth-store'
 
@@ -54,6 +55,7 @@ export interface VideoCardsState {
   purchaseValidDays: number
   /** Where redemption codes are sold; empty when nowhere. */
   codeShopUrl: string
+  codeShopItems: CodeShopItem[]
   codeEnabled: boolean
   refresh: () => void
 }
@@ -62,6 +64,7 @@ const EMPTY_BATCHES: VideoCardBatch[] = []
 const EMPTY_POOL: VideoCardPoolItem[] = []
 const EMPTY_PACKS: VideoCardPack[] = []
 const EMPTY_METHODS: VideoCardPayMethod[] = []
+const EMPTY_SHOP_ITEMS: CodeShopItem[] = []
 
 /**
  * The signed-in user's video cards, the pool and the packs on offer. A visitor
@@ -97,6 +100,7 @@ export function useVideoCards(): VideoCardsState {
     newUserEndsAt: data?.new_user_ends_at ?? 0,
     purchaseValidDays: data?.purchase_valid_days ?? 90,
     codeShopUrl: data?.code_shop_url ?? '',
+    codeShopItems: data?.code_shop_items ?? EMPTY_SHOP_ITEMS,
     codeEnabled: data?.code_enabled === true,
     refresh: () => {
       void queryClient.invalidateQueries({ queryKey: VIDEO_CARDS_QUERY_KEY })

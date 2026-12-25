@@ -178,7 +178,8 @@ func GetTopUpInfo(c *gin.Context) {
 			}
 			return gin.H{"tiers": tiers, "ends_at": setting.USDTBonusEndsAt}
 		}(),
-		"topup_link": common.TopUpLink,
+		"topup_link":      common.TopUpLink,
+		"code_shop_items": operation_setting.CodeShopItems(false),
 	}
 	if complianceConfirmed && !partner {
 		// A failed lookup only hides the offer; the wallet still works.

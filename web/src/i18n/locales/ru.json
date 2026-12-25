@@ -10832,6 +10832,18 @@
     "{{count}} without cards set": "Без заданных карт: {{count}}",
     "{{count}} with issues to handle": "С проблемами: {{count}}",
     "Open {{count}} tested models to everyone": "Открыть всем протестированные модели: {{count}}",
-    "Show {{count}} models to everyone now?": "Показать всем {{count}} моделей сейчас?"
+    "Show {{count}} models to everyone now?": "Показать всем {{count}} моделей сейчас?",
+    "Code shop products": "Товары магазина кодов",
+    "Amounts customers can pick, each with its shop link": "Суммы на выбор и ссылка на товар для каждой",
+    "Customers pick an amount in the wallet and go straight to that product in the shop. While a list is empty, the wallet shows the top-up link instead.": "Клиент выбирает сумму в кошельке и сразу попадает на этот товар в магазине. Пока список пуст, в кошельке показывается ссылка для пополнения.",
+    "Balance codes": "Коды баланса",
+    "Video card codes": "Коды карт для видео",
+    "Price (yuan)": "Цена (юани)",
+    "Product link": "Ссылка на товар",
+    "Add a product": "Добавить товар",
+    "{{field}}, {{list}} {{number}}": "{{field}}, {{list}} {{number}}",
+    "Each shop product needs a price and a link that starts with https://": "У каждого товара должны быть цена и ссылка, начинающаяся с https://",
+    "Each video card product needs a number of cards": "Для каждого товара с картами укажите количество карт",
+    "Opens the shop in a new tab, where a payment fee may be added.": "Магазин откроется в новой вкладке; при оплате может добавиться комиссия."
   }
 }

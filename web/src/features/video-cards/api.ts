@@ -16,6 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import type { CodeShopItem } from '@/features/wallet/types'
 import { api } from '@/lib/api'
 
 export const VIDEO_CARDS_QUERY_KEY = ['video-cards'] as const
@@ -94,6 +95,8 @@ export type VideoCardsData = {
   purchase_valid_days?: number
   /** Where redemption codes are sold; empty when nowhere. */
   code_shop_url?: string
+  /** Shop products that sell card codes, cheapest first. */
+  code_shop_items?: CodeShopItem[]
   code_enabled?: boolean
 }
 

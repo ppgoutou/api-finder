@@ -10832,6 +10832,18 @@
     "{{count}} without cards set": "{{count}} sans cartes définies",
     "{{count}} with issues to handle": "{{count}} avec des problèmes à traiter",
     "Open {{count}} tested models to everyone": "Ouvrir {{count}} modèles testés à tous",
-    "Show {{count}} models to everyone now?": "Montrer {{count}} modèles à tous maintenant ?"
+    "Show {{count}} models to everyone now?": "Montrer {{count}} modèles à tous maintenant ?",
+    "Code shop products": "Produits de la boutique de codes",
+    "Amounts customers can pick, each with its shop link": "Montants proposés aux clients, chacun avec son lien",
+    "Customers pick an amount in the wallet and go straight to that product in the shop. While a list is empty, the wallet shows the top-up link instead.": "Le client choisit un montant dans le portefeuille et arrive directement sur ce produit dans la boutique. Tant qu’une liste est vide, le portefeuille affiche le lien de recharge.",
+    "Balance codes": "Codes de solde",
+    "Video card codes": "Codes de cartes vidéo",
+    "Price (yuan)": "Prix (yuans)",
+    "Product link": "Lien du produit",
+    "Add a product": "Ajouter un produit",
+    "{{field}}, {{list}} {{number}}": "{{field}}, {{list}} {{number}}",
+    "Each shop product needs a price and a link that starts with https://": "Chaque produit doit avoir un prix et un lien commençant par https://",
+    "Each video card product needs a number of cards": "Chaque produit de cartes vidéo doit indiquer un nombre de cartes",
+    "Opens the shop in a new tab, where a payment fee may be added.": "Ouvre la boutique dans un nouvel onglet ; des frais de paiement peuvent s’ajouter."
   }
 }

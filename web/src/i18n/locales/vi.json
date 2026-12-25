@@ -10832,6 +10832,18 @@
     "{{count}} without cards set": "{{count}} chưa đặt số thẻ",
     "{{count}} with issues to handle": "{{count}} có vấn đề cần xử lý",
     "Open {{count}} tested models to everyone": "Mở {{count}} mô hình đã thử cho mọi người",
-    "Show {{count}} models to everyone now?": "Hiển thị {{count}} mô hình cho mọi người ngay?"
+    "Show {{count}} models to everyone now?": "Hiển thị {{count}} mô hình cho mọi người ngay?",
+    "Code shop products": "Sản phẩm của cửa hàng mã",
+    "Amounts customers can pick, each with its shop link": "Các mức tiền khách có thể chọn, kèm liên kết cửa hàng",
+    "Customers pick an amount in the wallet and go straight to that product in the shop. While a list is empty, the wallet shows the top-up link instead.": "Khách chọn mức tiền trong ví và đến thẳng sản phẩm đó trong cửa hàng. Khi danh sách trống, ví sẽ hiển thị liên kết nạp tiền.",
+    "Balance codes": "Mã số dư",
+    "Video card codes": "Mã thẻ video",
+    "Price (yuan)": "Giá (nhân dân tệ)",
+    "Product link": "Liên kết sản phẩm",
+    "Add a product": "Thêm sản phẩm",
+    "{{field}}, {{list}} {{number}}": "{{field}}, {{list}} {{number}}",
+    "Each shop product needs a price and a link that starts with https://": "Mỗi sản phẩm cần có giá và liên kết bắt đầu bằng https://",
+    "Each video card product needs a number of cards": "Mỗi sản phẩm thẻ video cần có số thẻ",
+    "Opens the shop in a new tab, where a payment fee may be added.": "Mở cửa hàng trong tab mới, có thể tính thêm phí thanh toán."
   }
 }

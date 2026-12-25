@@ -16,16 +16,20 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { ExternalLink } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { Button, buttonVariants } from '@/components/ui/button'
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { CodeShopLinks } from '@/features/wallet/components/code-shop-links'
 import { useRedemption } from '@/features/wallet/hooks'
+import type { CodeShopItem } from '@/features/wallet/types'
 
 /** Pays for cards with a code, which the shop sells for WeChat Pay or Alipay. */
-export function VideoCardCodeForm(props: { shopUrl: string }) {
+export function VideoCardCodeForm(props: {
+  shopUrl: string
+  shopItems?: CodeShopItem[]
+}) {
   const { t } = useTranslation()
   const [code, setCode] = useState('')
   const { redeeming, redeemCode } = useRedemption()
@@ -53,17 +57,12 @@ export function VideoCardCodeForm(props: { shopUrl: string }) {
             )}
           </p>
         </div>
-        {props.shopUrl && (
-          <a
-            href={props.shopUrl}
-            target='_blank'
-            rel='noopener noreferrer'
-            className={buttonVariants({ variant: 'outline' })}
-          >
-            {t('Buy redemption code')}
-            <ExternalLink aria-hidden='true' />
-          </a>
-        )}
+        <CodeShopLinks
+          items={props.shopItems}
+          shopUrl={props.shopUrl}
+          className={props.shopItems?.length ? 'basis-full' : undefined}
+          buttonVariant='outline'
+        />
       </div>
       <div className='flex gap-2'>
         <Input

@@ -170,8 +170,9 @@ func videoCardOffer(setting *operation_setting.VideoCardSetting, partner bool, n
 		"pay_methods":         videoCardPayMethods(),
 		"purchase_valid_days": setting.ValidDays(false),
 		// Where codes are sold, for paying with what the checkout lacks.
-		"code_shop_url": common.TopUpLink,
-		"code_enabled":  operation_setting.IsPaymentComplianceConfirmed(),
+		"code_shop_url":   common.TopUpLink,
+		"code_shop_items": operation_setting.CodeShopItems(true),
+		"code_enabled":    operation_setting.IsPaymentComplianceConfirmed(),
 	}
 }
 

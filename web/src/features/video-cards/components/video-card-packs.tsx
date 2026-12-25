@@ -197,7 +197,12 @@ export function VideoCardPacks(props: {
           {t('Online payment is not available right now.')}
         </p>
       )}
-      {cards.codeEnabled && <VideoCardCodeForm shopUrl={cards.codeShopUrl} />}
+      {cards.codeEnabled && (
+        <VideoCardCodeForm
+          shopUrl={cards.codeShopUrl}
+          shopItems={cards.codeShopItems}
+        />
+      )}
       {pending && (
         <VideoCardPurchaseDialog
           pack={pending}

@@ -10832,6 +10832,18 @@
     "{{count}} without cards set": "{{count}} without cards set",
     "{{count}} with issues to handle": "{{count}} with issues to handle",
     "Open {{count}} tested models to everyone": "Open {{count}} tested models to everyone",
-    "Show {{count}} models to everyone now?": "Show {{count}} models to everyone now?"
+    "Show {{count}} models to everyone now?": "Show {{count}} models to everyone now?",
+    "Code shop products": "Code shop products",
+    "Amounts customers can pick, each with its shop link": "Amounts customers can pick, each with its shop link",
+    "Customers pick an amount in the wallet and go straight to that product in the shop. While a list is empty, the wallet shows the top-up link instead.": "Customers pick an amount in the wallet and go straight to that product in the shop. While a list is empty, the wallet shows the top-up link instead.",
+    "Balance codes": "Balance codes",
+    "Video card codes": "Video card codes",
+    "Price (yuan)": "Price (yuan)",
+    "Product link": "Product link",
+    "Add a product": "Add a product",
+    "{{field}}, {{list}} {{number}}": "{{field}}, {{list}} {{number}}",
+    "Each shop product needs a price and a link that starts with https://": "Each shop product needs a price and a link that starts with https://",
+    "Each video card product needs a number of cards": "Each video card product needs a number of cards",
+    "Opens the shop in a new tab, where a payment fee may be added.": "Opens the shop in a new tab, where a payment fee may be added."
   }
 }

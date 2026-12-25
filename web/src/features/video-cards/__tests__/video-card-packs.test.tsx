@@ -174,6 +174,28 @@ test('a code from the shop is redeemed next to the packs and the cards reload', 
   expect(input).toHaveValue('')
 })
 
+test('card codes are bought from their own shop product when the admin lists one', async () => {
+  const data = (await getVideoCards()).data
+  vi.mocked(getVideoCards).mockResolvedValue({
+    success: true,
+    data: {
+      ...data,
+      open: true,
+      code_enabled: true,
+      code_shop_url: 'https://shop.test/',
+      code_shop_items: [
+        { price_cny: 68, cards: 19, url: 'https://shop.test/item/a' },
+      ],
+    },
+  })
+  renderWithClient(<VideoCardPacks returnPage='wallet' />)
+
+  const product = await screen.findByRole('link', { name: /19 cards/ })
+  expect(product).toHaveAttribute('href', 'https://shop.test/item/a')
+  expect(product).toHaveTextContent('68')
+  expect(screen.queryByRole('link', { name: /Buy redemption code/ })).toBeNull()
+})
+
 test('the way back waits for the bought cards, not for others', async () => {
   rememberCardPurchase([batch(4, 'gift')], 1_000_000)
   vi.mocked(getVideoCards).mockResolvedValue({

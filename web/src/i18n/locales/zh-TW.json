@@ -10832,6 +10832,18 @@
     "{{count}} without cards set": "{{count}} 個未設張數",
     "{{count}} with issues to handle": "{{count}} 個有問題待處理",
     "Open {{count}} tested models to everyone": "把 {{count}} 個內測模型對所有人開放",
-    "Show {{count}} models to everyone now?": "現在把 {{count}} 個模型對所有人開放？"
+    "Show {{count}} models to everyone now?": "現在把 {{count}} 個模型對所有人開放？",
+    "Code shop products": "小店商品",
+    "Amounts customers can pick, each with its shop link": "客戶可選的金額和對應的小店連結",
+    "Customers pick an amount in the wallet and go straight to that product in the shop. While a list is empty, the wallet shows the top-up link instead.": "客戶在錢包裡選好金額，直接開啟小店裡對應的商品。某一類沒填商品時，錢包仍顯示儲值連結。",
+    "Balance codes": "餘額兌換碼",
+    "Video card codes": "影片卡兌換碼",
+    "Price (yuan)": "價格（人民幣元）",
+    "Product link": "商品連結",
+    "Add a product": "新增商品",
+    "{{field}}, {{list}} {{number}}": "{{field}}，{{list}}第 {{number}} 列",
+    "Each shop product needs a price and a link that starts with https://": "每個小店商品都要填價格，連結要以 https:// 開頭",
+    "Each video card product needs a number of cards": "每個影片卡商品都要填張數",
+    "Opens the shop in a new tab, where a payment fee may be added.": "會在新分頁開啟小店，付款時可能另加手續費。"
   }
 }

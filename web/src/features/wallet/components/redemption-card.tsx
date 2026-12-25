@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { ExternalLink, Loader2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -34,10 +34,14 @@ import {
   WALLET_HEADER_ACTION_CLASS,
   WALLET_SURFACE_CLASS,
 } from '../constants'
+import type { CodeShopItem } from '../types'
+import { CodeShopLinks } from './code-shop-links'
 
 interface RedemptionCardProps {
   /** Where codes are sold (the admin's top-up link); hides the buy panel when empty. */
   topupLink?: string
+  /** The shop's products; they replace the link to its home page. */
+  shopItems?: CodeShopItem[]
   /** False until the administrator confirms the payment compliance terms. */
   redemptionEnabled: boolean
   redemptionCode: string
@@ -53,6 +57,7 @@ interface RedemptionCardProps {
 
 export function RedemptionCard(props: RedemptionCardProps) {
   const { t } = useTranslation()
+  const hasShop = Boolean(props.topupLink || props.shopItems?.length)
   const purchaseSteps = [
     {
       title: t('Place an order in the shop'),
@@ -97,10 +102,10 @@ export function RedemptionCard(props: RedemptionCardProps) {
       <div
         className={cn(
           'grid gap-4',
-          props.topupLink && 'md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]'
+          hasShop && 'md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]'
         )}
       >
-        {props.topupLink && (
+        {hasShop && (
           <div className='border-warning/30 bg-warning/8 rounded-card flex flex-col gap-4 border p-4 sm:p-5'>
             <p className='text-sm font-semibold'>
               {t('No code yet? Get one in 3 steps')}
@@ -120,18 +125,12 @@ export function RedemptionCard(props: RedemptionCardProps) {
                 </li>
               ))}
             </ol>
-            <a
-              href={props.topupLink}
-              target='_blank'
-              rel='noopener noreferrer'
-              className={cn(
-                buttonVariants(),
-                'bg-foreground text-background hover:bg-foreground/90 rounded-control mt-auto h-12 gap-2 text-base font-semibold'
-              )}
-            >
-              {t('Buy redemption code')}
-              <ExternalLink className='h-3.5 w-3.5' aria-hidden='true' />
-            </a>
+            <CodeShopLinks
+              items={props.shopItems}
+              shopUrl={props.topupLink}
+              className='mt-auto'
+              buttonClassName='bg-foreground text-background hover:bg-foreground/90 rounded-control h-12 gap-2 text-base font-semibold'
+            />
           </div>
         )}
         <div className='flex flex-col gap-3'>
@@ -223,7 +222,7 @@ export function RedemptionCard(props: RedemptionCardProps) {
       contentClassName='flex flex-1 flex-col gap-5 p-4 sm:p-6'
     >
       <>
-        {props.topupLink && (
+        {hasShop && (
           <ol className='grid gap-2.5 sm:grid-cols-3 sm:gap-4'>
             {purchaseSteps.map((step, index) => (
               <li
@@ -248,7 +247,7 @@ export function RedemptionCard(props: RedemptionCardProps) {
           <div
             className={cn(
               'space-y-2',
-              props.topupLink && 'border-t border-border/60 pt-4'
+              hasShop && 'border-t border-border/60 pt-4'
             )}
           >
             <Label
@@ -292,19 +291,13 @@ export function RedemptionCard(props: RedemptionCardProps) {
         )}
 
         {/* mt-auto lines this up with the payment button of the card beside it. */}
-        {props.topupLink && (
-          <a
-            href={props.topupLink}
-            target='_blank'
-            rel='noopener noreferrer'
-            className={cn(
-              buttonVariants(),
-              'bg-brand hover:bg-brand-hover mt-auto h-13 gap-2 rounded-xl text-base font-semibold text-white'
-            )}
-          >
-            {t('Buy redemption code')}
-            <ExternalLink className='h-3.5 w-3.5' aria-hidden='true' />
-          </a>
+        {hasShop && (
+          <CodeShopLinks
+            items={props.shopItems}
+            shopUrl={props.topupLink}
+            className='mt-auto'
+            buttonClassName='bg-brand hover:bg-brand-hover h-13 gap-2 rounded-xl text-base font-semibold text-white'
+          />
         )}
       </>
     </TitledCard>

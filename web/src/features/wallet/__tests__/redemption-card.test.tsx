@@ -163,3 +163,33 @@ it('keeps the embedded redeem button off until a code is entered', () => {
   renderCard({ embedded: true })
   expect(screen.getByRole('button', { name: '兑换' })).toBeDisabled()
 })
+
+it('links each amount to its own shop product instead of the shop home page', () => {
+  renderCard({
+    embedded: true,
+    topupLink: 'https://shop.example/store',
+    shopItems: [
+      { price_cny: 10, cards: 0, url: 'https://shop.example/item/a' },
+      { price_cny: 100, cards: 0, url: 'https://shop.example/item/b' },
+    ],
+  })
+
+  expect(screen.getByRole('link', { name: '¥100' })).toHaveAttribute(
+    'href',
+    'https://shop.example/item/b'
+  )
+  expect(screen.getByRole('link', { name: '¥10' })).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: /购买兑换码/ })).toBeNull()
+})
+
+it('sells shop products even without a link to the shop home page', () => {
+  renderCard({
+    embedded: true,
+    shopItems: [
+      { price_cny: 10, cards: 0, url: 'https://shop.example/item/a' },
+    ],
+  })
+
+  expect(screen.getByText('还没有兑换码？3 步买到')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: '¥10' })).toBeInTheDocument()
+})
