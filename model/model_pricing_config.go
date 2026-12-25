@@ -286,6 +286,18 @@ func GetModelPricingSnapshot(names []string) (*ModelPricingSnapshot, error) {
 			}
 		}
 		plugins := generation.PluginsByModel(name)
+		if len(plugins) >= 2 && entry.UsageSchema != nil {
+			// The price table has a row for every option any line serves.
+			lines := make([]map[string]jsplugin.UsageFieldSchema, 0, len(plugins))
+			for _, plugin := range plugins {
+				schema, _ := plugin.Meta.UsageForModel(name)
+				lines = append(lines, schema)
+			}
+			entry.UsageSchema = jsplugin.CloneUsageSchema(entry.UsageSchema)
+			for key, field := range entry.UsageSchema {
+				entry.UsageSchema[key] = offerLineOptions(field, key, lines)
+			}
+		}
 		configuredVariants, _ := configured[billing_setting.PluginBillingExprOption].(map[string]any)
 		if len(plugins) >= 2 || len(configuredVariants) > 0 {
 			keys := make(map[string]bool, len(plugins)+len(configuredVariants))
