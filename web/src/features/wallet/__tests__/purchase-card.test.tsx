@@ -93,3 +93,15 @@ it('opens the order history from the header', () => {
   fireEvent.click(screen.getByRole('button', { name: '订单历史' }))
   expect(props.onOpenBilling).toHaveBeenCalled()
 })
+
+it('shows the card packs in place of the ways to buy credit once switched over', () => {
+  renderCard({
+    productSwitch: <p>switch</p>,
+    cardPacks: <p>card packs</p>,
+  })
+  expect(screen.getByText('switch')).toBeVisible()
+  expect(screen.getByText('card packs')).toBeVisible()
+  expect(screen.getByRole('region', { name: '充值视频卡' })).toBeVisible()
+  expect(screen.queryAllByRole('radio')).toHaveLength(0)
+  expect(screen.getByRole('button', { name: '订单历史' })).toBeVisible()
+})

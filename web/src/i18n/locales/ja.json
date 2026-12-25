@@ -10798,6 +10798,7 @@
     "Sent when one model has this many margin refusals in an hour. 0 turns this off.": "1 つのモデルで 1 時間の利益率による拒否がこの件数に達すると通知します。0 でオフ。",
     "Cannot be shorter than the count reset above": "上のカウントリセット間隔より短くできません",
     "Enter a non-negative number or leave empty": "0 以上の数を入力するか、空欄にしてください",
+    "Buy video cards": "動画カードを購入",
     "Get cards": "カードを入手",
     "Reference": "参照",
     "≈ {{count}} min": "約 {{count}} 分",

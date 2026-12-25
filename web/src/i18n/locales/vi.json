@@ -10798,6 +10798,7 @@
     "Sent when one model has this many margin refusals in an hour. 0 turns this off.": "Gửi khi một mô hình bị từ chối vì biên lợi nhuận đủ số này trong một giờ. 0 để tắt.",
     "Cannot be shorter than the count reset above": "Không được ngắn hơn khoảng đặt lại ở trên",
     "Enter a non-negative number or leave empty": "Nhập số không âm hoặc để trống",
+    "Buy video cards": "Mua thẻ video",
     "Get cards": "Lấy thêm thẻ",
     "Reference": "Tham chiếu",
     "≈ {{count}} min": "≈ {{count}} phút",

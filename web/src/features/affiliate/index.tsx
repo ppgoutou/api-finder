@@ -240,7 +240,7 @@ function AffiliateContent(props: { program: AffiliateProgram }) {
   ]
 
   const ctaLabel = signedIn ? t('Get my referral link') : t('Join for free')
-  const ctaTarget = signedIn ? '/wallet' : '/sign-up'
+  const ctaTarget = signedIn ? '/referrals' : '/sign-up'
   const primaryCta = (
     <Button
       size='xl'

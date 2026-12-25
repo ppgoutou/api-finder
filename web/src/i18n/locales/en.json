@@ -10798,6 +10798,7 @@
     "Sent when one model has this many margin refusals in an hour. 0 turns this off.": "Sent when one model has this many margin refusals in an hour. 0 turns this off.",
     "Cannot be shorter than the count reset above": "Cannot be shorter than the count reset above",
     "Enter a non-negative number or leave empty": "Enter a non-negative number or leave empty",
+    "Buy video cards": "Buy video cards",
     "Get cards": "Get cards",
     "Reference": "Reference",
     "≈ {{count}} min": "≈ {{count}} min",

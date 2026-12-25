@@ -93,9 +93,9 @@ test('in the studio each tile shows what there is to spend on its product', () =
       funds={{ standard: '$12.40', cards: '12' }}
     />
   )
-  expect(screen.getByRole('button', { name: /Model Square/ })).toHaveTextContent(
-    '$12.40'
-  )
+  expect(
+    screen.getByRole('button', { name: /Model Square/ })
+  ).toHaveTextContent('$12.40')
   expect(screen.getByRole('button', { name: /Fun video/ })).toHaveTextContent(
     /12$/
   )
@@ -106,16 +106,18 @@ test('the wallet names each model of the pool once, by its official name', () =>
   expect(screen.getByText('Fun video card models: MAGI-2')).toBeInTheDocument()
 })
 
-test('each wallet card says what it pays for and what it does not', () => {
-  render(<WalletProducts quota={1} onRedeem={() => {}} />)
+test('each wallet card says what it pays for and what it does not', async () => {
+  const onGetCards = vi.fn()
+  render(
+    <WalletProducts quota={1} onRedeem={() => {}} onGetCards={onGetCards} />
+  )
   const balance = screen.getByRole('region', { name: 'Balance' })
   expect(balance).toHaveTextContent('Standard models: video, image and chat')
   expect(balance).toHaveTextContent('Does not pay for fun video card models')
   const held = screen.getByRole('region', { name: 'Fun video cards' })
   expect(held).toHaveTextContent('12 cards')
   expect(held).toHaveTextContent('cannot be turned into balance')
-  expect(screen.getByRole('button', { name: 'Get cards' })).toHaveAttribute(
-    'href',
-    '/video-cards'
-  )
+  // The packs are on the same page.
+  await userEvent.click(screen.getByRole('button', { name: 'Get cards' }))
+  expect(onGetCards).toHaveBeenCalledOnce()
 })

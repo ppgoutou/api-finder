@@ -90,7 +90,13 @@ describe('account settings sidebar entry', () => {
       result.current
         .find((group) => group.id === 'personal')
         ?.items.map((item) => item.title)
-    ).toEqual(['Overview', 'Wallet', 'Billing Records', 'Account settings'])
+    ).toEqual([
+      'Overview',
+      'Wallet',
+      'Referral Program',
+      'Billing Records',
+      'Account settings',
+    ])
     expect(
       result.current
         .flatMap((group) => group.items)

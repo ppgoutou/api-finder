@@ -853,7 +853,7 @@ var spaRouteRoots = map[string]bool{
 	"forgot-password": true, "image-api": true, "keys": true, "landing": true, "login": true,
 	"models": true, "my-works": true, "oauth": true, "otp": true, "playground": true,
 	"pricing": true, "privacy-policy": true, "profile": true,
-	"rankings": true, "redemption-codes": true, "refund-policy": true,
+	"rankings": true, "redemption-codes": true, "referrals": true, "refund-policy": true,
 	"register": true, "reset": true, "security": true, "setup": true,
 	"sign-in": true, "sign-up": true, "subscriptions": true,
 	"system-info": true, "system-settings": true, "task-plugins": true,
@@ -908,7 +908,7 @@ func indexPageStatus(path string) int {
 
 // Signed-in areas are disallowed so crawlers spend their budget on public pages.
 var robotsDisallow = []string{
-	"/api/", "/v1/", "/dashboard", "/keys", "/wallet", "/usage-logs",
+	"/api/", "/v1/", "/dashboard", "/keys", "/wallet", "/referrals", "/usage-logs",
 	"/account", "/profile", "/security", "/system-settings", "/channels",
 	"/users",
 	"/models", "/redemption-codes", "/subscriptions", "/task-plugins",

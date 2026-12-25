@@ -10798,6 +10798,7 @@
     "Sent when one model has this many margin refusals in an hour. 0 turns this off.": "Отправляется, когда у модели столько отказов по марже за час. 0 — выключено.",
     "Cannot be shorter than the count reset above": "Не может быть короче сброса счётчика выше",
     "Enter a non-negative number or leave empty": "Введите неотрицательное число или оставьте пустым",
+    "Buy video cards": "Купить карты для видео",
     "Get cards": "Получить карты",
     "Reference": "Референс",
     "≈ {{count}} min": "≈ {{count}} мин",

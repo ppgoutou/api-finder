@@ -31,6 +31,16 @@ export function generateAffiliateLink(affCode: string): string {
   return `${window.location.origin}/?aff=${encodeURIComponent(affCode)}`
 }
 
+/**
+ * Whether an account has a referral page. Partners earn no rebate; one with a
+ * balance left can still move it out.
+ */
+export function hasReferralPage(
+  user: { partner?: boolean; aff_quota?: number } | null | undefined
+): boolean {
+  return Boolean(user) && (!user?.partner || Boolean(user.aff_quota))
+}
+
 /** Display label keys for each cash withdrawal method. */
 export const AFFILIATE_WITHDRAWAL_METHOD_LABELS: Record<
   AffiliateWithdrawalMethod,

@@ -171,7 +171,7 @@ function NewUserCardOffer(props: { endsAt: number }) {
 export function VideoCardPacks(props: {
   className?: string
   /** Where the checkout comes back to. */
-  returnPage?: 'video-cards' | 'studio'
+  returnPage?: 'video-cards' | 'studio' | 'wallet'
 }) {
   const { t } = useTranslation()
   const cards = useVideoCards()
