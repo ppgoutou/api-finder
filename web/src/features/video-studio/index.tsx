@@ -200,7 +200,9 @@ export function VideoStudio() {
                 <VideoCardReturnNotice
                   status={search.cards}
                   keptNote={t('Your draft is still here.')}
-                  onRetry={() => void navigate({ to: '/video-cards' })}
+                  onRetry={() =>
+                    void navigate({ to: '/wallet', search: { buy: 'cards' } })
+                  }
                   onDismiss={() =>
                     navigate({
                       search: (previous) => ({ ...previous, cards: undefined }),

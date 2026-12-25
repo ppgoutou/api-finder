@@ -25,24 +25,24 @@ import { statusQueryOptions } from '@/lib/status-query'
 import { useAuthStore } from '@/stores/auth-store'
 
 const videoCardsSearchSchema = z.object({
-  /** Set by the payment page on the way back. */
+  /** Set on the way back from a payment started before packs moved to the wallet. */
   cards: z.enum(['success', 'cancelled']).optional().catch(undefined),
 })
 
 export const Route = createFileRoute('/video-cards/')({
   validateSearch: videoCardsSearchSchema,
   beforeLoad: async ({ context, location, search }) => {
+    if (search.cards) {
+      throw redirect({ to: '/wallet', search: { cards: search.cards } })
+    }
     await resolveAuthentication()
     const { auth } = useAuthStore.getState()
     if (!auth.user || !auth.accessToken) {
-      // Once cards are open to everyone a visitor may look at them; whoever
-      // comes back from paying still has to sign in to see the cards bought.
-      if (!search.cards) {
-        const status = await context.queryClient
-          .fetchQuery(statusQueryOptions)
-          .catch(() => null)
-        if (status?.video_cards_open === true) return
-      }
+      // Once cards are open to everyone a visitor may look at them.
+      const status = await context.queryClient
+        .fetchQuery(statusQueryOptions)
+        .catch(() => null)
+      if (status?.video_cards_open === true) return
       throw redirect({
         to: '/sign-in',
         search: { redirect: location.href },

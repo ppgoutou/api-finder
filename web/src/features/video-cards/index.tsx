@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { getRouteApi, Link } from '@tanstack/react-router'
+import { Link } from '@tanstack/react-router'
 import { FlaskConical } from 'lucide-react'
 import { useLayoutEffect, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -45,14 +45,10 @@ import { ProductSwitch } from './components/product-switch'
 import { VideoCard, type VideoCardModel } from './components/video-card'
 import { VideoCardGuide } from './components/video-card-guide'
 import { VideoCardHistory } from './components/video-card-history'
-import { VideoCardPacks } from './components/video-card-packs'
-import { VideoCardReturnNotice } from './components/video-card-return-notice'
 import { useVideoCards } from './hooks/use-video-cards'
 import { formatCardDate, nextExpiringBatch } from './lib/cards'
 import { officialModelName } from './lib/model-card-art'
 import { poolCardRange } from './lib/products'
-
-const route = getRouteApi('/video-cards/')
 
 const PAGE_CLASS =
   'relative mx-auto w-full max-w-7xl px-3 pt-20 pb-16 sm:px-6 sm:pt-24 xl:px-8'
@@ -60,14 +56,9 @@ const PAGE_CLASS =
 /** Letters of the headline that fit on one line beside the card. */
 const HEADLINE_FITS = 20
 
-function Section(props: {
-  id?: string
-  title: string
-  note: string
-  children: ReactNode
-}) {
+function Section(props: { title: string; note: string; children: ReactNode }) {
   return (
-    <section id={props.id} className='flex scroll-mt-24 flex-col gap-5'>
+    <section className='flex flex-col gap-5'>
       <div className='flex flex-col gap-1'>
         <h2 className='text-heading-2 font-display'>{props.title}</h2>
         <p className='text-white/70'>{props.note}</p>
@@ -130,8 +121,6 @@ function BatchRow(props: { batch: VideoCardBatch }) {
  */
 export function VideoCards() {
   const { t } = useTranslation()
-  const { cards: returned } = route.useSearch()
-  const navigate = route.useNavigate()
   const cards = useVideoCards()
   const signedIn = useAuthStore((state) => state.auth.user !== null)
   const studioModels = useStudioModels()
@@ -209,17 +198,6 @@ export function VideoCards() {
         <main className={cn(PAGE_CLASS, 'flex flex-col gap-12 sm:gap-16')}>
           <div className='flex flex-col gap-6 sm:gap-10'>
             <ProductSwitch value='cards' />
-            {returned && (
-              <VideoCardReturnNotice
-                status={returned}
-                onRetry={() =>
-                  document
-                    .getElementById('video-card-packs')
-                    ?.scrollIntoView({ behavior: 'smooth' })
-                }
-                onDismiss={() => void navigate({ search: {}, replace: true })}
-              />
-            )}
             <section className='grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] lg:items-center lg:gap-14'>
               {/* As tall as the card beside it: top and bottom line up. */}
               <div className='flex flex-col items-start justify-between gap-4 max-lg:order-2 lg:gap-3 lg:self-stretch'>
@@ -278,7 +256,7 @@ export function VideoCards() {
                       size='lg'
                       className='text-night rounded-control bg-white font-semibold hover:bg-white/90'
                       nativeButton={false}
-                      render={<a href='#video-card-packs' />}
+                      render={<Link to='/wallet' search={{ buy: 'cards' }} />}
                     >
                       {t('Get video cards')}
                     </Button>
@@ -323,18 +301,6 @@ export function VideoCards() {
           >
             <PoolModelGrid pool={cards.pool} studioModels={studioModels} />
           </Section>
-
-          {cards.packs.length > 0 && (
-            <Section
-              id='video-card-packs'
-              title={t('Get video cards')}
-              note={t(
-                'Paid for directly, not from your balance. They work on the site and through the API. No refunds.'
-              )}
-            >
-              <VideoCardPacks className='sm:grid-cols-2 xl:grid-cols-4' />
-            </Section>
-          )}
 
           <Section
             title={t('How it differs from standard models')}
