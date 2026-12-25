@@ -55,7 +55,8 @@ type modelRouteSpec struct {
 	// Price is the sale price before the group ratio; absent for a model
 	// without a per-request or expression price.
 	Price *float64 `json:"price,omitempty"`
-	// Costs is each costed line's supply cost, by channel id.
+	// Costs is each costed line's supply cost, by channel id, without the
+	// lines whose plugin does not take the row's option values.
 	Costs map[int]float64 `json:"costs"`
 	// Cards is how many video cards the request takes and CardCharge what
 	// they bring in, for a model of the card pool at an option it offers.
@@ -120,6 +121,9 @@ func modelRouteSpecs(name string, facts map[string]any, costs map[int]float64, e
 			spec.Price = &price
 		}
 		for channelID, cost := range costs {
+			if !model.RouteLineTakes(name, channelID, variant) {
+				continue
+			}
 			if lineExpr, ok := exprs[channelID]; ok {
 				if priced, ok := model.ExpressionRequestCost(lineExpr, variant); ok {
 					cost = priced
