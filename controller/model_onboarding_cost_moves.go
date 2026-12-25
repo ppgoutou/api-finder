@@ -34,6 +34,22 @@ const onboardingCostRiseNotifiedOption = "OnboardingUpstreamCostRiseNotified"
 // once; a line handled or listed again leaves it.
 const onboardingGoneNotifiedOption = "OnboardingUpstreamGoneNotified"
 
+// onboardingCardLinesPausedOption keeps the lines of video card models this
+// check paused because the supplier's list dropped the model, keyed like the
+// notified lines. Such a line is handled, and is opened again by the check
+// once the supplier lists the model.
+const onboardingCardLinesPausedOption = "OnboardingCardLinesPaused"
+
+// What the check did by itself for a gone line of a video card model.
+const (
+	goneLinePaused       = "paused"
+	goneModelUnavailable = "unavailable"
+)
+
+func goneLineKey(channelID int, modelName string) string {
+	return strconv.Itoa(channelID) + "\x00" + modelName
+}
+
 // upstreamGoneLine is a serving supplier line whose model the supplier's
 // latest list no longer has. Nothing is changed for it: the admin syncs or
 // takes it down on the prices page.
@@ -43,6 +59,8 @@ type upstreamGoneLine struct {
 	ChannelName string `json:"channel_name"`
 	// OtherLines counts the model's other serving lines still listed.
 	OtherLines int `json:"other_lines"`
+	// Auto is what the check did by itself, for a video card model only.
+	Auto string `json:"auto,omitempty"`
 }
 
 // upstreamCostRise is a serving supplier line that costs more than when it
@@ -144,6 +162,7 @@ func upstreamCostRises(lines map[string][]upstreamModelLine) []upstreamCostRise 
 // list rather than every model taken down.
 func upstreamGoneLines(lines map[string][]upstreamModelLine, snapshots map[string]upstreamPriceSnapshot) []upstreamGoneLine {
 	gone := make([]upstreamGoneLine, 0)
+	autoPaused := readOnboardingOption[map[string]string](onboardingCardLinesPausedOption)
 	for _, name := range slices.Sorted(maps.Keys(lines)) {
 		listed := 0
 		for _, line := range lines[name] {
@@ -155,7 +174,91 @@ func upstreamGoneLines(lines map[string][]upstreamModelLine, snapshots map[strin
 			if !line.Serving || !line.Gone || len(snapshots[strconv.Itoa(line.ChannelID)].Latest) == 0 {
 				continue
 			}
+			if autoPaused[goneLineKey(line.ChannelID, name)] != "" {
+				continue
+			}
 			gone = append(gone, upstreamGoneLine{ModelName: name, ChannelID: line.ChannelID, ChannelName: line.ChannelName, OtherLines: listed})
+		}
+	}
+	return gone
+}
+
+// setModelLineOff pauses or opens one line of a model's route.
+func setModelLineOff(name string, channelID int, off bool) error {
+	route := model.GetModelRoutes()[name]
+	at := slices.IndexFunc(route.Lines, func(line model.ModelRouteLine) bool { return line.ChannelID == channelID })
+	switch {
+	case at >= 0:
+		route.Lines = slices.Clone(route.Lines)
+		route.Lines[at].Off, route.Lines[at].ResumeWhenHealthy = off, false
+	case off:
+		route.Lines = append(slices.Clone(route.Lines), model.ModelRouteLine{ChannelID: channelID, Off: true})
+	default:
+		return nil
+	}
+	return saveModelRoute(name, route)
+}
+
+// handleGoneCardLines acts by itself on the gone lines of video card models,
+// which come and go too often to wait for review. While another listed line
+// serves the model, the gone line is paused, and opened again once the
+// supplier lists the model. A model that lost its only line is marked
+// temporarily unavailable, which the check lifts the same way. It returns
+// gone with what was done on each line; other models are left for review.
+func handleGoneCardLines(gone []upstreamGoneLine, lines map[string][]upstreamModelLine) []upstreamGoneLine {
+	paused := readOnboardingOption[map[string]string](onboardingCardLinesPausedOption)
+	if paused == nil {
+		paused = map[string]string{}
+	}
+	before := maps.Clone(paused)
+	for key := range before {
+		id, name, _ := strings.Cut(key, "\x00")
+		channelID, _ := strconv.Atoi(id)
+		at := slices.IndexFunc(lines[name], func(line upstreamModelLine) bool { return line.ChannelID == channelID && line.Serving })
+		if at >= 0 && lines[name][at].Gone {
+			continue
+		}
+		if at >= 0 {
+			if err := setModelLineOff(name, channelID, false); err != nil {
+				common.SysError(common.LogText("model %s: failed to open the line on channel %d again: %s", name, channelID, err.Error()))
+				continue
+			}
+			common.SysLog(common.LogText("model %s: the supplier lists it again, the line on channel %d is open", name, channelID))
+		}
+		delete(paused, key)
+	}
+	pool := operation_setting.GetVideoCardSetting().Pool
+	for i := range gone {
+		line := &gone[i]
+		if _, pooled := pool[line.ModelName]; !pooled {
+			continue
+		}
+		if line.OtherLines > 0 {
+			if err := setModelLineOff(line.ModelName, line.ChannelID, true); err != nil {
+				common.SysError(common.LogText("model %s: failed to pause the line on channel %d: %s", line.ModelName, line.ChannelID, err.Error()))
+				continue
+			}
+			paused[goneLineKey(line.ChannelID, line.ModelName)] = "1"
+			line.Auto = goneLinePaused
+			continue
+		}
+		var listed int64
+		err := model.DB.Model(&model.Model{}).Where("model_name = ? AND status = ?", line.ModelName, model.ModelStatusEnabled).Count(&listed).Error
+		if err == nil && listed > 0 {
+			err = model.SetModelOutOfStock(line.ModelName, upstreamUnavailableReason)
+		}
+		if err != nil {
+			common.SysError(common.LogText("model %s: failed to mark it unavailable after its only line was dropped: %s", line.ModelName, err.Error()))
+			continue
+		}
+		if listed > 0 {
+			service.ClearModelBreaker(line.ModelName)
+			line.Auto = goneModelUnavailable
+		}
+	}
+	if !maps.Equal(before, paused) {
+		if err := writeOnboardingOption(onboardingCardLinesPausedOption, paused); err != nil {
+			common.SysError(common.LogText("failed to save the paused lines of video card models: %s", err.Error()))
 		}
 	}
 	return gone
@@ -496,16 +599,21 @@ func upstreamGoneNotice(gone []upstreamGoneLine, notified map[string]string) (me
 	var text strings.Builder
 	fresh := 0
 	for _, line := range gone {
-		key := strconv.Itoa(line.ChannelID) + "\x00" + line.ModelName
+		key := goneLineKey(line.ChannelID, line.ModelName)
 		current[key] = "1"
 		if notified[key] != "" {
 			continue
 		}
 		fresh++
 		lineKey := i18n.MsgUpstreamGoneOnlyLine
-		if line.OtherLines > 0 {
+		switch {
+		case line.Auto == goneLinePaused:
+			lineKey = i18n.MsgUpstreamGoneCardPaused
+		case line.Auto == goneModelUnavailable:
+			lineKey, urgent = i18n.MsgUpstreamGoneCardUnavailable, true
+		case line.OtherLines > 0:
 			lineKey = i18n.MsgUpstreamGoneBackupLine
-		} else {
+		default:
 			urgent = true
 		}
 		text.WriteString("\n")

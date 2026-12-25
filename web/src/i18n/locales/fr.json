@@ -10823,6 +10823,14 @@
     "Under the {{floor}} floor": "Sous le plancher de {{floor}}",
     "Paid with video cards, the same for every group": "Payé avec des cartes vidéo, identique pour tous les groupes",
     "{{count}} video card models are left out: their price follows the supplier cost by itself.": "{{count}} modèles à cartes vidéo ne figurent pas ici : leur prix suit de lui-même le coût fournisseur.",
-    "Sold for video cards: nobody pays this price. It follows the supplier cost by itself, so there is nothing to set here. Change how many cards a video takes instead.": "Vendu contre des cartes vidéo : personne ne paie ce prix. Il suit de lui-même le coût fournisseur, il n’y a donc rien à régler ici. Modifiez plutôt le nombre de cartes par vidéo."
+    "Sold for video cards: nobody pays this price. It follows the supplier cost by itself, so there is nothing to set here. Change how many cards a video takes instead.": "Vendu contre des cartes vidéo : personne ne paie ce prix. Il suit de lui-même le coût fournisseur, il n’y a donc rien à régler ici. Modifiez plutôt le nombre de cartes par vidéo.",
+    "The cards filled in are the fewest that keep the margin this model must earn. Change them if you like.": "Les cartes préremplies sont le minimum qui préserve la marge exigée pour ce modèle. Modifiez-les si besoin.",
+    "{{percent}}% of {{count}} orders succeeded": "{{percent}} % de réussite sur {{count}} commandes",
+    "Everyone sees them now": "Tout le monde les voit maintenant",
+    "{{count}} for testers only": "{{count}} réservés aux testeurs",
+    "{{count}} without cards set": "{{count}} sans cartes définies",
+    "{{count}} with issues to handle": "{{count}} avec des problèmes à traiter",
+    "Open {{count}} tested models to everyone": "Ouvrir {{count}} modèles testés à tous",
+    "Show {{count}} models to everyone now?": "Montrer {{count}} modèles à tous maintenant ?"
   }
 }

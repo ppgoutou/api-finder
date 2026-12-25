@@ -10823,6 +10823,14 @@
     "Under the {{floor}} floor": "下限 {{floor}} 未満",
     "Paid with video cards, the same for every group": "ビデオカード払い、全グループ共通",
     "{{count}} video card models are left out: their price follows the supplier cost by itself.": "ビデオカードモデル {{count}} 件はここに表示されません。価格は仕入れ原価に自動で連動します。",
-    "Sold for video cards: nobody pays this price. It follows the supplier cost by itself, so there is nothing to set here. Change how many cards a video takes instead.": "ビデオカードで販売するモデルです。この価格で支払う人はおらず、仕入れ原価に自動で連動するため、ここで設定することはありません。変更するのは動画 1 本あたりのカード枚数です。"
+    "Sold for video cards: nobody pays this price. It follows the supplier cost by itself, so there is nothing to set here. Change how many cards a video takes instead.": "ビデオカードで販売するモデルです。この価格で支払う人はおらず、仕入れ原価に自動で連動するため、ここで設定することはありません。変更するのは動画 1 本あたりのカード枚数です。",
+    "The cards filled in are the fewest that keep the margin this model must earn. Change them if you like.": "このモデルに必要な粗利を保てる最少枚数を入力済みです。変更もできます。",
+    "{{percent}}% of {{count}} orders succeeded": "{{count}} 件中 {{percent}}% 成功",
+    "Everyone sees them now": "全員に公開しました",
+    "{{count}} for testers only": "テスター限定 {{count}} 件",
+    "{{count}} without cards set": "枚数未設定 {{count}} 件",
+    "{{count}} with issues to handle": "問題あり {{count}} 件",
+    "Open {{count}} tested models to everyone": "テスト済みの {{count}} モデルを全員に公開",
+    "Show {{count}} models to everyone now?": "{{count}} モデルを今すぐ全員に公開しますか？"
   }
 }

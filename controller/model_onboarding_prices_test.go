@@ -2292,6 +2292,58 @@ func TestUpstreamPriceCheckListsServingLinesGoneFromTheSupplierList(t *testing.T
 	assert.Zero(t, result.Gone)
 }
 
+func TestGoneLinesOfVideoCardModelsAreHandledByTheCheck(t *testing.T) {
+	modelManagementDB(t, "sqlite", "")
+	require.NoError(t, i18n.Init())
+	cardSetting := operation_setting.GetVideoCardSetting()
+	previousCards := *cardSetting
+	t.Cleanup(func() { *cardSetting = previousCards })
+	*cardSetting = operation_setting.VideoCardSetting{Enabled: true, Pool: map[string]operation_setting.VideoCardPoolModel{
+		"two-card": {Cards: 1}, "one-card": {Cards: 1},
+	}}
+	for _, name := range []string{"one-card", "standard"} {
+		require.NoError(t, (&model.Model{ModelName: name, Status: model.ModelStatusEnabled}).Insert())
+	}
+	status := func(name string) int {
+		t.Helper()
+		var meta model.Model
+		require.NoError(t, model.DB.Where("model_name = ?", name).First(&meta).Error)
+		return meta.Status
+	}
+	off := func(name string, channelID int) bool {
+		return slices.ContainsFunc(model.GetModelRoutes()[name].Lines, func(line model.ModelRouteLine) bool { return line.ChannelID == channelID && line.Off })
+	}
+	priced := model.PricingValues{"ModelPrice": 0.1}
+	lines := map[string][]upstreamModelLine{
+		"two-card": {{ChannelID: 1, ChannelName: "A", Serving: true, Gone: true}, {ChannelID: 2, ChannelName: "B", Serving: true, Latest: priced}},
+		"one-card": {{ChannelID: 1, ChannelName: "A", Serving: true, Gone: true}},
+		"standard": {{ChannelID: 1, ChannelName: "A", Serving: true, Gone: true}},
+	}
+	snapshots := map[string]upstreamPriceSnapshot{"1": {Latest: map[string]map[string]any{"other": priced}}}
+
+	gone := handleGoneCardLines(upstreamGoneLines(lines, snapshots), lines)
+
+	require.Len(t, gone, 3)
+	assert.Equal(t, []string{goneModelUnavailable, "", goneLinePaused}, []string{gone[0].Auto, gone[1].Auto, gone[2].Auto})
+	assert.True(t, off("two-card", 1), "the gone line takes no more requests")
+	assert.Equal(t, model.ModelStatusUnavailable, status("one-card"))
+	assert.Equal(t, model.ModelStatusEnabled, status("standard"), "a standard model waits for review")
+	message, urgent, _ := upstreamGoneNotice(gone, nil)
+	assert.True(t, urgent)
+	assert.Contains(t, message, "two-card（A）：视频卡模型，已自动暂停这条线路，还有 1 条线路在供货")
+	assert.Contains(t, message, "one-card（A）：视频卡模型的唯一线路，已自动标为暂不可用")
+	assert.Contains(t, message, "standard（A）：唯一线路，客户请求会失败")
+	waiting := upstreamGoneLines(lines, snapshots)
+	assert.NotContains(t, waiting, upstreamGoneLine{ModelName: "two-card", ChannelID: 1, ChannelName: "A", OtherLines: 1}, "a paused line is handled")
+	assert.Len(t, waiting, 2)
+
+	// The supplier lists the model again: the line opens by itself.
+	lines["two-card"][0].Gone, lines["two-card"][0].Latest = false, priced
+	handleGoneCardLines(upstreamGoneLines(lines, snapshots), lines)
+	assert.False(t, off("two-card", 1))
+	assert.Empty(t, readOnboardingOption[map[string]string](onboardingCardLinesPausedOption))
+}
+
 func TestUpstreamGoneNoticeAnnouncesEachLineOnce(t *testing.T) {
 	require.NoError(t, i18n.Init())
 	gone := []upstreamGoneLine{

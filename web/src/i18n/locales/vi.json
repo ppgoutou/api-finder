@@ -10823,6 +10823,14 @@
     "Under the {{floor}} floor": "Dưới mức sàn {{floor}}",
     "Paid with video cards, the same for every group": "Trả bằng thẻ video, giống nhau cho mọi nhóm",
     "{{count}} video card models are left out: their price follows the supplier cost by itself.": "{{count}} mô hình thẻ video không nằm ở đây: giá của chúng tự đi theo chi phí nhà cung cấp.",
-    "Sold for video cards: nobody pays this price. It follows the supplier cost by itself, so there is nothing to set here. Change how many cards a video takes instead.": "Bán bằng thẻ video: không ai trả mức giá này. Giá tự đi theo chi phí nhà cung cấp nên không cần đặt ở đây. Hãy đổi số thẻ cho mỗi video."
+    "Sold for video cards: nobody pays this price. It follows the supplier cost by itself, so there is nothing to set here. Change how many cards a video takes instead.": "Bán bằng thẻ video: không ai trả mức giá này. Giá tự đi theo chi phí nhà cung cấp nên không cần đặt ở đây. Hãy đổi số thẻ cho mỗi video.",
+    "The cards filled in are the fewest that keep the margin this model must earn. Change them if you like.": "Số thẻ điền sẵn là mức ít nhất vẫn giữ được biên lợi nhuận mô hình cần đạt. Bạn có thể đổi.",
+    "{{percent}}% of {{count}} orders succeeded": "{{percent}}% trong {{count}} đơn thành công",
+    "Everyone sees them now": "Mọi người đều thấy chúng rồi",
+    "{{count}} for testers only": "{{count}} chỉ dành cho người thử",
+    "{{count}} without cards set": "{{count}} chưa đặt số thẻ",
+    "{{count}} with issues to handle": "{{count}} có vấn đề cần xử lý",
+    "Open {{count}} tested models to everyone": "Mở {{count}} mô hình đã thử cho mọi người",
+    "Show {{count}} models to everyone now?": "Hiển thị {{count}} mô hình cho mọi người ngay?"
   }
 }

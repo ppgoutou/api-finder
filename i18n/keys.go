@@ -143,6 +143,9 @@ const (
 	MsgUpstreamGone           = "upstream_gone.notice"
 	MsgUpstreamGoneBackupLine = "upstream_gone.backup_line"
 	MsgUpstreamGoneOnlyLine   = "upstream_gone.only_line"
+	// A video card model, which the check handles by itself.
+	MsgUpstreamGoneCardPaused      = "upstream_gone.card_paused"
+	MsgUpstreamGoneCardUnavailable = "upstream_gone.card_unavailable"
 	// Gone lines that all still have a backup: a line of the run digest.
 	MsgUpstreamGoneDigest = "upstream_gone.digest"
 )

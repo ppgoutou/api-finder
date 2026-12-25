@@ -350,4 +350,76 @@ describe('models paid with video cards', () => {
       screen.getByRole('button', { name: 'Save cards per video' })
     ).toBeEnabled()
   })
+
+  test('fills in the fewest cards that keep the margin a new model must earn', async () => {
+    const user = userEvent.setup()
+    settings = {
+      ...SETTINGS,
+      models: [
+        {
+          model: 'model-new-card',
+          resolutions: ['720p', '1080p'],
+          // A card brings in 5 yuan: one keeps 40% at 720p, and 1080p needs
+          // three to keep 30%.
+          costs: [
+            { resolution: '720p', low_cny: 3, high_cny: 3 },
+            { resolution: '1080p', low_cny: 9, high_cny: 9 },
+          ],
+          min_margin_percent: 30,
+        },
+      ],
+    }
+    show(<CardModelAddDialog onClose={vi.fn()} />)
+
+    await user.click(await screen.findByRole('combobox', { name: 'Model' }))
+    await user.click(
+      await screen.findByRole('option', { name: /model-new-card/ })
+    )
+    await user.click(screen.getByRole('button', { name: 'Add model' }))
+
+    await waitFor(() =>
+      expect(saved).toEqual([
+        ...SETTINGS.pool,
+        {
+          model: 'model-new-card',
+          cards: 0,
+          resolution_cards: { '720p': 1, '1080p': 3 },
+          testers_only: true,
+        },
+      ])
+    )
+  })
+
+  test('sums up the models and opens the tested ones to everyone after a yes', async () => {
+    const user = userEvent.setup()
+    settings = {
+      ...SETTINGS,
+      pool: [
+        ...SETTINGS.pool,
+        { model: 'model-new-card', cards: 1, testers_only: true },
+        { model: 'model-wait-card', cards: 0, testers_only: true },
+      ],
+    }
+    show(<CardModelsSection />)
+
+    expect(
+      await screen.findByText(
+        '4 models · 2 for testers only · 1 without cards set · 0 with issues to handle'
+      )
+    ).toBeVisible()
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Open 1 tested models to everyone',
+      })
+    )
+    await user.click(screen.getByRole('button', { name: 'Show to everyone' }))
+
+    await waitFor(() =>
+      expect(saved).toEqual([
+        ...SETTINGS.pool,
+        { model: 'model-new-card', cards: 1, testers_only: false },
+        { model: 'model-wait-card', cards: 0, testers_only: true },
+      ])
+    )
+  })
 })

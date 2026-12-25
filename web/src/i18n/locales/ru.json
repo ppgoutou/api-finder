@@ -10823,6 +10823,14 @@
     "Under the {{floor}} floor": "Ниже порога {{floor}}",
     "Paid with video cards, the same for every group": "Оплата видеокартами, одинаково для всех групп",
     "{{count}} video card models are left out: their price follows the supplier cost by itself.": "{{count}} моделей за видеокарты здесь нет: их цена сама следует за себестоимостью поставщика.",
-    "Sold for video cards: nobody pays this price. It follows the supplier cost by itself, so there is nothing to set here. Change how many cards a video takes instead.": "Продаётся за видеокарты: эту цену никто не платит. Она сама следует за себестоимостью поставщика, настраивать здесь нечего. Меняйте число карт за видео."
+    "Sold for video cards: nobody pays this price. It follows the supplier cost by itself, so there is nothing to set here. Change how many cards a video takes instead.": "Продаётся за видеокарты: эту цену никто не платит. Она сама следует за себестоимостью поставщика, настраивать здесь нечего. Меняйте число карт за видео.",
+    "The cards filled in are the fewest that keep the margin this model must earn. Change them if you like.": "Подставлено наименьшее число карт, при котором сохраняется требуемая маржа модели. Можно изменить.",
+    "{{percent}}% of {{count}} orders succeeded": "Успешно {{percent}}% из {{count}} заказов",
+    "Everyone sees them now": "Теперь их видят все",
+    "{{count}} for testers only": "Только для тестировщиков: {{count}}",
+    "{{count}} without cards set": "Без заданных карт: {{count}}",
+    "{{count}} with issues to handle": "С проблемами: {{count}}",
+    "Open {{count}} tested models to everyone": "Открыть всем протестированные модели: {{count}}",
+    "Show {{count}} models to everyone now?": "Показать всем {{count}} моделей сейчас?"
   }
 }

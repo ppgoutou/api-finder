@@ -1288,7 +1288,7 @@ func checkUpstreamPricesOf(ctx context.Context, only []string) (upstreamPriceChe
 	// The rises of card models are handled already; the notice still tells
 	// once what their cards keep at the new cost.
 	notifyUpstreamCostRises(slices.Concat(rises, followed), snapshots)
-	gone := upstreamGoneLines(lines, snapshots)
+	gone := handleGoneCardLines(upstreamGoneLines(lines, snapshots), lines)
 	notifyUpstreamGoneLines(gone)
 	syncUpstreamPromptLimits(rows, snapshots)
 	restoreUpstreamUnavailableModels(lines)
