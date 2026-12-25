@@ -10866,6 +10866,10 @@
     "Switching between the two": "Đổi qua lại",
     "Balance cannot buy video cards": "Không dùng số dư để mua thẻ video được",
     "Cards cannot be turned into balance or refunded": "Thẻ không đổi thành số dư và không hoàn tiền",
-    "Open Model Square": "Mở trang Mô hình"
+    "Open Model Square": "Mở trang Mô hình",
+    "One pack of cards plays every model on this page.": "Một gói thẻ dùng được cho mọi mô hình trên trang này.",
+    "From {{count}} per video": "Từ {{count}} thẻ mỗi video",
+    "Length costs nothing extra": "Video dài hơn không tốn thêm",
+    "Failed videos give the cards back": "Video lỗi được hoàn thẻ"
   }
 }

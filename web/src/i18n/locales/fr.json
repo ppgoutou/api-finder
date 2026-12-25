@@ -10866,6 +10866,10 @@
     "Switching between the two": "Passer de l'un à l'autre",
     "Balance cannot buy video cards": "Le solde ne permet pas d'acheter des cartes vidéo",
     "Cards cannot be turned into balance or refunded": "Les cartes ne sont ni convertibles en solde ni remboursables",
-    "Open Model Square": "Ouvrir la place des modèles"
+    "Open Model Square": "Ouvrir la place des modèles",
+    "One pack of cards plays every model on this page.": "Un lot de cartes donne accès à tous les modèles de cette page.",
+    "From {{count}} per video": "Dès {{count}} carte par vidéo",
+    "Length costs nothing extra": "La durée ne coûte rien de plus",
+    "Failed videos give the cards back": "Cartes rendues si la vidéo échoue"
   }
 }

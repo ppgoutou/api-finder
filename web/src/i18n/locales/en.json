@@ -10866,6 +10866,10 @@
     "Switching between the two": "Switching between the two",
     "Balance cannot buy video cards": "Balance cannot buy video cards",
     "Cards cannot be turned into balance or refunded": "Cards cannot be turned into balance or refunded",
-    "Open Model Square": "Open Model Square"
+    "Open Model Square": "Open Model Square",
+    "One pack of cards plays every model on this page.": "One pack of cards plays every model on this page.",
+    "From {{count}} per video": "From {{count}} card per video",
+    "Length costs nothing extra": "Length costs nothing extra",
+    "Failed videos give the cards back": "Failed videos give the cards back"
   }
 }
