@@ -28,7 +28,13 @@ import { useSystemConfigStore } from '@/stores/system-config-store'
 import type { User } from '../types'
 import { DataTableRowActions } from './data-table-row-actions'
 import { UserQuotaCell } from './user-quota-cell'
-import { LoginCell, SourceCell, UserCell } from './users-cells'
+import {
+  LoginCell,
+  RegisterIpCell,
+  RiskCell,
+  SourceCell,
+  UserCell,
+} from './users-cells'
 
 export function useUsersColumns(): ColumnDef<User>[] {
   const { t, i18n } = useTranslation()
@@ -83,6 +89,22 @@ export function useUsersColumns(): ColumnDef<User>[] {
         size: 190,
         enableSorting: false,
         meta: { mobileOrder: 30 },
+      },
+      {
+        id: 'register_ip',
+        header: t('Sign-up IP'),
+        cell: ({ row }) => <RegisterIpCell user={row.original} />,
+        size: 170,
+        enableSorting: false,
+        meta: { mobileOrder: 32 },
+      },
+      {
+        id: 'risk',
+        header: t('Risk'),
+        cell: ({ row }) => <RiskCell user={row.original} />,
+        size: 90,
+        enableSorting: false,
+        meta: { mobileOrder: 34 },
       },
       {
         accessorKey: 'last_login_at',

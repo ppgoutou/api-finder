@@ -290,6 +290,7 @@ func Register(c *gin.Context) {
 		InviterId:       inviterId,
 		Role:            common.RoleCommonUser, // 明确设置角色为普通用户
 		RegisterCountry: common.VisitorCountry(c),
+		RegisterIP:      common.VisitorIP(c),
 	}
 	if common.EmailVerificationEnabled {
 		cleanUser.Email = user.Email
@@ -436,6 +437,10 @@ func GetUser(c *gin.Context) {
 	user.AffRebateEarnedQuota = rebates.EarnedQuota
 	user.AffRebatePendingQuota = rebates.PendingQuota
 	if err := model.FillInviteInfo([]*model.User{user}); err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	if err := model.FillRegisterIPRisk([]*model.User{user}); err != nil {
 		common.ApiError(c, err)
 		return
 	}

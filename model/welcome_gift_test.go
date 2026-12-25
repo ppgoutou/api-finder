@@ -351,3 +351,80 @@ func TestTestCreditGrantedBeforeExpiryGetsFullValidity(t *testing.T) {
 	assert.Equal(t, 70, quota)
 	assert.Equal(t, again.ExpiresAt, expiresAt)
 }
+
+func TestSecondAccountFromOneRegisterIPIsARiskAndGetsNoGift(t *testing.T) {
+	setupWelcomeGiftTest(t, oneDayVip)
+	first := insertWelcomeGiftUser(t, 741, "default", welcomeGiftStart+10)
+	second := insertWelcomeGiftUser(t, 740, "default", welcomeGiftStart+20)
+	other := insertWelcomeGiftUser(t, 742, "default", welcomeGiftStart+30)
+	unknown := insertWelcomeGiftUser(t, 743, "default", welcomeGiftStart+40)
+	for user, ip := range map[*User]string{first: "198.51.100.7", second: "198.51.100.7", other: "8.8.8.8"} {
+		require.NoError(t, DB.Model(user).UpdateColumn("register_ip", ip).Error)
+		user.RegisterIP = ip
+	}
+	// The first account of an address stays first after it is deleted.
+	require.NoError(t, DB.Delete(first).Error)
+
+	users := []*User{first, second, other, unknown}
+	require.NoError(t, FillRegisterIPRisk(users))
+	assert.False(t, first.RegisterIPRisk, "the earliest sign-up of an address is not a risk, whatever its id")
+	assert.True(t, second.RegisterIPRisk)
+	assert.False(t, other.RegisterIPRisk)
+	assert.False(t, unknown.RegisterIPRisk, "an account with no recorded address is not a risk")
+
+	_, eligible, err := WelcomeGiftStatus(other)
+	require.NoError(t, err)
+	assert.True(t, eligible)
+	_, eligible, err = WelcomeGiftStatus(second)
+	require.NoError(t, err)
+	assert.False(t, eligible)
+	_, err = DrawWelcomeGift(second.Id, "198.51.100.7")
+	require.ErrorIs(t, err, ErrWelcomeGiftUnavailable)
+	var draws int64
+	require.NoError(t, DB.Model(&WelcomeGiftDraw{}).Where("user_id = ?", second.Id).Count(&draws).Error)
+	assert.Zero(t, draws)
+
+	found, total, err := SearchUsers("198.51.100.7", "", nil, nil, 0, 10)
+	require.NoError(t, err)
+	assert.EqualValues(t, 2, total)
+	for _, user := range found {
+		assert.Equal(t, user.Id == second.Id, user.RegisterIPRisk)
+	}
+}
+
+func TestBackfillRegisterIPsUsesTheFirstSignInWithinADay(t *testing.T) {
+	setupWelcomeGiftTest(t)
+	require.NoError(t, LOG_DB.AutoMigrate(&AuditLog{}))
+	t.Cleanup(func() {
+		LOG_DB.Exec("DELETE FROM audit_logs")
+		DB.Where(&Option{Key: registerIPBackfilledKey}).Delete(&Option{})
+	})
+	signIn := func(event string, userId int, at int64, ip string) {
+		require.NoError(t, LOG_DB.Create(&AuditLog{EventId: event, UserId: userId, CreatedAt: at, Category: AuditCategoryLogin, Ip: ip}).Error)
+	}
+	prompt := insertWelcomeGiftUser(t, 750, "default", welcomeGiftStart)
+	signIn("backfill-1", prompt.Id, welcomeGiftStart+5, "172.69.1.1") // a Cloudflare edge
+	signIn("backfill-2", prompt.Id, welcomeGiftStart+60, "2001:db8:1:2:3:4:5:6")
+	signIn("backfill-3", prompt.Id, welcomeGiftStart+90, "9.9.9.9")
+	late := insertWelcomeGiftUser(t, 751, "default", welcomeGiftStart)
+	signIn("backfill-4", late.Id, welcomeGiftStart+25*3600, "9.9.9.9")
+	known := insertWelcomeGiftUser(t, 752, "default", welcomeGiftStart)
+	require.NoError(t, DB.Model(known).UpdateColumn("register_ip", "1.1.1.1").Error)
+	signIn("backfill-5", known.Id, welcomeGiftStart+5, "9.9.9.9")
+
+	BackfillRegisterIPs()
+
+	registerIP := func(id int) string {
+		var user User
+		require.NoError(t, DB.First(&user, id).Error)
+		return user.RegisterIP
+	}
+	assert.Equal(t, "2001:db8:1:2::/64", registerIP(prompt.Id))
+	assert.Empty(t, registerIP(late.Id), "a sign-in a day after sign-up says nothing about the sign-up address")
+	assert.Equal(t, "1.1.1.1", registerIP(known.Id))
+
+	// It runs once: a later start fills nothing more.
+	signIn("backfill-6", late.Id, welcomeGiftStart+10, "9.9.9.9")
+	BackfillRegisterIPs()
+	assert.Empty(t, registerIP(late.Id))
+}

@@ -83,6 +83,31 @@ export function UserCell(props: { user: User }) {
   )
 }
 
+export function RegisterIpCell(props: { user: User }) {
+  if (!props.user.register_ip) {
+    return <span className='text-muted-foreground text-sm'>—</span>
+  }
+  return (
+    <LongText className='max-w-[220px] font-mono text-sm tabular-nums'>
+      {props.user.register_ip}
+    </LongText>
+  )
+}
+
+/** Risk marks the second and later accounts signed up from one IP. */
+export function RiskCell(props: { user: User }) {
+  const { t } = useTranslation()
+  const risk = props.user.register_ip_risk === true
+  return (
+    <StatusBadge
+      label={risk ? t('Risk') : t('Normal')}
+      variant={risk ? 'danger' : 'success'}
+      copyable={false}
+      className='font-normal'
+    />
+  )
+}
+
 export function SourceCell(props: { user: User; locale: string | undefined }) {
   const { t } = useTranslation()
   const { user } = props

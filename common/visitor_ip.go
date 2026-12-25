@@ -54,13 +54,34 @@ func RealClientIP(c *gin.Context) string {
 // connections: an IPv6 address is cut to its /64, the block one subscriber
 // usually gets.
 func VisitorIP(c *gin.Context) string {
-	ip := RealClientIP(c)
+	return VisitorBlock(RealClientIP(c))
+}
+
+// VisitorBlock returns the address block that stands for one visitor: an
+// IPv4 address as it is, an IPv6 address cut to its /64.
+func VisitorBlock(ip string) string {
 	addr, err := netip.ParseAddr(ip)
 	if err != nil || !addr.Is6() {
 		return ip
 	}
 	block, _ := addr.Prefix(64)
 	return block.String()
+}
+
+// IsCloudflareIP reports whether ip is an address Cloudflare connects from,
+// which says nothing about the visitor behind it.
+func IsCloudflareIP(ip string) bool {
+	addr, err := netip.ParseAddr(ip)
+	if err != nil {
+		return false
+	}
+	addr = addr.Unmap()
+	for _, prefix := range cloudflareRanges {
+		if prefix.Contains(addr) {
+			return true
+		}
+	}
+	return false
 }
 
 // VisitorCountry returns the two-letter country Cloudflare places the visitor

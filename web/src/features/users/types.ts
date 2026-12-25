@@ -61,6 +61,9 @@ export const userSchema = z.object({
   updated_at: z.number().optional(),
   last_login_at: z.number().optional(),
   register_country: z.string().nullable().optional(),
+  register_ip: z.string().nullable().optional(),
+  // True when an earlier account signed up from the same IP.
+  register_ip_risk: z.boolean().optional(),
   DeletedAt: z.any().nullable().optional(),
   remark: z.string().optional(),
   // Filled only by the detail request.
