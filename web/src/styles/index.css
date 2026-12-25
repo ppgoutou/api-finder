@@ -2319,6 +2319,14 @@ For commercial licensing, please contact support@quantumnous.com
   max-width: 14px;
   height: auto;
 }
+/* The card face filled with the colours of its edge, for the smallest sizes. */
+.card-glyph-bright {
+  border-width: 0;
+  border-radius: 4px;
+  background: linear-gradient(125deg, #38bdf8, #6366f1 48%, #c026d3);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28);
+  color: #fff;
+}
 /* The way from the plaza to the video cards, in the colours of the card. */
 .video-card-entry {
   border: 1.5px solid transparent;

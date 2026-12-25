@@ -26,6 +26,8 @@ type BaseNavItem = {
   badge?: string
   /** A short mark drawn right after the title, such as "Beta". */
   tag?: string
+  /** Draws the tag filled, for something just launched. */
+  tagTone?: 'new'
   icon?: React.ElementType
   activeUrls?: (LinkProps['to'] | (string & {}))[]
   /** Every page below this path also marks the item as open. */
@@ -107,4 +109,6 @@ export type TopNavLink = {
   external?: boolean
   /** A short mark drawn after the title, such as "Beta". */
   badge?: string
+  /** Draws the mark filled, for something just launched. */
+  badgeTone?: 'new'
 }

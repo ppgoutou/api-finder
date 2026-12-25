@@ -408,7 +408,9 @@ export function PublicHeader(props: PublicHeaderProps) {
                   style={transitionStyle}
                 >
                   {t(link.title)}
-                  {link.badge && <NavTag>{link.badge}</NavTag>}
+                  {link.badge && (
+                    <NavTag tone={link.badgeTone}>{link.badge}</NavTag>
+                  )}
                 </Link>
               )
             })}

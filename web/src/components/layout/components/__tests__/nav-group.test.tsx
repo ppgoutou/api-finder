@@ -101,6 +101,27 @@ describe('foldable sidebar group', () => {
     expect(link).toHaveTextContent('Fun video cardsBeta3')
   })
 
+  it('draws a NEW tag after the title of a link without a count', () => {
+    render(
+      <SidebarProvider>
+        <NavGroup
+          title='Creation'
+          items={[
+            {
+              title: 'Video cards',
+              url: '/video-cards',
+              tag: 'NEW',
+              tagTone: 'new',
+            },
+          ]}
+        />
+      </SidebarProvider>
+    )
+
+    const link = screen.getByRole('link', { name: /Video cards/ })
+    expect(link).toHaveTextContent('Video cardsNEW')
+  })
+
   it('stays open while one of its pages is shown', () => {
     location.href = '/keys'
     renderGroup(false)

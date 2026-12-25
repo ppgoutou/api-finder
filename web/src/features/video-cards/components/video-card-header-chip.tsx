@@ -49,7 +49,7 @@ export function VideoCardHeaderChip(props: {
         count: cards.cards,
       })}
     >
-      <CardGlyph className='h-3.5 w-5' />
+      <CardGlyph bright className='h-3.5 w-5' />
       <span className='tabular-nums'>{cards.cards}</span>
     </Button>
   )

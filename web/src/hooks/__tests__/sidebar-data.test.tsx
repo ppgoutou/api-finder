@@ -31,6 +31,11 @@ vi.mock('@/features/usage-logs/api', () => ({
   getUserTaskLogs: vi.fn(async () => ({ data: { items: [] } })),
 }))
 
+const videoCards = vi.hoisted(() => ({ open: false, testing: true, cards: 3 }))
+vi.mock('@/features/video-cards/hooks/use-video-cards', () => ({
+  useVideoCards: () => videoCards,
+}))
+
 function renderSidebarData() {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -90,6 +95,27 @@ describe('useSidebarData dashboard entry', () => {
   it('opens model analytics for regular users', () => {
     signInWithRole(ROLE.USER)
     expect(dashboardEntry().url).toBe('/dashboard/models')
+  })
+})
+
+describe('useSidebarData video cards entry', () => {
+  it('marks the video cards entry NEW and shows no card count once open to all', () => {
+    videoCards.open = true
+    videoCards.testing = false
+    const entry = () =>
+      renderSidebarData()
+        .result.current.navGroups.flatMap((group) => group.items)
+        .find((item) => item.url === '/video-cards')
+
+    expect(entry()).toMatchObject({ tag: 'NEW', tagTone: 'new' })
+    expect(entry()?.badge).toBeUndefined()
+
+    videoCards.testing = true
+    expect(entry()).toMatchObject({ tag: 'Beta', tagTone: undefined })
+    expect(entry()?.badge).toBeUndefined()
+
+    videoCards.open = false
+    expect(entry()).toBeUndefined()
   })
 })
 
