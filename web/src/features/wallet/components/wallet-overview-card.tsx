@@ -50,7 +50,6 @@ import { BalanceCard } from './balance-card'
 import { GettingStartedChecklist } from './getting-started-checklist'
 import { SpendChart } from './spend-chart'
 import { UsagePanel } from './usage-panel'
-import { VipCard } from './vip-card'
 import { WalletCardPair } from './wallet-card'
 
 interface WalletOverviewCardProps {
@@ -458,8 +457,8 @@ function VipProgressPanel(props: {
 }
 
 /**
- * A VIP member's wallet: the membership is a card like the balance, and usage
- * has a panel of its own. Beside the balance when nothing above shows it.
+ * A VIP member's wallet: the balance card is the VIP card too, and usage has a
+ * panel of its own. Usage alone when the balance is shown above.
  */
 function VipOverview(
   props: WalletOverviewCardProps & { membership: MembershipInfo }
@@ -474,34 +473,22 @@ function VipOverview(
       averageQuota={props.spendAverageQuota}
     />
   )
-  const vip = (
-    <VipCard membership={props.membership} savings={props.vipSavings} />
-  )
+  if (props.balanceShownAbove) return usage
 
-  if (props.balanceShownAbove) {
-    return (
-      <WalletCardPair>
-        {vip}
-        {usage}
-      </WalletCardPair>
-    )
-  }
   return (
-    <>
-      <WalletCardPair>
-        <BalanceCard
-          quota={props.user?.quota ?? 0}
-          outlook={{
-            usedQuota,
-            averageQuota: props.spendAverageQuota,
-            testCredit: props.testCredit,
-          }}
-          onTopUp={props.onTopUp}
-          onRedeem={props.onRedeem}
-        />
-        {vip}
-      </WalletCardPair>
+    <WalletCardPair>
+      <BalanceCard
+        quota={props.user?.quota ?? 0}
+        outlook={{
+          usedQuota,
+          averageQuota: props.spendAverageQuota,
+          testCredit: props.testCredit,
+        }}
+        vip={{ membership: props.membership, savings: props.vipSavings }}
+        onTopUp={props.onTopUp}
+        onRedeem={props.onRedeem}
+      />
       {usage}
-    </>
+    </WalletCardPair>
   )
 }
