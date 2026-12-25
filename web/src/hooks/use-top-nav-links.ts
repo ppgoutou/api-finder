@@ -94,7 +94,7 @@ export function useTopNavLinks(options?: TopNavLinkOptions): TopNavLink[] {
     // An account in the card pool gets one more entry, still in testing.
     if (videoCards.open) {
       links.push({
-        title: t('Fun video cards'),
+        title: t('Video cards'),
         href: '/video-cards',
         badge: t('Beta'),
       })

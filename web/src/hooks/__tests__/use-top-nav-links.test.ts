@@ -49,7 +49,7 @@ describe('useTopNavLinks', () => {
     videoCards.open = true
     expect(products()).toEqual([
       ['Model Square', '/pricing', undefined],
-      ['Fun video cards', '/video-cards', 'Beta'],
+      ['Video cards', '/video-cards', 'Beta'],
     ])
     videoCards.open = false
   })
