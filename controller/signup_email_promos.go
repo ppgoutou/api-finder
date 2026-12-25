@@ -21,13 +21,15 @@ func signupEmailPromos(lang string, now int64) string {
 
 	gift := operation_setting.GetWelcomeGiftSetting()
 	if gift.OpenAt(now, now) {
-		maxDays, maxCredit := 0, 0.0
-		for _, prize := range gift.DrawablePrizes(true) {
+		maxDays, maxCredit, maxCards := 0, 0.0, 0
+		for _, prize := range gift.DrawablePrizes(true, operation_setting.GetVideoCardSetting().OpenToEveryone()) {
 			switch prize.Kind {
 			case operation_setting.WelcomeGiftPrizeVip:
 				maxDays = max(maxDays, prize.VipDays)
 			case operation_setting.WelcomeGiftPrizeCredit:
 				maxCredit = max(maxCredit, prize.CreditCNY)
+			case operation_setting.WelcomeGiftPrizeCards:
+				maxCards = max(maxCards, prize.Cards)
 			}
 		}
 		switch {
@@ -40,6 +42,9 @@ func signupEmailPromos(lang string, now int64) string {
 		case maxDays > 0:
 			items = append(items, i18n.Translate(lang, i18n.MsgEmailPromoGiftVip, map[string]any{
 				"Days": maxDays}))
+		}
+		if maxCards > 0 {
+			items = append(items, i18n.Translate(lang, i18n.MsgEmailPromoGiftCards, map[string]any{"Cards": maxCards}))
 		}
 	}
 

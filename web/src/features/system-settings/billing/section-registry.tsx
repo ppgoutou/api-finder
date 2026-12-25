@@ -261,6 +261,9 @@ const BILLING_SECTIONS = [
             settings['welcome_gift_setting.credit_email_domains'],
           creditIPDays: settings['welcome_gift_setting.credit_ip_days'],
           creditDailyCNY: settings['welcome_gift_setting.credit_daily_cny'],
+          cardDailyLimit: settings['welcome_gift_setting.card_daily_limit'],
+          creditValidDays: settings['welcome_gift_setting.credit_valid_days'],
+          cardValidDays: settings['welcome_gift_setting.card_valid_days'],
         }}
       />
     ),

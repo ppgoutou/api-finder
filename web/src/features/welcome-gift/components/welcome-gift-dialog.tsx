@@ -20,6 +20,7 @@ import {
   Cancel01Icon,
   CrownIcon,
   SnowIcon,
+  Video01Icon,
   Wallet01Icon,
 } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
@@ -87,15 +88,23 @@ export function WelcomeGiftDialog(props: WelcomeGiftDialogProps) {
           days: prize.validDays,
         })
       : t('The credit is in your wallet. Try any model with it.')
+  } else if (prize?.kind === 'cards') {
+    prizeTitle = t('{{count}} video cards', { count: prize.cards })
+    prizeText = prize.validDays
+      ? t('The cards are in your account. Use them within {{days}} days.', {
+          days: prize.validDays,
+        })
+      : t('The cards are in your account. Make videos with them.')
   } else if (empty) {
     prizeTitle = t('No prize this time')
     prizeText = t('Thanks for taking part. Merry Christmas and happy creating!')
   }
   let prizeIcon = Wallet01Icon
   if (prize?.kind === 'vip') prizeIcon = CrownIcon
+  if (prize?.kind === 'cards') prizeIcon = Video01Icon
   if (empty) prizeIcon = SnowIcon
   let title = t('A welcome gift for you')
-  let description = t('Open the box to draw VIP days or test credit.')
+  let description = t('Open the box to draw your welcome gift.')
   if (stage === 'revealed') {
     title = empty ? t('Thanks for taking part') : t('You got a gift!')
     description = empty
@@ -180,7 +189,9 @@ export function WelcomeGiftDialog(props: WelcomeGiftDialogProps) {
               className='wg-prize-action relative mt-2 w-full'
               onClick={() => props.onUsePrize?.(prize)}
             >
-              {t('Make my first video')}
+              {prize.kind === 'cards'
+                ? t('Use my video cards')
+                : t('Make my first video')}
             </Button>
           ) : (
             <p

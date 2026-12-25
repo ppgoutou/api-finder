@@ -17,11 +17,12 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useRouterState } from '@tanstack/react-router'
+import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 
 import { MEMBERSHIP_QUERY_KEY } from '@/features/membership/hooks/use-membership'
 import { vipCelebrationKey } from '@/features/membership/lib/vip-celebration'
+import { VIDEO_CARDS_QUERY_KEY } from '@/features/video-cards/api'
 import { trackEvent } from '@/lib/analytics'
 import { formatQuotaWithCurrency } from '@/lib/currency'
 import { handleServerError } from '@/lib/handle-server-error'
@@ -46,6 +47,7 @@ function dismissedKey(userId: number): string {
 export function WelcomeGift() {
   const userId = useAuthStore((state) => state.auth.user?.id ?? 0)
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
   const firstVideo = useFirstVideoOffer()
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
@@ -90,6 +92,18 @@ export function WelcomeGift() {
         return { kind: 'vip', days: drawn.vip_days }
       }
       if (drawn.kind === 'none') return { kind: 'none' }
+      if (drawn.kind === 'cards') {
+        void queryClient.invalidateQueries({
+          queryKey: VIDEO_CARDS_QUERY_KEY,
+        })
+        return {
+          kind: 'cards',
+          cards: drawn.cards ?? 0,
+          validDays: drawn.cards_expires_at
+            ? Math.round((drawn.cards_expires_at - drawn.created_at) / 86400)
+            : undefined,
+        }
+      }
       void queryClient.invalidateQueries({ queryKey: ['wallet'] })
       return {
         kind: 'credit',
@@ -124,8 +138,13 @@ export function WelcomeGift() {
         open={open}
         onDraw={draw}
         onClose={close}
-        onUsePrize={() => {
+        onUsePrize={(prize) => {
           close()
+          if (prize.kind === 'cards') {
+            // Cards pay for the card models, not for the sample first video.
+            void navigate({ to: '/video-cards' })
+            return
+          }
           // The creation page shows the sample first video and its price.
           firstVideo.visit('gift_box')
         }}

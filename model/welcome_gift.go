@@ -44,9 +44,13 @@ type WelcomeGiftDraw struct {
 	// address for a while.
 	IP        string `json:"-" gorm:"column:ip;type:varchar(64);not null;default:'';index"`
 	CreatedAt int64  `json:"created_at" gorm:"bigint"`
-	// CreditExpiresAt tells the winner of a credit prize when it expires. It
-	// is set on the draw itself only; the test credit record keeps it.
+	// Cards is how many video cards a cards prize handed out.
+	Cards int `json:"cards" gorm:"not null;default:0"`
+	// CreditExpiresAt and CardsExpiresAt tell the winner of a credit or cards
+	// prize when it expires. They are set on the draw itself only; the test
+	// credit record and the card batch keep them.
 	CreditExpiresAt int64 `json:"credit_expires_at,omitempty" gorm:"-"`
+	CardsExpiresAt  int64 `json:"cards_expires_at,omitempty" gorm:"-"`
 }
 
 // welcomeGiftVipGroup returns the VIP group a user in a standard group can be
@@ -87,7 +91,7 @@ func WelcomeGiftStatus(user *User) (draw *WelcomeGiftDraw, eligible bool, err er
 	if err = FillRegisterIPRisk([]*User{user}); err != nil || user.RegisterIPRisk {
 		return nil, false, err
 	}
-	return nil, len(setting.DrawablePrizes(welcomeGiftVipGroup(user.Group) != "")) > 0, nil
+	return nil, len(setting.DrawablePrizes(welcomeGiftVipGroup(user.Group) != "", VideoCardsOpenTo(user.Id))) > 0, nil
 }
 
 // pickWelcomeGiftPrize draws by each prize's chance out of 100; roll is in
@@ -108,50 +112,73 @@ func pickWelcomeGiftPrize(prizes []operation_setting.WelcomeGiftPrize, roll floa
 	return operation_setting.WelcomeGiftPrize{}, false
 }
 
-// welcomeGiftCreditBlock returns why this draw may not win credit, or "" when
-// it may: the email domain is not on the list, the IP already won credit
-// recently, or the credit handed out in the last 24 hours reached the cap.
-func welcomeGiftCreditBlock(user *User, ip string, now int64) (string, error) {
+// welcomeGiftPrizesFor leaves out the credit and cards prizes this draw may
+// not win, and says why when it left any out. Both cost money, so neither
+// goes to an email domain off the list or to an IP address that won one of
+// them recently. Credit stops once the last 24 hours handed out the cap, and
+// a cards prize is left out when it would take the cards of the last 24 hours
+// past theirs.
+func welcomeGiftPrizesFor(user *User, ip string, now int64, prizes []operation_setting.WelcomeGiftPrize) ([]operation_setting.WelcomeGiftPrize, string, error) {
 	setting := operation_setting.GetWelcomeGiftSetting()
+	paidKinds := []string{operation_setting.WelcomeGiftPrizeCredit, operation_setting.WelcomeGiftPrizeCards}
+	withoutPaid := func(reason string) ([]operation_setting.WelcomeGiftPrize, string, error) {
+		kept := slices.DeleteFunc(slices.Clone(prizes), func(prize operation_setting.WelcomeGiftPrize) bool {
+			return slices.Contains(paidKinds, prize.Kind)
+		})
+		if len(kept) == len(prizes) {
+			reason = ""
+		}
+		return kept, reason, nil
+	}
 	if !setting.CreditEmailAllowed(user.Email) {
 		var bindings int64
 		if err := DB.Model(&UserOAuthBinding{}).Where("user_id = ?", user.Id).Count(&bindings).Error; err != nil {
-			return "", err
+			return nil, "", err
 		}
 		if bindings == 0 {
-			return "email", nil
+			return withoutPaid("email")
 		}
 	}
 	if setting.CreditIPDays > 0 && ip != "" {
 		var sameIP int64
 		err := DB.Model(&WelcomeGiftDraw{}).
-			Where("ip = ? AND kind = ? AND created_at >= ?", ip, operation_setting.WelcomeGiftPrizeCredit, now-int64(setting.CreditIPDays)*24*3600).
+			Where("ip = ? AND kind IN ? AND created_at >= ?", ip, paidKinds, now-int64(setting.CreditIPDays)*24*3600).
 			Count(&sameIP).Error
 		if err != nil {
-			return "", err
+			return nil, "", err
 		}
 		if sameIP > 0 {
-			return "ip", nil
+			return withoutPaid("ip")
 		}
 	}
-	if setting.CreditDailyCNY > 0 {
-		var handedOut float64
-		err := DB.Model(&WelcomeGiftDraw{}).
-			Where("kind = ? AND created_at >= ?", operation_setting.WelcomeGiftPrizeCredit, now-24*3600).
-			Select("COALESCE(SUM(credit_cny), 0)").Scan(&handedOut).Error
-		if err != nil {
-			return "", err
-		}
-		if handedOut >= setting.CreditDailyCNY {
-			return "daily cap", nil
-		}
+	var handedOut struct {
+		Credit float64
+		Cards  int
 	}
-	return "", nil
+	err := DB.Model(&WelcomeGiftDraw{}).
+		Where("kind IN ? AND created_at >= ?", paidKinds, now-24*3600).
+		Select("COALESCE(SUM(credit_cny), 0) AS credit, COALESCE(SUM(cards), 0) AS cards").Scan(&handedOut).Error
+	if err != nil {
+		return nil, "", err
+	}
+	kept := slices.DeleteFunc(slices.Clone(prizes), func(prize operation_setting.WelcomeGiftPrize) bool {
+		switch prize.Kind {
+		case operation_setting.WelcomeGiftPrizeCredit:
+			return setting.CreditDailyCNY > 0 && handedOut.Credit >= setting.CreditDailyCNY
+		case operation_setting.WelcomeGiftPrizeCards:
+			return setting.CardDailyLimit > 0 && handedOut.Cards+prize.Cards > setting.CardDailyLimit
+		}
+		return false
+	})
+	if len(kept) == len(prizes) {
+		return kept, "", nil
+	}
+	return kept, "daily cap", nil
 }
 
 // DrawWelcomeGift runs a user's one draw and hands out the prize in the same
-// transaction that records the draw. A draw that may not win credit draws
-// among the VIP prizes alone, so it still wins one when there is one.
+// transaction that records the draw. A draw that may not win some of the
+// prizes draws among the others alone, so it still wins one when there is one.
 func DrawWelcomeGift(userId int, ip string) (*WelcomeGiftDraw, error) {
 	user, err := GetUserById(userId, false)
 	if err != nil {
@@ -168,24 +195,21 @@ func DrawWelcomeGift(userId int, ip string) (*WelcomeGiftDraw, error) {
 		return nil, ErrWelcomeGiftUnavailable
 	}
 	vipGroup := welcomeGiftVipGroup(user.Group)
-	prizes := operation_setting.GetWelcomeGiftSetting().DrawablePrizes(vipGroup != "")
 	now := GetDBTimestamp()
 	roll := welcomeGiftRoll()
-	block, err := welcomeGiftCreditBlock(user, ip, now)
+	prizes, block, err := welcomeGiftPrizesFor(user, ip, now,
+		operation_setting.GetWelcomeGiftSetting().DrawablePrizes(vipGroup != "", VideoCardsOpenTo(userId)))
 	if err != nil {
 		return nil, err
 	}
 	if block != "" {
-		prizes = slices.DeleteFunc(prizes, func(prize operation_setting.WelcomeGiftPrize) bool {
-			return prize.Kind == operation_setting.WelcomeGiftPrizeCredit
-		})
 		total := 0.0
 		for _, prize := range prizes {
 			total += prize.Chance()
 		}
-		// Spread the roll over the VIP prizes only.
+		// Spread the roll over the prizes that are left.
 		roll = roll * min(total, 100) / 100
-		common.SysLog(common.LogText("welcome gift for user %d drew without credit: %s", userId, block))
+		common.SysLog(common.LogText("welcome gift for user %d drew without some prizes: %s", userId, block))
 	}
 	prize, won := pickWelcomeGiftPrize(prizes, roll)
 
@@ -196,6 +220,8 @@ func DrawWelcomeGift(userId int, ip string) (*WelcomeGiftDraw, error) {
 		err = DB.Create(draw).Error
 	case prize.Kind == operation_setting.WelcomeGiftPrizeCredit:
 		err = drawWelcomeGiftCredit(draw, prize)
+	case prize.Kind == operation_setting.WelcomeGiftPrizeCards:
+		err = drawWelcomeGiftCards(draw, prize)
 	default:
 		err = drawWelcomeGiftVip(draw, prize, user.Group, vipGroup)
 	}
@@ -217,7 +243,7 @@ func drawWelcomeGiftCredit(draw *WelcomeGiftDraw, prize operation_setting.Welcom
 	}
 	draw.CreditCNY = cny.InexactFloat64()
 	draw.Quota = quota
-	draw.CreditExpiresAt = draw.CreatedAt + testCreditValidSeconds
+	draw.CreditExpiresAt = draw.CreatedAt + operation_setting.GetWelcomeGiftSetting().CreditValidSeconds()
 	_, err = adjustUserQuota(draw.UserId, common.RoleRootUser, "add", quota, func(tx *gorm.DB, user *User) error {
 		if err := tx.Create(draw).Error; err != nil {
 			return err
@@ -230,6 +256,27 @@ func drawWelcomeGiftCredit(draw *WelcomeGiftDraw, prize operation_setting.Welcom
 		return err
 	}
 	RecordLog(draw.UserId, LogTypeSystem, common.NewMessage("Welcome gift: {{amount}} yuan of test credit was added to your wallet", map[string]any{"amount": cny.StringFixed(2)}))
+	return nil
+}
+
+// drawWelcomeGiftCards hands out a cards prize as gifted cards, which pay for
+// videos made on the site alone.
+func drawWelcomeGiftCards(draw *WelcomeGiftDraw, prize operation_setting.WelcomeGiftPrize) error {
+	draw.Cards = prize.Cards
+	draw.CardsExpiresAt = draw.CreatedAt + operation_setting.GetWelcomeGiftSetting().CardValidSeconds()
+	err := DB.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Create(draw).Error; err != nil {
+			return err
+		}
+		return createVideoCardBatch(tx, &VideoCardBatch{
+			UserId: draw.UserId, Source: VideoCardSourceGift, WebOnly: true, Total: prize.Cards,
+			Note: "welcome gift", CreatedAt: draw.CreatedAt, ExpiresAt: draw.CardsExpiresAt,
+		})
+	})
+	if err != nil {
+		return err
+	}
+	RecordLog(draw.UserId, LogTypeSystem, common.NewMessage("Welcome gift: {{cards}} video cards were added to your account", map[string]any{"cards": prize.Cards}))
 	return nil
 }
 

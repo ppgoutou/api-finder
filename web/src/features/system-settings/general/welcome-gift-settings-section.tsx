@@ -58,10 +58,25 @@ import { SettingsPageFormActions } from '../components/settings-page-context'
 import { SettingsSection } from '../components/settings-section'
 import { useUpdateOption } from '../hooks/use-update-option'
 
+/** The most video cards one prize may hand out, as the server bounds it. */
+const MAX_PRIZE_CARDS = 10000
+const MAX_VALID_DAYS = 3650
+
+const PRIZE_KINDS = ['vip', 'credit', 'cards'] as const
+type PrizeKind = (typeof PRIZE_KINDS)[number]
+
+/** What the amount of each kind of prize counts; also its i18n key. */
+const PRIZE_KIND_LABELS: Record<PrizeKind, string> = {
+  vip: 'VIP days',
+  credit: 'Test credit (yuan)',
+  cards: 'Video cards (count)',
+}
+
 const prizeSchema = z
   .object({
-    kind: z.enum(['vip', 'credit']),
-    // VIP days for a VIP prize, yuan of test credit for a credit prize.
+    kind: z.enum(PRIZE_KINDS),
+    // VIP days for a VIP prize, yuan of test credit for a credit prize,
+    // video cards for a cards prize.
     amount: z.coerce.number().positive(),
     // Chance out of 100; whatever the prizes leave wins nothing.
     percent: z.coerce.number().min(0).max(100),
@@ -70,6 +85,15 @@ const prizeSchema = z
     message: 'VIP days must be a whole number',
     path: ['amount'],
   })
+  .refine(
+    (prize) =>
+      prize.kind !== 'cards' ||
+      (Number.isInteger(prize.amount) && prize.amount <= MAX_PRIZE_CARDS),
+    {
+      message: 'Enter a whole number of video cards, 10,000 at most',
+      path: ['amount'],
+    }
+  )
 
 const schema = z
   .object({
@@ -81,6 +105,10 @@ const schema = z
     creditEmailDomains: z.string().trim(),
     creditIPDays: z.coerce.number().int().min(0),
     creditDailyCNY: z.coerce.number().min(0),
+    cardDailyLimit: z.coerce.number().int().min(0),
+    // How long a credit prize and a cards prize last from the draw.
+    creditValidDays: z.coerce.number().int().min(1).max(MAX_VALID_DAYS),
+    cardValidDays: z.coerce.number().int().min(1).max(MAX_VALID_DAYS),
   })
   .refine((values) => totalChance(values.prizes) <= 100, {
     message: 'The chances add up to more than 100%',
@@ -94,6 +122,7 @@ type SavedPrize = {
   kind?: string
   vip_days?: number
   credit_cny?: number
+  cards?: number
   percent?: number
   // Prizes saved before chances were percentages.
   weight?: number
@@ -104,14 +133,19 @@ function parseWelcomeGiftPrizes(json: string): Prize[] {
   try {
     const parsed: unknown = JSON.parse(json || '[]')
     if (!Array.isArray(parsed)) return []
-    return (parsed as SavedPrize[]).map((prize) => ({
-      kind: prize.kind === 'credit' ? 'credit' : 'vip',
-      amount:
-        prize.kind === 'credit'
-          ? Number(prize.credit_cny) || 0
-          : Number(prize.vip_days) || 0,
-      percent: Number(prize.percent) || Number(prize.weight) || 0,
-    }))
+    return (parsed as SavedPrize[]).map((prize) => {
+      const kind = PRIZE_KINDS.find((known) => known === prize.kind) ?? 'vip'
+      const amounts: Record<PrizeKind, number | undefined> = {
+        vip: prize.vip_days,
+        credit: prize.credit_cny,
+        cards: prize.cards,
+      }
+      return {
+        kind,
+        amount: Number(amounts[kind]) || 0,
+        percent: Number(prize.percent) || Number(prize.weight) || 0,
+      }
+    })
   } catch {
     return []
   }
@@ -132,6 +166,7 @@ function serializePrizes(prizes: Prize[]): string {
       kind: prize.kind,
       vip_days: prize.kind === 'vip' ? prize.amount : 0,
       credit_cny: prize.kind === 'credit' ? prize.amount : 0,
+      cards: prize.kind === 'cards' ? prize.amount : 0,
       percent: prize.percent,
     }))
   )
@@ -146,6 +181,9 @@ export function WelcomeGiftSettingsSection(props: {
     creditEmailDomains: string
     creditIPDays: number
     creditDailyCNY: number
+    cardDailyLimit: number
+    creditValidDays: number
+    cardValidDays: number
   }
 }) {
   const { t, i18n } = useTranslation()
@@ -158,6 +196,9 @@ export function WelcomeGiftSettingsSection(props: {
     creditEmailDomains: props.defaultValues.creditEmailDomains ?? '',
     creditIPDays: Number(props.defaultValues.creditIPDays) || 0,
     creditDailyCNY: Number(props.defaultValues.creditDailyCNY) || 0,
+    cardDailyLimit: Number(props.defaultValues.cardDailyLimit) || 0,
+    creditValidDays: Number(props.defaultValues.creditValidDays) || 7,
+    cardValidDays: Number(props.defaultValues.cardValidDays) || 30,
   }
   const form = useForm<Values>({
     resolver: zodResolver(schema) as unknown as Resolver<Values>,
@@ -197,6 +238,9 @@ export function WelcomeGiftSettingsSection(props: {
       ['creditEmailDomains', 'welcome_gift_setting.credit_email_domains'],
       ['creditIPDays', 'welcome_gift_setting.credit_ip_days'],
       ['creditDailyCNY', 'welcome_gift_setting.credit_daily_cny'],
+      ['cardDailyLimit', 'welcome_gift_setting.card_daily_limit'],
+      ['creditValidDays', 'welcome_gift_setting.credit_valid_days'],
+      ['cardValidDays', 'welcome_gift_setting.card_valid_days'],
     ] as const
     for (const [name, key] of guardKeys) {
       if (values[name] !== defaultValues[name]) {
@@ -269,7 +313,7 @@ export function WelcomeGiftSettingsSection(props: {
                   <FormLabel>{t('Welcome gift box')}</FormLabel>
                   <FormDescription>
                     {t(
-                      'New accounts open a gift box once and win VIP days or test credit at the chances below.'
+                      'New accounts open a gift box once and win VIP days, test credit or video cards at the chances below.'
                     )}
                   </FormDescription>
                 </SettingsSwitchContent>
@@ -326,13 +370,10 @@ export function WelcomeGiftSettingsSection(props: {
                         render={({ field }) => (
                           <FormItem>
                             <Select
-                              items={[
-                                { value: 'vip', label: t('VIP days') },
-                                {
-                                  value: 'credit',
-                                  label: t('Test credit (yuan)'),
-                                },
-                              ]}
+                              items={PRIZE_KINDS.map((kind) => ({
+                                value: kind,
+                                label: t(PRIZE_KIND_LABELS[kind]),
+                              }))}
                               value={field.value}
                               onValueChange={field.onChange}
                             >
@@ -345,12 +386,11 @@ export function WelcomeGiftSettingsSection(props: {
                                 </SelectTrigger>
                               </FormControl>
                               <SelectContent>
-                                <SelectItem value='vip'>
-                                  {t('VIP days')}
-                                </SelectItem>
-                                <SelectItem value='credit'>
-                                  {t('Test credit (yuan)')}
-                                </SelectItem>
+                                {PRIZE_KINDS.map((kind) => (
+                                  <SelectItem key={kind} value={kind}>
+                                    {t(PRIZE_KIND_LABELS[kind])}
+                                  </SelectItem>
+                                ))}
                               </SelectContent>
                             </Select>
                           </FormItem>
@@ -366,11 +406,9 @@ export function WelcomeGiftSettingsSection(props: {
                                 type='number'
                                 min={0}
                                 step='any'
-                                aria-label={
-                                  prize?.kind === 'credit'
-                                    ? t('Test credit (yuan)')
-                                    : t('VIP days')
-                                }
+                                aria-label={t(
+                                  PRIZE_KIND_LABELS[prize?.kind ?? 'vip']
+                                )}
                                 {...field}
                               />
                             </FormControl>
@@ -429,6 +467,13 @@ export function WelcomeGiftSettingsSection(props: {
                 {prizesError ? (
                   <p className='text-destructive text-sm'>{t(prizesError)}</p>
                 ) : null}
+                {watchedPrizes.some((prize) => prize.kind === 'cards') ? (
+                  <p className='text-muted-foreground text-sm'>
+                    {t(
+                      'Video cards are drawn only by accounts that can pay with video cards, and they pay for videos made on the site only.'
+                    )}
+                  </p>
+                ) : null}
                 <Button
                   type='button'
                   variant='outline'
@@ -445,7 +490,7 @@ export function WelcomeGiftSettingsSection(props: {
               <div className='space-y-4 border-t pt-6'>
                 <div>
                   <p className='text-sm font-medium'>
-                    {t('Who can win test credit')}
+                    {t('Who can win test credit or video cards')}
                   </p>
                   <p className='text-muted-foreground text-sm'>
                     {t(
@@ -459,14 +504,14 @@ export function WelcomeGiftSettingsSection(props: {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>
-                        {t('Email domains that can win credit')}
+                        {t('Email domains that can win credit or video cards')}
                       </FormLabel>
                       <FormControl>
                         <Textarea rows={3} {...field} />
                       </FormControl>
                       <FormDescription>
                         {t(
-                          'Comma-separated. Accounts on other domains still open the box but only draw VIP days, which cost nothing. Accounts signed up with Google or another OAuth login can win credit on any domain. Leave empty to allow every domain.'
+                          'Comma-separated. Accounts on other domains still open the box but only draw VIP days, which cost nothing. Accounts signed up with Google or another OAuth login can win them on any domain. Leave empty to allow every domain.'
                         )}
                       </FormDescription>
                       <FormMessage />
@@ -480,7 +525,9 @@ export function WelcomeGiftSettingsSection(props: {
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>
-                          {t('One credit prize per IP address in (days)')}
+                          {t(
+                            'One credit or cards prize per IP address in (days)'
+                          )}
                         </FormLabel>
                         <FormControl>
                           <Input type='number' min={0} step={1} {...field} />
@@ -505,6 +552,87 @@ export function WelcomeGiftSettingsSection(props: {
                         </FormControl>
                         <FormDescription>
                           {t('0 means no limit')}
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name='cardDailyLimit'
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>
+                          {t('Video cards handed out in 24 hours, at most')}
+                        </FormLabel>
+                        <FormControl>
+                          <Input type='number' min={0} step={1} {...field} />
+                        </FormControl>
+                        <FormDescription>
+                          {t(
+                            'A prize that would go past the limit is not drawn. 0 means no limit'
+                          )}
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </div>
+
+              <div className='space-y-4 border-t pt-6'>
+                <div>
+                  <p className='text-sm font-medium'>
+                    {t('How long the prizes last')}
+                  </p>
+                  <p className='text-muted-foreground text-sm'>
+                    {t(
+                      'Counted from the draw. A change applies to prizes drawn from then on.'
+                    )}
+                  </p>
+                </div>
+                <div className='grid gap-6 sm:grid-cols-2'>
+                  <FormField
+                    control={form.control}
+                    name='creditValidDays'
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{t('Test credit lasts (days)')}</FormLabel>
+                        <FormControl>
+                          <Input
+                            type='number'
+                            min={1}
+                            max={MAX_VALID_DAYS}
+                            step={1}
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormDescription>
+                          {t(
+                            'What is left of the credit after that is taken back.'
+                          )}
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name='cardValidDays'
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{t('Video cards last (days)')}</FormLabel>
+                        <FormControl>
+                          <Input
+                            type='number'
+                            min={1}
+                            max={MAX_VALID_DAYS}
+                            step={1}
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormDescription>
+                          {t('Unused cards expire after that.')}
                         </FormDescription>
                         <FormMessage />
                       </FormItem>
