@@ -18,12 +18,21 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
 import { PricingCategoryNav } from '../components/pricing-category-nav'
 import { PricingCategorySectionView } from '../components/pricing-category-section'
 import { PricingKindTabs } from '../components/pricing-kind-tabs'
+import { VideoCardEntry } from '../components/video-card-entry'
 import type { PricingModel } from '../types'
+
+vi.mock('@tanstack/react-router', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@tanstack/react-router')>()),
+  Link: (props: { to: string; children: ReactNode }) => (
+    <a href={props.to}>{props.children}</a>
+  ),
+}))
 
 function model(name: string): PricingModel {
   return {
@@ -113,6 +122,38 @@ describe('pricing kind tabs logos', () => {
     expect(
       screen.getByRole('tab', { name: /Video Models/ })
     ).not.toHaveTextContent('+')
+  })
+})
+
+describe('the entry to the video cards', () => {
+  it('says what it is and leads to the video card page when a card model is on offer', () => {
+    render(
+      <VideoCardEntry
+        models={[
+          {
+            ...model('seedance-2.0-card'),
+            video_card: { resolutions: ['720p'] },
+          },
+        ]}
+      />
+    )
+
+    const link = screen.getByRole('link', { name: /Video cards/ })
+    expect(link).toHaveAttribute('href', '/video-cards')
+    expect(link).toHaveTextContent('Uses cards, not your balance')
+  })
+
+  it('stays away when no card model is on offer', () => {
+    render(
+      <VideoCardEntry
+        models={[
+          model('seedance-2.0'),
+          { ...model('kling-4.5-card'), video_card: { resolutions: [] } },
+        ]}
+      />
+    )
+
+    expect(screen.queryByRole('link')).toBeNull()
   })
 })
 

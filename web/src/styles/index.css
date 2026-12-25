@@ -2319,6 +2319,39 @@ For commercial licensing, please contact support@quantumnous.com
   max-width: 14px;
   height: auto;
 }
+/* The way from the plaza to the video cards, in the colours of the card. */
+.video-card-entry {
+  border: 1.5px solid transparent;
+  background:
+    radial-gradient(
+        90% 160% at 100% 0%,
+        rgb(124 58 237 / 0.55),
+        rgb(124 58 237 / 0) 65%
+      )
+      padding-box,
+    linear-gradient(120deg, #0b1126, #1a2150) padding-box,
+    conic-gradient(
+        from var(--holo-turn, 210deg),
+        #7dd3fc,
+        #c4b5fd,
+        #f0abfc,
+        #60a5fa,
+        #7dd3fc
+      )
+      border-box;
+  box-shadow: 0 6px 18px rgb(37 99 235 / 0.18);
+  color: #fff;
+  transition: box-shadow 0.2s;
+}
+.video-card-entry:hover {
+  box-shadow: 0 8px 24px rgb(124 58 237 / 0.34);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .video-card-entry:hover,
+  .video-card-entry:focus-visible {
+    animation: holo-turn 5s linear infinite;
+  }
+}
 /* A pack on offer, drawn as a pile of video cards lying on the table. */
 .card-stack {
   position: relative;
