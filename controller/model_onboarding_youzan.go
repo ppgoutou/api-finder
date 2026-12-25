@@ -40,6 +40,11 @@ var youzanPerVideoTier = regexp.MustCompile(`tier\("video-rate-v1:per_call:([^":
 // flat price per request at a resolution.
 var youzanPerRequestTier = regexp.MustCompile(`tier\("([^":]+)",\s*u\("requests"\)\s*\*\s*([0-9.]+)\)`)
 
+// youzanPerSecondTier matches one per-second price of the site's video price
+// expressions: the tier of a resolution, whether the request carries a
+// reference video, and the price of a second.
+var youzanPerSecondTier = regexp.MustCompile(`tier\("video-rate-v1:per_second:([^":]+):(?:none|present)",\s*([0-9.]+)\s*\*`)
+
 type youzanPricing struct {
 	Success bool `json:"success"`
 	Data    []struct {
@@ -52,8 +57,11 @@ type youzanPricing struct {
 // fetchYouzanPricing reads the site's public price list and turns the models
 // the channel serves into supplier rows shaped like new-api /api/pricing
 // rows, in yuan. A served model is found by the site id its plugin declares
-// for it, else by its own name. Only models the site sells at one price per
-// video are read; a resolution the site lists a price for but does not
+// for it, else by its own name. Only video models are read: those the site
+// sells at one price per video, and those it sells per second. A per-second
+// model costs the dearer of its prices with and without a reference video,
+// and where the site also charges the seconds of reference videos, those
+// seconds cost the same. A resolution the site lists a price for but does not
 // generate is left out.
 func fetchYouzanPricing(ctx context.Context, baseURL string, served []string, mapping map[string]string) (map[string]map[string]any, map[string]any, *upstreamCurrency, *upstreamKeyGroup, error) {
 	ctx, cancel := context.WithTimeout(ctx, onboardingPriceFetchTimeout)
@@ -99,6 +107,14 @@ func fetchYouzanPricing(ctx context.Context, baseURL string, served []string, ma
 		if len(matches) == 0 {
 			matches = youzanPerRequestTier.FindAllStringSubmatch(row.BillingExpr, -1)
 		}
+		quantities := []string{"videos"}
+		if len(matches) == 0 {
+			matches = youzanPerSecondTier.FindAllStringSubmatch(row.BillingExpr, -1)
+			quantities = []string{"seconds"}
+			if strings.Contains(row.BillingExpr, `u("input_video_seconds")`) {
+				quantities = append(quantities, "input_video_seconds")
+			}
+		}
 		tiers := make(map[string]float64)
 		for _, match := range matches {
 			_, generated := row.DurationByResolution[match[1]]
@@ -106,10 +122,10 @@ func fetchYouzanPricing(ctx context.Context, baseURL string, served []string, ma
 			if err != nil || price <= 0 || (len(row.DurationByResolution) > 0 && !generated) {
 				continue
 			}
-			tiers[match[1]] = price * youzanYuanPerUnit
+			tiers[match[1]] = max(tiers[match[1]], price*youzanYuanPerUnit)
 		}
 		if len(tiers) > 0 {
-			addPluginSupplierRows(models, meta, served, row.ModelName, tiers, "videos")
+			addPluginSupplierRows(models, meta, served, row.ModelName, tiers, quantities...)
 		}
 	}
 	group := map[string]any{youzanKeyGroup: 1.0}
