@@ -52,9 +52,8 @@ var stripeReturnPaths = map[string][2]string{
 
 // videoCardReturnPaths are the same for a payment that buys video cards.
 var videoCardReturnPaths = map[string][2]string{
-	"video-cards": {"/video-cards?cards=success", "/video-cards?cards=cancelled"},
-	"wallet":      {"/wallet?cards=success", "/wallet?cards=cancelled"},
-	"studio":      {"/video-studio?cards=success", "/video-studio?cards=cancelled"},
+	"wallet": {"/wallet?cards=success", "/wallet?cards=cancelled"},
+	"studio": {"/video-studio?cards=success", "/video-studio?cards=cancelled"},
 }
 
 // stripeReturnURLs are the success and cancel addresses of a payment: the

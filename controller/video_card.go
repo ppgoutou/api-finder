@@ -227,7 +227,7 @@ func PurchaseVideoCards(c *gin.Context) {
 	}
 	paths, ok := videoCardReturnPaths[request.ReturnPage]
 	if !ok {
-		paths = videoCardReturnPaths["video-cards"]
+		paths = videoCardReturnPaths["wallet"]
 	}
 	successURL, cancelURL := paymentReturnPath(paths[0]), paymentReturnPath(paths[1])
 

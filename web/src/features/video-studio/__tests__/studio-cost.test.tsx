@@ -129,7 +129,8 @@ describe('studio card cost', () => {
     render(<StudioCardCost cards={2} held={0} />)
 
     expect(screen.getByText('You have 0 cards')).toBeVisible()
-    expect(screen.getByRole('link')).toHaveAttribute('href', '/video-cards')
+    // Packs are sold in the wallet.
+    expect(screen.getByRole('link')).toHaveAttribute('href', '/wallet')
   })
 
   it('keeps the held count to the hover text when there are enough cards', () => {

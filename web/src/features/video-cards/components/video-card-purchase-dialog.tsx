@@ -42,7 +42,7 @@ import { packBonus, rememberCardPurchase } from '../lib/card-purchase'
 /** Picks how a pack is paid for, says what it brings and opens the checkout. */
 export function VideoCardPurchaseDialog(props: {
   pack: VideoCardPack
-  returnPage: 'video-cards' | 'studio' | 'wallet'
+  returnPage: 'studio' | 'wallet'
   onClose: () => void
 }) {
   const { t } = useTranslation()

@@ -47,8 +47,6 @@ vi.mock('../api', async (importOriginal) => ({
 vi.mock('@/lib/api', () => ({ api: {} }))
 const site = vi.hoisted(() => ({ status: { video_cards_open: false } }))
 vi.mock('@/hooks/use-status', () => ({ useStatus: () => site }))
-const navigate = vi.hoisted(() => vi.fn())
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }))
 vi.mock('@/features/wallet/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/wallet/api')>()),
   redeemTopupCode: vi.fn(),
@@ -112,7 +110,7 @@ test('a pack shows both extras and is paid for in USDT with the total said first
   const assign = vi.fn()
   vi.stubGlobal('location', { ...window.location, assign })
   const user = userEvent.setup()
-  renderWithClient(<VideoCardPacks />)
+  renderWithClient(<VideoCardPacks returnPage='wallet' />)
 
   expect(await screen.findByText('First payment')).toBeVisible()
   // 20 cards, 3 for a first payment and 2 for USDT.
@@ -135,7 +133,7 @@ test('a pack shows both extras and is paid for in USDT with the total said first
     cards: 20,
     quota: 1_000_000,
     payment_method: 'usdt',
-    return_page: 'video-cards',
+    return_page: 'wallet',
   })
   expect(readCardPurchase(Date.now())).toMatchObject({
     lastBatchId: 4,
@@ -161,7 +159,7 @@ test('a code from the shop is redeemed next to the packs and the cards reload', 
     video_cards: 20,
   })
   const user = userEvent.setup()
-  renderWithClient(<VideoCardPacks />)
+  renderWithClient(<VideoCardPacks returnPage='wallet' />)
 
   expect(
     await screen.findByRole('link', { name: /Buy redemption code/ })
@@ -269,7 +267,7 @@ test('a bigger pack is drawn as a thicker pile, within what a tile can hold', ()
   expect(layers).toEqual([3, 5, 8, 14, 20, 22])
 })
 
-test('a visitor sees the packs once cards are open to everyone and signs in to buy one', async () => {
+test('a visitor reads the offer once cards are open to everyone, not cards of their own', async () => {
   useAuthStore.getState().auth.setUser(null)
   site.status.video_cards_open = true
   vi.mocked(getVideoCardOffer).mockResolvedValue({
@@ -282,22 +280,16 @@ test('a visitor sees the packs once cards are open to everyone and signs in to b
       code_enabled: true,
     },
   })
-  const user = userEvent.setup()
-  renderWithClient(<VideoCardPacks />)
+  renderWithClient(<VideoCardPacks returnPage='wallet' />)
 
-  await user.click(await screen.findByRole('button', { name: /Buy for/ }))
-  expect(navigate).toHaveBeenCalledWith({
-    to: '/sign-in',
-    search: { redirect: '/video-cards' },
-  })
+  expect(await screen.findByRole('button', { name: /Buy for/ })).toBeVisible()
   expect(getVideoCards).not.toHaveBeenCalled()
-  expect(screen.queryByLabelText('Enter redemption code')).toBeNull()
   site.status.video_cards_open = false
 })
 
 test('a visitor asks for no packs while cards are in testing', () => {
   useAuthStore.getState().auth.setUser(null)
-  renderWithClient(<VideoCardPacks />)
+  renderWithClient(<VideoCardPacks returnPage='wallet' />)
 
   expect(getVideoCardOffer).not.toHaveBeenCalled()
   expect(screen.queryByRole('button', { name: /Buy for/ })).toBeNull()

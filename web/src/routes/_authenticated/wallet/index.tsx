@@ -27,6 +27,8 @@ const walletSearchSchema = z.object({
   topup: z.enum(['success', 'cancelled']).optional().catch(undefined),
   /** The same after paying for video cards. */
   cards: z.enum(['success', 'cancelled']).optional().catch(undefined),
+  /** Opens the page on the video card packs. */
+  buy: z.enum(['cards']).optional().catch(undefined),
 })
 
 export const Route = createFileRoute('/_authenticated/wallet/')({
@@ -35,12 +37,13 @@ export const Route = createFileRoute('/_authenticated/wallet/')({
 })
 
 function RouteComponent() {
-  const { show_history, topup, cards } = Route.useSearch()
+  const { show_history, topup, cards, buy } = Route.useSearch()
   return (
     <Wallet
       initialShowHistory={show_history}
       topupReturn={topup}
       cardsReturn={cards}
+      buyCards={buy === 'cards'}
     />
   )
 }

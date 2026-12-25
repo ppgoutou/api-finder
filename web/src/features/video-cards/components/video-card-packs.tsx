@@ -16,7 +16,6 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -24,7 +23,6 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { formatWorkCost } from '@/features/video-studio/lib/work-cost'
 import { cn } from '@/lib/utils'
-import { useAuthStore } from '@/stores/auth-store'
 
 import type { VideoCardPack } from '../api'
 import { useVideoCards } from '../hooks/use-video-cards'
@@ -165,18 +163,15 @@ function NewUserCardOffer(props: { endsAt: number }) {
 }
 
 /**
- * The packs on offer, each bought with a payment of its own. A visitor who picks
- * one signs in first and comes back to this page.
+ * The packs on offer, each bought with a payment of its own.
  */
 export function VideoCardPacks(props: {
   className?: string
   /** Where the checkout comes back to. */
-  returnPage?: 'video-cards' | 'studio' | 'wallet'
+  returnPage: 'studio' | 'wallet'
 }) {
   const { t } = useTranslation()
   const cards = useVideoCards()
-  const navigate = useNavigate()
-  const signedIn = useAuthStore((state) => state.auth.user !== null)
   const [pending, setPending] = useState<VideoCardPack | null>(null)
   const payable = cards.payMethods.length > 0
 
@@ -193,16 +188,7 @@ export function VideoCardPacks(props: {
             validDays={cards.purchaseValidDays}
             usdt={cards.payMethods.includes('usdt')}
             disabled={!payable}
-            onBuy={() => {
-              if (signedIn) {
-                setPending(pack)
-                return
-              }
-              void navigate({
-                to: '/sign-in',
-                search: { redirect: '/video-cards' },
-              })
-            }}
+            onBuy={() => setPending(pack)}
           />
         ))}
       </div>
@@ -211,13 +197,11 @@ export function VideoCardPacks(props: {
           {t('Online payment is not available right now.')}
         </p>
       )}
-      {signedIn && cards.codeEnabled && (
-        <VideoCardCodeForm shopUrl={cards.codeShopUrl} />
-      )}
+      {cards.codeEnabled && <VideoCardCodeForm shopUrl={cards.codeShopUrl} />}
       {pending && (
         <VideoCardPurchaseDialog
           pack={pending}
-          returnPage={props.returnPage ?? 'video-cards'}
+          returnPage={props.returnPage}
           onClose={() => setPending(null)}
         />
       )}

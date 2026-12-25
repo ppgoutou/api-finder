@@ -82,6 +82,14 @@ interface WalletProps {
   topupReturn?: 'success' | 'cancelled'
   /** The same after paying for video cards. */
   cardsReturn?: 'success' | 'cancelled'
+  /** Opens on the video card packs, for whoever comes here to buy some. */
+  buyCards?: boolean
+}
+
+function scrollToPurchase() {
+  document
+    .querySelector('#wallet-add-funds')
+    ?.scrollIntoView({ behavior: 'smooth' })
 }
 
 export function Wallet(props: WalletProps) {
@@ -105,7 +113,7 @@ export function Wallet(props: WalletProps) {
     useState<CreemProduct | null>(null)
   const [purchaseMethod, setPurchaseMethod] = useState<PurchaseMethod>('online')
   const [product, setProduct] = useState<ModelProduct>(
-    props.cardsReturn ? 'cards' : 'standard'
+    props.cardsReturn || props.buyCards ? 'cards' : 'standard'
   )
   const sellsCards = videoCards.open && videoCards.packs.length > 0
 
@@ -303,10 +311,6 @@ export function Wallet(props: WalletProps) {
   // top-up info request keeps it, since its notice is then the only feedback.
   const showRechargeCard = !topupInfo || hasOnlineTopup(topupInfo)
 
-  const scrollToPurchase = () =>
-    document
-      .querySelector('#wallet-add-funds')
-      ?.scrollIntoView({ behavior: 'smooth' })
   const showPurchase = (method: PurchaseMethod) => {
     setProduct('standard')
     setPurchaseMethod(method)
@@ -316,6 +320,14 @@ export function Wallet(props: WalletProps) {
     setProduct('cards')
     scrollToPurchase()
   }
+  // Waits for what stands above the packs, which would push them away again.
+  const packsReady = sellsCards && !userLoading && !topupLoading
+  const scrolledToPacks = useRef(false)
+  useEffect(() => {
+    if (!props.buyCards || !packsReady || scrolledToPacks.current) return
+    scrolledToPacks.current = true
+    scrollToPurchase()
+  }, [props.buyCards, packsReady])
 
   // Picks the amount that makes a standard member VIP in one payment.
   const handleBecomeVip = () => {

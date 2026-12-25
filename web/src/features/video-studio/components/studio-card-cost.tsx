@@ -39,7 +39,8 @@ export function StudioCardCost(props: { cards: number; held: number }) {
       })
   return (
     <Link
-      to='/video-cards'
+      to={short ? '/wallet' : '/video-cards'}
+      search={short ? { buy: 'cards' } : undefined}
       title={held}
       className='focus-visible:ring-ring/50 flex flex-col items-end gap-0.5 rounded-md px-1 outline-none focus-visible:ring-3'
     >
