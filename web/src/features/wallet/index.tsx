@@ -363,6 +363,15 @@ export function Wallet(props: WalletProps) {
 
             <WalletProducts
               quota={user?.quota}
+              outlook={
+                membership?.is_vip && user
+                  ? {
+                      usedQuota: user.used_quota,
+                      averageQuota: spend.averageQuota,
+                      testCredit: testCredit.data,
+                    }
+                  : undefined
+              }
               onTopUp={
                 showRechargeCard ? () => showPurchase('online') : undefined
               }

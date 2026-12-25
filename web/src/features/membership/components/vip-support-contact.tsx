@@ -22,9 +22,9 @@ import { useTranslation } from 'react-i18next'
 
 import { CopyButton } from '@/components/copy-button'
 import { buttonVariants } from '@/components/ui/button'
-import { SUPPORT_TELEGRAM } from '@/features/home/lib/video-home'
 import { cn } from '@/lib/utils'
 
+import { getVipSupportAccount } from '../lib/support'
 import { VIP_NIGHT_PANEL } from '../lib/vip-style'
 
 interface VipSupportContactProps {
@@ -38,7 +38,7 @@ interface VipSupportContactProps {
 /** The Telegram account VIP users reach for round-the-clock support. */
 export function VipSupportContact(props: VipSupportContactProps) {
   const { t } = useTranslation()
-  const account = props.handle?.trim().replace(/^@/, '') || SUPPORT_TELEGRAM
+  const account = getVipSupportAccount(props.handle)
   const handle = `@${account}`
   const night = props.night === true
 
