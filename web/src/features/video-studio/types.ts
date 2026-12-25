@@ -150,6 +150,8 @@ export interface VideoTaskRequest {
   videos?: string[]
   audios?: string[]
   first_image_url?: string
+  /** Closest ratio to the first frame, for a request without `ratio`. */
+  first_image_ratio?: string
   last_image_url?: string
 }
 
