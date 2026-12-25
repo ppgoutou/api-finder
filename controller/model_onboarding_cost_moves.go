@@ -671,8 +671,9 @@ func notifyUpstreamGoneLines(gone []upstreamGoneLine) {
 }
 
 // GetUpstreamCostRises lists the supplier lines whose cost rose and the
-// serving lines the supplier's list dropped, both waiting for review; the
-// admin sidebar shows how many models they cover.
+// serving lines the supplier's list dropped, both waiting for review. models
+// names every model with a line to review, those and the ones whose supplier
+// price changed some other way; the admin sidebar shows how many they are.
 func GetUpstreamCostRises(c *gin.Context) {
 	channels, err := upstreamPriceChannels()
 	if err != nil {
@@ -680,10 +681,32 @@ func GetUpstreamCostRises(c *gin.Context) {
 		return
 	}
 	snapshots := readOnboardingOption[map[string]upstreamPriceSnapshot](onboardingPriceSnapshotOption)
-	lines := upstreamModelLines(upstreamPriceChannelRows(channels), snapshots, nil)
+	rows := upstreamPriceChannelRows(channels)
+	// Read as the price report reads them: lines set up since the last check
+	// start from their latest price.
+	changes := make([]upstreamPriceChange, 0)
+	for _, row := range rows {
+		key := strconv.Itoa(row.ID)
+		snapshot := snapshots[key]
+		if snapshot.LatestTime != 0 {
+			snapshot.adoptServedLines(row.models)
+			snapshots[key] = snapshot
+		}
+		changes = append(changes, snapshotChanges(row, snapshot)...)
+	}
+	lines := upstreamModelLines(rows, snapshots, changes)
 	rises := upstreamCostRises(lines)
 	gone := upstreamGoneLines(lines, snapshots)
 	models := make([]string, 0, len(rises)+len(gone))
+	// Any other change of a serving line waits for review as well; the check
+	// prices the models sold for video cards alone by itself.
+	cards := operation_setting.GetVideoCardSetting()
+	for _, name := range slices.Sorted(maps.Keys(lines)) {
+		changed := slices.ContainsFunc(lines[name], func(line upstreamModelLine) bool { return line.Serving && line.Changed && !line.Gone })
+		if changed && !cards.SoldForCardsAlone(name) {
+			models = append(models, name)
+		}
+	}
 	for _, rise := range rises {
 		if !slices.Contains(models, rise.ModelName) {
 			models = append(models, rise.ModelName)

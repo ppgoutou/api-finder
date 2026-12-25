@@ -2137,7 +2137,7 @@ func TestUpstreamPriceCheckKeepsSalePricesWhenCostsFallAndListsRises(t *testing.
 	require.NoError(t, model.ActivateTaskPlugin("second-video", "1.0.0"))
 	require.NoError(t, syncTaskPluginsOnce())
 	t.Cleanup(func() { jsplugin.DefaultRegistry.Unregister("second-video") })
-	videoPrice, imagePrice := "0.1", "0.3"
+	videoPrice, imagePrice, videoTier := "0.1", "0.3", "720p"
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/api/status":
@@ -2146,7 +2146,7 @@ func TestUpstreamPriceCheckKeepsSalePricesWhenCostsFallAndListsRises(t *testing.
 			_, _ = w.Write([]byte(`{"success":true,"data":{"items":[{"group":"default"}]}}`))
 		default:
 			_, _ = w.Write([]byte(`{"success":true,"group_ratio":{"default":1},"data":[
-				{"model_name":"video","billing_mode":"tiered_expr","billing_expr":"tier(\"720p\", u(\"seconds\") * ` + videoPrice + `)"},
+				{"model_name":"video","billing_mode":"tiered_expr","billing_expr":"tier(\"` + videoTier + `\", u(\"seconds\") * ` + videoPrice + `)"},
 				{"model_name":"image","quota_type":1,"model_price":` + imagePrice + `}]}`))
 		}
 	}))
@@ -2224,6 +2224,23 @@ func TestUpstreamPriceCheckKeepsSalePricesWhenCostsFallAndListsRises(t *testing.
 	assert.Equal(t, []string{"video (supplier)"}, result.Lowered, "a fall below the handled price is handled even after a rise")
 	assert.Equal(t, 1, result.Rises)
 	assert.InDelta(t, videoSale, unitPrice(), 1e-9)
+
+	// A change that is not a plain price move waits for review as well: the
+	// badge counts its model, though it is no cost rise.
+	videoTier = "1080p"
+	_, err = checkUpstreamPrices(context.Background())
+	require.NoError(t, err)
+	recorder = httptest.NewRecorder()
+	changedContext, _ := gin.CreateTestContext(recorder)
+	changedContext.Request = httptest.NewRequest(http.MethodGet, "/", nil)
+	GetUpstreamCostRises(changedContext)
+	response.Data.Rises, response.Data.Models = nil, nil
+	require.NoError(t, common.Unmarshal(recorder.Body.Bytes(), &response))
+	assert.Equal(t, []string{"image", "video"}, response.Data.Models)
+	require.Len(t, response.Data.Rises, 1)
+	assert.Equal(t, "image", response.Data.Rises[0].ModelName)
+	assert.InDelta(t, videoSale, unitPrice(), 1e-9, "nothing is changed for it")
+	videoTier = "720p"
 
 	// Nobody pays the wallet price of a model sold for video cards alone, so
 	// it follows a rise by itself and nothing waits for review.
