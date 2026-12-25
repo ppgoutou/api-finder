@@ -589,10 +589,15 @@ export const meta = {
 	name: "Youzan",
 	version: "1.0.0",
 	author: {name: "Test"},
-	models: ["magi-shared", "wan-shared", "o-flat"],
-	upstreamModels: {"magi-shared": "o-magi", "wan-shared": "o-wan"},
+	models: ["magi-shared", "wan-shared", "o-flat", "flash-shared"],
+	upstreamModels: {"magi-shared": "o-magi", "wan-shared": "o-wan", "flash-shared": "o-flash"},
 	fetchMode: "per_task",
 	usageSchema: perVideo,
+	usageProfiles: [{models: ["flash-shared"], schema: {
+		seconds: {type: "number", unit: "second", description: "Video generation unit price"},
+		input_video_seconds: {type: "number", unit: "second", description: "Input video unit price"},
+		resolution: {enum: ["720p", "1080p"], description: "Output video resolution"},
+	}}],
 };
 export function buildSubmitRequest() { return {}; }
 export function parseSubmitResponse() { return {}; }
@@ -619,6 +624,7 @@ func TestUpstreamPriceCheckReadsYouzanPublicPriceList(t *testing.T) {
 			{"model_name":"o-magi","billing_expr":"` + perVideo("480p", "5") + perVideo("1080p", "7") + `tier(\"video-rate-v1:unmatched\", -1)","duration_by_resolution":{"1080p":{"min":4,"max":30}}},
 			{"model_name":"o-flat","billing_expr":"` + perVideo("720p", "1.5") + `tier(\"video-rate-v1:unmatched\", -1)"},
 			{"model_name":"o-wan","billing_expr":"u(\"resolution\") == \"720P\" ? tier(\"720P\", u(\"requests\") * 3.5) : tier(\"1080P\", u(\"requests\") * 4.5)"},
+			{"model_name":"o-flash","billing_expr":"u(\"output_seconds\") >= 0 ? ((u(\"resolution\") == \"720p\") ? (u(\"reference_video\") == \"none\" ? tier(\"video-rate-v1:per_second:720p:none\", 0.3 * u(\"output_seconds\")) : tier(\"video-rate-v1:per_second:720p:present\", 0.4 * (u(\"output_seconds\") + u(\"input_video_seconds\")))) : (u(\"reference_video\") == \"none\" ? tier(\"video-rate-v1:per_second:1080p:none\", 0.7 * u(\"output_seconds\")) : tier(\"video-rate-v1:per_second:1080p:present\", 0.5 * (u(\"output_seconds\") + u(\"input_video_seconds\"))))) : tier(\"video-rate-v1:unmatched\", -1)","duration_by_resolution":{"720p":{"min":4,"max":30},"1080p":{"min":4,"max":30}}},
 			{"model_name":"o-chat","billing_expr":"tier(\"base\", p * 1.65 + c * 8.25)"},
 			{"model_name":"o-unserved","billing_expr":"` + perVideo("720p", "4") + `tier(\"video-rate-v1:unmatched\", -1)"}]}`))
 	}))
@@ -632,7 +638,7 @@ func TestUpstreamPriceCheckReadsYouzanPublicPriceList(t *testing.T) {
 	setting := `{"task_plugin_key":"youzan"}`
 	require.NoError(t, model.DB.Create(&model.Channel{
 		Id: 1, Type: constant.ChannelTypeTaskPlugin, Key: "channel-key", Status: common.ChannelStatusEnabled, Name: "youzan",
-		Group: "default", Models: "magi-shared,wan-shared,o-flat,o-chat", BaseURL: &baseURL, Setting: &setting,
+		Group: "default", Models: "magi-shared,wan-shared,o-flat,flash-shared,o-chat", BaseURL: &baseURL, Setting: &setting,
 	}).Error)
 	require.True(t, hasUpstreamPricingToken(), "a youzan channel needs no stored token for the scheduled check")
 
@@ -642,10 +648,11 @@ func TestUpstreamPriceCheckReadsYouzanPublicPriceList(t *testing.T) {
 	require.Equal(t, "baseline", result.Rows[0].Status, result.Rows[0].Error)
 	snapshot := readOnboardingOption[map[string]upstreamPriceSnapshot](onboardingPriceSnapshotOption)["1"]
 	assert.Equal(t, map[string]map[string]any{
-		"magi-shared": {"billing_mode": "tiered_expr", upstreamKeyGroupRatioField: 1.0, "billing_expr": `tier("1080p", u("videos") * 7)`},
-		"wan-shared":  {"billing_mode": "tiered_expr", upstreamKeyGroupRatioField: 1.0, "billing_expr": `u("resolution") == "720P" ? tier("720P", u("videos") * 3.5) : tier("1080p", u("videos") * 4.5)`},
-		"o-flat":      {"billing_mode": "tiered_expr", upstreamKeyGroupRatioField: 1.0, "billing_expr": `tier("720p", u("videos") * 1.5)`},
-	}, snapshot.Latest, "a served model takes the per-video price of the site id its plugin declares, in yuan, without the resolutions the site does not generate; token models and models the channel does not serve are left out")
+		"magi-shared":  {"billing_mode": "tiered_expr", upstreamKeyGroupRatioField: 1.0, "billing_expr": `tier("1080p", u("videos") * 7)`},
+		"wan-shared":   {"billing_mode": "tiered_expr", upstreamKeyGroupRatioField: 1.0, "billing_expr": `u("resolution") == "720P" ? tier("720P", u("videos") * 3.5) : tier("1080p", u("videos") * 4.5)`},
+		"o-flat":       {"billing_mode": "tiered_expr", upstreamKeyGroupRatioField: 1.0, "billing_expr": `tier("720p", u("videos") * 1.5)`},
+		"flash-shared": {"billing_mode": "tiered_expr", upstreamKeyGroupRatioField: 1.0, "billing_expr": `u("resolution") == "720p" ? tier("720p", u("seconds") * 0.4 + u("input_video_seconds") * 0.4) : tier("1080p", u("seconds") * 0.7 + u("input_video_seconds") * 0.7)`},
+	}, snapshot.Latest, "a served model takes the price of the site id its plugin declares, in yuan, without the resolutions the site does not generate: per video, or per second at the dearer of the prices with and without a reference video, reference video seconds included where the site charges them; token models and models the channel does not serve are left out")
 	assert.InDelta(t, 7.0/8, model.GetModelRouteCosts()["magi-shared"][1], 1e-9, "the route line costs the site's price at the local rate of 8")
 }
 
@@ -738,7 +745,7 @@ func TestUpstreamPriceCheckReadsMaxforaiPriceListWithTheChannelKey(t *testing.T)
 		"kling-MF": {"billing_mode": "tiered_expr", upstreamKeyGroupRatioField: 1.0, upstreamPromptLimitField: 4500.0,
 			"billing_expr": `u("resolution") == "480p" ? tier("480p", u("seconds") * 0.2) : tier("1080p", u("seconds") * 0.6)`},
 		"wan-MF": {"billing_mode": "tiered_expr", upstreamKeyGroupRatioField: 1.0,
-			"billing_expr": `u("resolution") == "480p" ? tier("480p", u("seconds") * 0.1 + u("input_video_seconds") * 0.1) : tier("720p", u("seconds") * 0.2 + u("input_video_seconds") * 0.2)`},
+			"billing_expr": `u("resolution") == "480p" ? tier("480p", u("seconds") * 0.1 + u("input_video_seconds") * 0.1) : tier("720p", u("seconds") * 0.7 + u("input_video_seconds") * 0.7)`},
 		"image-MF": {"billing_mode": "tiered_expr", upstreamKeyGroupRatioField: 1.0,
 			"billing_expr": `u("resolution") == "1K" ? tier("1K", u("image_count") * 0.05) : tier("2K", u("image_count") * 0.08)`},
 		"img-1": {"billing_mode": "tiered_expr",
