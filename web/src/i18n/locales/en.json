@@ -10844,6 +10844,16 @@
     "{{field}}, {{list}} {{number}}": "{{field}}, {{list}} {{number}}",
     "Each shop product needs a price and a link that starts with https://": "Each shop product needs a price and a link that starts with https://",
     "Each video card product needs a number of cards": "Each video card product needs a number of cards",
-    "Opens the shop in a new tab, where a payment fee may be added.": "Opens the shop in a new tab, where a payment fee may be added."
+    "Buy": "Buy",
+    "Balance code": "Balance code",
+    "Pick an amount and pay in the shop": "Pick an amount and pay in the shop",
+    "Pick an amount and pay": "Pick an amount and pay",
+    "Get the code on the order page": "Get the code on the order page",
+    "Come back and paste it here": "Come back and paste it here",
+    "The shop may add a payment fee.": "The shop may add a payment fee.",
+    "Redeem video cards": "Redeem video cards",
+    "Pay by WeChat or Alipay in the shop, then paste the code here. The cards arrive right away. The shop may add a payment fee. No refunds.": "Pay by WeChat or Alipay in the shop, then paste the code here. The cards arrive right away. The shop may add a payment fee. No refunds.",
+    "Pay {{price}} online": "Pay {{price}} online",
+    "{{price}} WeChat / Alipay": "{{price}} WeChat / Alipay"
   }
 }

@@ -10844,6 +10844,16 @@
     "{{field}}, {{list}} {{number}}": "{{field}}, {{list}} {{number}}",
     "Each shop product needs a price and a link that starts with https://": "Chaque produit doit avoir un prix et un lien commençant par https://",
     "Each video card product needs a number of cards": "Chaque produit de cartes vidéo doit indiquer un nombre de cartes",
-    "Opens the shop in a new tab, where a payment fee may be added.": "Ouvre la boutique dans un nouvel onglet ; des frais de paiement peuvent s’ajouter."
+    "Buy": "Acheter",
+    "Balance code": "Code de solde",
+    "Pick an amount and pay in the shop": "Choisissez un montant et payez dans la boutique",
+    "Pick an amount and pay": "Choisissez un montant et payez",
+    "Get the code on the order page": "Récupérez le code sur la page de commande",
+    "Come back and paste it here": "Revenez le coller ici",
+    "The shop may add a payment fee.": "La boutique peut ajouter des frais de paiement.",
+    "Redeem video cards": "Échanger un code de cartes vidéo",
+    "Pay by WeChat or Alipay in the shop, then paste the code here. The cards arrive right away. The shop may add a payment fee. No refunds.": "Payez par WeChat ou Alipay dans la boutique, puis collez le code ici. Les cartes arrivent aussitôt. La boutique peut ajouter des frais de paiement. Non remboursable.",
+    "Pay {{price}} online": "Payer {{price}} en ligne",
+    "{{price}} WeChat / Alipay": "{{price}} WeChat / Alipay"
   }
 }

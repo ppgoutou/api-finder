@@ -10844,6 +10844,16 @@
     "{{field}}, {{list}} {{number}}": "{{field}}，{{list}}第 {{number}} 行",
     "Each shop product needs a price and a link that starts with https://": "每个小店商品都要填价格，链接要以 https:// 开头",
     "Each video card product needs a number of cards": "每个视频卡商品都要填张数",
-    "Opens the shop in a new tab, where a payment fee may be added.": "会在新标签页打开小店，付款时可能另加手续费。"
+    "Buy": "购买",
+    "Balance code": "余额兑换码",
+    "Pick an amount and pay in the shop": "选金额，去小店付款",
+    "Pick an amount and pay": "点金额，到小店付款",
+    "Get the code on the order page": "在小店订单页拿到兑换码",
+    "Come back and paste it here": "回到这里粘贴兑换",
+    "The shop may add a payment fee.": "付款时可能另加手续费。",
+    "Redeem video cards": "兑换视频卡",
+    "Pay by WeChat or Alipay in the shop, then paste the code here. The cards arrive right away. The shop may add a payment fee. No refunds.": "微信 / 支付宝在小店付款，拿到兑换码后回到这里粘贴，视频卡立即到账。付款时可能另加手续费，售出不退。",
+    "Pay {{price}} online": "{{price}} 在线付款",
+    "{{price}} WeChat / Alipay": "{{price}} 微信 / 支付宝"
   }
 }

@@ -20,14 +20,53 @@ import { ExternalLink } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { buttonVariants } from '@/components/ui/button'
-import { toIntlLocale } from '@/i18n/languages'
 import { cn } from '@/lib/utils'
 
+import { formatYuan } from '../lib/format'
 import type { CodeShopItem } from '../types'
 
+/** One ticket per product of the shop; a click opens that product. */
+function CodeShopTickets(props: { items: CodeShopItem[]; className?: string }) {
+  const { t } = useTranslation()
+  return (
+    <div className={cn('@container', props.className)}>
+      <ul className='grid grid-cols-2 gap-2.5 @2xl:grid-cols-4 @2xl:gap-3.5'>
+        {props.items.map((item) => {
+          const price = formatYuan(item.price_cny)
+          return (
+            <li key={`${item.cards}-${item.price_cny}-${item.url}`}>
+              <a
+                href={item.url}
+                target='_blank'
+                rel='noopener noreferrer'
+                className='shop-ticket group rounded-card focus-visible:outline-ring flex h-full min-h-24 transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none @2xl:min-h-28'
+              >
+                <span className='shop-ticket-body bg-card flex min-w-0 flex-1 flex-col justify-center gap-0.5 py-3 pr-2 pl-3 @2xl:pl-5'>
+                  <span className='text-xl font-bold tabular-nums @2xl:text-2xl'>
+                    {item.cards > 0
+                      ? t('{{count}} cards', { count: item.cards })
+                      : price}
+                  </span>
+                  <span className='text-muted-foreground text-body-sm'>
+                    {item.cards > 0 ? price : t('Balance code')}
+                  </span>
+                </span>
+                <span className='shop-ticket-stub text-brand-hover dark:text-brand-on-dark group-hover:bg-brand flex w-14 shrink-0 flex-col items-center justify-center gap-1.5 text-sm font-semibold transition-colors group-hover:text-white motion-reduce:transition-none @2xl:w-21'>
+                  {t('Buy')}
+                  <ExternalLink className='size-3.5' aria-hidden='true' />
+                </span>
+              </a>
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+}
+
 /**
- * Where a redemption code is bought: one link per product of the shop, or the
- * shop's home page while the admin has listed no products.
+ * Where a redemption code is bought: one ticket per product of the shop, or
+ * the shop's home page while the admin has listed no products.
  */
 export function CodeShopLinks(props: {
   items?: CodeShopItem[]
@@ -37,76 +76,25 @@ export function CodeShopLinks(props: {
   buttonVariant?: 'default' | 'outline'
   buttonClassName?: string
 }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
 
-  if (!props.items?.length) {
-    if (!props.shopUrl) return null
-    return (
-      <a
-        href={props.shopUrl}
-        target='_blank'
-        rel='noopener noreferrer'
-        className={cn(
-          buttonVariants({ variant: props.buttonVariant }),
-          props.className,
-          props.buttonClassName
-        )}
-      >
-        {t('Buy redemption code')}
-        <ExternalLink className='h-3.5 w-3.5' aria-hidden='true' />
-      </a>
-    )
+  if (props.items?.length) {
+    return <CodeShopTickets items={props.items} className={props.className} />
   }
-
-  // The shop charges yuan whatever currency the wallet is shown in.
-  const yuan = new Intl.NumberFormat(
-    toIntlLocale(i18n.resolvedLanguage || i18n.language),
-    {
-      style: 'currency',
-      currency: 'CNY',
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 2,
-    }
-  )
+  if (!props.shopUrl) return null
   return (
-    <div className={cn('@container flex flex-col gap-2', props.className)}>
-      <ul className='grid grid-cols-2 gap-2 @2xl:grid-cols-4'>
-        {props.items.map((item) => (
-          <li key={`${item.cards}-${item.price_cny}-${item.url}`}>
-            <a
-              href={item.url}
-              target='_blank'
-              rel='noopener noreferrer'
-              className='bg-card hover:border-brand focus-visible:ring-ring rounded-control flex h-full min-h-14 items-center justify-between gap-2 border px-4 py-2.5 transition-colors outline-none focus-visible:ring-2'
-            >
-              <span className='flex min-w-0 flex-col'>
-                {item.cards > 0 && (
-                  <span className='text-sm font-semibold tabular-nums'>
-                    {t('{{count}} cards', { count: item.cards })}
-                  </span>
-                )}
-                <span
-                  className={cn(
-                    'tabular-nums',
-                    item.cards > 0
-                      ? 'text-muted-foreground text-body-sm'
-                      : 'text-base font-semibold'
-                  )}
-                >
-                  {yuan.format(item.price_cny)}
-                </span>
-              </span>
-              <ExternalLink
-                className='text-muted-foreground size-3.5 shrink-0'
-                aria-hidden='true'
-              />
-            </a>
-          </li>
-        ))}
-      </ul>
-      <p className='text-muted-foreground text-body-sm'>
-        {t('Opens the shop in a new tab, where a payment fee may be added.')}
-      </p>
-    </div>
+    <a
+      href={props.shopUrl}
+      target='_blank'
+      rel='noopener noreferrer'
+      className={cn(
+        buttonVariants({ variant: props.buttonVariant }),
+        props.className,
+        props.buttonClassName
+      )}
+    >
+      {t('Buy redemption code')}
+      <ExternalLink className='h-3.5 w-3.5' aria-hidden='true' />
+    </a>
   )
 }

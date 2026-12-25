@@ -10844,6 +10844,16 @@
     "{{field}}, {{list}} {{number}}": "{{field}}, {{list}} {{number}}",
     "Each shop product needs a price and a link that starts with https://": "У каждого товара должны быть цена и ссылка, начинающаяся с https://",
     "Each video card product needs a number of cards": "Для каждого товара с картами укажите количество карт",
-    "Opens the shop in a new tab, where a payment fee may be added.": "Магазин откроется в новой вкладке; при оплате может добавиться комиссия."
+    "Buy": "Купить",
+    "Balance code": "Код баланса",
+    "Pick an amount and pay in the shop": "Выберите сумму и оплатите в магазине",
+    "Pick an amount and pay": "Выберите сумму и оплатите",
+    "Get the code on the order page": "Получите код на странице заказа",
+    "Come back and paste it here": "Вернитесь и вставьте его здесь",
+    "The shop may add a payment fee.": "Магазин может добавить комиссию за оплату.",
+    "Redeem video cards": "Активировать карты для видео",
+    "Pay by WeChat or Alipay in the shop, then paste the code here. The cards arrive right away. The shop may add a payment fee. No refunds.": "Оплатите через WeChat или Alipay в магазине и вставьте код здесь. Карты придут сразу. Магазин может добавить комиссию. Возврата нет.",
+    "Pay {{price}} online": "{{price}} онлайн",
+    "{{price}} WeChat / Alipay": "{{price}} WeChat / Alipay"
   }
 }

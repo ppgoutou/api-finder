@@ -174,22 +174,25 @@ it('links each amount to its own shop product instead of the shop home page', ()
     ],
   })
 
-  expect(screen.getByRole('link', { name: '¥100' })).toHaveAttribute(
+  expect(screen.getByRole('link', { name: /¥100/ })).toHaveAttribute(
     'href',
     'https://shop.example/item/b'
   )
-  expect(screen.getByRole('link', { name: '¥10' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: /¥10\D/ })).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: /购买兑换码/ })).toBeNull()
 })
 
-it('sells shop products even without a link to the shop home page', () => {
-  renderCard({
+it('redeems a code under the shop products, with no link to the shop home page', () => {
+  const props = renderCard({
     embedded: true,
+    redemptionCode: 'ABC-123',
     shopItems: [
       { price_cny: 10, cards: 0, url: 'https://shop.example/item/a' },
     ],
   })
 
-  expect(screen.getByText('还没有兑换码？3 步买到')).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: '¥10' })).toBeInTheDocument()
+  expect(screen.getByText('选金额，去小店付款')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: /¥10/ })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: '兑换' }))
+  expect(props.onRedeem).toHaveBeenCalledOnce()
 })

@@ -16,12 +16,16 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { ExternalLink } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { formatWorkCost } from '@/features/video-studio/lib/work-cost'
+import { WeChatAlipayIcons } from '@/features/wallet/components/wechat-alipay-icons'
+import { formatYuan } from '@/features/wallet/lib/format'
+import type { CodeShopItem } from '@/features/wallet/types'
 import { cn } from '@/lib/utils'
 
 import type { VideoCardPack } from '../api'
@@ -75,6 +79,10 @@ function PackTile(props: {
   validDays: number
   usdt: boolean
   disabled: boolean
+  /** The same pack as a code in the shop, for WeChat Pay and Alipay. */
+  shopItem?: CodeShopItem
+  /** Other ways to pay are on show, so the button says which one it is. */
+  namesOnline: boolean
   onBuy: () => void
 }) {
   const { t } = useTranslation()
@@ -119,14 +127,36 @@ function PackTile(props: {
           </li>
         </ul>
       )}
-      <Button
-        className='mt-auto'
-        variant={pack.recommended ? 'default' : 'outline'}
-        disabled={props.disabled}
-        onClick={props.onBuy}
+      <div
+        className={cn(
+          'mt-auto flex flex-col gap-2',
+          props.namesOnline && 'sm:min-h-18'
+        )}
       >
-        {t('Buy for {{price}}', { price: formatWorkCost(pack.quota) })}
-      </Button>
+        <Button
+          variant={pack.recommended ? 'default' : 'outline'}
+          disabled={props.disabled}
+          onClick={props.onBuy}
+        >
+          {t(props.namesOnline ? 'Pay {{price}} online' : 'Buy for {{price}}', {
+            price: formatWorkCost(pack.quota),
+          })}
+        </Button>
+        {props.shopItem && (
+          <a
+            href={props.shopItem.url}
+            target='_blank'
+            rel='noopener noreferrer'
+            className={cn(buttonVariants({ variant: 'outline' }))}
+          >
+            <WeChatAlipayIcons />
+            {t('{{price}} WeChat / Alipay', {
+              price: formatYuan(props.shopItem.price_cny),
+            })}
+            <ExternalLink aria-hidden='true' />
+          </a>
+        )}
+      </div>
     </div>
   )
 }
@@ -174,6 +204,10 @@ export function VideoCardPacks(props: {
   const cards = useVideoCards()
   const [pending, setPending] = useState<VideoCardPack | null>(null)
   const payable = cards.payMethods.length > 0
+  const shopItems = cards.codeEnabled ? cards.codeShopItems : []
+  const shopItemOf = (pack: VideoCardPack) =>
+    shopItems.find((item) => item.cards === pack.cards)
+  const packItems = new Set(cards.packs.map(shopItemOf))
 
   return (
     <div className='flex flex-col gap-3'>
@@ -188,6 +222,8 @@ export function VideoCardPacks(props: {
             validDays={cards.purchaseValidDays}
             usdt={cards.payMethods.includes('usdt')}
             disabled={!payable}
+            shopItem={shopItemOf(pack)}
+            namesOnline={cards.packs.some(shopItemOf)}
             onBuy={() => setPending(pack)}
           />
         ))}
@@ -200,7 +236,8 @@ export function VideoCardPacks(props: {
       {cards.codeEnabled && (
         <VideoCardCodeForm
           shopUrl={cards.codeShopUrl}
-          shopItems={cards.codeShopItems}
+          direct={shopItems.length > 0}
+          shopItems={shopItems.filter((item) => !packItems.has(item))}
         />
       )}
       {pending && (

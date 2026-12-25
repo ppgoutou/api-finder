@@ -2422,6 +2422,39 @@ For commercial licensing, please contact support@quantumnous.com
   --primary: #93b4ff;
   --primary-foreground: #0b0f1f;
 }
+/* A code on sale in the shop: a ticket with a tear-off stub. The filter draws
+   the outline, since a border would be cut off at the notches. */
+.shop-ticket {
+  filter: drop-shadow(0 0 0.6px color-mix(in oklch, var(--brand) 75%, transparent))
+    drop-shadow(0 3px 8px color-mix(in oklch, var(--brand) 12%, transparent));
+}
+.shop-ticket-body,
+.shop-ticket-stub {
+  --notch: 0.5rem;
+  --notch-at: 100%;
+  mask:
+    radial-gradient(
+        circle var(--notch) at var(--notch-at) 0,
+        transparent 98%,
+        #000
+      )
+      top / 100% 51% no-repeat,
+    radial-gradient(
+        circle var(--notch) at var(--notch-at) 100%,
+        transparent 98%,
+        #000
+      )
+      bottom / 100% 51% no-repeat;
+}
+.shop-ticket-body {
+  border-radius: var(--radius-card) 0 0 var(--radius-card);
+}
+.shop-ticket-stub {
+  --notch-at: 0;
+  border-radius: 0 var(--radius-card) var(--radius-card) 0;
+  border-left: 1.5px dashed color-mix(in oklch, var(--brand) 40%, transparent);
+  background-color: color-mix(in oklch, var(--brand) 11%, var(--card));
+}
 .product-tile {
   display: flex;
   width: 100%;

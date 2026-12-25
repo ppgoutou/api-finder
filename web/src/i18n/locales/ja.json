@@ -10844,6 +10844,16 @@
     "{{field}}, {{list}} {{number}}": "{{field}}、{{list}} {{number}}",
     "Each shop product needs a price and a link that starts with https://": "各商品には価格と https:// で始まるリンクが必要です",
     "Each video card product needs a number of cards": "動画カードの各商品には枚数が必要です",
-    "Opens the shop in a new tab, where a payment fee may be added.": "ショップを新しいタブで開きます。支払い時に手数料が加算される場合があります。"
+    "Buy": "購入",
+    "Balance code": "残高コード",
+    "Pick an amount and pay in the shop": "金額を選んでショップで支払う",
+    "Pick an amount and pay": "金額を選んで支払う",
+    "Get the code on the order page": "注文ページでコードを受け取る",
+    "Come back and paste it here": "ここに戻って貼り付ける",
+    "The shop may add a payment fee.": "支払い時に手数料が加算される場合があります。",
+    "Redeem video cards": "動画カードを引き換える",
+    "Pay by WeChat or Alipay in the shop, then paste the code here. The cards arrive right away. The shop may add a payment fee. No refunds.": "ショップで WeChat または Alipay で支払い、コードをここに貼り付けると、カードがすぐに届きます。手数料が加算される場合があります。返金はできません。",
+    "Pay {{price}} online": "{{price}} オンラインで支払う",
+    "{{price}} WeChat / Alipay": "{{price}} WeChat / Alipay"
   }
 }

@@ -10844,6 +10844,16 @@
     "{{field}}, {{list}} {{number}}": "{{field}}, {{list}} {{number}}",
     "Each shop product needs a price and a link that starts with https://": "Mỗi sản phẩm cần có giá và liên kết bắt đầu bằng https://",
     "Each video card product needs a number of cards": "Mỗi sản phẩm thẻ video cần có số thẻ",
-    "Opens the shop in a new tab, where a payment fee may be added.": "Mở cửa hàng trong tab mới, có thể tính thêm phí thanh toán."
+    "Buy": "Mua",
+    "Balance code": "Mã số dư",
+    "Pick an amount and pay in the shop": "Chọn mức tiền và thanh toán tại cửa hàng",
+    "Pick an amount and pay": "Chọn mức tiền và thanh toán",
+    "Get the code on the order page": "Lấy mã ở trang đơn hàng",
+    "Come back and paste it here": "Quay lại và dán mã vào đây",
+    "The shop may add a payment fee.": "Cửa hàng có thể tính thêm phí thanh toán.",
+    "Redeem video cards": "Đổi thẻ video",
+    "Pay by WeChat or Alipay in the shop, then paste the code here. The cards arrive right away. The shop may add a payment fee. No refunds.": "Thanh toán bằng WeChat hoặc Alipay tại cửa hàng rồi dán mã vào đây. Thẻ đến ngay. Cửa hàng có thể tính thêm phí. Không hoàn tiền.",
+    "Pay {{price}} online": "Trả {{price}} trực tuyến",
+    "{{price}} WeChat / Alipay": "{{price}} WeChat / Alipay"
   }
 }
