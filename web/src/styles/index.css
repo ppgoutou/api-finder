@@ -2558,6 +2558,34 @@ For commercial licensing, please contact support@quantumnous.com
   object-fit: cover;
   opacity: 0.6;
 }
+.wallet-card[data-kind='vip'] {
+  background:
+    radial-gradient(
+        70% 110% at 100% 0%,
+        rgb(240 171 252 / 0.22),
+        rgb(240 171 252 / 0) 70%
+      )
+      padding-box,
+    linear-gradient(135deg, #3b1488, #5b21b6 55%, #7c3aed) padding-box,
+    conic-gradient(
+        from var(--holo-turn, 210deg),
+        #c4b5fd,
+        #ffffff,
+        #f0abfc,
+        #a78bfa,
+        #c4b5fd
+      )
+      border-box;
+  box-shadow: 0 8px 26px rgb(124 58 237 / 0.3);
+}
+.wallet-card-crown {
+  position: absolute;
+  top: -2.25rem;
+  right: -1.75rem;
+  width: 15rem;
+  fill: rgb(255 255 255 / 0.08);
+  transform: rotate(12deg);
+}
 /* Keeps the text readable over the footage. */
 .wallet-card-scrim {
   position: absolute;

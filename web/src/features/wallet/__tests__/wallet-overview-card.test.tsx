@@ -17,7 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { createInstance } from 'i18next'
 import type { ReactNode } from 'react'
 import { I18nextProvider, initReactI18next } from 'react-i18next'
@@ -25,6 +25,7 @@ import { beforeEach, expect, it, vi } from 'vitest'
 
 import type { MembershipInfo } from '@/features/membership'
 import zh from '@/i18n/locales/zh.json'
+import { formatQuota } from '@/lib/format'
 
 import { WalletOverviewCard } from '../components/wallet-overview-card'
 import type { UserWalletData } from '../types'
@@ -160,14 +161,90 @@ it('shows a standard member the way to VIP and picks the VIP amount on click', (
   expect(props.onBecomeVip).toHaveBeenCalled()
 })
 
-it('gives a VIP member the VIP stage with the money VIP prices saved', () => {
-  renderCard({
-    membership: { ...standard, is_vip: true },
-    vipSavings: { spentQuota: 920_000, savedQuota: 80_000 },
+const vip = { ...standard, is_vip: true, vip_support_telegram: '@help' }
+
+it('gives a VIP member a balance card, a VIP card with the money saved, and usage', () => {
+  const props = renderCard({
+    membership: vip,
+    vipSavings: { spentQuota: 9_200_000, savedQuota: 800_000 },
   })
-  expect(screen.getByText('你的 VIP 权益')).toBeInTheDocument()
-  expect(screen.getByText(/VIP 价已为你节省/)).toBeInTheDocument()
+  const balance = within(screen.getByRole('region', { name: '余额' }))
+  expect(balance.getByText('按近 30 天用量约可用 300 天')).toBeInTheDocument()
+  fireEvent.click(balance.getByRole('button', { name: '充值' }))
+  fireEvent.click(balance.getByRole('button', { name: '兑换码' }))
+  expect(props.onTopUp).toHaveBeenCalled()
+  expect(props.onRedeem).toHaveBeenCalled()
+
+  const card = within(screen.getByRole('region', { name: 'VIP' }))
+  expect(card.getByText('近 30 天已省')).toBeInTheDocument()
+  expect(card.getByText(formatQuota(800_000))).toBeInTheDocument()
+  expect(card.getByText(formatQuota(10_000_000))).toBeInTheDocument()
+  expect(card.getAllByRole('listitem').map((item) => item.textContent)).toEqual(
+    ['8% 全站模型优惠', '100 个任务同时运行', '7×24 小时专属客服']
+  )
+  expect(card.getByRole('link', { name: '联系客服' })).toHaveAttribute(
+    'href',
+    'https://t.me/help'
+  )
+
+  const usage = within(screen.getByRole('region', { name: '用量' }))
+  expect(usage.getByRole('table')).toBeInTheDocument()
   expect(screen.queryByText('两种方式成为 VIP')).toBeNull()
+})
+
+it('leaves the balance out for a VIP member who sees it above', () => {
+  renderCard({ membership: vip, balanceShownAbove: true })
+  expect(screen.queryByRole('region', { name: '余额' })).toBeNull()
+  expect(screen.getByRole('region', { name: 'VIP' })).toBeInTheDocument()
+  expect(screen.getByRole('region', { name: '用量' })).toBeInTheDocument()
+})
+
+it('leads with the discount and says usage is empty for a new VIP member', () => {
+  renderCard({
+    membership: vip,
+    user: {
+      quota: 5_000_000,
+      used_quota: 0,
+      request_count: 0,
+    } as UserWalletData,
+    spendTotalQuota: 0,
+    spendAverageQuota: 0,
+    vipSavings: { spentQuota: 0, savedQuota: 0 },
+  })
+  const card = within(screen.getByRole('region', { name: 'VIP' }))
+  expect(card.queryByText('近 30 天已省')).toBeNull()
+  expect(card.getByText('全站模型优惠')).toBeInTheDocument()
+  expect(card.getAllByRole('listitem')).toHaveLength(2)
+  expect(screen.getByText('约可生成 50 条 720P 视频')).toBeInTheDocument()
+  expect(screen.getByText('暂无使用记录')).toBeInTheDocument()
+  expect(screen.queryByRole('table')).toBeNull()
+})
+
+it('warns a VIP member whose balance ran out and suggests a month of top-up', () => {
+  renderCard({
+    membership: vip,
+    user: {
+      quota: 0,
+      used_quota: 9_000_000,
+      request_count: 40,
+    } as UserWalletData,
+  })
+  const balance = within(screen.getByRole('region', { name: '余额' }))
+  expect(balance.getByText('余额不足')).toBeInTheDocument()
+  expect(balance.getByText(/约够用 30 天/)).toBeInTheDocument()
+})
+
+it('shows a VIP member the test credit left in the balance', () => {
+  renderCard({
+    membership: vip,
+    testCredit: {
+      quota: 500_000,
+      expires_at: Date.UTC(2026, 11, 30, 4) / 1000,
+    },
+  })
+  expect(
+    screen.getByText(/其中 .+ 测试金将于 12月30日到期/)
+  ).toBeInTheDocument()
 })
 
 it('walks a first-time user with no credit to getting credit first', () => {

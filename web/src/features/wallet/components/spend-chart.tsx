@@ -29,8 +29,8 @@ interface SpendChartProps {
   days: DailySpend[]
   totalQuota: number
   averageQuota: number
-  /** The light look on the VIP card's dark stage. */
-  night?: boolean
+  /** Bars alone at the height they are given; the figures are beside them. */
+  plain?: boolean
   className?: string
 }
 
@@ -45,68 +45,67 @@ export function SpendChart(props: SpendChartProps) {
   const max = Math.max(...props.days.map((day) => day.quota), 0)
   const lastIndex = props.days.length - 1
   const hoveredDay = hovered === null ? undefined : props.days[hovered]
-  const night = props.night === true
+  const hoveredText = hoveredDay
+    ? `${dayjs.unix(hoveredDay.start).format('MM-DD')} · ${formatQuota(hoveredDay.quota)}`
+    : undefined
   const labelIndexes = [0, Math.floor(lastIndex / 2), lastIndex]
 
   return (
     <figure
       className={cn(
-        'rounded-card border px-4 pt-3 pb-2.5',
-        night
-          ? 'border-white/10 bg-gradient-to-b from-white/[0.07] to-white/[0.02]'
-          : 'bg-muted/60 border-border',
+        props.plain
+          ? 'flex flex-col'
+          : 'rounded-card bg-muted/60 border-border border px-4 pt-3 pb-2.5',
         props.className
       )}
     >
       <figcaption
         className={cn(
-          'flex items-baseline justify-between gap-3 text-xs',
-          night ? 'text-white/60' : 'text-muted-foreground'
+          'text-muted-foreground flex min-h-4 items-baseline justify-between gap-3 text-xs',
+          props.plain && 'justify-end'
         )}
       >
-        <span>
-          {t('Last 30 days')}{' '}
-          <b
-            className={cn(
-              'font-semibold tabular-nums',
-              night ? 'text-white' : 'text-foreground'
-            )}
-          >
-            {formatQuota(props.totalQuota)}
-          </b>
-        </span>
+        {!props.plain && (
+          <span>
+            {t('Last 30 days')}{' '}
+            <b className='text-foreground font-semibold tabular-nums'>
+              {formatQuota(props.totalQuota)}
+            </b>
+          </span>
+        )}
         <span aria-live='polite' className='tabular-nums'>
-          {hoveredDay
-            ? `${dayjs.unix(hoveredDay.start).format('MM-DD')} · ${formatQuota(hoveredDay.quota)}`
-            : t('Daily average {{amount}}', {
+          {hoveredText ??
+            (!props.plain &&
+              t('Daily average {{amount}}', {
                 amount: formatQuota(props.averageQuota),
-              })}
+              }))}
         </span>
       </figcaption>
       <div
         aria-hidden
-        className='mt-2.5 flex h-14 items-end gap-0.5'
+        className={cn(
+          'flex items-end gap-0.5',
+          props.plain ? 'mt-1 min-h-20 flex-1 sm:gap-1' : 'mt-2.5 h-14'
+        )}
         onPointerLeave={() => setHovered(null)}
       >
         {props.days.map((day, index) => {
           const height = max > 0 ? Math.max((day.quota / max) * 100, 6) : 6
           const active = hovered === index
-          let fill = night ? 'bg-accent-night/55' : 'bg-brand/45'
-          if (day.quota <= 0) fill = night ? 'bg-white/10' : 'bg-foreground/10'
-          if (index === lastIndex && day.quota > 0) {
-            fill = night ? 'bg-accent-night' : 'bg-brand'
-          }
+          let fill = props.plain ? 'bg-brand/60' : 'bg-brand/45'
+          if (day.quota <= 0) fill = 'bg-foreground/10'
+          if (index === lastIndex && day.quota > 0) fill = 'bg-brand'
           return (
             <div
               key={day.start}
-              className='flex h-full min-w-0 flex-1 items-end'
+              className='flex min-w-0 flex-1 items-end self-stretch'
               onPointerEnter={() => setHovered(index)}
             >
               <div
                 className={cn(
                   'w-full rounded-t-[3px] transition-colors',
                   fill,
-                  active && (night ? 'bg-white' : 'bg-brand-hover')
+                  active && 'bg-brand-hover'
                 )}
                 style={{ height: `${height}%` }}
               />
@@ -116,10 +115,7 @@ export function SpendChart(props: SpendChartProps) {
       </div>
       <div
         aria-hidden
-        className={cn(
-          'mt-1.5 flex justify-between text-micro tabular-nums',
-          night ? 'text-white/50' : 'text-muted-foreground'
-        )}
+        className='text-muted-foreground text-micro mt-1.5 flex justify-between tabular-nums'
       >
         {labelIndexes.map((index) => (
           <span key={index}>
