@@ -8283,6 +8283,7 @@
     "Downloading an asset timed out. Please upload it on this site and try again.": "素材下載逾時，請改用本站上傳後再試。",
     "Downloading the assets took too long, so nothing was generated. Any charge has been refunded. Please submit again in a few minutes. If an asset is hosted on another site, upload it here first.": "素材下載時間過長，這次沒有生成。如已扣費，費用已退回。請過幾分鐘重新提交；如果素材存放在其他網站，請先上傳到本站。",
     "The prompt produced a video of a different length from the one you chose. Your charge has been refunded. Please make the prompt and the chosen duration match, then submit again.": "按提示詞生成的影片時長與您選擇的不一致，費用已退回。請讓提示詞裡的時長與所選時長一致後重新提交。",
+    "A reference file is too large for this model. Any charge has been refunded. Please compress or trim it and submit again.": "有一個參考素材檔案過大，超出了該模型的大小上限。費用已退回，請壓縮或裁剪後重新提交。",
     "Assets must use a publicly accessible http(s) link, or be uploaded on this site.": "素材需要使用公開網路可存取的 http(s) 連結，或改用本站上傳。",
     "Video assets must be 24-60 FPS. Please adjust and upload again.": "影片素材影格率需為 24–60 FPS，請調整後重新上傳。",
     "An asset's resolution is too low or too high. Please adjust it and upload again.": "素材解析度過小或過大，請調整後重新上傳。",

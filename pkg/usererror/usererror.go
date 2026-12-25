@@ -50,6 +50,7 @@ const (
 	CodeMaterialAspectRatio       = "material_aspect_ratio"
 	CodeMaterialRequirements      = "material_requirements"
 	CodeMaterialDuration          = "material_duration"
+	CodeMaterialTooLarge          = "material_too_large"
 	CodeMaterialDuration30s       = "material_duration_30s"
 	CodeRefVideoOverOutput        = "ref_video_over_output"
 	CodeMaterialProcessing        = "material_processing"
@@ -129,6 +130,7 @@ var messages = map[string]string{
 	CodeMaterialAspectRatio:       "A reference image is too wide or too tall for this model. Any charge has been refunded. Please crop it closer to 16:9, 9:16 or 1:1, or use another image, then submit again.",
 	CodeMaterialRequirements:      "An asset does not meet the requirements: images must be wider than 300 pixels, and reference audio or video must be 2-15 seconds each and at most 15 seconds in total. Any charge has been refunded. Please adjust and submit again.",
 	CodeMaterialDuration:          "A reference audio or video is too long or too short for this model. Any charge has been refunded. Please trim it and submit again.",
+	CodeMaterialTooLarge:          "A reference file is too large for this model. Any charge has been refunded. Please compress or trim it and submit again.",
 	CodeMaterialDuration30s:       "Each reference audio or video can be at most 30 seconds. Any charge has been refunded. Please trim it and submit again.",
 	CodeRefVideoOverOutput:        "The reference videos add up to more than the video length you chose. Any charge has been refunded. Please shorten or remove reference videos, or choose a longer length, then submit again.",
 	CodeMaterialProcessing:        "An asset could not be processed. Any charge has been refunded. Please upload it again and submit again.",
@@ -298,12 +300,14 @@ var (
 	taskTypeMismatchPatterns = []string{"inner_generation__classification", "classified your task as", "identified your task as", "识别为视频编辑", "task type does not match",
 		// Fenglang: "生成任务类型与请求不一致，请检查所选模型和生成模式".
 		"任务类型与请求不一致"}
-	inputModerationPatterns = []string{"未通过内容安全检查", "参考视频：审核", "参考图片：审核", "参考音频：审核", "素材不符合社区规范", "参考素材审核不通过"}
+	inputModerationPatterns = []string{"未通过内容安全检查", "参考视频：审核", "参考图片：审核", "参考音频：审核", "素材不符合社区规范", "参考素材审核不通过",
+		// Fenglang naming the asset its review stopped: "参考音频未通过内容安全审核".
+		"参考图片未通过内容安全", "参考视频未通过内容安全", "参考音频未通过内容安全"}
 	// "generated video copyright" is a platform's check on the finished video;
 	// "blocked by safety filters" and "生成结果未通过" are a supplier's filter
 	// stopping what was generated. "设置为无声输出" is a copyright stop that
 	// asks for another prompt or silent output, so it names the result too.
-	outputModerationPatterns = []string{"生成的视频可能涉及版权", "生成的视频：审核", "生成的音频：审核", "生成的音频可能", "output video may", "output audio may", "生成的视频未通过版权",
+	outputModerationPatterns = []string{"生成的视频可能涉及版权", "生成的视频：审核", "生成的音频：审核", "生成的音频可能", "output video may", "output audio may", "生成的视频未通过版权", "生成的视频未通过内容安全",
 		"generated video copyright", "blocked by safety filters", "生成结果未通过", "设置为无声输出"}
 	// Generated audio blocked for copyright is music the model made, not an
 	// asset, so the customer is told to turn audio off or drop music cues.
@@ -318,7 +322,9 @@ var (
 	// refusal of a readable image could carry it too.
 	materialUnreachablePatterns = []string{"material_unreachable", "上传素材无法访问", "参考素材下载失败", "下载不到参考素材",
 		"参考图无法访问", "参考图片无法访问", "参考视频无法访问", "参考音频无法访问", "参考图无法读取", "无法读取首帧图片",
-		"source video could not be resolved", "video file cannot be read"}
+		"source video could not be resolved", "video file cannot be read",
+		// MaxForAI's image route, sent with HTTP 500.
+		"reference images are invalid, unreachable"}
 	// An asset the supplier could not take in, including one it calls not ready,
 	// expired or of the wrong type.
 	materialProcessingPatterns = []string{"上传资产库失败", "参考图片传输失败", "参考图片确认上传失败", "未能确认参考素材已转存", "准备参考素材失败", "素材文件尚未就绪", "已失效或类型不匹配", "素材处理失败或已过期"}
@@ -333,7 +339,10 @@ var (
 	refVideoOverOutputPatterns = []string{"视频参考总时长", "不能超过任务生成时长"}
 	// Fenglang's limit on one reference video: "The reference video at
 	// materials[1] is 28017 ms long; the maximum allowed duration is 15400 ms."
-	materialDurationPatterns = []string{"maximum allowed duration"}
+	// "参考音频时长为 1.856 秒，至少需要 2 秒" is its lower limit.
+	materialDurationPatterns = []string{"maximum allowed duration", "参考音频时长为", "参考视频时长为"}
+	// MaxForAI's Muse line on one reference file: "videos[0]: 单个参考素材超过 40 MiB 限制".
+	materialTooLargePatterns = []string{"单个参考素材超过"}
 	// Checked after copyright, which names an asset: these name neither side,
 	// and a supplier uses them for the result.
 	generalModerationPatterns = []string{"审核判定", "敏感画面", "content moderation", "内容审核未通过",
@@ -351,6 +360,8 @@ var (
 	// its "内容未通过安全审核".
 	contentRefusalPatterns = []string{"未通过安全审核", "did not pass content safety review", "prompt or image unsafe",
 		"content was rejected by the safety filter",
+		// MaxForAI's image routes, sent with HTTP 500.
+		"image_unsafe", "图片审核失败",
 		"can't generate an image that depicts", "cannot generate an image that depicts",
 		"can't generate an image of", "cannot generate an image of"}
 	// A refusal that names the input and the result together. It is checked
@@ -359,7 +370,9 @@ var (
 	// followed by the model's own account, so its "版权" does not mean an asset
 	// broke copyright; "累计触发平台安全审核" is that line refusing a prompt and
 	// assets it has already blocked several times.
-	inputOrOutputRefusalPatterns = []string{"输入内容或生成结果", "官方安全或版权审核未通过", "累计触发平台安全审核"}
+	inputOrOutputRefusalPatterns = []string{"输入内容或生成结果", "官方安全或版权审核未通过", "累计触发平台安全审核",
+		// "请求或生成内容可能涉及版权限制未通过审核" names the request and the result, not an asset.
+		"请求或生成内容"}
 	// The prompt refers to @ImageN, but fewer reference images were sent.
 	// "requires a corresponding image asset" is MaxForAI's Kling wording;
 	// "参考素材未完整到达" is MaxForAI's PROVIDER_REJECTED for an @ reference
@@ -422,6 +435,7 @@ var textRules = []rule{
 	{CodeSingleImageOnly, []string{"one image per request"}},
 	{CodeRefVideoOverOutput, refVideoOverOutputPatterns},
 	{CodeMaterialDuration, materialDurationPatterns},
+	{CodeMaterialTooLarge, materialTooLargePatterns},
 	{CodePromptRequired, []string{"prompt is required", "missing `prompt`", "prompt 不能为空"}},
 	{CodeModelRequired, []string{"model field is required", "model_name_required"}},
 	{CodeRefImageRequired, []string{"at least one reference image"}},
@@ -438,8 +452,9 @@ var textRules = []rule{
 	{CodeModelNotPriced, []string{"price not configured", "pricing is not configured", "has not been priced", "价格尚未", "价格未配置"}},
 	// "model_intake_paused" is the supplier pausing a model after too many
 	// failures; the customer can only wait. "idempotency_conflict" is a supplier
-	// refusing a replayed submission, which a new request does not repeat.
-	{CodeServiceBusy, []string{"overloaded", "saturated", "负载已饱和", "model_intake_paused", "失败率太高", "idempotency_conflict"}},
+	// refusing a replayed submission, which a new request does not repeat;
+	// "idempotency_pending" is it still working on the submission being replayed.
+	{CodeServiceBusy, []string{"overloaded", "saturated", "负载已饱和", "model_intake_paused", "失败率太高", "idempotency_conflict", "idempotency_pending"}},
 	{CodeServiceBusy, queueFullPatterns},
 	{CodeUpstreamAuth, []string{"invalid auth"}},
 	{CodeRequestCancelled, []string{"context canceled"}},
@@ -502,11 +517,13 @@ var failReasonRules = []rule{
 	{CodeMaterialDuration30s, []string{"要求大于 0 且不超过 30 秒"}},
 	{CodeRefVideoOverOutput, refVideoOverOutputPatterns},
 	{CodeMaterialDuration, append([]string{"素材时长"}, materialDurationPatterns...)},
+	{CodeMaterialTooLarge, materialTooLargePatterns},
 	{CodeMaterialProcessing, materialProcessingPatterns},
 	// Fenglang gives up on assets it could not prepare within 5 minutes.
 	{CodeMaterialProcessing, []string{"素材准备超过"}},
-	// MaxForAI's Muse line: "当前提示词官方生成的视频长度为30秒，不符合预期".
-	{CodeResultDurationMismatch, []string{"官方生成的视频长度为"}},
+	// MaxForAI's Muse line: "当前提示词官方生成的视频长度为30秒，不符合预期",
+	// or "长度始终为30秒（已重试1次）" after its own retry.
+	{CodeResultDurationMismatch, []string{"官方生成的视频长度"}},
 	// Last: a busy line can wrap a specific reason, which wins. "fetch failed"
 	// is the supplier failing to reach its own model; "查询生图任务失败" is
 	// Fenglang's image query being refused (HTTP 429) and "生成过程中重启" its
@@ -527,10 +544,11 @@ var failReasonRules = []rule{
 	// "生成失败，请重试", which name no cause. "任务已取消" is AiMasker dropping
 	// tasks it had accepted, many at once; customers cannot cancel a task here.
 	// "generation returned http 429" is MaxForAI's own line being rate limited.
-	// "当前请求暂时无法处理" is Fenglang ending a task with no cause given.
+	// "当前请求暂时无法处理" is Fenglang ending a task with no cause given, and
+	// "视频生成失败，请保留任务ID联系支持" is MaxForAI doing the same.
 	{CodeTaskServiceUnavailable, []string{"502 bad gateway", "504 gateway time-out", "冻结积分已退回", "本次生成未成功",
 		"生成失败，请重试", "生成失败，请稍后重试", "上游请求暂时异常",
-		"任务已取消", "generation returned http 429", "当前请求暂时无法处理"}},
+		"任务已取消", "generation returned http 429", "当前请求暂时无法处理", "视频生成失败，请保留任务"}},
 }
 
 // A supplier that stops tasks after 30 minutes reported the stop with the text
