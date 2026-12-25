@@ -39,7 +39,7 @@ import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
 
 import type { VideoCardBatch } from './api'
-import { PoolModelCard } from './components/pool-model-card'
+import { PoolModelGrid } from './components/pool-model-grid'
 import { ProductCompare } from './components/product-compare'
 import { ProductSwitch } from './components/product-switch'
 import { VideoCard, type VideoCardModel } from './components/video-card'
@@ -186,11 +186,15 @@ export function VideoCards() {
     item,
     studio: studioModels.find((model) => model.name === item.model),
   }))
-  const cardModels: VideoCardModel[] = entries.map((entry) => ({
-    name: entry.item.model,
-    label: officialModelName(entry.studio?.label ?? entry.item.model),
-    icon: entry.studio?.icon,
-  }))
+  // Official names come with the studio's models; the card waits for them.
+  const cardModels: VideoCardModel[] =
+    studioModels.length === 0
+      ? []
+      : entries.map((entry) => ({
+          name: entry.item.model,
+          label: officialModelName(entry.studio?.label ?? entry.item.model),
+          icon: entry.studio?.icon,
+        }))
   const expiring = nextExpiringBatch(cards.batches)
   const range = poolCardRange(cards.pool)
   const headline = [t('Popular video models'), t('Play all you like')]
@@ -317,37 +321,7 @@ export function VideoCards() {
               'Cards are charged by resolution. Length does not change the number.'
             )}
           >
-            {entries.length === 0 ? (
-              <p className='text-white/70'>
-                {t('No model is in the pool yet.')}
-              </p>
-            ) : (
-              <div className='grid grid-cols-4 gap-x-2 gap-y-5 sm:gap-x-4 sm:gap-y-7'>
-                {entries.map((entry) => (
-                  <PoolModelCard
-                    key={entry.item.model}
-                    item={entry.item}
-                    studio={entry.studio}
-                  />
-                ))}
-                {/* Fills the row's free place on wide screens. */}
-                <aside
-                  className={cn(
-                    'rounded-card col-span-4 flex flex-col justify-center gap-2 border border-dashed border-white/30 p-5',
-                    entries.length % 4 !== 0 && 'lg:col-span-1'
-                  )}
-                >
-                  <h3 className='text-heading-3'>
-                    {t('More models on the way')}
-                  </h3>
-                  <p className='text-body-sm text-white/75'>
-                    {t(
-                      'New models join this page as they come out. Cards are not tied to a model: the cards you hold work on every model listed here.'
-                    )}
-                  </p>
-                </aside>
-              </div>
-            )}
+            <PoolModelGrid pool={cards.pool} studioModels={studioModels} />
           </Section>
 
           {cards.packs.length > 0 && (

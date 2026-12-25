@@ -23,6 +23,7 @@ import { useTranslation } from 'react-i18next'
 
 import { SiteLogoMark } from '@/components/site-name-mark'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import type { StudioModel } from '@/features/video-studio/constants'
 import { getLobeIcon } from '@/lib/lobe-icon'
 import { useSystemConfigStore } from '@/stores/system-config-store'
@@ -78,6 +79,22 @@ function useCardPlay() {
       if (event.pointerType === 'mouse') play(null)
     },
   }
+}
+
+/** The place of a model card while the model behind it is still loading. */
+export function PoolModelCardSkeleton() {
+  return (
+    <div className='pool-card' aria-hidden>
+      <div className='pool-card-stage'>
+        <Skeleton className='rounded-card size-full' />
+      </div>
+      <div className='pool-card-caption'>
+        <Skeleton className='h-7' />
+      </div>
+      <Skeleton className='rounded-control h-10.5' />
+      <Skeleton className='pool-card-action rounded-control' />
+    </div>
+  )
 }
 
 /**

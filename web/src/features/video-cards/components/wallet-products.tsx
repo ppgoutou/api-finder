@@ -78,7 +78,10 @@ export function WalletProducts(props: WalletProductsProps) {
       icon: studio?.icon,
     }
   })
-  const names = new Set(models.map((model) => model.name))
+  // Official names come with the studio's models; none is read out before.
+  const names = new Set(
+    studioModels.length === 0 ? [] : models.map((model) => model.name)
+  )
   // The number stands out from the word around it, wherever a language puts it.
   const [before, after] = t('{{count}} cards', { count: cards.cards }).split(
     String(cards.cards)
