@@ -78,6 +78,31 @@ describe('route margins', () => {
     )
   })
 
+  it('judges a model sold for video cards by what its cards bring in', () => {
+    // The balance price would earn 40% on line 1; the cards earn 25%.
+    const offered = {
+      label: '720p',
+      price: 1,
+      cards: 2,
+      card_charge: 0.8,
+      costs: { '1': 0.6, '2': 0.95 },
+    }
+    // The cards do not pay for this option, so it has no margin.
+    const closed = { label: '4k', price: 3, costs: { '1': 2.9, '2': 2.9 } }
+    const cards: ModelRouteView = {
+      ...view,
+      cards_alone: true,
+      specs: [offered, closed],
+      group_ratios: { default: 1, vip: 0.92 },
+    }
+    expect(routeSpecMargin(offered, 1, 0.92, true)).toBeCloseTo(0.25)
+    expect(routeSpecMargin(closed, 1, 1, true)).toBe(undefined)
+    const summary = routeMarginSummary(cards, 'vip', 0.15)
+    expect(summary.max).toBeCloseTo(0.25)
+    expect(summary.belowFloor).toBe(1)
+    expect(routeMarginSummary(cards, 'default', 0.15)).toEqual(summary)
+  })
+
   it('has no success rate without attempts', () => {
     expect(routeSuccessRate({ successes: 0, total: 0 })).toBeNaN()
     expect(routeSuccessRate({ successes: 1, total: 3 })).toBe(33.3)

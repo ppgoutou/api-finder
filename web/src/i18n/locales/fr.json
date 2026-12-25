@@ -10802,6 +10802,23 @@
     "{{min}}–{{max}} cards/video": "{{min}}–{{max}} cartes/vidéo",
     "Reference files are deleted after {{days}} days": "Les fichiers de référence sont supprimés après {{days}} jours",
     "Uploading needs a positive balance": "Un solde positif est nécessaire pour importer des fichiers",
-    "Uploading needs a positive balance or video cards": "Un solde positif ou des cartes vidéo sont nécessaires pour importer des fichiers"
+    "Uploading needs a positive balance or video cards": "Un solde positif ou des cartes vidéo sont nécessaires pour importer des fichiers",
+    "Its video cards bring in less than it costs": "Ses cartes vidéo rapportent moins qu’il ne coûte",
+    "Card margin {{margin}} is under the {{floor}} floor": "Marge des cartes {{margin}}, sous le plancher de {{floor}}",
+    "Card margin {{margin}} is only just above the {{floor}} floor": "Marge des cartes {{margin}}, à peine au-dessus du plancher de {{floor}}",
+    "Take more cards for a video, pause the line that costs too much, or close this resolution.": "Prenez plus de cartes par vidéo, mettez en pause la ligne trop chère ou fermez cette résolution.",
+    "Sold for video cards, so there is no price to raise. Check the card margin at the new cost.": "Vendu contre des cartes vidéo, il n’y a donc pas de prix à relever. Vérifiez la marge des cartes au nouveau coût.",
+    "What the cards of one video bring in against today’s cost on this line": "Ce que rapportent les cartes d’une vidéo face au coût actuel de cette ligne",
+    "A card counts at the least it is sold for, extra cards included; the same for every user group": "Une carte compte à son prix de vente le plus bas, cartes offertes comprises ; identique pour tous les groupes",
+    "Lowest: {{spec}} takes {{cards}} cards and keeps {{margin}}, the floor is {{floor}}": "Le plus bas : {{spec}} prend {{cards}} cartes et garde {{margin}}, le plancher est de {{floor}}",
+    "Card orders under the floor are refused": "Les commandes par cartes sous le plancher sont refusées",
+    "Card orders under the floor are still taken": "Les commandes par cartes sous le plancher sont tout de même acceptées",
+    "At the new cost its cards keep {{margin}} at least, the floor is {{floor}}": "Au nouveau coût, ses cartes gardent au moins {{margin}}, le plancher est de {{floor}}",
+    "Margin on video cards": "Marge sur les cartes vidéo",
+    "Change the cards": "Modifier les cartes",
+    "Card income": "Revenu des cartes",
+    "{{cards}} cards": "{{cards}} cartes",
+    "Under the {{floor}} floor": "Sous le plancher de {{floor}}",
+    "Paid with video cards, the same for every group": "Payé avec des cartes vidéo, identique pour tous les groupes"
   }
 }

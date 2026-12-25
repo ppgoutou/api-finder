@@ -2,6 +2,7 @@ package controller
 
 import (
 	"maps"
+	"math"
 	"net/http"
 	"slices"
 	"strings"
@@ -11,6 +12,7 @@ import (
 	"github.com/QuantumNous/new-api/pkg/billingexpr"
 	"github.com/QuantumNous/new-api/pkg/jsplugin"
 	"github.com/QuantumNous/new-api/setting/billing_setting"
+	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"github.com/QuantumNous/new-api/setting/ratio_setting"
 
 	"github.com/gin-gonic/gin"
@@ -55,6 +57,10 @@ type modelRouteSpec struct {
 	Price *float64 `json:"price,omitempty"`
 	// Costs is each costed line's supply cost, by channel id.
 	Costs map[int]float64 `json:"costs"`
+	// Cards is how many video cards the request takes and CardCharge what
+	// they bring in, for a model of the card pool at an option it offers.
+	Cards      int      `json:"cards,omitempty"`
+	CardCharge *float64 `json:"card_charge,omitempty"`
 	// usage is the request the row prices.
 	usage map[string]any
 }
@@ -133,6 +139,27 @@ func modelRouteSpecs(name string, facts map[string]any, costs map[int]float64, e
 	return specs
 }
 
+// cardCharge is what the cards of the row's request bring in, in the unit of
+// its costs, each card at the least it is sold for, and how many cards that
+// is. ok is false when the card pool does not offer the model at the row's
+// resolution, or no pack is on sale.
+func (spec modelRouteSpec) cardCharge(name string) (charge float64, cards int, ok bool) {
+	value, onSale := model.VideoCardValue()
+	if !onSale {
+		return 0, 0, false
+	}
+	resolution, _ := spec.usage["resolution"].(string)
+	perVideo, offered := operation_setting.GetVideoCardSetting().CardsFor(name, strings.ToLower(strings.TrimSpace(resolution)))
+	if !offered {
+		return 0, 0, false
+	}
+	cards = perVideo
+	if videos, counted := spec.usage["videos"].(float64); counted && videos >= 1 && videos <= operation_setting.MaxVideoCardsPerVideo && videos == math.Trunc(videos) {
+		cards *= int(videos)
+	}
+	return value / common.QuotaPerUnit * float64(cards), cards, true
+}
+
 type modelRouteView struct {
 	ModelName string           `json:"model_name"`
 	Route     model.ModelRoute `json:"route"`
@@ -140,6 +167,9 @@ type modelRouteView struct {
 	Specs []modelRouteSpec `json:"specs"`
 	// GroupRatios is the price ratio of each user group the lines serve.
 	GroupRatios map[string]float64 `json:"group_ratios"`
+	// CardsAlone marks a model nobody pays for from the wallet: its margins
+	// are those of its video cards, the same for every group.
+	CardsAlone bool `json:"cards_alone,omitempty"`
 	// Refusals24h counts the requests the margin floor refused in the last
 	// 24 hours.
 	Refusals24h int64 `json:"refusals_24h"`
@@ -410,6 +440,12 @@ func GetModelRoutes(c *gin.Context) {
 			}
 		}
 		view.Specs = modelRouteSpecs(name, facts, costs[name], exprs[name])
+		view.CardsAlone = operation_setting.GetVideoCardSetting().SoldForCardsAlone(name)
+		for i := range view.Specs {
+			if charge, cards, ok := view.Specs[i].cardCharge(name); ok {
+				view.Specs[i].Cards, view.Specs[i].CardCharge = cards, &charge
+			}
+		}
 		shared := competing[name]
 		priorities := make(map[int]int64)
 		for _, channel := range serving[name] {

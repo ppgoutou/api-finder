@@ -10802,6 +10802,23 @@
     "{{min}}–{{max}} cards/video": "{{min}}–{{max}} thẻ/video",
     "Reference files are deleted after {{days}} days": "Tệp tham chiếu bị xóa sau {{days}} ngày",
     "Uploading needs a positive balance": "Cần có số dư để tải tệp lên",
-    "Uploading needs a positive balance or video cards": "Cần có số dư hoặc thẻ video để tải tệp lên"
+    "Uploading needs a positive balance or video cards": "Cần có số dư hoặc thẻ video để tải tệp lên",
+    "Its video cards bring in less than it costs": "Thẻ video thu về ít hơn chi phí",
+    "Card margin {{margin}} is under the {{floor}} floor": "Biên lợi nhuận thẻ {{margin}} thấp hơn mức sàn {{floor}}",
+    "Card margin {{margin}} is only just above the {{floor}} floor": "Biên lợi nhuận thẻ {{margin}} chỉ nhỉnh hơn mức sàn {{floor}}",
+    "Take more cards for a video, pause the line that costs too much, or close this resolution.": "Tăng số thẻ cho mỗi video, tạm dừng tuyến có chi phí quá cao hoặc đóng độ phân giải này.",
+    "Sold for video cards, so there is no price to raise. Check the card margin at the new cost.": "Bán bằng thẻ video nên không cần tăng giá. Hãy kiểm tra biên lợi nhuận thẻ theo chi phí mới.",
+    "What the cards of one video bring in against today’s cost on this line": "Thu từ số thẻ của một video so với chi phí hiện tại trên tuyến này",
+    "A card counts at the least it is sold for, extra cards included; the same for every user group": "Mỗi thẻ tính theo mức thu thấp nhất, gồm cả thẻ tặng thêm; giống nhau cho mọi nhóm người dùng",
+    "Lowest: {{spec}} takes {{cards}} cards and keeps {{margin}}, the floor is {{floor}}": "Thấp nhất: {{spec}} lấy {{cards}} thẻ, giữ lại {{margin}}, mức sàn {{floor}}",
+    "Card orders under the floor are refused": "Đơn trả bằng thẻ dưới mức sàn bị từ chối",
+    "Card orders under the floor are still taken": "Đơn trả bằng thẻ dưới mức sàn vẫn được nhận",
+    "At the new cost its cards keep {{margin}} at least, the floor is {{floor}}": "Theo chi phí mới, thẻ giữ lại ít nhất {{margin}}, mức sàn {{floor}}",
+    "Margin on video cards": "Biên lợi nhuận theo thẻ video",
+    "Change the cards": "Đổi số thẻ",
+    "Card income": "Thu từ thẻ",
+    "{{cards}} cards": "{{cards}} thẻ",
+    "Under the {{floor}} floor": "Dưới mức sàn {{floor}}",
+    "Paid with video cards, the same for every group": "Trả bằng thẻ video, giống nhau cho mọi nhóm"
   }
 }

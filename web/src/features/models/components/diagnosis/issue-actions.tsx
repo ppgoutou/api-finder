@@ -137,6 +137,20 @@ export function IssueActions(props: { issue: ModelIssue }) {
       {label}
     </Button>
   )
+  const openCards = (
+    <Button
+      nativeButton={false}
+      render={
+        <Link
+          to='/models/$section'
+          params={{ section: 'metadata' }}
+          search={{ view: 'cards' }}
+        />
+      }
+    >
+      {t('Change the cards')}
+    </Button>
+  )
   const floorButton = (
     <Button variant='outline' onClick={() => setDialog('floor')}>
       {t('Set its own floor')}
@@ -200,6 +214,14 @@ export function IssueActions(props: { issue: ModelIssue }) {
         {floorButton}
       </>
     )
+  } else if (issue.topic === 'card_margin') {
+    buttons = (
+      <>
+        {openCards}
+        {issue.severity !== 'notice' && pause}
+        {openRoutes}
+      </>
+    )
   } else if (issue.topic === 'margin_refusal') {
     buttons = (
       <>
@@ -229,6 +251,7 @@ export function IssueActions(props: { issue: ModelIssue }) {
   } else if (issue.topic === 'cost_rise' || issue.topic === 'price_shape') {
     buttons = (
       <>
+        {(issue.evidence.card_margins?.length ?? 0) > 0 && openCards}
         {openTab('pricing', t('Review and sync'))}
         {pause}
       </>

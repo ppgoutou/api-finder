@@ -139,6 +139,13 @@ func (s *VideoCardSetting) NotOnSale(modelName string) bool {
 	return s.Unreleased(modelName) || s.TestersOnly(modelName)
 }
 
+// SoldForCardsAlone reports whether nobody pays for the model from the wallet:
+// it is named for video cards, or the pool keeps it for the testers. Its wallet
+// price is not what it earns, so margins are worked out on its cards.
+func (s *VideoCardSetting) SoldForCardsAlone(modelName string) bool {
+	return strings.HasSuffix(modelName, VideoCardModelSuffix) || s.TestersOnly(modelName)
+}
+
 // KeepsWallet reports whether the user is listed to stay outside the pool.
 func (s *VideoCardSetting) KeepsWallet(userId int) bool {
 	return slices.Contains(s.WalletUserIds, userId)

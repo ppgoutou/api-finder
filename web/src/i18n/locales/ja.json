@@ -10802,6 +10802,23 @@
     "{{min}}–{{max}} cards/video": "{{min}}–{{max}} 枚/本",
     "Reference files are deleted after {{days}} days": "参照素材は {{days}} 日後に自動で削除されます",
     "Uploading needs a positive balance": "アップロードには残高が必要です",
-    "Uploading needs a positive balance or video cards": "アップロードには残高または動画カードが必要です"
+    "Uploading needs a positive balance or video cards": "アップロードには残高または動画カードが必要です",
+    "Its video cards bring in less than it costs": "ビデオカードの収入が原価を下回っています",
+    "Card margin {{margin}} is under the {{floor}} floor": "カードの粗利 {{margin}} が下限 {{floor}} を下回っています",
+    "Card margin {{margin}} is only just above the {{floor}} floor": "カードの粗利 {{margin}} は下限 {{floor}} をわずかに上回るだけです",
+    "Take more cards for a video, pause the line that costs too much, or close this resolution.": "1 本あたりのカード枚数を増やすか、原価の高い回線を一時停止するか、この解像度を閉じてください。",
+    "Sold for video cards, so there is no price to raise. Check the card margin at the new cost.": "ビデオカードで販売しているため、値上げは不要です。新しい原価でカードの粗利を確認してください。",
+    "What the cards of one video bring in against today’s cost on this line": "動画 1 本分のカード収入と、この回線の現在の原価で計算",
+    "A card counts at the least it is sold for, extra cards included; the same for every user group": "カード 1 枚は最低販売額（おまけのカード込み）で計算。全ユーザーグループ共通",
+    "Lowest: {{spec}} takes {{cards}} cards and keeps {{margin}}, the floor is {{floor}}": "最低は {{spec}}：カード {{cards}} 枚、粗利 {{margin}}、下限 {{floor}}",
+    "Card orders under the floor are refused": "下限を下回るカード注文は受け付けません",
+    "Card orders under the floor are still taken": "下限を下回るカード注文も受け付けています",
+    "At the new cost its cards keep {{margin}} at least, the floor is {{floor}}": "新しい原価ではカードの粗利は最低 {{margin}}、下限は {{floor}}",
+    "Margin on video cards": "ビデオカードでの粗利",
+    "Change the cards": "カード枚数を変更",
+    "Card income": "カード収入",
+    "{{cards}} cards": "カード {{cards}} 枚",
+    "Under the {{floor}} floor": "下限 {{floor}} 未満",
+    "Paid with video cards, the same for every group": "ビデオカード払い、全グループ共通"
   }
 }

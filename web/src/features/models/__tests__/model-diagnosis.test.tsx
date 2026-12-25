@@ -211,6 +211,48 @@ describe('Model diagnosis', () => {
     ).toBeInTheDocument()
   })
 
+  it('shows a video card model by its cards, with no price to raise', async () => {
+    const cards = issue({
+      id: 7,
+      kind: 'margin',
+      topic: 'card_margin',
+      severity: 'warning',
+      model_name: 'film-card',
+      evidence: {
+        successes: 0,
+        failures: 0,
+        excluded: 0,
+        refused: 0,
+        users: 0,
+        other_lines: 1,
+        floor: 0.2,
+        card_margins: [
+          { spec: '1080p', cards: 2, margin: 0.31 },
+          { spec: '720p', cards: 1, margin: 0.167 },
+        ],
+      },
+    })
+    await renderSection(answer([cards]))
+    const row = await screen.findByRole('button', {
+      name: /Warning.*film-card/,
+    })
+    expect(row).toHaveTextContent('Card margin 16.7% is under the 20% floor')
+    await userEvent.click(row)
+
+    expect(await screen.findByText('Margin on video cards')).toBeInTheDocument()
+    expect(screen.getByRole('cell', { name: '16.7%' })).toBeInTheDocument()
+    expect(screen.queryByText('Margin by user group')).toBeNull()
+    expect(
+      screen.getByRole('button', { name: 'Change the cards' })
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Preview the new price' })
+    ).toBeNull()
+    expect(
+      screen.queryByRole('button', { name: 'Set its own floor' })
+    ).toBeNull()
+  })
+
   it('pauses a line only after confirming, then checks again', async () => {
     await renderSection(answer([issue({})]))
     const post = vi.spyOn(api, 'post').mockResolvedValue({
