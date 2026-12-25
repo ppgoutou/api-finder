@@ -50,6 +50,11 @@ export function ModelRouteSpecTable(props: {
   floor: number
   /** The request the prices are for, when the plugin names one. */
   example?: string
+  /**
+   * The model is sold for video cards alone: the options the cards pay for
+   * are shown, each with what its cards bring in.
+   */
+  cardsAlone?: boolean
 }) {
   const { t } = useTranslation()
   useSystemConfigStore((s) => s.config.currency)
@@ -59,16 +64,17 @@ export function ModelRouteSpecTable(props: {
   const money = (value: number | undefined) =>
     value === undefined ? '—' : `${symbol}${(value * rate).toFixed(4)}`
 
+  const specs = props.cardsAlone
+    ? props.specs.filter((spec) => spec.card_charge !== undefined)
+    : props.specs
   const lines = props.lines.filter((line) =>
-    props.specs.some(
-      (spec) => spec.costs[String(line.channel_id)] !== undefined
-    )
+    specs.some((spec) => spec.costs[String(line.channel_id)] !== undefined)
   )
   if (lines.length === 0) return null
 
   type Row = { labels: string[]; spec: ModelRouteSpec }
   const rows: Row[] = groupRouteSpecs(
-    props.specs,
+    specs,
     lines.map((line) => line.channel_id)
   )
   const floorText = formatPercent(marginPercent(props.floor))
@@ -83,9 +89,7 @@ export function ModelRouteSpecTable(props: {
             {row.labels
               .map((label) => {
                 if (label) return label
-                return props.specs.length > 1
-                  ? t('Other options')
-                  : t('All requests')
+                return specs.length > 1 ? t('Other options') : t('All requests')
               })
               .join(' · ')}
           </div>
@@ -101,14 +105,18 @@ export function ModelRouteSpecTable(props: {
     },
     {
       id: 'price',
-      header: t('Selling price'),
+      header: props.cardsAlone ? t('Card income') : t('Selling price'),
       cellClassName: 'font-mono',
-      cell: (row) =>
-        money(
+      cell: (row) => {
+        if (props.cardsAlone) {
+          return `${t('{{cards}} cards', { cards: row.spec.cards ?? 0 })} · ${money(row.spec.card_charge)}`
+        }
+        return money(
           row.spec.price === undefined
             ? undefined
             : row.spec.price * props.groupRatio
-        ),
+        )
+      },
     },
     ...lines.map((line): StaticDataTableColumn<Row> => ({
       id: `line-${line.channel_id}`,
@@ -117,7 +125,8 @@ export function ModelRouteSpecTable(props: {
         const margin = routeSpecMargin(
           row.spec,
           line.channel_id,
-          props.groupRatio
+          props.groupRatio,
+          props.cardsAlone
         )
         return margin !== undefined && margin < props.floor
           ? 'bg-destructive/5'
@@ -128,7 +137,8 @@ export function ModelRouteSpecTable(props: {
         const margin = routeSpecMargin(
           row.spec,
           line.channel_id,
-          props.groupRatio
+          props.groupRatio,
+          props.cardsAlone
         )
         if (cost === undefined) return '—'
         const under = margin !== undefined && margin < props.floor
@@ -149,9 +159,11 @@ export function ModelRouteSpecTable(props: {
             </span>
             {under && (
               <span className='text-destructive text-xs'>
-                {t('Under {{floor}}, this option skips the line', {
-                  floor: floorText,
-                })}
+                {props.cardsAlone
+                  ? t('Under the {{floor}} floor', { floor: floorText })
+                  : t('Under {{floor}}, this option skips the line', {
+                      floor: floorText,
+                    })}
               </span>
             )}
           </div>
@@ -165,7 +177,10 @@ export function ModelRouteSpecTable(props: {
       <p className='text-sm'>
         <span className='font-medium'>{t('Price and margin by option')}</span>{' '}
         <span className='text-muted-foreground'>
-          {t('Group {{group}}', { group: props.group })} ·{' '}
+          {props.cardsAlone
+            ? t('Paid with video cards, the same for every group')
+            : t('Group {{group}}', { group: props.group })}{' '}
+          ·{' '}
           {props.example
             ? t('Reference cost is for: {{example}}', {
                 example: props.example,

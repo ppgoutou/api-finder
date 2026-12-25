@@ -33,6 +33,7 @@ export type IssueTopic =
   | 'unrecognized'
   | 'customer_error'
   | 'margin'
+  | 'card_margin'
   | 'upstream_down'
   | 'upstream_gone'
   | 'cost_rise'
@@ -64,6 +65,9 @@ export type IssuePrice = {
 
 export type IssueMargin = { group: string; spec: string; margin: number }
 
+/** What one video paid with video cards keeps at one option. */
+export type IssueCardMargin = { spec: string; cards: number; margin: number }
+
 /** The figures an issue was judged on; each topic fills its own part. */
 export type IssueEvidence = {
   successes: number
@@ -88,6 +92,10 @@ export type IssueEvidence = {
   other_lines: number
   prices?: IssuePrice[]
   margins?: IssueMargin[]
+  /** A video card model's margins on its cards, lowest last. */
+  card_margins?: IssueCardMargin[]
+  /** Card orders under the floor are refused. */
+  stops_at_loss?: boolean
   floor?: number
   routed?: boolean
   assumed_cost?: boolean
@@ -249,4 +257,10 @@ export function minutesText(seconds: number, t: TFunction): string {
 
 export function lowestMargin(issue: ModelIssue): IssueMargin | undefined {
   return issue.evidence.margins?.at(-1)
+}
+
+export function lowestCardMargin(
+  issue: ModelIssue
+): IssueCardMargin | undefined {
+  return issue.evidence.card_margins?.at(-1)
 }

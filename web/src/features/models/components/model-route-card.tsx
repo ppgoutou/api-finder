@@ -700,6 +700,7 @@ export function ModelRouteCard(props: {
             groupRatio={view.group_ratios?.[props.group] ?? 1}
             floor={floor}
             example={view.cost_example}
+            cardsAlone={view.cards_alone}
           />
           {exclusive.length > 0 && (
             <p className='text-muted-foreground text-sm'>

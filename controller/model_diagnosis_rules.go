@@ -26,6 +26,7 @@ const (
 	diagnosisUnrecognized    = "unrecognized"
 	diagnosisCustomerError   = "customer_error"
 	diagnosisMargin          = "margin"
+	diagnosisCardMargin      = "card_margin"
 	diagnosisUpstreamDown    = "upstream_down"
 	diagnosisUpstreamGone    = "upstream_gone"
 	diagnosisCostRise        = "cost_rise"
@@ -99,6 +100,14 @@ type diagnosisMarginRow struct {
 	Margin float64 `json:"margin"`
 }
 
+// diagnosisCardRow is what one video paid with video cards keeps at one
+// option of a card pool model.
+type diagnosisCardRow struct {
+	Spec   string  `json:"spec"`
+	Cards  int     `json:"cards"`
+	Margin float64 `json:"margin"`
+}
+
 // diagnosisEvidence is the figures an issue was judged on. Each topic fills
 // its own part.
 type diagnosisEvidence struct {
@@ -129,7 +138,11 @@ type diagnosisEvidence struct {
 	OtherLines      int                  `json:"other_lines"`
 	Prices          []diagnosisPrice     `json:"prices,omitempty"`
 	Margins         []diagnosisMarginRow `json:"margins,omitempty"`
-	Floor           float64              `json:"floor,omitempty"`
+	// CardMargins are the margins of a card pool model on its cards, lowest
+	// last; StopsAtLoss tells that orders under the floor are refused.
+	CardMargins []diagnosisCardRow `json:"card_margins,omitempty"`
+	StopsAtLoss bool               `json:"stops_at_loss,omitempty"`
+	Floor       float64            `json:"floor,omitempty"`
 	// Routed models have their floor enforced on every request; AssumedCost
 	// marks a model with no supply price on record, taken to be charged its
 	// supplier price before the group ratio.
@@ -554,8 +567,13 @@ func (input *diagnosisInput) diagnoseUpstream() ([]diagnosisFinding, error) {
 			}
 			prices := comparePrices(line.Baseline, line.Latest)
 			fingerprint := common.Sha1([]byte(fmt.Sprint(line.Latest["billing_setting.billing_expr"], line.Latest["ModelPrice"])))
-			findings = append(findings, input.finding(model.ModelIssueKindUpstream, topic, model.ModelIssueWarning, name, line.ChannelID, fingerprint,
-				diagnosisEvidence{Prices: prices, MaxRaise: maxRise, Lines: input.lineViews(name)}))
+			evidence := diagnosisEvidence{Prices: prices, MaxRaise: maxRise, Lines: input.lineViews(name)}
+			if operation_setting.GetVideoCardSetting().SoldForCardsAlone(name) {
+				// Its price is not what it earns: the new cost is set against
+				// its cards.
+				evidence.CardMargins, evidence.Floor = input.cardMargins(name, line.ChannelID), model.VideoCardMinMargin(name)
+			}
+			findings = append(findings, input.finding(model.ModelIssueKindUpstream, topic, model.ModelIssueWarning, name, line.ChannelID, fingerprint, evidence))
 		}
 	}
 	return findings, nil
@@ -630,10 +648,25 @@ func (input *diagnosisInput) marginFloor(name string) (floor float64, routed boo
 	return system_setting.GetModelRouteSettings().MinMargin(), false
 }
 
-// diagnoseMargins compares today's price with today's supply cost for every
-// line that takes requests, group by group, at the option that earns least.
-func (input *diagnosisInput) diagnoseMargins() []diagnosisFinding {
-	findings := make([]diagnosisFinding, 0)
+// marginSeverity ranks a margin against its floor: a loss, under the floor,
+// or only just above it. It is empty for a margin that is fine.
+func (input *diagnosisInput) marginSeverity(margin float64, floor float64) string {
+	// Rounded to a hundredth of a point, so a price set exactly to the floor
+	// is not under it by a float's last digit.
+	points := math.Round((margin-floor)*10000) / 100
+	switch {
+	case math.Round(margin*10000) < 0:
+		return model.ModelIssueCritical
+	case floor > 0 && points < -float64(input.Rules.MarginBelowPoints):
+		return model.ModelIssueWarning
+	case floor > 0 && points > 0 && points < float64(input.Rules.MarginNearPoints):
+		return model.ModelIssueNotice
+	}
+	return ""
+}
+
+// servedModelNames are the models the enabled channels serve, in order.
+func (input *diagnosisInput) servedModelNames() []string {
 	names := map[string]bool{}
 	for _, channel := range input.Channels {
 		if channel.Status == common.ChannelStatusEnabled {
@@ -642,7 +675,67 @@ func (input *diagnosisInput) diagnoseMargins() []diagnosisFinding {
 			}
 		}
 	}
-	for _, name := range slices.Sorted(maps.Keys(names)) {
+	return slices.Sorted(maps.Keys(names))
+}
+
+// cardMargins are what one video paid with cards keeps on the line at each
+// option the card pool offers, each card at the least it is sold for; the
+// lowest margin is last. It is empty for a model outside the pool, a line
+// without a cost, and while no pack is on sale.
+func (input *diagnosisInput) cardMargins(name string, channelID int) []diagnosisCardRow {
+	rows := make([]diagnosisCardRow, 0)
+	if len(input.Costs[name]) == 0 {
+		return rows
+	}
+	for _, spec := range modelRouteSpecs(name, usageExampleFacts(name), input.Costs[name], input.Exprs[name]) {
+		cost, costed := spec.Costs[channelID]
+		charge, cards, offered := spec.cardCharge(name)
+		if costed && offered && charge > 0 {
+			rows = append(rows, diagnosisCardRow{Spec: spec.Label, Cards: cards, Margin: 1 - cost/charge})
+		}
+	}
+	slices.SortStableFunc(rows, func(a, b diagnosisCardRow) int { return cmp.Compare(b.Margin, a.Margin) })
+	return rows
+}
+
+// diagnoseCardMargins compares what the cards of a card pool model bring in
+// with today's supply cost, for every line that takes requests. The cards are
+// worth the same to every user group, so there is one margin per option.
+func (input *diagnosisInput) diagnoseCardMargins() []diagnosisFinding {
+	findings := make([]diagnosisFinding, 0)
+	cards := operation_setting.GetVideoCardSetting()
+	for _, name := range input.servedModelNames() {
+		if _, inPool := cards.Pool[name]; !inPool {
+			continue
+		}
+		floor := model.VideoCardMinMargin(name)
+		for _, channel := range input.activeLines(name) {
+			rows := input.cardMargins(name, channel.Id)
+			if len(rows) == 0 {
+				continue
+			}
+			lowest := rows[len(rows)-1].Margin
+			severity := input.marginSeverity(lowest, floor)
+			if severity == "" {
+				continue
+			}
+			findings = append(findings, input.finding(model.ModelIssueKindMargin, diagnosisCardMargin, severity, name, channel.Id, fmt.Sprintf("%.1f", lowest*100),
+				diagnosisEvidence{CardMargins: rows, Floor: floor, StopsAtLoss: cards.StopAtLoss, Lines: input.lineViews(name)}))
+		}
+	}
+	return findings
+}
+
+// diagnoseMargins compares today's price with today's supply cost for every
+// line that takes requests, group by group, at the option that earns least.
+// A model sold for video cards alone is left to diagnoseCardMargins: nobody
+// pays its wallet price.
+func (input *diagnosisInput) diagnoseMargins() []diagnosisFinding {
+	findings := make([]diagnosisFinding, 0)
+	for _, name := range input.servedModelNames() {
+		if operation_setting.GetVideoCardSetting().SoldForCardsAlone(name) {
+			continue
+		}
 		specs := []modelRouteSpec{}
 		if len(input.Costs[name]) > 0 {
 			specs = modelRouteSpecs(name, usageExampleFacts(name), input.Costs[name], input.Exprs[name])
@@ -677,18 +770,7 @@ func (input *diagnosisInput) diagnoseMargins() []diagnosisFinding {
 				return cmp.Or(cmp.Compare(b.Margin, a.Margin), strings.Compare(a.Group, b.Group))
 			})
 			lowest := rows[len(rows)-1].Margin
-			severity := ""
-			// Rounded to a hundredth of a point, so a price set exactly to
-			// the floor is not under it by a float's last digit.
-			points := math.Round((lowest-floor)*10000) / 100
-			switch {
-			case math.Round(lowest*10000) < 0:
-				severity = model.ModelIssueCritical
-			case floor > 0 && points < -float64(input.Rules.MarginBelowPoints):
-				severity = model.ModelIssueWarning
-			case floor > 0 && points > 0 && points < float64(input.Rules.MarginNearPoints):
-				severity = model.ModelIssueNotice
-			}
+			severity := input.marginSeverity(lowest, floor)
 			if severity == "" {
 				continue
 			}
@@ -850,5 +932,5 @@ func (input *diagnosisInput) diagnose() ([]diagnosisFinding, error) {
 	if err != nil {
 		return nil, err
 	}
-	return slices.Concat(input.diagnoseLines(), upstream, input.diagnoseMargins(), input.diagnoseRoutes(), input.diagnoseCustomerErrors()), nil
+	return slices.Concat(input.diagnoseLines(), upstream, input.diagnoseMargins(), input.diagnoseCardMargins(), input.diagnoseRoutes(), input.diagnoseCustomerErrors()), nil
 }

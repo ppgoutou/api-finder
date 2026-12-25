@@ -134,6 +134,8 @@ const MsgFeishuSentAt = "feishu.sent_at"
 const (
 	MsgUpstreamCostRise     = "upstream_cost.rise"
 	MsgUpstreamCostRiseLine = "upstream_cost.rise_line"
+	// MsgUpstreamCostRiseLineCards is the line of a model sold for video cards.
+	MsgUpstreamCostRiseLineCards = "upstream_cost.rise_line_cards"
 )
 
 // Supplier gone notice: serving lines whose model the supplier's list dropped.

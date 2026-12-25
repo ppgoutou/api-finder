@@ -16,6 +16,7 @@ import (
 	"github.com/QuantumNous/new-api/pkg/billingexpr"
 	"github.com/QuantumNous/new-api/pkg/jsplugin"
 	"github.com/QuantumNous/new-api/service"
+	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"github.com/QuantumNous/new-api/setting/system_setting"
 
 	"github.com/bytedance/gopkg/util/gopool"
@@ -373,6 +374,7 @@ func notifyUpstreamCostRises(rises []upstreamCostRise, snapshots map[string]upst
 	}
 	notified := readOnboardingOption[map[string]string](onboardingCostRiseNotifiedOption)
 	current := make(map[string]string, len(rises))
+	cardCosts := &diagnosisInput{Costs: model.GetModelRouteCosts(), Exprs: model.GetModelRouteCostExprs()}
 	var text strings.Builder
 	fresh := 0
 	for _, rise := range rises {
@@ -386,12 +388,20 @@ func notifyUpstreamCostRises(rises []upstreamCostRise, snapshots map[string]upst
 			continue
 		}
 		fresh++
-		text.WriteString("\n")
-		text.WriteString(i18n.Translate(balanceAlertLanguage, i18n.MsgUpstreamCostRiseLine, map[string]any{
+		line, params := i18n.MsgUpstreamCostRiseLine, map[string]any{
 			"Model":   rise.ModelName,
 			"Channel": rise.ChannelName,
 			"Percent": strconv.FormatFloat(math.Round(rise.MaxRise*1000)/10, 'f', -1, 64),
-		}))
+		}
+		// A model sold for video cards alone has no price to raise: the
+		// notice gives what its cards keep at the new cost.
+		if margins := cardCosts.cardMargins(rise.ModelName, rise.ChannelID); len(margins) > 0 && operation_setting.GetVideoCardSetting().SoldForCardsAlone(rise.ModelName) {
+			line = i18n.MsgUpstreamCostRiseLineCards
+			params["Margin"] = strconv.FormatFloat(math.Round(margins[len(margins)-1].Margin*1000)/10, 'f', -1, 64)
+			params["Floor"] = strconv.FormatFloat(math.Round(model.VideoCardMinMargin(rise.ModelName)*1000)/10, 'f', -1, 64)
+		}
+		text.WriteString("\n")
+		text.WriteString(i18n.Translate(balanceAlertLanguage, line, params))
 	}
 	if maps.Equal(current, notified) {
 		return

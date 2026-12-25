@@ -87,6 +87,7 @@ export function groupRouteSpecs(
   for (const spec of specs) {
     const key = JSON.stringify([
       spec.price ?? null,
+      spec.card_charge ?? null,
       ...channelIds.map((id) => spec.costs[String(id)] ?? null),
     ])
     const row = rows.get(key)
@@ -101,16 +102,21 @@ export function groupRouteSpecs(
 
 /**
  * Gross margin, as a fraction, of one option on one line for a user group:
- * what the group pays against what the line costs. Undefined when the price
- * or the line's cost is unknown.
+ * what the group pays against what the line costs. A model sold for video
+ * cards alone earns what its cards bring in, whatever the group. Undefined
+ * when the price or the line's cost is unknown, or the cards do not pay for
+ * the option.
  */
 export function routeSpecMargin(
   spec: ModelRouteSpec,
   channelId: number,
-  groupRatio: number
+  groupRatio: number,
+  cardsAlone = false
 ): number | undefined {
   const cost = spec.costs[String(channelId)]
-  const charge = (spec.price ?? 0) * groupRatio
+  const charge = cardsAlone
+    ? (spec.card_charge ?? 0)
+    : (spec.price ?? 0) * groupRatio
   if (cost === undefined || charge <= 0) return undefined
   return 1 - cost / charge
 }
@@ -144,7 +150,7 @@ export function routeMarginSummary(
   const summary: RouteMarginSummary = { belowFloor: 0 }
   for (const spec of view.specs ?? []) {
     for (const id of activeRouteLineIds(view)) {
-      const margin = routeSpecMargin(spec, id, ratio)
+      const margin = routeSpecMargin(spec, id, ratio, view.cards_alone)
       if (margin === undefined) continue
       summary.min = Math.min(summary.min ?? margin, margin)
       summary.max = Math.max(summary.max ?? margin, margin)

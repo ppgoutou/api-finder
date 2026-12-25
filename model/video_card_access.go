@@ -112,8 +112,12 @@ func SetApartCardModels(pricings []Pricing) {
 	}
 }
 
-// VideoCardValue is what one card is sold for in quota, by the pack that sells
-// it for the least without its extra cards; ok is false when no pack is on sale.
+// VideoCardValue is the least one card brings in, in quota: the pack that sells
+// it for the least, with the extra cards of a first payment and of a USDT
+// payment both given. What the payment channel takes is not counted. It is the
+// one card price every margin of a card model is worked out on: the pool table,
+// the diagnosis, the routes, the loss stop and the loss alert. ok is false when
+// no pack is on sale.
 func VideoCardValue() (quota float64, ok bool) {
 	for _, pack := range operation_setting.GetVideoCardSetting().Packs {
 		if !pack.Valid() {
@@ -123,7 +127,7 @@ func VideoCardValue() (quota float64, ok bool) {
 		if err != nil {
 			continue
 		}
-		if value := float64(packQuota) / float64(pack.Cards); !ok || value < quota {
+		if value := float64(packQuota) / float64(pack.Cards+pack.NewUserBonus+pack.USDTBonus); !ok || value < quota {
 			quota, ok = value, true
 		}
 	}

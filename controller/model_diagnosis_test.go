@@ -14,6 +14,7 @@ import (
 	"github.com/QuantumNous/new-api/pkg/jsplugin"
 	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/setting/config"
+	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"github.com/QuantumNous/new-api/setting/ratio_setting"
 	"github.com/QuantumNous/new-api/setting/system_setting"
 
@@ -332,4 +333,43 @@ func TestModelDiagnosisRaisesPricesToTheFloor(t *testing.T) {
 		labels = append(labels, spec.Label)
 	}
 	assert.ElementsMatch(t, []string{"720p", "2K"}, labels)
+
+	// A model sold for video cards alone is judged by what its cards bring
+	// in, once for every group: $1.50 for 10 cards and 2 extra ones is
+	// $0.125 a card. 720p earns the 20% floor exactly, 2K falls under it.
+	cardSetting := operation_setting.GetVideoCardSetting()
+	previousCards := *cardSetting
+	t.Cleanup(func() { *cardSetting = previousCards })
+	*cardSetting = operation_setting.VideoCardSetting{Enabled: true,
+		Pool:  map[string]operation_setting.VideoCardPoolModel{"reel": {TestersOnly: true, ResolutionCards: map[string]int{"720p": 1, "2k": 2, "4k": 3}}},
+		Packs: []operation_setting.VideoCardPack{{Cards: 10, PriceUSD: 1.5, NewUserBonus: 1, USDTBonus: 1}}}
+	rules := *system_setting.GetModelDiagnosisSettings()
+	rules.MarginBelowPoints = 0
+	cardCost := `u("resolution") == "720p" ? tier("720p", u("seconds") * 0.1) : tier("2K", u("seconds") * 0.24)`
+	input := &diagnosisInput{Rules: &rules,
+		Channels: []*model.Channel{{Id: 2, Status: common.ChannelStatusEnabled, Name: "cards", Group: "default,vip", Models: "reel"}},
+		Costs:    map[string]map[int]float64{"reel": {2: 0.24}}, Exprs: map[string]map[int]string{"reel": {2: cardCost}}}
+	ofReel := func(findings []diagnosisFinding) []diagnosisFinding {
+		return slices.DeleteFunc(findings, func(finding diagnosisFinding) bool { return finding.issue.ModelName != "reel" })
+	}
+	assert.Empty(t, ofReel(input.diagnoseMargins()), "nobody pays its wallet price, so no group margin is reported")
+	found := ofReel(input.diagnoseCardMargins())
+	require.Len(t, found, 1)
+	assert.Equal(t, diagnosisCardMargin, found[0].issue.Topic)
+	assert.Equal(t, model.ModelIssueWarning, found[0].issue.Severity)
+	require.Len(t, found[0].evidence.CardMargins, 2)
+	assert.Equal(t, "720p", found[0].evidence.CardMargins[0].Spec)
+	assert.Equal(t, 1, found[0].evidence.CardMargins[0].Cards)
+	assert.InDelta(t, 0.2, found[0].evidence.CardMargins[0].Margin, 1e-9)
+	assert.Equal(t, "2K", found[0].evidence.CardMargins[1].Spec)
+	assert.Equal(t, 2, found[0].evidence.CardMargins[1].Cards)
+	assert.InDelta(t, 0.04, found[0].evidence.CardMargins[1].Margin, 1e-9)
+
+	// A pool model still sold for balance keeps its group margins beside
+	// the one of its cards.
+	cardSetting.Pool["reel"] = operation_setting.VideoCardPoolModel{ResolutionCards: map[string]int{"720p": 1, "2k": 2}}
+	wallet := ofReel(input.diagnoseMargins())
+	require.Len(t, wallet, 1)
+	assert.Equal(t, diagnosisMargin, wallet[0].issue.Topic)
+	assert.Len(t, ofReel(input.diagnoseCardMargins()), 1)
 }

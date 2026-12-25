@@ -783,6 +783,12 @@ export type ModelRouteSpec = {
   price?: number
   /** Supply cost by channel id. */
   costs: Record<string, number>
+  /**
+   * For a video card model at an option it offers: the cards one request
+   * takes, and what they bring in at the least a card is sold for.
+   */
+  cards?: number
+  card_charge?: number
 }
 
 export type ModelRouteView = {
@@ -791,6 +797,11 @@ export type ModelRouteView = {
   specs?: ModelRouteSpec[]
   /** Price ratio of each user group the lines serve. */
   group_ratios?: Record<string, number>
+  /**
+   * Nobody pays for the model from the balance: its margins are those of its
+   * video cards, the same for every user group.
+   */
+  cards_alone?: boolean
   /** Requests the margin floor refused in the last 24 hours. */
   refusals_24h?: number
   cost_example?: string

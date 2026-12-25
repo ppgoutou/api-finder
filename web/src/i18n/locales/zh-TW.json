@@ -10803,6 +10803,23 @@
     "{{min}}–{{max}} cards/video": "{{min}}–{{max}} 張/部",
     "Reference files are deleted after {{days}} days": "參考素材保留 {{days}} 天，到期自動刪除",
     "Uploading needs a positive balance": "帳戶有餘額才能上傳素材",
-    "Uploading needs a positive balance or video cards": "帳戶有餘額或影片卡才能上傳素材"
+    "Uploading needs a positive balance or video cards": "帳戶有餘額或影片卡才能上傳素材",
+    "Its video cards bring in less than it costs": "用卡付款在虧本",
+    "Card margin {{margin}} is under the {{floor}} floor": "卡毛利 {{margin}}，低於 {{floor}} 底線",
+    "Card margin {{margin}} is only just above the {{floor}} floor": "卡毛利 {{margin}}，只比 {{floor}} 底線高一點",
+    "Take more cards for a video, pause the line that costs too much, or close this resolution.": "調高每條影片的扣卡張數，暫停成本太高的線路，或關閉這個解析度。",
+    "Sold for video cards, so there is no price to raise. Check the card margin at the new cost.": "這是影片卡模型，不用調價。按新成本看卡毛利夠不夠。",
+    "What the cards of one video bring in against today’s cost on this line": "用每條影片所扣卡的收入和這條線路的當前成本算",
+    "A card counts at the least it is sold for, extra cards included; the same for every user group": "每張卡按最低收入算，加送的卡算在內；所有使用者群組一樣",
+    "Lowest: {{spec}} takes {{cards}} cards and keeps {{margin}}, the floor is {{floor}}": "最低的是 {{spec}}：扣 {{cards}} 張卡，毛利 {{margin}}，底線 {{floor}}",
+    "Card orders under the floor are refused": "已開啟「虧損的影片不接單」，低於底線的用卡訂單會被拒",
+    "Card orders under the floor are still taken": "沒有開啟「虧損的影片不接單」，低於底線的用卡訂單照常接",
+    "At the new cost its cards keep {{margin}} at least, the floor is {{floor}}": "按新成本算，卡毛利最低 {{margin}}，底線 {{floor}}",
+    "Margin on video cards": "用卡付款的毛利",
+    "Change the cards": "改扣卡張數",
+    "Card income": "卡收入",
+    "{{cards}} cards": "{{cards}} 張卡",
+    "Under the {{floor}} floor": "低於 {{floor}} 底線",
+    "Paid with video cards, the same for every group": "用影片卡付款，所有使用者群組一樣"
   }
 }

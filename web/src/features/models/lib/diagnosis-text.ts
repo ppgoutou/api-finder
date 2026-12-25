@@ -22,6 +22,7 @@ import { formatNumber } from '@/lib/format'
 
 import {
   type DiagnosisRules,
+  lowestCardMargin,
   lowestMargin,
   marginText,
   minutesText,
@@ -67,11 +68,38 @@ function unstableSummary(issue: ModelIssue, t: TFunction): IssueSummary {
   }
 }
 
+function cardMarginSummary(issue: ModelIssue, t: TFunction): IssueSummary {
+  const texts = {
+    margin: marginText(lowestCardMargin(issue)?.margin ?? 0),
+    floor: marginText(issue.evidence.floor ?? 0),
+  }
+  if (issue.severity === 'notice') {
+    return {
+      title: t(
+        'Card margin {{margin}} is only just above the {{floor}} floor',
+        texts
+      ),
+      advice: t('A small cost rise puts it under. No change needed yet.'),
+    }
+  }
+  return {
+    title:
+      issue.severity === 'critical'
+        ? t('Its video cards bring in less than it costs')
+        : t('Card margin {{margin}} is under the {{floor}} floor', texts),
+    advice: t(
+      'Take more cards for a video, pause the line that costs too much, or close this resolution.'
+    ),
+  }
+}
+
 export function issueSummary(issue: ModelIssue, t: TFunction): IssueSummary {
   const evidence = issue.evidence
   const margin = lowestMargin(issue)
   const hasBackup = evidence.other_lines > 0
   switch (issue.topic) {
+    case 'card_margin':
+      return cardMarginSummary(issue, t)
     case 'unstable':
       return unstableSummary(issue, t)
     case 'slow':
@@ -140,7 +168,11 @@ export function issueSummary(issue: ModelIssue, t: TFunction): IssueSummary {
     case 'cost_rise':
       return {
         title: t('The supplier raised its price'),
-        advice: t('Review the new cost and decide whether to raise the price.'),
+        advice: evidence.card_margins?.length
+          ? t(
+              'Sold for video cards, so there is no price to raise. Check the card margin at the new cost.'
+            )
+          : t('Review the new cost and decide whether to raise the price.'),
       }
     case 'price_shape':
       return {
@@ -272,6 +304,47 @@ function marginReasons(
   return reasons
 }
 
+function cardMarginReasons(
+  issue: ModelIssue,
+  rules: DiagnosisRules,
+  t: TFunction
+): string[] {
+  const evidence = issue.evidence
+  const lowest = lowestCardMargin(issue)
+  const reasons = [
+    t('What the cards of one video bring in against today’s cost on this line'),
+    t(
+      'A card counts at the least it is sold for, extra cards included; the same for every user group'
+    ),
+  ]
+  if (lowest) {
+    reasons.push(
+      t(
+        'Lowest: {{spec}} takes {{cards}} cards and keeps {{margin}}, the floor is {{floor}}',
+        {
+          spec: lowest.spec || t('All requests'),
+          cards: lowest.cards,
+          margin: marginText(lowest.margin),
+          floor: marginText(evidence.floor ?? 0),
+        }
+      )
+    )
+  }
+  if (issue.severity === 'notice') {
+    reasons.push(
+      t('Less than {{points}} points above the floor is worth a notice', {
+        points: rules.margin_near_points,
+      })
+    )
+  }
+  reasons.push(
+    evidence.stops_at_loss
+      ? t('Card orders under the floor are refused')
+      : t('Card orders under the floor are still taken')
+  )
+  return reasons
+}
+
 /** Why an issue was raised: the figures and the rule they met. */
 export function issueReasons(
   issue: ModelIssue,
@@ -284,6 +357,8 @@ export function issueReasons(
       return unstableReasons(issue, rules, t)
     case 'margin':
       return marginReasons(issue, rules, t)
+    case 'card_margin':
+      return cardMarginReasons(issue, rules, t)
     case 'slow':
       return [
         t('Latest median {{now}}, usually {{usual}}', {
@@ -333,7 +408,15 @@ export function issueReasons(
         t('The cost rose by up to {{rise}} since it was last handled', {
           rise: marginText(evidence.max_raise ?? 0),
         }),
-        t('Prices are never raised automatically'),
+        evidence.card_margins?.length
+          ? t(
+              'At the new cost its cards keep {{margin}} at least, the floor is {{floor}}',
+              {
+                margin: marginText(lowestCardMargin(issue)?.margin ?? 0),
+                floor: marginText(evidence.floor ?? 0),
+              }
+            )
+          : t('Prices are never raised automatically'),
       ]
     case 'price_shape':
       return [

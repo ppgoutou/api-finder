@@ -28,6 +28,7 @@ import { cn } from '@/lib/utils'
 
 import { useIssueMoney } from '../../hooks/use-issue-money'
 import {
+  type IssueCardMargin,
   type IssueLine,
   type IssueMargin,
   type IssuePrice,
@@ -168,6 +169,46 @@ function MarginTable(props: { margins: IssueMargin[]; floor: number }) {
   )
 }
 
+function CardMarginTable(props: { margins: IssueCardMargin[]; floor: number }) {
+  const { t } = useTranslation()
+  const columns: StaticDataTableColumn<IssueCardMargin>[] = [
+    {
+      id: 'spec',
+      header: t('Option'),
+      cell: (row) => row.spec || t('All requests'),
+    },
+    {
+      id: 'cards',
+      header: t('Cards per video'),
+      cellClassName: 'tabular-nums',
+      cell: (row) => formatNumber(row.cards),
+    },
+    {
+      id: 'margin',
+      header: t('Margin now'),
+      cellClassName: (row) =>
+        cn(
+          'tabular-nums',
+          row.margin < props.floor && 'text-destructive font-semibold'
+        ),
+      cell: (row) => marginText(row.margin),
+    },
+    {
+      id: 'floor',
+      header: t('Floor'),
+      cellClassName: 'tabular-nums',
+      cell: () => marginText(props.floor),
+    },
+  ]
+  return (
+    <StaticDataTable
+      columns={columns}
+      data={props.margins}
+      getRowKey={(row) => row.spec}
+    />
+  )
+}
+
 function PriceTable(props: { prices: IssuePrice[] }) {
   const { t } = useTranslation()
   const money = useIssueMoney()
@@ -243,6 +284,14 @@ export function IssueEvidence(props: { issue: ModelIssue }) {
       {evidence.margins && (
         <Block title={t('Margin by user group')}>
           <MarginTable margins={evidence.margins} floor={evidence.floor ?? 0} />
+        </Block>
+      )}
+      {evidence.card_margins && evidence.card_margins.length > 0 && (
+        <Block title={t('Margin on video cards')}>
+          <CardMarginTable
+            margins={evidence.card_margins}
+            floor={evidence.floor ?? 0}
+          />
         </Block>
       )}
       {evidence.prices && evidence.prices.length > 0 && (

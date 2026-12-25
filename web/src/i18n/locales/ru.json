@@ -10803,6 +10803,23 @@
     "{{min}}–{{max}} cards/video": "{{min}}–{{max}} карт/видео",
     "Reference files are deleted after {{days}} days": "Файлы референсов удаляются через {{days}} дн.",
     "Uploading needs a positive balance": "Для загрузки нужен положительный баланс",
-    "Uploading needs a positive balance or video cards": "Для загрузки нужен положительный баланс или карты для видео"
+    "Uploading needs a positive balance or video cards": "Для загрузки нужен положительный баланс или карты для видео",
+    "Its video cards bring in less than it costs": "Видеокарты приносят меньше, чем стоит модель",
+    "Card margin {{margin}} is under the {{floor}} floor": "Маржа по картам {{margin}} ниже порога {{floor}}",
+    "Card margin {{margin}} is only just above the {{floor}} floor": "Маржа по картам {{margin}} лишь немного выше порога {{floor}}",
+    "Take more cards for a video, pause the line that costs too much, or close this resolution.": "Берите больше карт за видео, приостановите слишком дорогую линию или закройте это разрешение.",
+    "Sold for video cards, so there is no price to raise. Check the card margin at the new cost.": "Продаётся за видеокарты, поэтому цену поднимать не нужно. Проверьте маржу по картам при новой себестоимости.",
+    "What the cards of one video bring in against today’s cost on this line": "Доход от карт за одно видео против текущей себестоимости на этой линии",
+    "A card counts at the least it is sold for, extra cards included; the same for every user group": "Карта учитывается по минимальной цене продажи с учётом бонусных карт; одинаково для всех групп",
+    "Lowest: {{spec}} takes {{cards}} cards and keeps {{margin}}, the floor is {{floor}}": "Минимум: {{spec}} — {{cards}} карт, маржа {{margin}}, порог {{floor}}",
+    "Card orders under the floor are refused": "Заказы за карты ниже порога отклоняются",
+    "Card orders under the floor are still taken": "Заказы за карты ниже порога всё равно принимаются",
+    "At the new cost its cards keep {{margin}} at least, the floor is {{floor}}": "При новой себестоимости маржа по картам не ниже {{margin}}, порог {{floor}}",
+    "Margin on video cards": "Маржа по видеокартам",
+    "Change the cards": "Изменить число карт",
+    "Card income": "Доход от карт",
+    "{{cards}} cards": "{{cards}} карт",
+    "Under the {{floor}} floor": "Ниже порога {{floor}}",
+    "Paid with video cards, the same for every group": "Оплата видеокартами, одинаково для всех групп"
   }
 }
