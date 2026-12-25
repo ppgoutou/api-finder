@@ -10869,6 +10869,9 @@
     "One pack of cards plays every model on this page.": "Un lot de cartes donne accès à tous les modèles de cette page.",
     "From {{count}} per video": "Dès {{count}} carte par vidéo",
     "Length costs nothing extra": "La durée ne coûte rien de plus",
-    "Failed videos give the cards back": "Cartes rendues si la vidéo échoue"
+    "Failed videos give the cards back": "Cartes rendues si la vidéo échoue",
+    "Sign-up IP": "IP d'inscription",
+    "Risk": "Risque",
+    "Normal": "Normal"
   }
 }

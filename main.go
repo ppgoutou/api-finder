@@ -390,6 +390,7 @@ func InitResources() error {
 	service.StartAffRebateSettlementTask()
 	if common.IsMasterNode {
 		model.BackfillTopUpMembership()
+		gopool.Go(model.BackfillRegisterIPs)
 	}
 	service.StartUSDTSyncTask()
 
