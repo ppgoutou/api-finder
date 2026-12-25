@@ -1407,4 +1407,11 @@ func TestExecuteTaskSubmissionPaidWithVideoCards(t *testing.T) {
 	assert.Equal(t, service.VideoCardsInsufficientCode, short.Code)
 	assert.Nil(t, info.Billing, "a request without enough cards takes none")
 	assert.Equal(t, 1, cardsLeft())
+	// The error log keeps the refusal's own code and counts, as a rejection of
+	// the gateway and not a failure of the line chosen before the charge.
+	logged := taskSubmissionAPIError(short)
+	assert.Equal(t, service.VideoCardsInsufficientCode, string(logged.GetErrorCode()))
+	assert.Equal(t, "new_api_error", string(logged.GetErrorType()))
+	assert.Equal(t, http.StatusForbidden, logged.StatusCode)
+	assert.Contains(t, logged.Error(), "2 needed, 1 held")
 }

@@ -10305,7 +10305,7 @@
     "Balance checks, repeated reminders and merged errors": "Проверка балансов, повторные напоминания и объединение ошибок",
     "The same error on one channel is sent once with its count. Urgent errors are never held.": "Одна и та же ошибка канала отправляется один раз с числом повторов. Срочные ошибки не задерживаются.",
     "Alert": "Оповещение",
-    "This model is paid with video cards, not balance. This request takes {{required}} cards and you have {{remaining}} to use. Get video cards: {{url}}": "Эта модель оплачивается видеокартами, а не балансом. Нужно карт: {{required}}, доступно: {{remaining}}. Получить видеокарты: {{url}}",
+    "Not enough video cards. This request takes {{required}} and you have {{remaining}} to use. Buy video cards in your wallet: {{url}}": "Недостаточно видеокарт. Нужно карт: {{required}}, доступно: {{remaining}}. Купите видеокарты в кошельке: {{url}}",
     "Open to everyone": "Открыть для всех",
     "Turn on video cards": "Включить карты для видео",
     "Off: only the testers below take part. On: every customer does, and per-video prices disappear from the site.": "Выкл.: участвуют только тестировщики из списка ниже. Вкл.: участвуют все клиенты, а цены за видео исчезают с сайта.",
@@ -10865,6 +10865,10 @@
     "Switching between the two": "Обмен между ними",
     "Balance cannot buy video cards": "За баланс нельзя купить видеокарты",
     "Cards cannot be turned into balance or refunded": "Карты нельзя перевести в баланс или вернуть",
-    "Open Model Square": "Открыть витрину моделей"
+    "Open Model Square": "Открыть витрину моделей",
+    "One pack of cards plays every model on this page.": "Один набор карт подходит для любой модели на этой странице.",
+    "From {{count}} per video": "От {{count}} карты за видео",
+    "Length costs nothing extra": "Длина не влияет на цену",
+    "Failed videos give the cards back": "При сбое карты возвращаются"
   }
 }

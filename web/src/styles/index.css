@@ -2319,6 +2319,14 @@ For commercial licensing, please contact support@quantumnous.com
   max-width: 14px;
   height: auto;
 }
+/* The card face filled with the colours of its edge, for the smallest sizes. */
+.card-glyph-bright {
+  border-width: 0;
+  border-radius: 4px;
+  background: linear-gradient(125deg, #38bdf8, #6366f1 48%, #c026d3);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28);
+  color: #fff;
+}
 /* The way from the plaza to the video cards, in the colours of the card. */
 .video-card-entry {
   border: 1.5px solid transparent;
@@ -2522,28 +2530,91 @@ For commercial licensing, please contact support@quantumnous.com
 .cards-stage {
   background:
     radial-gradient(
-      60rem 34rem at 78% 4rem,
-      rgba(76, 60, 200, 0.42),
+      64rem 38rem at 78% 4rem,
+      rgba(112, 92, 240, 0.5),
       transparent 70%
     ),
     radial-gradient(
-      44rem 30rem at 8% 0,
-      rgba(37, 99, 235, 0.2),
+      48rem 32rem at 8% 0,
+      rgba(59, 130, 246, 0.3),
       transparent 70%
     ),
-    #0b0f1f;
+    linear-gradient(180deg, #1a2050 0, #141a42 64rem);
 }
 /* Night surfaces for the shared components placed on the stage, whose own dark
  * theme is a neutral grey. */
 .night-surface {
-  --background: #0b0f1f;
-  --card: #141833;
-  --popover: #141833;
-  --muted: #1c2142;
-  --secondary: #232950;
-  --accent: #232950;
-  --border: rgb(255 255 255 / 14%);
-  --input: rgb(255 255 255 / 18%);
+  --background: #141a42;
+  --card: #1e2556;
+  --popover: #1e2556;
+  --muted: #262e62;
+  --secondary: #2e376f;
+  --accent: #2e376f;
+  --border: rgb(255 255 255 / 16%);
+  --input: rgb(255 255 255 / 20%);
+}
+/* The place kept for models to come: a light sweeps across it while it waits. */
+.pool-more {
+  position: relative;
+  overflow: hidden;
+}
+.pool-more::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 35%,
+    rgb(167 139 250 / 0.16) 50%,
+    transparent 65%
+  );
+  background-size: 250% 100%;
+  animation: pool-more-sweep 2.8s ease-in-out infinite;
+  pointer-events: none;
+}
+.pool-more-dots {
+  display: inline-flex;
+  gap: 0.25rem;
+}
+.pool-more-dots span {
+  width: 0.3rem;
+  height: 0.3rem;
+  border-radius: 9999px;
+  background: currentColor;
+  animation: pool-more-dot 1.2s ease-in-out infinite;
+}
+.pool-more-dots span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.pool-more-dots span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+@keyframes pool-more-sweep {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -120% 0;
+  }
+}
+@keyframes pool-more-dot {
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pool-more::after {
+    display: none;
+  }
+  .pool-more-dots span,
+  .pool-more .animate-spin {
+    animation: none;
+  }
 }
 /* The brand blue is too dark for text this small on the night colours. */
 .night-surface.holo-edge {

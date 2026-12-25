@@ -10305,7 +10305,7 @@
     "Balance checks, repeated reminders and merged errors": "查余额、重复提醒和合并报错的间隔",
     "The same error on one channel is sent once with its count. Urgent errors are never held.": "同一渠道的同一种报错合并成一条，带次数；紧急报错不等，马上发。",
     "Alert": "提醒",
-    "This model is paid with video cards, not balance. This request takes {{required}} cards and you have {{remaining}} to use. Get video cards: {{url}}": "这个模型属于畅玩视频卡，不能用余额付款。本次需要 {{required}} 张，你可用 {{remaining}} 张。获取视频卡：{{url}}",
+    "Not enough video cards. This request takes {{required}} and you have {{remaining}} to use. Buy video cards in your wallet: {{url}}": "视频卡不够。本次需要 {{required}} 张，你可用 {{remaining}} 张。请到钱包购买视频卡：{{url}}",
     "Open to everyone": "对所有人开放",
     "Turn on video cards": "启用视频卡",
     "Off: only the testers below take part. On: every customer does, and per-video prices disappear from the site.": "关：只有下面的测试账号参与。开：所有客户都参与，按条价格从网站上消失。",
@@ -10865,6 +10865,10 @@
     "Switching between the two": "能否互换",
     "Balance cannot buy video cards": "余额不能用来买视频卡",
     "Cards cannot be turned into balance or refunded": "视频卡不能换成余额，也不能退款",
-    "Open Model Square": "去模型广场"
+    "Open Model Square": "去模型广场",
+    "One pack of cards plays every model on this page.": "买一包视频卡，这里的模型随便选。",
+    "From {{count}} per video": "{{count}} 张起生成一个视频",
+    "Length costs nothing extra": "视频长短不加价",
+    "Failed videos give the cards back": "失败自动退卡"
   }
 }

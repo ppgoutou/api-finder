@@ -10305,7 +10305,7 @@
     "Balance checks, repeated reminders and merged errors": "残高確認、再通知、エラーのまとめの間隔",
     "The same error on one channel is sent once with its count. Urgent errors are never held.": "同じチャネルの同じエラーは回数付きで1件にまとめます。緊急のエラーはすぐ送信します。",
     "Alert": "通知",
-    "This model is paid with video cards, not balance. This request takes {{required}} cards and you have {{remaining}} to use. Get video cards: {{url}}": "このモデルの支払いはビデオカードのみで、残高は使えません。今回は {{required}} 枚必要で、使えるカードは {{remaining}} 枚です。ビデオカードの入手：{{url}}",
+    "Not enough video cards. This request takes {{required}} and you have {{remaining}} to use. Buy video cards in your wallet: {{url}}": "ビデオカードが足りません。今回は {{required}} 枚必要で、使えるカードは {{remaining}} 枚です。ウォレットでビデオカードを購入してください：{{url}}",
     "Open to everyone": "全員に公開",
     "Turn on video cards": "動画カードを有効にする",
     "Off: only the testers below take part. On: every customer does, and per-video prices disappear from the site.": "オフ：下のテスターだけが対象です。オン：すべてのお客様が対象になり、1本ごとの価格はサイトに表示されなくなります。",
@@ -10865,6 +10865,10 @@
     "Switching between the two": "相互の交換",
     "Balance cannot buy video cards": "残高で動画カードは購入できません",
     "Cards cannot be turned into balance or refunded": "カードは残高への交換も返金もできません",
-    "Open Model Square": "モデル広場へ"
+    "Open Model Square": "モデル広場へ",
+    "One pack of cards plays every model on this page.": "動画カード 1 パックで、このページのどのモデルも使えます。",
+    "From {{count}} per video": "1 本 {{count}} 枚から",
+    "Length costs nothing extra": "長さによる追加なし",
+    "Failed videos give the cards back": "失敗時はカードを自動返却"
   }
 }

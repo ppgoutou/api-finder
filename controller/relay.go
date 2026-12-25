@@ -945,6 +945,11 @@ func taskSubmissionAPIError(taskErr *taskdto.TaskError) *types.NewAPIError {
 	if taskErr.Code == string(types.ErrorCodeInsufficientUserQuota) {
 		return types.NewErrorWithStatusCode(err, types.ErrorCodeInsufficientUserQuota, taskErr.StatusCode, types.ErrOptionWithSkipRetry())
 	}
+	// Too few video cards is the gateway's own refusal, raised after a line
+	// was chosen: it keeps its code and is not the line's failure.
+	if taskErr.Code == service.VideoCardsInsufficientCode {
+		return types.NewErrorWithStatusCode(err, types.ErrorCode(taskErr.Code), taskErr.StatusCode, types.ErrOptionWithSkipRetry())
+	}
 	return types.NewOpenAIError(err, types.ErrorCodeBadResponseStatusCode, taskErr.StatusCode)
 }
 

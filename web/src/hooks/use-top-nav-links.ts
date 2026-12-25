@@ -32,6 +32,8 @@ export type TopNavLink = {
   external?: boolean
   /** A short mark drawn after the title, such as "Beta". */
   badge?: string
+  /** Draws the mark filled, for something just launched. */
+  badgeTone?: 'new'
 }
 
 /**
@@ -91,12 +93,15 @@ export function useTopNavLinks(options?: TopNavLinkOptions): TopNavLink[] {
   if (pricing && typeof pricing === 'object' && pricing.enabled) {
     const requiresAuth = pricing.requireAuth && !isAuthed
     links.push({ title: t('Model Square'), href: '/pricing', requiresAuth })
-    // Whoever can use video cards gets one more entry, marked while in testing.
+    // Whoever can use video cards gets one more entry, marked as in testing or
+    // as new.
     if (videoCards.open) {
       links.push({
         title: t('Video cards'),
         href: '/video-cards',
-        badge: videoCards.testing ? t('Beta') : undefined,
+        // NEW reads the same in every language.
+        badge: videoCards.testing ? t('Beta') : 'NEW',
+        badgeTone: videoCards.testing ? undefined : 'new',
       })
     }
   }

@@ -10305,7 +10305,7 @@
     "Balance checks, repeated reminders and merged errors": "Vérification des soldes, rappels répétés et erreurs regroupées",
     "The same error on one channel is sent once with its count. Urgent errors are never held.": "Une même erreur sur un canal est envoyée une fois avec son nombre. Les erreurs urgentes partent aussitôt.",
     "Alert": "Alerte",
-    "This model is paid with video cards, not balance. This request takes {{required}} cards and you have {{remaining}} to use. Get video cards: {{url}}": "Ce modèle se paie avec des cartes vidéo, pas avec le solde. Cette requête prend {{required}} cartes et vous en avez {{remaining}} utilisables. Obtenir des cartes vidéo : {{url}}",
+    "Not enough video cards. This request takes {{required}} and you have {{remaining}} to use. Buy video cards in your wallet: {{url}}": "Pas assez de cartes vidéo. Cette requête en prend {{required}} et vous en avez {{remaining}} utilisables. Achetez des cartes vidéo dans votre portefeuille : {{url}}",
     "Open to everyone": "Ouvrir à tous",
     "Turn on video cards": "Activer les cartes vidéo",
     "Off: only the testers below take part. On: every customer does, and per-video prices disappear from the site.": "Désactivé : seuls les testeurs ci-dessous participent. Activé : tous les clients participent et les prix par vidéo disparaissent du site.",
@@ -10865,6 +10865,10 @@
     "Switching between the two": "Passer de l'un à l'autre",
     "Balance cannot buy video cards": "Le solde ne permet pas d'acheter des cartes vidéo",
     "Cards cannot be turned into balance or refunded": "Les cartes ne sont ni convertibles en solde ni remboursables",
-    "Open Model Square": "Ouvrir la place des modèles"
+    "Open Model Square": "Ouvrir la place des modèles",
+    "One pack of cards plays every model on this page.": "Un lot de cartes donne accès à tous les modèles de cette page.",
+    "From {{count}} per video": "Dès {{count}} carte par vidéo",
+    "Length costs nothing extra": "La durée ne coûte rien de plus",
+    "Failed videos give the cards back": "Cartes rendues si la vidéo échoue"
   }
 }
