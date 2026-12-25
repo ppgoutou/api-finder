@@ -13,6 +13,7 @@ import (
 	"github.com/QuantumNous/new-api/constant"
 	"github.com/QuantumNous/new-api/dto"
 	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/pkg/jsplugin"
 	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/setting/config"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
@@ -502,6 +503,92 @@ func TestRouteMarginFloorHoldsOnPluginDefaults(t *testing.T) {
 	picked, draft := attempts("draft", `{"model":"draft","seconds":5}`)
 	assert.Equal(t, []int{1, 2}, picked, "a line priced on another branch at an unnamed resolution is not refused: each resolution is checked against its own price")
 	assert.False(t, service.RouteMarginExcluded(draft))
+}
+
+// TestRouteLineHasNoCostAtAnOptionItsPluginRefuses checks a line whose task
+// plugin sells fewer resolutions than the model is not costed at the others:
+// its cost expression's last branch is not the price of a resolution it
+// refuses.
+func TestRouteLineHasNoCostAtAnOptionItsPluginRefuses(t *testing.T) {
+	modelManagementDB(t, "sqlite", "")
+	routeSettings := *system_setting.GetModelRouteSettings()
+	t.Cleanup(func() {
+		*system_setting.GetModelRouteSettings() = routeSettings
+		_ = model.LoadModelRoutes("")
+		_ = model.LoadModelRouteCosts("")
+		_ = model.LoadModelRouteCostExprs("")
+		_ = ratio_setting.UpdateGroupRatioByJSONString(`{"default":1,"vip":1,"svip":1}`)
+	})
+	common.MemoryCacheEnabled = false
+	system_setting.GetModelRouteSettings().MinMarginPercent = 20
+	require.NoError(t, model.DB.AutoMigrate(&model.TaskPlugin{}))
+	plugin := func(key, resolutions string) {
+		source := `export const meta = {apiVersion: 1, key: "` + key + `", name: "` + key + `", version: "1.0.0", author: {name: "Test"},
+	models: ["clip"], fetchMode: "per_task",
+	usageSchema: {seconds: {type: "number", unit: "second", description: "Video generation unit price"},
+		resolution: {enum: [` + resolutions + `], description: "Output video resolution"}}};
+export function buildSubmitRequest() { return {}; }
+export function parseSubmitResponse() { return {}; }
+export function buildQueryRequest() { return {}; }
+export function parseTaskResult() { return {}; }`
+		require.NoError(t, model.SaveTaskPlugin(&model.TaskPlugin{Key: key, APIVersion: 1, Version: "1.0.0", Source: model.LongText(source), SourceHash: key, Enabled: true}))
+		require.NoError(t, model.ActivateTaskPlugin(key, "1.0.0"))
+		t.Cleanup(func() { _ = jsplugin.DefaultRegistry.Unregister(key) })
+	}
+	plugin("wide", `"480p", "720p", "1080p"`)
+	plugin("narrow", `"720p", "1080p"`)
+	require.NoError(t, syncTaskPluginsOnce())
+	for id, key := range map[int]string{1: "wide", 2: "narrow"} {
+		setting := `{"task_plugin_key":"` + key + `"}`
+		channel := &model.Channel{Id: id, Type: constant.ChannelTypeTaskPlugin, Key: "k", Status: common.ChannelStatusEnabled,
+			Name: key, Group: "default", Models: "clip", Setting: &setting}
+		require.NoError(t, model.DB.Create(channel).Error)
+		require.NoError(t, channel.AddAbilities(nil))
+	}
+	billing := config.GlobalConfig.Get("billing_setting")
+	previousBilling, err := config.ConfigToMap(billing)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = config.UpdateConfigFromMap(billing, previousBilling) })
+	// A second sells for 0.05 at 480p, 0.1 at 720p and 0.3 at 1080p.
+	require.NoError(t, config.UpdateConfigFromMap(billing, map[string]string{
+		"billing_mode": `{"clip":"tiered_expr"}`,
+		"billing_expr": `{"clip":"u(\"resolution\") == \"480p\" ? tier(\"480p\", u(\"seconds\") * 0.05) : u(\"resolution\") == \"720p\" ? tier(\"720p\", u(\"seconds\") * 0.1) : tier(\"1080p\", u(\"seconds\") * 0.3)"}`,
+	}))
+	require.NoError(t, ratio_setting.UpdateGroupRatioByJSONString(`{"default":1}`))
+	// The wide line costs 0.04, 0.09 and 0.2 a second; the narrow one 0.05
+	// at 720p and 0.1 at 1080p, its last branch.
+	require.NoError(t, model.LoadModelRoutes(`{"clip":{"mode":"failover","lines":[{"channel_id":1},{"channel_id":2}]}}`))
+	require.NoError(t, model.LoadModelRouteCosts(`{"clip":{"1":0.2,"2":0.1}}`))
+	exprs := map[int]string{
+		1: `u("resolution") == "480p" ? tier("480p", u("seconds") * 0.04) : u("resolution") == "720p" ? tier("720p", u("seconds") * 0.09) : tier("1080p", u("seconds") * 0.2)`,
+		2: `u("resolution") == "720p" ? tier("720p", u("seconds") * 0.05) : tier("1080p", u("seconds") * 0.1)`,
+	}
+	stored, err := common.Marshal(map[string]map[int]string{"clip": exprs})
+	require.NoError(t, err)
+	require.NoError(t, model.LoadModelRouteCostExprs(string(stored)))
+
+	costs := map[string]map[int]float64{}
+	for _, spec := range modelRouteSpecs("clip", nil, model.GetModelRouteCosts()["clip"], exprs) {
+		costs[spec.Label] = spec.Costs
+	}
+	assert.Equal(t, map[string]map[int]float64{"480p": {1: 0.04}, "720p": {1: 0.09, 2: 0.05}, "1080p": {1: 0.2, 2: 0.1}}, costs,
+		"the narrow line has no cost at 480p, which its plugin refuses")
+
+	decision := func(body string) *service.RouteMarginDecision {
+		context, _ := gin.CreateTestContext(httptest.NewRecorder())
+		context.Request = httptest.NewRequest(http.MethodPost, "/v1/videos", strings.NewReader(body))
+		context.Request.Header.Set("Content-Type", "application/json")
+		common.SetContextKey(context, constant.ContextKeyUserGroup, "default")
+		common.SetContextKey(context, constant.ContextKeyUsingGroup, "default")
+		service.AddRouteMarginFilter(context, "clip")
+		return service.RouteMarginDecisionOf(context)
+	}
+	assert.Nil(t, decision(`{"model":"clip","seconds":1,"resolution":"480p"}`),
+		"a 480p order is not held against the narrow line's 1080p cost: the wide line earns the floor and no line is kept off")
+	open := decision(`{"model":"clip","seconds":1}`)
+	require.NotNil(t, open)
+	assert.Equal(t, []service.RouteMarginLine{{ChannelID: 1, Margin: 0.1, Excluded: true}, {ChannelID: 2, Margin: 0.5}}, open.Lines,
+		"with no resolution each line is judged on the resolutions it takes")
 }
 
 // TestCostRouteWeighsSuccessAgainstCost checks a cost-first route treats

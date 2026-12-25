@@ -745,7 +745,7 @@ func TestUpstreamPriceCheckReadsMaxforaiPriceListWithTheChannelKey(t *testing.T)
 		"kling-MF": {"billing_mode": "tiered_expr", upstreamKeyGroupRatioField: 1.0, upstreamPromptLimitField: 4500.0,
 			"billing_expr": `u("resolution") == "480p" ? tier("480p", u("seconds") * 0.2) : tier("1080p", u("seconds") * 0.6)`},
 		"wan-MF": {"billing_mode": "tiered_expr", upstreamKeyGroupRatioField: 1.0,
-			"billing_expr": `u("resolution") == "480p" ? tier("480p", u("seconds") * 0.1 + u("input_video_seconds") * 0.1) : tier("720p", u("seconds") * 0.7 + u("input_video_seconds") * 0.7)`},
+			"billing_expr": `u("resolution") == "480p" ? tier("480p", u("seconds") * 0.1 + u("input_video_seconds") * 0.1) : tier("720p", u("seconds") * 0.2 + u("input_video_seconds") * 0.2)`},
 		"image-MF": {"billing_mode": "tiered_expr", upstreamKeyGroupRatioField: 1.0,
 			"billing_expr": `u("resolution") == "1K" ? tier("1K", u("image_count") * 0.05) : tier("2K", u("image_count") * 0.08)`},
 		"img-1": {"billing_mode": "tiered_expr",

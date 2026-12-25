@@ -359,7 +359,9 @@ func RouteUsageVariants(modelName string, usage map[string]any) (variants []map[
 // routeLineCosts is what each line of the model costs: the request's own
 // price on lines priced by usage when the request's usage is known, the
 // reference request's cost otherwise. Where the request leaves an option
-// out, a line costs what its dearest value of that option does.
+// out, a line costs what its dearest value of that option does, among the
+// values the line takes; a line that takes none of the request's values has
+// no cost, as it refuses the request.
 func routeLineCosts(modelName string, usage map[string]any) map[int]float64 {
 	costs := GetModelRouteCosts()[modelName]
 	if usage == nil {
@@ -380,8 +382,13 @@ func routeLineCosts(modelName string, usage map[string]any) map[int]float64 {
 		// an expression's last branch, a value no option list names.
 		variants = append(variants, usage)
 	}
+	taken := map[int]bool{}
 	for _, variant := range variants {
 		for channelID, expression := range (*exprs)[modelName] {
+			if !RouteLineTakes(modelName, channelID, variant) {
+				continue
+			}
+			taken[channelID] = true
 			cost, ok := ExpressionRequestCost(expression, variant)
 			if !ok {
 				continue
@@ -392,7 +399,41 @@ func routeLineCosts(modelName string, usage map[string]any) map[int]float64 {
 		}
 	}
 	maps.Copy(priced, requestPriced)
+	for channelID := range (*exprs)[modelName] {
+		if !taken[channelID] {
+			delete(priced, channelID)
+		}
+	}
 	return priced
+}
+
+// RouteLineTakes reports whether a line's task plugin takes the option values
+// a usage names for the model, such as its resolution. A plugin that lists
+// the values of an option without this one refuses the request before it is
+// sent, and the line's cost expression would price it on another value's
+// branch. True where the channel, its plugin or the plugin's options for the
+// model are not known.
+func RouteLineTakes(modelName string, channelID int, usage map[string]any) bool {
+	channel, err := CacheGetChannel(channelID)
+	if err != nil || channel == nil {
+		return true
+	}
+	plugin, ok := jsplugin.DefaultRegistry.Get(strings.TrimSpace(channel.GetSetting().TaskPluginKey))
+	if !ok || !slices.Contains(plugin.Meta.Models, modelName) {
+		return true
+	}
+	schema, _ := plugin.Meta.UsageForModel(modelName)
+	for key, value := range usage {
+		named, text := value.(string)
+		options := schema[key].Enum
+		if !text || len(options) == 0 {
+			continue
+		}
+		if !slices.ContainsFunc(options, func(option string) bool { return strings.EqualFold(option, named) }) {
+			return false
+		}
+	}
+	return true
 }
 
 // RouteLineRequestCost is what one request costs on the line that served it,
