@@ -177,14 +177,13 @@ describe('video card settings form', () => {
     ).toBeDefined()
   })
 
-  test('counts extra cards and the Stripe fee in what a card brings in', () => {
+  test('counts extra cards in what a card brings in', () => {
     const sales = cardSales([
-      { cards: 8, price_usd: 100, new_user_bonus: 2 },
+      { cards: 8, price_usd: 100, new_user_bonus: 2, usdt_bonus: 12 },
       { cards: 10, price_usd: 0 },
     ])
 
-    expect(sales.map((sale) => sale.usd)).toEqual([12.5, 10, 12.5, 10])
-    expect(sales.map((sale) => sale.fee)).toEqual([0.05, 0.05, 0, 0])
+    expect(sales.map((sale) => sale.usd)).toEqual([12.5, 10, 5, 100 / 22])
     expect(cardSales([])).toEqual([])
   })
 
@@ -197,22 +196,21 @@ describe('video card settings form', () => {
     }
     const prices = {
       cnyPerUsd: 5,
-      sales: [
-        { usd: 4, fee: 0.05 },
-        { usd: 5, fee: 0 },
-      ],
+      sales: [{ usd: 4 }, { usd: 5 }],
     }
 
+    // Dearest line on the cheapest card: 1 - 15 / 5 / 4. Cheapest line on the
+    // dearest card: 1 - 10 / 5 / 5. Nothing is taken off for the payment fee.
     expect(cardMargin(model, '720p', 1, prices)).toEqual({
-      low: 20,
+      low: 25,
       high: 60,
       tooLow: false,
     })
     expect(
-      cardMargin({ ...model, min_margin_percent: 21 }, '720p', 1, prices)
+      cardMargin({ ...model, min_margin_percent: 26 }, '720p', 1, prices)
         ?.tooLow
     ).toBe(true)
-    expect(cardMargin(model, '720p', 3, prices)?.low).toBe(70)
+    expect(cardMargin(model, '720p', 3, prices)?.low).toBe(75)
     expect(cardMargin(model, '720p', 1, { ...prices, sales: [] })).toBeNull()
     expect(cardMargin(model, '720p', 1, { ...prices, cnyPerUsd: 0 })).toBeNull()
     expect(cardMargin(model, '720p', 0, prices)).toBeNull()
