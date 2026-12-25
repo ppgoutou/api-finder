@@ -174,6 +174,36 @@ test('a code from the shop is redeemed next to the packs and the cards reload', 
   expect(input).toHaveValue('')
 })
 
+test('a pack the shop sells too is also paid for there, other shop products are listed below', async () => {
+  const data = (await getVideoCards()).data
+  vi.mocked(getVideoCards).mockResolvedValue({
+    success: true,
+    data: {
+      ...data,
+      open: true,
+      code_enabled: true,
+      code_shop_url: 'https://shop.test/',
+      packs: [{ cards: 20, price_cny: 50, price_usd: 7.36, quota: 1_000_000 }],
+      code_shop_items: [
+        { price_cny: 50, cards: 20, url: 'https://shop.test/item/a' },
+        { price_cny: 68, cards: 25, url: 'https://shop.test/item/b' },
+      ],
+    },
+  })
+  renderWithClient(<VideoCardPacks returnPage='wallet' />)
+
+  expect(await screen.findByRole('button', { name: /online/ })).toBeVisible()
+  expect(
+    screen.getByRole('link', { name: '¥50 WeChat / Alipay' })
+  ).toHaveAttribute('href', 'https://shop.test/item/a')
+  expect(screen.getByRole('link', { name: /25 cards/ })).toHaveAttribute(
+    'href',
+    'https://shop.test/item/b'
+  )
+  expect(screen.queryByRole('link', { name: /20 cards/ })).toBeNull()
+  expect(screen.queryByRole('link', { name: /Buy redemption code/ })).toBeNull()
+})
+
 test('the way back waits for the bought cards, not for others', async () => {
   rememberCardPurchase([batch(4, 'gift')], 1_000_000)
   vi.mocked(getVideoCards).mockResolvedValue({

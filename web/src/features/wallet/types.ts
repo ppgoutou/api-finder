@@ -155,6 +155,13 @@ export interface NewUserBonusInfo {
   ends_at: number
 }
 
+/** One redemption code on sale in the shop; `cards` is 0 for a balance code. */
+export type CodeShopItem = {
+  price_cny: number
+  cards: number
+  url: string
+}
+
 export interface TopupInfo {
   /** Whether online topup is enabled */
   enable_online_topup: boolean
@@ -176,6 +183,8 @@ export interface TopupInfo {
   new_user_bonus?: NewUserBonusInfo | null
   /** Optional topup link for purchasing codes */
   topup_link?: string
+  /** Shop products that sell balance codes, cheapest first. */
+  code_shop_items?: CodeShopItem[]
   /** Whether Creem topup is enabled */
   enable_creem_topup?: boolean
   /** Available Creem products */

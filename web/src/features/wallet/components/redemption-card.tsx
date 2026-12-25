@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { ExternalLink, Loader2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -34,10 +34,15 @@ import {
   WALLET_HEADER_ACTION_CLASS,
   WALLET_SURFACE_CLASS,
 } from '../constants'
+import type { CodeShopItem } from '../types'
+import { CodeShopLinks } from './code-shop-links'
+import { WeChatAlipayIcons } from './wechat-alipay-icons'
 
 interface RedemptionCardProps {
   /** Where codes are sold (the admin's top-up link); hides the buy panel when empty. */
   topupLink?: string
+  /** The shop's products; they replace the link to its home page. */
+  shopItems?: CodeShopItem[]
   /** False until the administrator confirms the payment compliance terms. */
   redemptionEnabled: boolean
   redemptionCode: string
@@ -53,6 +58,7 @@ interface RedemptionCardProps {
 
 export function RedemptionCard(props: RedemptionCardProps) {
   const { t } = useTranslation()
+  const hasShop = Boolean(props.topupLink || props.shopItems?.length)
   const purchaseSteps = [
     {
       title: t('Place an order in the shop'),
@@ -67,6 +73,29 @@ export function RedemptionCard(props: RedemptionCardProps) {
       detail: t('Credit is added right away'),
     },
   ]
+
+  const recordsLink = (
+    <a
+      href={REDEMPTION_ORDERS_URL}
+      target='_blank'
+      rel='noopener noreferrer'
+      className={cn(
+        buttonVariants({ variant: 'ghost', size: 'sm' }),
+        WALLET_HEADER_ACTION_CLASS
+      )}
+    >
+      {t('Redemption Records')}
+    </a>
+  )
+  const disabledNotice = (
+    <Alert>
+      <AlertDescription>
+        {t(
+          'Redemption codes are disabled until the administrator confirms compliance terms.'
+        )}
+      </AlertDescription>
+    </Alert>
+  )
 
   // A full skeleton, header included, so the card does not show up ahead of
   // the recharge card next to it while top-up info loads.
@@ -92,15 +121,90 @@ export function RedemptionCard(props: RedemptionCardProps) {
     )
   }
 
+  if (props.embedded && props.shopItems?.length) {
+    return (
+      <div className='flex flex-col gap-4'>
+        <div className='flex flex-wrap items-center justify-between gap-x-4 gap-y-1'>
+          <p className='text-sm font-semibold'>
+            {t('Pick an amount and pay in the shop')}
+          </p>
+          <span className='text-muted-foreground text-body-sm flex items-center gap-1.5'>
+            <WeChatAlipayIcons />
+            {t('Pay with WeChat Pay or Alipay')}
+          </span>
+        </div>
+        <CodeShopLinks items={props.shopItems} />
+        <div className='text-muted-foreground text-body-sm flex flex-col gap-x-5 gap-y-1.5 sm:flex-row sm:flex-wrap'>
+          <ol className='contents'>
+            {[
+              t('Pick an amount and pay'),
+              t('Get the code on the order page'),
+              t('Come back and paste it here'),
+            ].map((step, index) => (
+              <li key={step} className='flex items-center gap-1.5'>
+                <span className='bg-brand/12 text-brand-hover dark:text-brand-on-dark flex size-4.5 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums'>
+                  {index + 1}
+                </span>
+                {step}
+              </li>
+            ))}
+          </ol>
+          <span>{t('The shop may add a payment fee.')}</span>
+        </div>
+        <div className='bg-muted/50 rounded-card flex flex-col gap-3 p-4'>
+          <div className='flex items-center justify-between gap-3'>
+            <p className='text-sm font-semibold'>{t('Already have a code?')}</p>
+            {recordsLink}
+          </div>
+          {props.redemptionEnabled ? (
+            <>
+              <form
+                className='flex flex-wrap gap-2'
+                onSubmit={(event) => {
+                  event.preventDefault()
+                  props.onRedeem()
+                }}
+              >
+                <Input
+                  id='redemption-code'
+                  aria-label={t('Enter redemption code')}
+                  value={props.redemptionCode}
+                  onChange={(e) => props.onRedemptionCodeChange(e.target.value)}
+                  placeholder={t('Paste your redemption code')}
+                  className='bg-background rounded-control h-11 min-w-0 flex-1 basis-48 font-mono'
+                />
+                <Button
+                  type='submit'
+                  disabled={props.redeeming || !props.redemptionCode.trim()}
+                  className='rounded-control h-11 px-5 font-semibold'
+                >
+                  {props.redeeming && (
+                    <Loader2 className='h-4 w-4 animate-spin' />
+                  )}
+                  {t('Redeem')}
+                </Button>
+              </form>
+              <p className='text-muted-foreground text-body-sm'>
+                {t('Credit is added right away and never expires.')}
+              </p>
+            </>
+          ) : (
+            disabledNotice
+          )}
+        </div>
+      </div>
+    )
+  }
+
   if (props.embedded) {
     return (
       <div
         className={cn(
           'grid gap-4',
-          props.topupLink && 'md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]'
+          hasShop && 'md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]'
         )}
       >
-        {props.topupLink && (
+        {hasShop && (
           <div className='border-warning/30 bg-warning/8 rounded-card flex flex-col gap-4 border p-4 sm:p-5'>
             <p className='text-sm font-semibold'>
               {t('No code yet? Get one in 3 steps')}
@@ -120,34 +224,18 @@ export function RedemptionCard(props: RedemptionCardProps) {
                 </li>
               ))}
             </ol>
-            <a
-              href={props.topupLink}
-              target='_blank'
-              rel='noopener noreferrer'
-              className={cn(
-                buttonVariants(),
-                'bg-foreground text-background hover:bg-foreground/90 rounded-control mt-auto h-12 gap-2 text-base font-semibold'
-              )}
-            >
-              {t('Buy redemption code')}
-              <ExternalLink className='h-3.5 w-3.5' aria-hidden='true' />
-            </a>
+            <CodeShopLinks
+              items={props.shopItems}
+              shopUrl={props.topupLink}
+              className='mt-auto'
+              buttonClassName='bg-foreground text-background hover:bg-foreground/90 rounded-control h-12 gap-2 text-base font-semibold'
+            />
           </div>
         )}
         <div className='flex flex-col gap-3'>
           <div className='flex items-center justify-between gap-3'>
             <p className='text-sm font-semibold'>{t('Already have a code?')}</p>
-            <a
-              href={REDEMPTION_ORDERS_URL}
-              target='_blank'
-              rel='noopener noreferrer'
-              className={cn(
-                buttonVariants({ variant: 'ghost', size: 'sm' }),
-                WALLET_HEADER_ACTION_CLASS
-              )}
-            >
-              {t('Redemption Records')}
-            </a>
+            {recordsLink}
           </div>
           {props.redemptionEnabled ? (
             <>
@@ -174,13 +262,7 @@ export function RedemptionCard(props: RedemptionCardProps) {
               </p>
             </>
           ) : (
-            <Alert>
-              <AlertDescription>
-                {t(
-                  'Redemption codes are disabled until the administrator confirms compliance terms.'
-                )}
-              </AlertDescription>
-            </Alert>
+            disabledNotice
           )}
         </div>
       </div>
@@ -207,23 +289,13 @@ export function RedemptionCard(props: RedemptionCardProps) {
               {t('Order History')}
             </Button>
           )}
-          <a
-            href={REDEMPTION_ORDERS_URL}
-            target='_blank'
-            rel='noopener noreferrer'
-            className={cn(
-              buttonVariants({ variant: 'ghost', size: 'sm' }),
-              WALLET_HEADER_ACTION_CLASS
-            )}
-          >
-            {t('Redemption Records')}
-          </a>
+          {recordsLink}
         </div>
       }
       contentClassName='flex flex-1 flex-col gap-5 p-4 sm:p-6'
     >
       <>
-        {props.topupLink && (
+        {hasShop && (
           <ol className='grid gap-2.5 sm:grid-cols-3 sm:gap-4'>
             {purchaseSteps.map((step, index) => (
               <li
@@ -248,7 +320,7 @@ export function RedemptionCard(props: RedemptionCardProps) {
           <div
             className={cn(
               'space-y-2',
-              props.topupLink && 'border-t border-border/60 pt-4'
+              hasShop && 'border-t border-border/60 pt-4'
             )}
           >
             <Label
@@ -282,29 +354,17 @@ export function RedemptionCard(props: RedemptionCardProps) {
             </p>
           </div>
         ) : (
-          <Alert>
-            <AlertDescription>
-              {t(
-                'Redemption codes are disabled until the administrator confirms compliance terms.'
-              )}
-            </AlertDescription>
-          </Alert>
+          disabledNotice
         )}
 
         {/* mt-auto lines this up with the payment button of the card beside it. */}
-        {props.topupLink && (
-          <a
-            href={props.topupLink}
-            target='_blank'
-            rel='noopener noreferrer'
-            className={cn(
-              buttonVariants(),
-              'bg-brand hover:bg-brand-hover mt-auto h-13 gap-2 rounded-xl text-base font-semibold text-white'
-            )}
-          >
-            {t('Buy redemption code')}
-            <ExternalLink className='h-3.5 w-3.5' aria-hidden='true' />
-          </a>
+        {hasShop && (
+          <CodeShopLinks
+            items={props.shopItems}
+            shopUrl={props.topupLink}
+            className='mt-auto'
+            buttonClassName='bg-brand hover:bg-brand-hover h-13 gap-2 rounded-xl text-base font-semibold text-white'
+          />
         )}
       </>
     </TitledCard>

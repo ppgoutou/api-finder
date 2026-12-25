@@ -323,3 +323,36 @@ func TestPreConsumeMultiplierRejectsInvalidRuntimeAndOverflow(t *testing.T) {
 		assert.Nil(t, info.Billing)
 	}
 }
+
+func TestCodeShopItemsAreCheckedAndSplitByKind(t *testing.T) {
+	for name, value := range map[string]string{
+		"script link": `[{"price_cny":10,"cards":0,"url":"javascript:alert(1)"}]`,
+		"no price":    `[{"price_cny":0,"cards":0,"url":"https://shop.test/item/a"}]`,
+		"not a list":  `{}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			body, err := common.Marshal(OptionUpdateRequest{Key: operation_setting.CodeShopItemsKey, Value: value})
+			require.NoError(t, err)
+			recorder := httptest.NewRecorder()
+			context, _ := gin.CreateTestContext(recorder)
+			context.Request = httptest.NewRequest(http.MethodPut, "/api/option/", strings.NewReader(string(body)))
+			UpdateOption(context)
+			assert.Contains(t, recorder.Body.String(), "Each shop product needs a price")
+		})
+	}
+
+	stored := `[{"price_cny":100,"cards":0,"url":"https://shop.test/item/b"},{"price_cny":68,"cards":19,"url":"https://shop.test/item/c"},{"price_cny":10,"cards":0,"url":"https://shop.test/item/a"}]`
+	_, err := operation_setting.ParseCodeShopItems(stored)
+	require.NoError(t, err)
+	require.NoError(t, config.GlobalConfig.LoadFromDB(map[string]string{operation_setting.CodeShopItemsKey: stored}))
+	t.Cleanup(func() {
+		require.NoError(t, config.GlobalConfig.LoadFromDB(map[string]string{operation_setting.CodeShopItemsKey: "[]"}))
+	})
+	assert.Equal(t, []operation_setting.CodeShopItem{
+		{PriceCNY: 10, URL: "https://shop.test/item/a"},
+		{PriceCNY: 100, URL: "https://shop.test/item/b"},
+	}, operation_setting.CodeShopItems(false))
+	assert.Equal(t, []operation_setting.CodeShopItem{
+		{PriceCNY: 68, Cards: 19, URL: "https://shop.test/item/c"},
+	}, operation_setting.CodeShopItems(true))
+}

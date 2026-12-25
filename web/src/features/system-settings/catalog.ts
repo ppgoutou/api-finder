@@ -67,6 +67,7 @@ import {
   ServerCog,
   ShieldCheck,
   SlidersHorizontal,
+  Store,
   Tags,
   Ticket,
   ToggleRight,
@@ -240,6 +241,13 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
         descriptionKey: 'Prizes, odds and abuse protection',
         path: `${BASE}/billing/welcome-gift`,
         enabledBy: ['welcome_gift_setting.enabled'],
+      },
+      {
+        titleKey: 'Code shop products',
+        icon: Store,
+        descriptionKey: 'Amounts customers can pick, each with its shop link',
+        path: `${BASE}/billing/code-shop`,
+        aliases: ['Buy redemption code', 'Top-Up Link'],
       },
       {
         titleKey: 'Video cards',

@@ -91,6 +91,16 @@ export function formatPaymentAmount(
   }).format(amount)
 }
 
+/** Prices of the code shop, which charges yuan whatever the wallet shows. */
+export function formatYuan(amount: number): string {
+  return new Intl.NumberFormat('zh-CN', {
+    style: 'currency',
+    currency: 'CNY',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format(amount)
+}
+
 /**
  * Get discount label for display (e.g., "20% OFF")
  */

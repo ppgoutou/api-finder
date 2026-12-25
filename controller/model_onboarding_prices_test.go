@@ -698,6 +698,7 @@ export function parseTaskResult() { return {}; }
 
 func TestUpstreamPriceCheckReadsMaxforaiPriceListWithTheChannelKey(t *testing.T) {
 	modelManagementDB(t, "sqlite", "")
+	require.NoError(t, i18n.Init())
 	service.InitHttpClient()
 	previous := operation_setting.USDExchangeRate
 	operation_setting.USDExchangeRate = 8

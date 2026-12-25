@@ -481,6 +481,7 @@ export function Wallet(props: WalletProps) {
                 <RedemptionCard
                   embedded
                   topupLink={topupInfo?.topup_link}
+                  shopItems={topupInfo?.code_shop_items}
                   redemptionEnabled={topupInfo?.enable_redemption !== false}
                   redemptionCode={redemptionCode}
                   onRedemptionCodeChange={setRedemptionCode}
