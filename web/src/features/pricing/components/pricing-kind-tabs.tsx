@@ -90,7 +90,10 @@ export function PricingKindTabs(props: PricingKindTabsProps) {
               {shown.length > 0 && (
                 <AvatarGroup
                   aria-hidden='true'
-                  className='hidden -space-x-1.5 md:flex'
+                  // The logos take only the room the name of the kind leaves;
+                  // those that do not fit wrap onto a hidden second line. The
+                  // empty first item lets even the first logo wrap.
+                  className='hidden h-9 min-w-0 flex-1 flex-wrap content-start justify-end -space-x-1.5 gap-y-2 overflow-hidden p-0.5 pe-2 before:h-8 before:w-0 md:flex'
                 >
                   {shown.map((icon) => (
                     <Avatar
