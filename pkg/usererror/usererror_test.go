@@ -128,9 +128,20 @@ func TestClassifyVideoCardRefusalSaysHowManyAreMissing(t *testing.T) {
 	previous := system_setting.ServerAddress
 	system_setting.ServerAddress = "https://example.com/"
 	t.Cleanup(func() { system_setting.ServerAddress = previous })
+	require.NoError(t, i18n.Init())
 	result := Classify(Input{Raw: "not enough video cards: 2 needed, 0 held", ErrorCode: "video_cards_insufficient", StatusCode: 403})
 	assert.Equal(t, CodeVideoCardsInsufficient, result.Code)
-	assert.Equal(t, map[string]any{"required": "2", "remaining": "0", "url": "https://example.com/video-cards"}, result.Params)
+	assert.Equal(t, map[string]any{"required": "2", "remaining": "0", "url": "https://example.com/wallet?buy=cards"}, result.Params)
+	assert.Equal(t, "视频卡不够。本次需要 2 张，你可用 0 张。请到钱包购买视频卡：https://example.com/wallet?buy=cards", result.Translate("zh-CN"))
+
+	// An error log written before the refusal kept its code stores only the
+	// text, under the generic code and the channel chosen before the charge.
+	logged := Classify(Input{Raw: "status_code=403, not enough video cards: 1 needed, 0 held", ErrorCode: "bad_response_status_code", ErrorType: "openai_error", StatusCode: 403, Model: "muse-video-2-MF"})
+	assert.Equal(t, CodeVideoCardsInsufficient, logged.Code)
+	assert.Equal(t, "1", logged.Params["required"])
+	assert.Equal(t, "0", logged.Params["remaining"])
+	assert.False(t, logged.Unrecognized())
+	assert.Equal(t, SeverityUser, logged.AlertSeverity())
 }
 
 // A prompt refusal that names the words it flagged shows them; one that does

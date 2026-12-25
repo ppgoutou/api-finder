@@ -102,7 +102,7 @@ const (
 var messages = map[string]string{
 	CodeBalanceInsufficient:       "Your balance is too low. Please top up and try again.",
 	CodeBalanceInsufficientDetail: "Your balance is too low: {{remaining}} available, {{required}} needed for this request. Please top up and try again.",
-	CodeVideoCardsInsufficient:    "This model is paid with video cards, not balance. This request takes {{required}} cards and you have {{remaining}} to use. Get video cards: {{url}}",
+	CodeVideoCardsInsufficient:    "Not enough video cards. This request takes {{required}} and you have {{remaining}} to use. Buy video cards in your wallet: {{url}}",
 	CodeVideoCardNotOffered:       "This model or resolution is not on offer for video cards right now. Choose another resolution or model. No cards were used.",
 	CodePromptRequired:            "Please enter a prompt.",
 	CodePromptTooLong:             "The prompt is too long for this model. Any charge has been refunded. Please shorten it and submit again.",
@@ -279,7 +279,6 @@ var codeRules = map[string]string{
 	"plugin_submit_response_invalid": CodeBadResponse,
 	"get_channel_failed":             CodeModelUnavailable,
 	"model_paused":                   CodeModelPaused,
-	"video_cards_insufficient":       CodeVideoCardsInsufficient,
 	"video_card_not_offered":         CodeVideoCardNotOffered,
 	"model_not_offered":              CodeModelNotOffered,
 	"model_video_endpoint":           CodeModelVideoEndpoint,
@@ -610,8 +609,11 @@ func customerBalanceResult(raw string) Result {
 	return Result{Code: CodeBalanceInsufficientDetail, Params: map[string]any{"remaining": walletAmount(amounts[0]), "required": walletAmount(amounts[1])}}
 }
 
-// videoCardCounts reads the gateway's own refusal of a request that takes more
-// video cards than the customer has.
+// videoCardsRefusal is how the gateway words its own refusal of a request that
+// takes more video cards than the customer has. An error log keeps the text
+// but not the code, so the text identifies it.
+const videoCardsRefusal = "not enough video cards"
+
 var videoCardCounts = regexp.MustCompile(`(\d+) needed, (\d+) held`)
 
 func videoCardsResult(raw string) Result {
@@ -621,7 +623,8 @@ func videoCardsResult(raw string) Result {
 	}
 	return Result{Code: CodeVideoCardsInsufficient, Params: map[string]any{
 		"required": counts[1], "remaining": counts[2],
-		"url": strings.TrimRight(system_setting.ServerAddress, "/") + "/video-cards",
+		// Packs are sold in the wallet only.
+		"url": strings.TrimRight(system_setting.ServerAddress, "/") + "/wallet?buy=cards",
 	}}
 }
 
@@ -764,6 +767,9 @@ func classify(input Input) Result {
 		return withModel(code, input.Model)
 	}
 	text := strings.ToLower(statusPrefix.ReplaceAllString(input.Raw, ""))
+	if strings.Contains(text, videoCardsRefusal) {
+		return videoCardsResult(input.Raw)
+	}
 	if isQuotaRefusal(input, text) {
 		if isOurUpstreamWallet(input, text) {
 			return Result{Code: CodeServiceCannotProcess}
@@ -774,9 +780,6 @@ func classify(input Input) Result {
 		return withModel(code, input.Model)
 	}
 	if code, ok := codeRules[input.ErrorCode]; ok {
-		if code == CodeVideoCardsInsufficient {
-			return videoCardsResult(input.Raw)
-		}
 		return withModel(code, input.Model)
 	}
 	if strings.HasPrefix(input.ErrorCode, "invalid_request") || input.ErrorCode == "plugin_request_invalid" {

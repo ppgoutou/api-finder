@@ -190,7 +190,7 @@ export const DOC_SAMPLES = {
       error: {
         code: 'video_cards_insufficient',
         message:
-          'This model is paid with video cards, not balance. This request takes 2 cards and you have 0 to use. Get video cards: {{BASE_URL}}/video-cards',
+          'Not enough video cards. This request takes 2 and you have 0 to use. Buy video cards in your wallet: {{BASE_URL}}/wallet?buy=cards',
       },
     },
     null,

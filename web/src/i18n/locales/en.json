@@ -10305,7 +10305,7 @@
     "Balance checks, repeated reminders and merged errors": "Balance checks, repeated reminders and merged errors",
     "The same error on one channel is sent once with its count. Urgent errors are never held.": "The same error on one channel is sent once with its count. Urgent errors are never held.",
     "Alert": "Alert",
-    "This model is paid with video cards, not balance. This request takes {{required}} cards and you have {{remaining}} to use. Get video cards: {{url}}": "This model is paid with video cards, not balance. This request takes {{required}} cards and you have {{remaining}} to use. Get video cards: {{url}}",
+    "Not enough video cards. This request takes {{required}} and you have {{remaining}} to use. Buy video cards in your wallet: {{url}}": "Not enough video cards. This request takes {{required}} and you have {{remaining}} to use. Buy video cards in your wallet: {{url}}",
     "Open to everyone": "Open to everyone",
     "Turn on video cards": "Turn on video cards",
     "Off: only the testers below take part. On: every customer does, and per-video prices disappear from the site.": "Off: only the testers below take part. On: every customer does, and per-video prices disappear from the site.",
