@@ -10853,6 +10853,19 @@
     "Redeem video cards": "動画カードを引き換える",
     "Pay by WeChat or Alipay in the shop, then paste the code here. The cards arrive right away. The shop may add a payment fee. No refunds.": "ショップで WeChat または Alipay で支払い、コードをここに貼り付けると、カードがすぐに届きます。手数料が加算される場合があります。返金はできません。",
     "Pay {{price}} online": "{{price}} オンラインで支払う",
-    "{{price}} WeChat / Alipay": "{{price}} WeChat / Alipay"
+    "{{price}} WeChat / Alipay": "{{price}} WeChat / Alipay",
+    "When a video fails": "動画の生成に失敗したとき",
+    "The charge goes back to your balance": "利用料金は残高に戻ります",
+    "The cards come back and keep their valid-until date": "カードは自動で戻り、有効期限もそのままです",
+    "How long it lasts": "有効期限",
+    "Balance does not expire": "残高に有効期限はありません",
+    "{{days}} days from purchase; gifted cards have their own date": "購入から {{days}} 日間。プレゼントのカードはそれぞれの期限まで",
+    "Through the API": "API での利用",
+    "Yes, with your API key": "対応。API キーで呼び出せます",
+    "Yes, except cards marked as site only": "対応。「サイト限定」のカードは除きます",
+    "Switching between the two": "相互の交換",
+    "Balance cannot buy video cards": "残高で動画カードは購入できません",
+    "Cards cannot be turned into balance or refunded": "カードは残高への交換も返金もできません",
+    "Open Model Square": "モデル広場へ"
   }
 }

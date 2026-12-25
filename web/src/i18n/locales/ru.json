@@ -10853,6 +10853,19 @@
     "Redeem video cards": "Активировать карты для видео",
     "Pay by WeChat or Alipay in the shop, then paste the code here. The cards arrive right away. The shop may add a payment fee. No refunds.": "Оплатите через WeChat или Alipay в магазине и вставьте код здесь. Карты придут сразу. Магазин может добавить комиссию. Возврата нет.",
     "Pay {{price}} online": "{{price}} онлайн",
-    "{{price}} WeChat / Alipay": "{{price}} WeChat / Alipay"
+    "{{price}} WeChat / Alipay": "{{price}} WeChat / Alipay",
+    "When a video fails": "Если видео не получилось",
+    "The charge goes back to your balance": "Списанная сумма возвращается на баланс",
+    "The cards come back and keep their valid-until date": "Карты возвращаются, срок действия не меняется",
+    "How long it lasts": "Срок действия",
+    "Balance does not expire": "Баланс не сгорает",
+    "{{days}} days from purchase; gifted cards have their own date": "{{days}} дней с покупки; у подаренных карт своя дата",
+    "Through the API": "Через API",
+    "Yes, with your API key": "Да, с вашим API-ключом",
+    "Yes, except cards marked as site only": "Да, кроме карт с пометкой «только на сайте»",
+    "Switching between the two": "Обмен между ними",
+    "Balance cannot buy video cards": "За баланс нельзя купить видеокарты",
+    "Cards cannot be turned into balance or refunded": "Карты нельзя перевести в баланс или вернуть",
+    "Open Model Square": "Открыть витрину моделей"
   }
 }
