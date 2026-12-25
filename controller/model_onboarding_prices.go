@@ -539,6 +539,14 @@ func upstreamModelPrices(rows []upstreamPriceChannel, snapshots map[string]upstr
 				if err != nil {
 					price.Error = err.Error()
 				} else {
+					if markup, marked := markups[name]; marked {
+						if handled, ok := snapshot.Baseline[name]; ok {
+							if handledScale, err := snapshot.supplyScale(handled); err == nil {
+								handledPricing, _ := upstreamModelPricing(handled, handledScale)
+								pricing = supplierPriceOnMarkupTiers(markup, handledPricing, pricing)
+							}
+						}
+					}
 					price.Pricing = pricing
 					expression, _ := pricing["billing_setting.billing_expr"].(string)
 					price.PerVideo = model.ExpressionPerVideo(expression)
@@ -596,6 +604,7 @@ func upstreamModelLines(rows []upstreamPriceChannel, snapshots map[string]upstre
 		}
 	}
 	lines := make(map[string][]upstreamModelLine)
+	markups := readOnboardingOption[map[string]onboardingMarkup](onboardingMarkupOption)
 	for _, serving := range []bool{true, false} {
 		for _, row := range rows {
 			snapshot := snapshots[strconv.Itoa(row.ID)]
@@ -631,6 +640,15 @@ func upstreamModelLines(rows []upstreamPriceChannel, snapshots map[string]upstre
 						line.Error = err.Error()
 					} else {
 						line.Latest = pricing
+					}
+				}
+				// A flat price the model names by other tiers reads on those
+				// tiers, so a price move is told from a change of tiers.
+				if markup, marked := markups[name]; marked && line.Baseline != nil {
+					handledPricing := line.Baseline
+					line.Baseline = supplierPriceOnMarkupTiers(markup, handledPricing, handledPricing)
+					if line.Latest != nil {
+						line.Latest = supplierPriceOnMarkupTiers(markup, handledPricing, line.Latest)
 					}
 				}
 				lines[name] = append(lines[name], line)
