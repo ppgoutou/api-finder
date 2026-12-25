@@ -104,7 +104,7 @@ export function AppHeader({
 
   return (
     <Header>
-      <div className='@container/system-brand flex min-w-0 flex-1 items-center gap-1'>
+      <div className='@container/system-brand flex min-w-0 flex-1 items-center gap-1 lg:min-w-8'>
         <SystemBrand variant='inline' />
         <SystemUpdateAction presentation='version' />
       </div>
@@ -114,41 +114,46 @@ export function AppHeader({
       ) : null}
 
       {rightContent ?? (
-        <div className='ms-auto flex shrink-0 items-center gap-1 sm:gap-2'>
+        <div className='ms-auto flex shrink-0 items-center gap-1 sm:gap-2 lg:min-w-0 lg:shrink'>
           {showTopNav && (
-            <div className='me-1 hidden lg:block'>
-              <TopNav links={links} />
-            </div>
-          )}
-          {showNotifications && (
-            <NotificationPopover
-              open={notifications.popoverOpen}
-              onOpenChange={notifications.setPopoverOpen}
-              unreadCount={notifications.unreadCount}
-              activeTab={notifications.activeTab}
-              onTabChange={notifications.setActiveTab}
-              notice={notifications.notice}
-              announcements={notifications.announcements}
-              loading={notifications.loading}
+            <TopNav
+              links={links}
+              className='me-1 hidden lg:flex'
+              gapClassName='gap-x-4 xl:gap-x-6'
+              linkClassName='hover:text-primary'
             />
           )}
-          <LanguageSwitcher />
-          {showProfileDropdown && (
-            <>
-              <HeaderBalance className='max-sm:hidden' />
-              <HeaderBalance compact className='sm:hidden' />
-              <VideoCardHeaderChip className='max-sm:hidden' />
-              <VideoCardHeaderChip compact className='sm:hidden' />
-              <VipHeaderChip className='max-sm:hidden' />
-              <VipHeaderChip
-                compact
-                // The card chip takes the room of the word.
-                iconOnly={videoCards.open}
-                className='sm:hidden'
+          <div className='flex shrink-0 items-center gap-1 sm:gap-2'>
+            {showNotifications && (
+              <NotificationPopover
+                open={notifications.popoverOpen}
+                onOpenChange={notifications.setPopoverOpen}
+                unreadCount={notifications.unreadCount}
+                activeTab={notifications.activeTab}
+                onTabChange={notifications.setActiveTab}
+                notice={notifications.notice}
+                announcements={notifications.announcements}
+                loading={notifications.loading}
               />
-              <ProfileDropdown />
-            </>
-          )}
+            )}
+            <LanguageSwitcher />
+            {showProfileDropdown && (
+              <>
+                <HeaderBalance className='max-sm:hidden' />
+                <HeaderBalance compact className='sm:hidden' />
+                <VideoCardHeaderChip className='max-sm:hidden' />
+                <VideoCardHeaderChip compact className='sm:hidden' />
+                <VipHeaderChip className='max-sm:hidden' />
+                <VipHeaderChip
+                  compact
+                  // The card chip takes the room of the word.
+                  iconOnly={videoCards.open}
+                  className='sm:hidden'
+                />
+                <ProfileDropdown />
+              </>
+            )}
+          </div>
         </div>
       )}
     </Header>
