@@ -3,6 +3,7 @@ package controller
 import (
 	"context"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -2460,4 +2461,56 @@ func TestUpstreamPromptLimitsTakeTheLowestServingLine(t *testing.T) {
 
 	assert.Equal(t, map[string]int{"lower": 3000}, tightened, "one lower serving line is enough; a line that does not serve the model and a broken limit are ignored")
 	assert.Equal(t, map[string]int{"higher": 8000}, raised, "a raise needs every serving line to state a higher limit")
+}
+
+func TestSupplierFlatPriceReadsOnTheTiersTheMarkupWasBuiltOn(t *testing.T) {
+	expr := func(expression string) model.PricingValues {
+		return model.PricingValues{"billing_setting.billing_mode": "tiered_expr", "billing_setting.billing_expr": expression}
+	}
+	perResolution := `u("resolution") == "1K" ? tier("1K", u("image_count") * 0.34 / 6.8) : u("resolution") == "2K" ? tier("2K", u("image_count") * 0.34 / 6.8) : tier("4K", u("image_count") * 0.34 / 6.8)`
+	supplierDefault := func(price string) string { return `tier("default", u("image_count") * ` + price + `)` }
+	supplierPerSize := func(price string) string {
+		return `u("resolution") == "1K" ? tier("1K", u("image_count") * ` + price + `) : tier("2K", u("image_count") * ` + price + `)`
+	}
+	cases := []struct {
+		name            string
+		base            string
+		handled, latest string
+		// wantTiers is empty when the draft stays on the supplier's tiers.
+		wantTiers []string
+		wantPrice float64
+	}{
+		{"one supplier price under per-resolution tiers", perResolution, supplierDefault("0.05"), supplierDefault("0.0450000000000000025"), []string{"1K", "2K", "4K"}, 0.045},
+		{"per-size supplier tiers under one local tier", `tier("base", u("image_count") * 0.022222222222)`, supplierPerSize("0.02222222222222222"), supplierPerSize("0.02"), []string{"base"}, 0.02},
+		{"a rise reads the same way", perResolution, supplierDefault("0.05"), supplierDefault("0.06"), []string{"1K", "2K", "4K"}, 0.06},
+		{"the base is not the handled price", perResolution, supplierDefault("0.04"), supplierDefault("0.03"), nil, 0},
+		{"the supplier renamed its tiers", `tier("base", u("image_count") * 0.02)`, supplierDefault("0.02"), supplierPerSize("0.015"), nil, 0},
+		{"local tiers at different prices", `u("resolution") == "1K" ? tier("1K", u("image_count") * 0.02) : tier("2K", u("image_count") * 0.03)`, supplierDefault("0.02"), supplierDefault("0.015"), nil, 0},
+		{"a shared tier name is compared as it is", `tier("1K", u("image_count") * 0.02)`, supplierPerSize("0.02"), supplierPerSize("0.015"), nil, 0},
+		{"two resolutions are not one price", `tier("1080p", u("image_count") * 0.02)`, supplierPerSize("0.02"), supplierPerSize("0.015"), nil, 0},
+		{"another usage field", `tier("base", u("videos") * 0.02)`, supplierPerSize("0.02"), supplierPerSize("0.015"), nil, 0},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			markup := onboardingMarkup{BaseExpr: tc.base}
+			handled, latest := expr(tc.handled), expr(tc.latest)
+
+			got := supplierPriceOnMarkupTiers(markup, handled, latest)
+
+			if tc.wantTiers == nil {
+				assert.Equal(t, latest, got)
+				return
+			}
+			assert.Equal(t, expr(tc.base), supplierPriceOnMarkupTiers(markup, handled, handled), "the handled price is the base as written")
+			prices, err := billingexpr.TierTermPrices(got["billing_setting.billing_expr"].(string))
+			require.NoError(t, err)
+			assert.Equal(t, tc.wantTiers, slices.Sorted(maps.Keys(prices)))
+			for _, tier := range tc.wantTiers {
+				assert.InDelta(t, tc.wantPrice, prices[tier]["image_count"].InexactFloat64(), 1e-11, tier)
+			}
+			_, _, _, sameShape := upstreamCostMove(expr(tc.base), got)
+			assert.True(t, sameShape, "only the amounts moved")
+			assert.Equal(t, tc.latest, latest["billing_setting.billing_expr"], "the supplier draft is not rewritten in place")
+		})
+	}
 }

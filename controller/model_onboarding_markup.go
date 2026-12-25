@@ -85,6 +85,81 @@ func rebaseMarkup(markup onboardingMarkup, expression string) onboardingMarkup {
 	return markup
 }
 
+// flatTierPrices reads an expression whose tiers all charge alike: the tier
+// names and the unit prices they share, keyed as TierTermPrices keys them.
+func flatTierPrices(expression string) ([]string, map[string]decimal.Decimal, bool) {
+	tiers, err := billingexpr.TierTermPrices(expression)
+	if err != nil {
+		return nil, nil, false
+	}
+	names := slices.Sorted(maps.Keys(tiers))
+	shared := tiers[names[0]]
+	for _, name := range names[1:] {
+		if !maps.EqualFunc(shared, tiers[name], decimal.Decimal.Equal) {
+			return nil, nil, false
+		}
+	}
+	return names, shared, len(shared) > 0
+}
+
+// supplierPriceOnMarkupTiers writes a supplier pricing draft on the tiers of
+// the price the model's markup was built on, when the two name one flat price
+// differently: the supplier charges every option alike under "default" while
+// the local price repeats that amount per resolution, or the other way round.
+// Read on the supplier's own tiers, a plain price move of such a model looks
+// like tiers dropped and added. handled is the line's supplier price when last
+// handled: the markup's base has to charge that price, which tells the markup
+// was built on this line, and the supplier must still name the same tiers.
+// Anything else returns the draft as it is.
+func supplierPriceOnMarkupTiers(markup onboardingMarkup, handled, pricing model.PricingValues) model.PricingValues {
+	handledExpr, _ := handled["billing_setting.billing_expr"].(string)
+	expression, _ := pricing["billing_setting.billing_expr"].(string)
+	localTiers, local, ok := flatTierPrices(markup.BaseExpr)
+	if !ok || handledExpr == "" || expression == "" {
+		return pricing
+	}
+	handledTiers, before, ok := flatTierPrices(handledExpr)
+	if !ok {
+		return pricing
+	}
+	tiers, latest, ok := flatTierPrices(expression)
+	if !ok || !slices.Equal(tiers, handledTiers) || len(latest) != len(local) || len(before) != len(local) {
+		return pricing
+	}
+	// Tiers named alike are compared as they are, and two single tiers follow
+	// rebaseMarkup. Of the rest, one side has to be a single plain tier:
+	// "480p" and "720p" price different things even at one amount.
+	plain := []string{"base", "default"}
+	localPlain := len(localTiers) == 1 && slices.Contains(plain, localTiers[0])
+	supplierPlain := len(tiers) == 1 && slices.Contains(plain, tiers[0])
+	if localPlain == supplierPlain || slices.ContainsFunc(tiers, func(tier string) bool { return slices.Contains(localTiers, tier) }) {
+		return pricing
+	}
+	rewritten := markup.BaseExpr
+	for _, fields := range slices.Sorted(maps.Keys(local)) {
+		handledPrice, handledListed := before[fields]
+		latestPrice, listed := latest[fields]
+		if !handledListed || !listed || !sameAmount(local[fields].InexactFloat64(), handledPrice.InexactFloat64()) {
+			return pricing
+		}
+		// An unchanged price keeps the base as it is written.
+		if latestPrice.Equal(handledPrice) {
+			continue
+		}
+		adds := make(map[string]billingexpr.UnitPriceAdd, len(localTiers))
+		for _, tier := range localTiers {
+			adds[tier] = billingexpr.UnitPriceAdd{Field: fields, Delta: latestPrice.Sub(local[fields])}
+		}
+		var err error
+		if rewritten, err = billingexpr.AddTierUnitPrices(rewritten, adds); err != nil {
+			return pricing
+		}
+	}
+	onLocal := maps.Clone(pricing)
+	onLocal["billing_setting.billing_expr"] = rewritten
+	return onLocal
+}
+
 // markupPriceFactor is the group ratio customers pay, so a markup lands on
 // their bill unchanged after the ratio multiplies the expression.
 func markupPriceFactor() decimal.Decimal {
