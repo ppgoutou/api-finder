@@ -424,7 +424,7 @@ export function Composer(props: ComposerProps) {
   if (videoCards.open) {
     modelMenuLabel = paysWithCards
       ? t('Fun video card models')
-      : t('Standard models')
+      : t('Model Square')
   }
 
   return (
