@@ -10853,6 +10853,19 @@
     "Redeem video cards": "Redeem video cards",
     "Pay by WeChat or Alipay in the shop, then paste the code here. The cards arrive right away. The shop may add a payment fee. No refunds.": "Pay by WeChat or Alipay in the shop, then paste the code here. The cards arrive right away. The shop may add a payment fee. No refunds.",
     "Pay {{price}} online": "Pay {{price}} online",
-    "{{price}} WeChat / Alipay": "{{price}} WeChat / Alipay"
+    "{{price}} WeChat / Alipay": "{{price}} WeChat / Alipay",
+    "When a video fails": "When a video fails",
+    "The charge goes back to your balance": "The charge goes back to your balance",
+    "The cards come back and keep their valid-until date": "The cards come back and keep their valid-until date",
+    "How long it lasts": "How long it lasts",
+    "Balance does not expire": "Balance does not expire",
+    "{{days}} days from purchase; gifted cards have their own date": "{{days}} days from purchase; gifted cards have their own date",
+    "Through the API": "Through the API",
+    "Yes, with your API key": "Yes, with your API key",
+    "Yes, except cards marked as site only": "Yes, except cards marked as site only",
+    "Switching between the two": "Switching between the two",
+    "Balance cannot buy video cards": "Balance cannot buy video cards",
+    "Cards cannot be turned into balance or refunded": "Cards cannot be turned into balance or refunded",
+    "Open Model Square": "Open Model Square"
   }
 }

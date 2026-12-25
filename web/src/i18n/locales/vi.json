@@ -10853,6 +10853,19 @@
     "Redeem video cards": "Đổi thẻ video",
     "Pay by WeChat or Alipay in the shop, then paste the code here. The cards arrive right away. The shop may add a payment fee. No refunds.": "Thanh toán bằng WeChat hoặc Alipay tại cửa hàng rồi dán mã vào đây. Thẻ đến ngay. Cửa hàng có thể tính thêm phí. Không hoàn tiền.",
     "Pay {{price}} online": "Trả {{price}} trực tuyến",
-    "{{price}} WeChat / Alipay": "{{price}} WeChat / Alipay"
+    "{{price}} WeChat / Alipay": "{{price}} WeChat / Alipay",
+    "When a video fails": "Khi video bị lỗi",
+    "The charge goes back to your balance": "Số tiền đã trừ được hoàn về số dư",
+    "The cards come back and keep their valid-until date": "Thẻ được hoàn lại, hạn dùng giữ nguyên",
+    "How long it lasts": "Thời hạn",
+    "Balance does not expire": "Số dư không hết hạn",
+    "{{days}} days from purchase; gifted cards have their own date": "{{days}} ngày kể từ khi mua; thẻ được tặng có hạn riêng",
+    "Through the API": "Qua API",
+    "Yes, with your API key": "Có, bằng khóa API của bạn",
+    "Yes, except cards marked as site only": "Có, trừ thẻ ghi chỉ dùng trên trang",
+    "Switching between the two": "Đổi qua lại",
+    "Balance cannot buy video cards": "Không dùng số dư để mua thẻ video được",
+    "Cards cannot be turned into balance or refunded": "Thẻ không đổi thành số dư và không hoàn tiền",
+    "Open Model Square": "Mở trang Mô hình"
   }
 }

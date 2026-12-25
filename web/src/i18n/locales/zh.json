@@ -10853,6 +10853,19 @@
     "Redeem video cards": "兑换视频卡",
     "Pay by WeChat or Alipay in the shop, then paste the code here. The cards arrive right away. The shop may add a payment fee. No refunds.": "微信 / 支付宝在小店付款，拿到兑换码后回到这里粘贴，视频卡立即到账。付款时可能另加手续费，售出不退。",
     "Pay {{price}} online": "{{price}} 在线付款",
-    "{{price}} WeChat / Alipay": "{{price}} 微信 / 支付宝"
+    "{{price}} WeChat / Alipay": "{{price}} 微信 / 支付宝",
+    "When a video fails": "视频失败时",
+    "The charge goes back to your balance": "扣的钱自动退回余额",
+    "The cards come back and keep their valid-until date": "自动退卡，有效期不变",
+    "How long it lasts": "有效期",
+    "Balance does not expire": "余额不过期",
+    "{{days}} days from purchase; gifted cards have their own date": "购买后 {{days}} 天内有效，赠送的卡以各自的日期为准",
+    "Through the API": "API 调用",
+    "Yes, with your API key": "支持，用 API 密钥调用",
+    "Yes, except cards marked as site only": "支持，标了「仅限网站」的卡除外",
+    "Switching between the two": "能否互换",
+    "Balance cannot buy video cards": "余额不能用来买视频卡",
+    "Cards cannot be turned into balance or refunded": "视频卡不能换成余额，也不能退款",
+    "Open Model Square": "去模型广场"
   }
 }

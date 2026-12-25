@@ -21,6 +21,7 @@ import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { beforeEach, expect, test, vi } from 'vitest'
 
+import { ProductCompare } from '../components/product-compare'
 import { ProductSwitch } from '../components/product-switch'
 import { WalletProducts } from '../components/wallet-products'
 
@@ -120,4 +121,27 @@ test('each wallet card says what it pays for and what it does not', async () => 
   // The packs are on the same page.
   await userEvent.click(screen.getByRole('button', { name: 'Get cards' }))
   expect(onGetCards).toHaveBeenCalledOnce()
+})
+
+test('the comparison says for both products what a failed video and time do', () => {
+  render(<ProductCompare pool={cards.pool} validDays={30} canBuy />)
+  const failed = screen.getByRole('row', { name: /When a video fails/ })
+  expect(failed).toHaveTextContent('The charge goes back to your balance')
+  expect(failed).toHaveTextContent('The cards come back')
+  expect(
+    screen.getByRole('row', { name: /How long it lasts/ })
+  ).toHaveTextContent('30 days from purchase')
+  expect(
+    screen.getByRole('button', { name: 'Open Model Square' })
+  ).toHaveAttribute('href', '/pricing')
+  expect(
+    screen.getByRole('button', { name: 'Get video cards' })
+  ).toHaveAttribute('href', '/wallet')
+})
+
+test('the comparison offers no packs while none is on sale', () => {
+  render(<ProductCompare pool={cards.pool} validDays={30} canBuy={false} />)
+  expect(
+    screen.queryByRole('button', { name: 'Get video cards' })
+  ).not.toBeInTheDocument()
 })

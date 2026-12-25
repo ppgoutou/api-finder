@@ -10853,6 +10853,19 @@
     "Redeem video cards": "Échanger un code de cartes vidéo",
     "Pay by WeChat or Alipay in the shop, then paste the code here. The cards arrive right away. The shop may add a payment fee. No refunds.": "Payez par WeChat ou Alipay dans la boutique, puis collez le code ici. Les cartes arrivent aussitôt. La boutique peut ajouter des frais de paiement. Non remboursable.",
     "Pay {{price}} online": "Payer {{price}} en ligne",
-    "{{price}} WeChat / Alipay": "{{price}} WeChat / Alipay"
+    "{{price}} WeChat / Alipay": "{{price}} WeChat / Alipay",
+    "When a video fails": "Si une vidéo échoue",
+    "The charge goes back to your balance": "Le montant revient sur votre solde",
+    "The cards come back and keep their valid-until date": "Les cartes reviennent, avec la même date de validité",
+    "How long it lasts": "Durée de validité",
+    "Balance does not expire": "Le solde n'expire pas",
+    "{{days}} days from purchase; gifted cards have their own date": "{{days}} jours après l'achat ; les cartes offertes ont leur propre date",
+    "Through the API": "Via l'API",
+    "Yes, with your API key": "Oui, avec votre clé API",
+    "Yes, except cards marked as site only": "Oui, sauf les cartes réservées au site",
+    "Switching between the two": "Passer de l'un à l'autre",
+    "Balance cannot buy video cards": "Le solde ne permet pas d'acheter des cartes vidéo",
+    "Cards cannot be turned into balance or refunded": "Les cartes ne sont ni convertibles en solde ni remboursables",
+    "Open Model Square": "Ouvrir la place des modèles"
   }
 }

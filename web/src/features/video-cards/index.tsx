@@ -50,8 +50,9 @@ import { formatCardDate, nextExpiringBatch } from './lib/cards'
 import { officialModelName } from './lib/model-card-art'
 import { poolCardRange } from './lib/products'
 
+/** As wide as the Model Square, so the two products line up when switching. */
 const PAGE_CLASS =
-  'relative mx-auto w-full max-w-7xl px-3 pt-20 pb-16 sm:px-6 sm:pt-24 xl:px-8'
+  'relative mx-auto w-full max-w-[1800px] px-3 pt-20 pb-16 sm:px-6 sm:pt-24 xl:px-8'
 
 /** Letters of the headline that fit on one line beside the card. */
 const HEADLINE_FITS = 20
@@ -198,7 +199,7 @@ export function VideoCards() {
         <main className={cn(PAGE_CLASS, 'flex flex-col gap-12 sm:gap-16')}>
           <div className='flex flex-col gap-6 sm:gap-10'>
             <ProductSwitch value='cards' />
-            <section className='grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] lg:items-center lg:gap-14'>
+            <section className='grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] lg:items-center lg:gap-14 2xl:grid-cols-[minmax(0,1fr)_minmax(0,32.5rem)]'>
               {/* As tall as the card beside it: top and bottom line up. */}
               <div className='flex flex-col items-start justify-between gap-4 max-lg:order-2 lg:gap-3 lg:self-stretch'>
                 <div className='flex flex-wrap items-center gap-x-4 gap-y-2'>
@@ -279,7 +280,7 @@ export function VideoCards() {
               </div>
               <div className='relative flex flex-col items-center gap-3'>
                 <VideoCard
-                  className='w-full max-w-md'
+                  className='w-full max-w-md 2xl:max-w-[32.5rem]'
                   count={signedIn ? cards.cards : undefined}
                   expiresAt={expiring?.expires_at}
                   models={cardModels}
@@ -306,7 +307,11 @@ export function VideoCards() {
             title={t('How it differs from standard models')}
             note={t('The two are paid for separately and never mixed.')}
           >
-            <ProductCompare pool={cards.pool} />
+            <ProductCompare
+              pool={cards.pool}
+              validDays={cards.purchaseValidDays}
+              canBuy={cards.packs.length > 0}
+            />
           </Section>
 
           <div className='flex flex-col gap-4 sm:gap-5'>
