@@ -2355,41 +2355,169 @@ For commercial licensing, please contact support@quantumnous.com
 /* A pack on offer, drawn as a pile of video cards lying on the table. */
 .card-stack {
   position: relative;
-  height: 176px;
+  height: 196px;
 }
 .card-stack::before {
   content: '';
   position: absolute;
-  bottom: 20px;
+  bottom: 8px;
   left: 50%;
-  width: 170px;
-  height: 60px;
-  margin-left: -85px;
+  width: 230px;
+  height: 84px;
+  margin-left: -115px;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.55), transparent);
+  background: radial-gradient(
+    closest-side,
+    rgb(76 60 200 / 0.42),
+    rgb(37 99 235 / 0.14) 60%,
+    transparent
+  );
+  transition: scale 0.4s;
 }
 .card-stack-layer {
   position: absolute;
   left: 50%;
-  width: 150px;
-  height: 96px;
-  margin-left: -75px;
-  border: 1px solid rgba(165, 180, 252, 0.5);
-  border-radius: 9px;
-  background: #0c1030;
+  width: 164px;
+  height: 104px;
+  margin-left: -82px;
+  /* From blue at the bottom of the pile to violet at the top. */
+  border: 1px solid
+    hsl(
+      calc(222 + var(--height, 1) * 70) 90% calc(66% + var(--height, 1) * 8%) /
+        0.75
+    );
+  border-radius: 11px;
+  background: linear-gradient(100deg, #2b2a6e, #0d1233 70%);
   transform: rotateX(58deg) rotateZ(-30deg);
 }
+.card-stack-lift {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 104px;
+}
+.card-stack-float {
+  position: relative;
+  height: 100%;
+}
 .card-stack-top {
-  --holo-fill: #131836;
+  overflow: hidden;
+  border: 2px solid transparent;
+  background:
+    linear-gradient(118deg, rgb(255 255 255 / 0.34), rgb(255 255 255 / 0) 32%)
+      padding-box,
+    linear-gradient(
+        180deg,
+        rgb(9 12 32 / 0.82),
+        rgb(9 12 32 / 0.35) 48%,
+        rgb(9 12 32 / 0.05)
+      )
+      padding-box,
+    var(--poster) center / cover padding-box,
+    conic-gradient(from 210deg, #60a5fa, #a78bfa, #f0abfc, #67e8f9, #60a5fa)
+      border-box;
+}
+.card-stack-logo {
+  position: absolute;
+  top: 12px;
+  left: 13px;
+  height: 15px;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 15px;
+  white-space: nowrap;
+}
+.card-stack-play {
+  position: absolute;
+  right: 12px;
+  bottom: 11px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-width: 1.5px;
-  color: #ddd6fe;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.92);
+  color: #1e1b4b;
 }
-.card-stack-top svg {
-  width: 26px;
-  height: auto;
+/* Turned back against the tilt of the card, so that it points to the right. */
+.card-stack-play svg {
+  width: 18px;
+  height: 18px;
+  transform: rotate(30deg) scaleY(1.35);
+}
+.card-stack-ray {
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: 0;
+  width: 34px;
+  background: linear-gradient(
+    90deg,
+    rgb(255 255 255 / 0),
+    rgb(255 255 255 / 0.62),
+    rgb(255 255 255 / 0)
+  );
+  transform: translateX(-80px) skewX(-18deg);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .card-stack > .card-stack-layer,
+  .card-stack-lift {
+    transition: translate 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.25);
+  }
+  .card-pack:hover .card-stack > .card-stack-layer {
+    translate: 0 calc(var(--height) * -14px);
+  }
+  .card-pack:hover .card-stack-lift {
+    translate: 0 -24px;
+  }
+  .card-pack:hover .card-stack::before {
+    scale: 1.12;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .card-stack > .card-stack-layer,
+  .card-stack-lift {
+    animation: card-stack-deal 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+    animation-delay: calc(var(--order, 0) * 90ms + var(--layer) * 26ms);
+  }
+  .card-stack-float {
+    animation: card-stack-float 4.2s ease-in-out infinite;
+    animation-delay: calc(1.3s + var(--order, 0) * 0.35s);
+  }
+  .card-stack-ray {
+    animation: card-stack-ray 5.6s ease-in-out infinite;
+    animation-delay: calc(1.6s + var(--order, 0) * 0.35s);
+  }
+}
+/* `translate` is applied before the tilt, so the card drops straight down. */
+@keyframes card-stack-deal {
+  from {
+    opacity: 0;
+    translate: 0 -70px;
+  }
+}
+@keyframes card-stack-float {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+@keyframes card-stack-ray {
+  32%,
+  100% {
+    transform: translateX(230px) skewX(-18deg);
+  }
+}
+/* The wallet's "Buy video cards" tab while it is open. */
+.purchase-tab-cards[data-active] {
+  border-color: transparent !important;
+  background:
+    linear-gradient(110deg, #0e1330, #2a1c63) padding-box,
+    conic-gradient(from 210deg, #60a5fa, #a78bfa, #f0abfc, #67e8f9, #60a5fa)
+      border-box !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 10px rgb(124 58 237 / 0.3) !important;
 }
 .cards-stage {
   background:
@@ -2425,7 +2553,9 @@ For commercial licensing, please contact support@quantumnous.com
 /* A code on sale in the shop: a ticket with a tear-off stub. The filter draws
    the outline, since a border would be cut off at the notches. */
 .shop-ticket {
-  filter: drop-shadow(0 0 0.6px color-mix(in oklch, var(--brand) 75%, transparent))
+  filter: drop-shadow(
+      0 0 0.6px color-mix(in oklch, var(--brand) 75%, transparent)
+    )
     drop-shadow(0 3px 8px color-mix(in oklch, var(--brand) 12%, transparent));
 }
 .shop-ticket-body,

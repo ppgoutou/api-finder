@@ -24,7 +24,6 @@ import { useTranslation } from 'react-i18next'
 import { SectionPageLayout } from '@/components/layout'
 import { CardStaggerContainer } from '@/components/page-transition'
 import { MEMBERSHIP_QUERY_KEY, useMembership } from '@/features/membership'
-import { ProductSwitch } from '@/features/video-cards/components/product-switch'
 import { VideoCardPacks } from '@/features/video-cards/components/video-card-packs'
 import { VideoCardReturnNotice } from '@/features/video-cards/components/video-card-return-notice'
 import { WalletProducts } from '@/features/video-cards/components/wallet-products'
@@ -40,6 +39,7 @@ import { BillingHistoryDialog } from './components/dialogs/billing-history-dialo
 import { CreemConfirmDialog } from './components/dialogs/creem-confirm-dialog'
 import { PaymentConfirmDialog } from './components/dialogs/payment-confirm-dialog'
 import { PurchaseCard, type PurchaseMethod } from './components/purchase-card'
+import { PurchaseSwitch } from './components/purchase-switch'
 import { RecentTopupsCard } from './components/recent-topups-card'
 import { RechargeFormCard } from './components/recharge-form-card'
 import { RedemptionCard } from './components/redemption-card'
@@ -437,14 +437,7 @@ export function Wallet(props: WalletProps) {
               onOpenBilling={() => setBillingDialogOpen(true)}
               productSwitch={
                 sellsCards ? (
-                  <ProductSwitch
-                    value={product}
-                    onChange={setProduct}
-                    titles={{
-                      standard: t('Buy credit'),
-                      cards: t('Buy video cards'),
-                    }}
-                  />
+                  <PurchaseSwitch value={product} onChange={setProduct} />
                 ) : undefined
               }
               cardPacks={

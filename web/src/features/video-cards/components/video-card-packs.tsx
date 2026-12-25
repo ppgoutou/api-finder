@@ -16,19 +16,23 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { ExternalLink } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { ArrowDown } from 'lucide-react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { SiteLogoMark } from '@/components/site-name-mark'
 import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { formatWorkCost } from '@/features/video-studio/lib/work-cost'
-import { WeChatAlipayIcons } from '@/features/wallet/components/wechat-alipay-icons'
+import { PaymentIconChips } from '@/features/wallet/components/payment-icon-chips'
+import { PAYMENT_TYPES } from '@/features/wallet/constants'
+import { getPaymentMethodName } from '@/features/wallet/lib/billing'
 import { formatYuan } from '@/features/wallet/lib/format'
 import type { CodeShopItem } from '@/features/wallet/types'
 import { cn } from '@/lib/utils'
+import { useSystemConfigStore } from '@/stores/system-config-store'
 
-import type { VideoCardPack } from '../api'
+import type { VideoCardPack, VideoCardPayMethod } from '../api'
 import { useVideoCards } from '../hooks/use-video-cards'
 import {
   CARD_STACK_BASE,
@@ -37,6 +41,13 @@ import {
 } from '../lib/pack-stack'
 import { VideoCardCodeForm } from './video-card-code-form'
 import { VideoCardPurchaseDialog } from './video-card-purchase-dialog'
+
+/** What the shop takes for its codes. */
+const SHOP_PAY_METHODS = [PAYMENT_TYPES.WECHAT, PAYMENT_TYPES.ALIPAY]
+
+/** The price on the left, the ways to pay it on the right. */
+const PAY_BUTTON_CLASS =
+  'h-12 w-full justify-between rounded-md pr-2.5 pl-4 text-lg font-bold tabular-nums hover:-translate-y-px motion-reduce:transition-none'
 
 function BonusLine(props: { label: string; count: number }) {
   const { t } = useTranslation()
@@ -50,53 +61,96 @@ function BonusLine(props: { label: string; count: number }) {
   )
 }
 
-/** The pack drawn as a pile of video cards, thicker the more it holds. */
-function PackStack(props: { cards: number }) {
+/**
+ * The pack drawn as a pile of video cards, thicker the more it holds. The
+ * cards drop onto the pile one by one, the piles one after the other.
+ */
+function PackStack(props: { cards: number; order: number }) {
+  const systemName = useSystemConfigStore((state) => state.config.systemName)
   const layers = packStackLayers(props.cards)
   return (
-    <div aria-hidden className='card-stack'>
+    <div
+      aria-hidden
+      className='card-stack'
+      style={
+        {
+          '--order': props.order,
+          '--poster': 'url(/video-card/card-poster.jpg)',
+        } as CSSProperties
+      }
+    >
       {Array.from({ length: layers }, (_, layer) => (
         <span
           key={layer}
           className='card-stack-layer'
-          style={{ bottom: CARD_STACK_BASE + layer * CARD_STACK_STEP }}
+          style={
+            {
+              bottom: CARD_STACK_BASE + layer * CARD_STACK_STEP,
+              '--layer': layer,
+              '--height': layer / layers,
+            } as CSSProperties
+          }
         />
       ))}
-      <span
-        className='card-stack-layer card-stack-top holo-edge'
-        style={{ bottom: CARD_STACK_BASE + layers * CARD_STACK_STEP }}
+      <div
+        className='card-stack-lift'
+        style={
+          {
+            bottom: CARD_STACK_BASE + layers * CARD_STACK_STEP,
+            '--layer': layers,
+          } as CSSProperties
+        }
       >
-        <svg viewBox='0 0 10 10' fill='currentColor'>
-          <path d='M3 1.8v6.4a.5.5 0 0 0 .77.42l5-3.2a.5.5 0 0 0 0-.84l-5-3.2A.5.5 0 0 0 3 1.8Z' />
-        </svg>
-      </span>
+        <div className='card-stack-float'>
+          <span className='card-stack-layer card-stack-top'>
+            <span className='card-stack-ray' />
+            <span className='card-stack-logo'>
+              <SiteLogoMark
+                name={systemName}
+                variant='lockup'
+                className='h-full'
+              />
+            </span>
+            <span className='card-stack-play'>
+              <svg viewBox='0 0 10 10' fill='currentColor'>
+                <path d='M3 1.8v6.4a.5.5 0 0 0 .77.42l5-3.2a.5.5 0 0 0 0-.84l-5-3.2A.5.5 0 0 0 3 1.8Z' />
+              </svg>
+            </span>
+          </span>
+        </div>
+      </div>
     </div>
   )
 }
 
 function PackTile(props: {
   pack: VideoCardPack
+  /** Its place in the row, from 0. */
+  order: number
   validDays: number
-  usdt: boolean
-  disabled: boolean
+  /** The ways to pay online; none while online payment is off. */
+  payMethods: readonly VideoCardPayMethod[]
   /** The same pack as a code in the shop, for WeChat Pay and Alipay. */
   shopItem?: CodeShopItem
-  /** Other ways to pay are on show, so the button says which one it is. */
-  namesOnline: boolean
+  /** Some pack is sold in the shop: this one keeps the room for its button. */
+  shopRow: boolean
   onBuy: () => void
 }) {
   const { t } = useTranslation()
   const { pack } = props
   const newUserBonus = pack.new_user_bonus ?? 0
-  const usdtBonus = props.usdt ? (pack.usdt_bonus ?? 0) : 0
+  const usdtBonus = props.payMethods.includes('usdt')
+    ? (pack.usdt_bonus ?? 0)
+    : 0
+  const price = formatWorkCost(pack.quota)
   return (
     <div
       className={cn(
-        'bg-card rounded-card flex flex-col gap-3 border p-4 transition-transform hover:-translate-y-1 motion-reduce:transition-none',
+        'card-pack bg-card rounded-card flex flex-col gap-3 border p-4 transition-transform hover:-translate-y-1 motion-reduce:transition-none',
         pack.recommended && 'holo-edge [--holo-fill:var(--card)]'
       )}
     >
-      <PackStack cards={pack.cards} />
+      <PackStack cards={pack.cards} order={props.order} />
       <div className='flex items-center justify-between gap-2'>
         <p className='text-heading-3 tabular-nums'>
           {t('{{count}} cards', { count: pack.cards })}
@@ -130,31 +184,51 @@ function PackTile(props: {
       <div
         className={cn(
           'mt-auto flex flex-col gap-2',
-          props.namesOnline && 'sm:min-h-18'
+          props.shopRow && 'sm:min-h-32'
         )}
       >
         <Button
-          variant={pack.recommended ? 'default' : 'outline'}
-          disabled={props.disabled}
+          className={cn(
+            PAY_BUTTON_CLASS,
+            pack.recommended
+              ? 'from-brand to-brand-hover shadow-brand/30 hover:shadow-brand/40 bg-linear-to-b shadow-md hover:shadow-lg'
+              : 'bg-brand/10 text-brand-hover hover:bg-brand/16 dark:text-brand-on-dark'
+          )}
+          disabled={props.payMethods.length === 0}
+          aria-label={[
+            price,
+            props.payMethods
+              .map((method) => getPaymentMethodName(method, t))
+              .join(' / '),
+          ].join(' ')}
           onClick={props.onBuy}
         >
-          {t(props.namesOnline ? 'Pay {{price}} online' : 'Buy for {{price}}', {
-            price: formatWorkCost(pack.quota),
-          })}
+          {price}
+          <PaymentIconChips methods={props.payMethods} />
         </Button>
         {props.shopItem && (
-          <a
-            href={props.shopItem.url}
-            target='_blank'
-            rel='noopener noreferrer'
-            className={cn(buttonVariants({ variant: 'outline' }))}
-          >
-            <WeChatAlipayIcons />
-            {t('{{price}} WeChat / Alipay', {
-              price: formatYuan(props.shopItem.price_cny),
-            })}
-            <ExternalLink aria-hidden='true' />
-          </a>
+          <>
+            <a
+              href={props.shopItem.url}
+              target='_blank'
+              rel='noopener noreferrer'
+              aria-label={t('{{price}} WeChat / Alipay', {
+                price: formatYuan(props.shopItem.price_cny),
+              })}
+              className={cn(
+                buttonVariants({ variant: 'outline' }),
+                PAY_BUTTON_CLASS,
+                'hover:border-foreground/30 hover:bg-background hover:shadow-md'
+              )}
+            >
+              {formatYuan(props.shopItem.price_cny)}
+              <PaymentIconChips methods={SHOP_PAY_METHODS} />
+            </a>
+            <p className='text-warning text-caption flex items-center justify-center gap-1 text-center'>
+              <ArrowDown className='size-3.5 shrink-0' aria-hidden />
+              {t('You get a code. Redeem it below.')}
+            </p>
+          </>
         )}
       </div>
     </div>
@@ -215,15 +289,15 @@ export function VideoCardPacks(props: {
         <NewUserCardOffer endsAt={cards.newUserEndsAt} />
       )}
       <div className={cn('grid gap-3', props.className)}>
-        {cards.packs.map((pack) => (
+        {cards.packs.map((pack, order) => (
           <PackTile
             key={pack.cards}
             pack={pack}
             validDays={cards.purchaseValidDays}
-            usdt={cards.payMethods.includes('usdt')}
-            disabled={!payable}
+            order={order}
+            payMethods={cards.payMethods}
             shopItem={shopItemOf(pack)}
-            namesOnline={cards.packs.some(shopItemOf)}
+            shopRow={cards.packs.some(shopItemOf)}
             onBuy={() => setPending(pack)}
           />
         ))}

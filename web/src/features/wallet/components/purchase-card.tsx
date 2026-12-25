@@ -75,6 +75,16 @@ export function PurchaseCard(props: PurchaseCardProps) {
     note = t('Two ways to pay, the same credit either way')
   }
   const method = props.onlineAvailable ? props.method : 'code'
+  const title = (
+    // The switch, where there is one, already names what is bought.
+    <h2
+      id='wallet-purchase-title'
+      className={cn('text-heading-3', props.productSwitch && 'sr-only')}
+    >
+      {buysCards ? t('Buy video cards') : t('Buy credit')}
+    </h2>
+  )
+  const noteLine = <p className='text-muted-foreground text-sm'>{note}</p>
 
   const options = [
     props.onlineAvailable && {
@@ -137,12 +147,14 @@ export function PurchaseCard(props: PurchaseCardProps) {
         WALLET_SURFACE_CLASS
       )}
     >
-      {props.productSwitch && (
-        <div className='mb-4 sm:mb-5'>{props.productSwitch}</div>
-      )}
-      <div className='flex flex-wrap items-start justify-between gap-3'>
-        <div className='flex min-w-0 flex-1 basis-60 items-center gap-3'>
-          {!props.productSwitch && (
+      <div
+        className={cn(
+          'flex flex-wrap justify-between gap-3',
+          props.productSwitch ? 'items-center' : 'items-start'
+        )}
+      >
+        {props.productSwitch ?? (
+          <div className='flex min-w-0 flex-1 basis-60 items-center gap-3'>
             <span className='bg-brand/12 text-brand-hover dark:text-brand-on-dark rounded-control flex size-10 shrink-0 items-center justify-center'>
               <HugeiconsIcon
                 icon={ShoppingBag01Icon}
@@ -150,18 +162,12 @@ export function PurchaseCard(props: PurchaseCardProps) {
                 aria-hidden
               />
             </span>
-          )}
-          <div>
-            {/* The switch above already names what is bought. */}
-            <h2
-              id='wallet-purchase-title'
-              className={cn('text-heading-3', props.productSwitch && 'sr-only')}
-            >
-              {buysCards ? t('Buy video cards') : t('Buy credit')}
-            </h2>
-            <p className='text-muted-foreground text-sm'>{note}</p>
+            <div>
+              {title}
+              {noteLine}
+            </div>
           </div>
-        </div>
+        )}
         <Button
           variant='ghost'
           size='sm'
@@ -171,6 +177,12 @@ export function PurchaseCard(props: PurchaseCardProps) {
           {t('Order History')}
         </Button>
       </div>
+      {props.productSwitch && (
+        <div className='mt-3'>
+          {title}
+          {noteLine}
+        </div>
+      )}
 
       {buysCards && <div className='mt-4'>{props.cardPacks}</div>}
       {!buysCards && props.loading && (
