@@ -10305,7 +10305,7 @@
     "Balance checks, repeated reminders and merged errors": "Kiểm tra số dư, nhắc lại và gộp lỗi",
     "The same error on one channel is sent once with its count. Urgent errors are never held.": "Cùng một lỗi trên một kênh được gửi một lần kèm số lần. Lỗi khẩn không bị giữ lại.",
     "Alert": "Cảnh báo",
-    "This model is paid with video cards, not balance. This request takes {{required}} cards and you have {{remaining}} to use. Get video cards: {{url}}": "Mô hình này trả bằng thẻ video, không dùng số dư. Yêu cầu này cần {{required}} thẻ, bạn có {{remaining}} thẻ dùng được. Nhận thẻ video: {{url}}",
+    "Not enough video cards. This request takes {{required}} and you have {{remaining}} to use. Buy video cards in your wallet: {{url}}": "Không đủ thẻ video. Yêu cầu này cần {{required}} thẻ, bạn có {{remaining}} thẻ dùng được. Mua thẻ video trong ví: {{url}}",
     "Open to everyone": "Mở cho mọi người",
     "Turn on video cards": "Bật thẻ video",
     "Off: only the testers below take part. On: every customer does, and per-video prices disappear from the site.": "Tắt: chỉ người thử nghiệm bên dưới tham gia. Bật: mọi khách hàng đều tham gia và giá theo video không còn hiển thị trên trang.",

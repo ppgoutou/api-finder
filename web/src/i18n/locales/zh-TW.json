@@ -10305,7 +10305,7 @@
     "Balance checks, repeated reminders and merged errors": "查餘額、重複提醒和合併報錯的間隔",
     "The same error on one channel is sent once with its count. Urgent errors are never held.": "同一管道的同一種報錯合併成一則，帶次數；緊急報錯不等，馬上發。",
     "Alert": "提醒",
-    "This model is paid with video cards, not balance. This request takes {{required}} cards and you have {{remaining}} to use. Get video cards: {{url}}": "這個模型屬於暢玩影片卡，不能用餘額付款。本次需要 {{required}} 張，你可用 {{remaining}} 張。取得影片卡：{{url}}",
+    "Not enough video cards. This request takes {{required}} and you have {{remaining}} to use. Buy video cards in your wallet: {{url}}": "影片卡不夠。本次需要 {{required}} 張，你可用 {{remaining}} 張。請到錢包購買影片卡：{{url}}",
     "Open to everyone": "對所有人開放",
     "Turn on video cards": "啟用影片卡",
     "Off: only the testers below take part. On: every customer does, and per-video prices disappear from the site.": "關：只有下面的測試帳號參與。開：所有客戶都參與，按條價格從網站上消失。",
