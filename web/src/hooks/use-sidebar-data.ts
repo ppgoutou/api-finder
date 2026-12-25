@@ -26,6 +26,7 @@ import {
   FileText,
   FlaskConical,
   GalleryVerticalEnd,
+  Gift,
   Key,
   LayoutDashboard,
   ListTodo,
@@ -51,6 +52,7 @@ import {
   useExpiringWorks,
   useRecentTasks,
 } from '@/features/video-studio/hooks/use-expiring-works'
+import { hasReferralPage } from '@/features/wallet/lib/affiliate'
 import { ROLE } from '@/lib/roles'
 import { useAuthStore } from '@/stores/auth-store'
 
@@ -65,6 +67,7 @@ export function useSidebarData(): SidebarData {
   // Models whose supplier cost rose and wait for a price review.
   const costRises = useUpstreamCostRises()
   const userId = useAuthStore((state) => state.auth.user?.id ?? 0)
+  const canRefer = useAuthStore((state) => hasReferralPage(state.auth.user))
   // Shown only to accounts in the video card pool, which is in internal testing.
   const videoCards = useVideoCards()
   // Creators who never made an API key see the developer pages folded away.
@@ -128,6 +131,15 @@ export function useSidebarData(): SidebarData {
             url: '/wallet',
             icon: Wallet,
           },
+          ...(canRefer
+            ? [
+                {
+                  title: t('Referral Program'),
+                  url: '/referrals' as const,
+                  icon: Gift,
+                },
+              ]
+            : []),
           {
             title: t('Billing Records'),
             url: '/usage-logs/billing',

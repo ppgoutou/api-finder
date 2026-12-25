@@ -10797,6 +10797,7 @@
     "Sent when one model has this many margin refusals in an hour. 0 turns this off.": "一个模型每小时拒单达到这个数时提醒，填 0 关闭。",
     "Cannot be shorter than the count reset above": "不能短于上面的计数清零间隔",
     "Enter a non-negative number or leave empty": "填 0 或正数，也可以留空",
+    "Buy video cards": "充值视频卡",
     "Get cards": "获取视频卡",
     "Reference": "全能参考",
     "≈ {{count}} min": "≈ {{count}} 分钟",

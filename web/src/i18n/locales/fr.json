@@ -10797,6 +10797,7 @@
     "Sent when one model has this many margin refusals in an hour. 0 turns this off.": "Envoyée quand un modèle atteint ce nombre de refus de marge en une heure. 0 désactive.",
     "Cannot be shorter than the count reset above": "Ne peut pas être plus court que la remise à zéro ci-dessus",
     "Enter a non-negative number or leave empty": "Saisissez un nombre positif ou nul, ou laissez vide",
+    "Buy video cards": "Acheter des cartes vidéo",
     "Get cards": "Obtenir des cartes",
     "Reference": "Référence",
     "≈ {{count}} min": "≈ {{count}} min",

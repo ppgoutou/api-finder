@@ -51,15 +51,29 @@ interface PurchaseCardProps {
   onOpenBilling: () => void
   online: ReactNode
   code: ReactNode
+  /** The switch between buying credit and buying video cards, on top. */
+  productSwitch?: ReactNode
+  /** The video card packs, shown in place of the ways to buy credit. */
+  cardPacks?: ReactNode
 }
 
 /**
  * The two equal ways to buy credit, side by side: pay online, or buy a
  * redemption code in the shop with WeChat Pay or Alipay. Picking one shows
- * its form underneath.
+ * its form underneath. An account in the video card pool switches the whole
+ * card over to buying video cards.
  */
 export function PurchaseCard(props: PurchaseCardProps) {
   const { t } = useTranslation()
+  const buysCards = props.cardPacks != null
+  let note = t('Buy a redemption code, then redeem it here')
+  if (buysCards) {
+    note = t(
+      'Paid for directly, not from your balance. They work on the site and through the API. No refunds.'
+    )
+  } else if (props.onlineAvailable) {
+    note = t('Two ways to pay, the same credit either way')
+  }
   const method = props.onlineAvailable ? props.method : 'code'
 
   const options = [
@@ -123,24 +137,29 @@ export function PurchaseCard(props: PurchaseCardProps) {
         WALLET_SURFACE_CLASS
       )}
     >
+      {props.productSwitch && (
+        <div className='mb-4 sm:mb-5'>{props.productSwitch}</div>
+      )}
       <div className='flex flex-wrap items-start justify-between gap-3'>
-        <div className='flex items-center gap-3'>
-          <span className='bg-brand/12 text-brand-hover dark:text-brand-on-dark rounded-control flex size-10 items-center justify-center'>
-            <HugeiconsIcon
-              icon={ShoppingBag01Icon}
-              className='size-5'
-              aria-hidden
-            />
-          </span>
+        <div className='flex min-w-0 flex-1 basis-60 items-center gap-3'>
+          {!props.productSwitch && (
+            <span className='bg-brand/12 text-brand-hover dark:text-brand-on-dark rounded-control flex size-10 shrink-0 items-center justify-center'>
+              <HugeiconsIcon
+                icon={ShoppingBag01Icon}
+                className='size-5'
+                aria-hidden
+              />
+            </span>
+          )}
           <div>
-            <h2 id='wallet-purchase-title' className='text-heading-3'>
-              {t('Buy credit')}
+            {/* The switch above already names what is bought. */}
+            <h2
+              id='wallet-purchase-title'
+              className={cn('text-heading-3', props.productSwitch && 'sr-only')}
+            >
+              {buysCards ? t('Buy video cards') : t('Buy credit')}
             </h2>
-            <p className='text-muted-foreground text-sm'>
-              {props.onlineAvailable
-                ? t('Two ways to pay, the same credit either way')
-                : t('Buy a redemption code, then redeem it here')}
-            </p>
+            <p className='text-muted-foreground text-sm'>{note}</p>
           </div>
         </div>
         <Button
@@ -153,7 +172,8 @@ export function PurchaseCard(props: PurchaseCardProps) {
         </Button>
       </div>
 
-      {props.loading ? (
+      {buysCards && <div className='mt-4'>{props.cardPacks}</div>}
+      {!buysCards && props.loading && (
         <div className='mt-5 grid gap-3' data-testid='purchase-card-skeleton'>
           <div className='grid gap-3 sm:grid-cols-2'>
             <Skeleton className='h-28 rounded-2xl' />
@@ -161,7 +181,8 @@ export function PurchaseCard(props: PurchaseCardProps) {
           </div>
           <Skeleton className='h-56 rounded-2xl' />
         </div>
-      ) : (
+      )}
+      {!buysCards && !props.loading && (
         <>
           <div
             role='radiogroup'

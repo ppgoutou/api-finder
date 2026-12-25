@@ -129,7 +129,7 @@ export async function purchaseVideoCards(request: {
   cards: number
   quota: number
   payment_method: VideoCardPayMethod
-  return_page: 'video-cards' | 'studio'
+  return_page: 'video-cards' | 'studio' | 'wallet'
 }): Promise<{
   message?: string
   data?: { pay_link?: string; reused?: boolean }

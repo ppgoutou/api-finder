@@ -138,3 +138,32 @@ describe('useSidebarData my works entry', () => {
     await waitFor(() => expect(myWorks().badge).toBe('2'))
   })
 })
+
+describe('useSidebarData referral entry', () => {
+  afterEach(() => {
+    useAuthStore.setState((state) => ({
+      auth: { ...state.auth, user: null },
+    }))
+  })
+
+  const accountUrls = (user: object) => {
+    useAuthStore.setState((state) => ({
+      auth: {
+        ...state.auth,
+        user: { id: 1, role: ROLE.USER, ...user } as never,
+      },
+    }))
+    const group = renderSidebarData().result.current.navGroups.find(
+      (item) => item.id === 'personal'
+    )
+    return group?.items.map((item) => ('url' in item ? item.url : ''))
+  }
+
+  it('stands beside the wallet, and is left out for partners with nothing to move out', () => {
+    expect(accountUrls({})).toContain('/referrals')
+    expect(accountUrls({ partner: true })).not.toContain('/referrals')
+    expect(accountUrls({ partner: true, aff_quota: 500 })).toContain(
+      '/referrals'
+    )
+  })
+})

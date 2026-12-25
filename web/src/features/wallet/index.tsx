@@ -17,28 +17,28 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { SectionPageLayout } from '@/components/layout'
 import { CardStaggerContainer } from '@/components/page-transition'
 import { MEMBERSHIP_QUERY_KEY, useMembership } from '@/features/membership'
+import { ProductSwitch } from '@/features/video-cards/components/product-switch'
+import { VideoCardPacks } from '@/features/video-cards/components/video-card-packs'
+import { VideoCardReturnNotice } from '@/features/video-cards/components/video-card-return-notice'
 import { WalletProducts } from '@/features/video-cards/components/wallet-products'
 import { WalletRecentUsage } from '@/features/video-cards/components/wallet-recent-usage'
 import { useVideoCards } from '@/features/video-cards/hooks/use-video-cards'
+import type { ModelProduct } from '@/features/video-cards/lib/products'
 import { getSelf } from '@/lib/api'
 import { formatLocalCurrencyAmount, getCurrencyDisplay } from '@/lib/currency'
 import { requireServerSuccess } from '@/lib/server-error-message'
-import { cn } from '@/lib/utils'
 
 import { getTestCredit } from './api'
-import { AffiliateActivityTabs } from './components/affiliate-activity-tabs'
-import { AffiliateRewardsCard } from './components/affiliate-rewards-card'
 import { BillingHistoryDialog } from './components/dialogs/billing-history-dialog'
 import { CreemConfirmDialog } from './components/dialogs/creem-confirm-dialog'
 import { PaymentConfirmDialog } from './components/dialogs/payment-confirm-dialog'
-import { TransferDialog } from './components/dialogs/transfer-dialog'
-import { WithdrawDialog } from './components/dialogs/withdraw-dialog'
 import { PurchaseCard, type PurchaseMethod } from './components/purchase-card'
 import { RecentTopupsCard } from './components/recent-topups-card'
 import { RechargeFormCard } from './components/recharge-form-card'
@@ -50,13 +50,10 @@ import {
   DEFAULT_DISCOUNT_RATE,
   PAYMENT_TYPES,
   RECENT_TOPUPS_QUERY_KEY,
-  WALLET_SURFACE_CLASS,
 } from './constants'
 import {
   useTopupInfo,
   usePayment,
-  useAffiliate,
-  useAffiliateSummary,
   useRedemption,
   useCreemPayment,
   useWaffoPayment,
@@ -83,6 +80,8 @@ interface WalletProps {
   initialShowHistory?: boolean
   /** Set when the user comes back from paying. */
   topupReturn?: 'success' | 'cancelled'
+  /** The same after paying for video cards. */
+  cardsReturn?: 'success' | 'cancelled'
 }
 
 export function Wallet(props: WalletProps) {
@@ -99,15 +98,18 @@ export function Wallet(props: WalletProps) {
   >(null)
   const [paymentLoading, setPaymentLoading] = useState<string | null>(null)
   const [confirmDialogOpen, setConfirmDialogOpen] = useState(false)
-  const [transferDialogOpen, setTransferDialogOpen] = useState(false)
-  const [withdrawDialogOpen, setWithdrawDialogOpen] = useState(false)
   const [billingDialogOpen, setBillingDialogOpen] = useState(false)
   const [redemptionCode, setRedemptionCode] = useState('')
   const [creemDialogOpen, setCreemDialogOpen] = useState(false)
   const [selectedCreemProduct, setSelectedCreemProduct] =
     useState<CreemProduct | null>(null)
   const [purchaseMethod, setPurchaseMethod] = useState<PurchaseMethod>('online')
+  const [product, setProduct] = useState<ModelProduct>(
+    props.cardsReturn ? 'cards' : 'standard'
+  )
+  const sellsCards = videoCards.open && videoCards.packs.length > 0
 
+  const navigate = useNavigate({ from: '/wallet/' })
   const queryClient = useQueryClient()
   const { data: membership } = useMembership()
   const spend = useSpendHistory(membership)
@@ -133,14 +135,6 @@ export function Wallet(props: WalletProps) {
     processPayment,
     usdtActiveOrderExpiresAt,
   } = usePayment()
-  const {
-    affiliateCode,
-    affiliateLink,
-    loading: affiliateLoading,
-    transferQuota,
-    transferring,
-  } = useAffiliate()
-  const { data: affiliateSummary } = useAffiliateSummary()
   const { redeeming, redeemCode } = useRedemption()
   const { processing: creemProcessing, processCreemPayment } = useCreemPayment()
   const { processing: waffoProcessing, processWaffoPayment } = useWaffoPayment()
@@ -258,18 +252,6 @@ export function Wallet(props: WalletProps) {
     }
   }
 
-  // Handle transfer
-  const handleTransfer = async (amount: number) => {
-    const success = await transferQuota(amount)
-    if (success) {
-      void queryClient.invalidateQueries({
-        queryKey: ['wallet', 'affiliate-summary'],
-      })
-      await fetchUser()
-    }
-    return success
-  }
-
   // Handle Creem product selection
   const handleCreemProductSelect = (product: CreemProduct) => {
     setSelectedCreemProduct(product)
@@ -321,11 +303,18 @@ export function Wallet(props: WalletProps) {
   // top-up info request keeps it, since its notice is then the only feedback.
   const showRechargeCard = !topupInfo || hasOnlineTopup(topupInfo)
 
-  const showPurchase = (method: PurchaseMethod) => {
-    setPurchaseMethod(method)
+  const scrollToPurchase = () =>
     document
       .querySelector('#wallet-add-funds')
       ?.scrollIntoView({ behavior: 'smooth' })
+  const showPurchase = (method: PurchaseMethod) => {
+    setProduct('standard')
+    setPurchaseMethod(method)
+    scrollToPurchase()
+  }
+  const showCardPacks = () => {
+    setProduct('cards')
+    scrollToPurchase()
   }
 
   // Picks the amount that makes a standard member VIP in one payment.
@@ -361,6 +350,14 @@ export function Wallet(props: WalletProps) {
               />
             )}
 
+            {props.cardsReturn && (
+              <VideoCardReturnNotice
+                status={props.cardsReturn}
+                onRetry={showCardPacks}
+                onDismiss={() => void navigate({ search: {}, replace: true })}
+              />
+            )}
+
             <WalletProducts
               quota={user?.quota}
               outlook={
@@ -376,6 +373,7 @@ export function Wallet(props: WalletProps) {
                 showRechargeCard ? () => showPurchase('online') : undefined
               }
               onRedeem={() => showPurchase('code')}
+              onGetCards={sellsCards ? showCardPacks : undefined}
             />
 
             <WalletOverviewCard
@@ -420,6 +418,26 @@ export function Wallet(props: WalletProps) {
               usdtBonusPercent={usdtBonusTiers.at(-1)?.percent}
               loading={topupLoading}
               onOpenBilling={() => setBillingDialogOpen(true)}
+              productSwitch={
+                sellsCards ? (
+                  <ProductSwitch
+                    value={product}
+                    onChange={setProduct}
+                    titles={{
+                      standard: t('Buy credit'),
+                      cards: t('Buy video cards'),
+                    }}
+                  />
+                ) : undefined
+              }
+              cardPacks={
+                sellsCards && product === 'cards' ? (
+                  <VideoCardPacks
+                    returnPage='wallet'
+                    className='sm:grid-cols-2 xl:grid-cols-4'
+                  />
+                ) : undefined
+              }
               online={
                 <RechargeFormCard
                   embedded
@@ -471,36 +489,6 @@ export function Wallet(props: WalletProps) {
               userQuota={user?.quota}
               onPurchaseSuccess={fetchUser}
             />
-
-            {/* Partners earn no rebate; one with a balance left can still
-                move it out. */}
-            {!(user?.partner && !user.aff_quota) && (
-              <section
-                aria-label={t('Referral Program')}
-                className={cn(
-                  'bg-card rounded-card overflow-hidden border',
-                  WALLET_SURFACE_CLASS
-                )}
-              >
-                <AffiliateRewardsCard
-                  user={user}
-                  affiliateCode={affiliateCode}
-                  affiliateLink={affiliateLink}
-                  summary={affiliateSummary}
-                  onTransfer={() => setTransferDialogOpen(true)}
-                  onWithdraw={() => setWithdrawDialogOpen(true)}
-                  complianceConfirmed={
-                    topupInfo?.payment_compliance_confirmed !== false
-                  }
-                  loading={affiliateLoading}
-                  className='rounded-none border-0 border-b'
-                />
-                <AffiliateActivityTabs
-                  holdDays={affiliateSummary?.hold_days}
-                  withdrawEnabled={affiliateSummary?.withdraw_enabled}
-                />
-              </section>
-            )}
           </CardStaggerContainer>
         </SectionPageLayout.Content>
       </SectionPageLayout>
@@ -520,24 +508,6 @@ export function Wallet(props: WalletProps) {
         usdtBonusTiers={usdtBonusTiers}
         newUserBonus={topupInfo?.new_user_bonus}
         toUSD={units.toUSD}
-      />
-
-      <TransferDialog
-        open={transferDialogOpen}
-        onOpenChange={setTransferDialogOpen}
-        onConfirm={handleTransfer}
-        availableQuota={
-          affiliateSummary?.commission_quota ?? user?.aff_quota ?? 0
-        }
-        transferring={transferring}
-      />
-
-      <WithdrawDialog
-        open={withdrawDialogOpen}
-        onOpenChange={setWithdrawDialogOpen}
-        availableQuota={affiliateSummary?.commission_quota ?? 0}
-        minimumQuota={Math.max(affiliateSummary?.withdraw_min_quota ?? 1, 1)}
-        methods={affiliateSummary?.withdraw_methods ?? []}
       />
 
       <BillingHistoryDialog

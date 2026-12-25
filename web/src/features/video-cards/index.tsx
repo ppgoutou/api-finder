@@ -57,6 +57,9 @@ const route = getRouteApi('/video-cards/')
 const PAGE_CLASS =
   'relative mx-auto w-full max-w-7xl px-3 pt-20 pb-16 sm:px-6 sm:pt-24 xl:px-8'
 
+/** Letters of the headline that fit on one line beside the card. */
+const HEADLINE_FITS = 20
+
 function Section(props: {
   id?: string
   title: string
@@ -71,6 +74,16 @@ function Section(props: {
       </div>
       {props.children}
     </section>
+  )
+}
+
+/** One figure about the viewer's own cards, small beside the page's headline. */
+function CardFact(props: { label: string; value: string }) {
+  return (
+    <div className='flex items-baseline gap-1.5'>
+      <dt className='text-caption text-white/65'>{props.label}</dt>
+      <dd className='text-body-sm font-semibold tabular-nums'>{props.value}</dd>
+    </div>
   )
 }
 
@@ -180,6 +193,7 @@ export function VideoCards() {
   }))
   const expiring = nextExpiringBatch(cards.batches)
   const range = poolCardRange(cards.pool)
+  const headline = [t('Popular video models'), t('Play all you like')]
   // Opens the studio on a model these cards pay for.
   const playable = entries.find(
     (entry) => entry.studio && !entry.studio.unavailable
@@ -202,63 +216,62 @@ export function VideoCards() {
                 onDismiss={() => void navigate({ search: {}, replace: true })}
               />
             )}
-            <section className='grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] lg:gap-14'>
-              <div className='flex flex-col items-start gap-5 max-lg:order-2'>
-                {cards.testing && (
-                  <Badge
-                    variant='outline'
-                    className='border-white/30 text-white'
+            <section className='grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] lg:items-center lg:gap-14'>
+              {/* As tall as the card beside it: top and bottom line up. */}
+              <div className='flex flex-col items-start justify-between gap-4 max-lg:order-2 lg:gap-3 lg:self-stretch'>
+                <div className='flex flex-wrap items-center gap-x-4 gap-y-2'>
+                  <h1
+                    className={cn(
+                      'font-display flex flex-col',
+                      // Longer languages keep to one line each as well.
+                      headline.some((line) => line.length > HEADLINE_FITS)
+                        ? 'text-heading-2'
+                        : 'text-heading-1'
+                    )}
                   >
-                    <FlaskConical aria-hidden />
-                    {t('Internal testing')}
-                  </Badge>
-                )}
-                <h1 className='text-heading-1 font-display flex flex-col'>
-                  <span className='holo-text'>{t('Popular video models')}</span>
-                  <span>{t('Play all you like')}</span>
-                </h1>
-                <p className='text-body-lg max-w-xl text-white/75'>
+                    <span className='holo-text'>{headline[0]}</span>
+                    <span>{headline[1]}</span>
+                  </h1>
+                  {cards.testing && (
+                    <Badge
+                      variant='outline'
+                      className='self-start border-white/30 text-white lg:mt-4'
+                    >
+                      <FlaskConical aria-hidden />
+                      {t('Internal testing')}
+                    </Badge>
+                  )}
+                </div>
+                <p className='text-body max-w-xl text-white/75'>
                   {t(
                     'Buy a pack of video cards and use them on any model here, from {{count}} per video. Length costs nothing extra, and a failed video gives the cards back.',
                     { count: range?.min ?? 1 }
                   )}
                 </p>
                 {signedIn && (
-                  <dl className='flex flex-wrap gap-x-10 gap-y-3'>
-                    <div>
-                      <dt className='text-body-sm text-white/65'>
-                        {t('Your cards')}
-                      </dt>
-                      <dd className='text-heading-2 font-display tabular-nums'>
-                        {t('{{count}} cards', { count: cards.cards })}
-                      </dd>
-                    </div>
+                  <dl className='flex flex-wrap gap-x-5 gap-y-1'>
+                    <CardFact
+                      label={t('Your cards')}
+                      value={t('{{count}} cards', { count: cards.cards })}
+                    />
                     {cards.apiCards !== cards.cards && (
-                      <div>
-                        <dt className='text-body-sm text-white/65'>
-                          {t('Usable through the API')}
-                        </dt>
-                        <dd className='text-heading-2 font-display tabular-nums'>
-                          {t('{{count}} cards', { count: cards.apiCards })}
-                        </dd>
-                      </div>
+                      <CardFact
+                        label={t('Usable through the API')}
+                        value={t('{{count}} cards', { count: cards.apiCards })}
+                      />
                     )}
                     {expiring && (
-                      <div>
-                        <dt className='text-body-sm text-white/65'>
-                          {t('Next to expire')}
-                        </dt>
-                        <dd className='text-heading-2 font-display tabular-nums'>
-                          {formatCardDate(expiring.expires_at)}
-                        </dd>
-                      </div>
+                      <CardFact
+                        label={t('Next to expire')}
+                        value={formatCardDate(expiring.expires_at)}
+                      />
                     )}
                   </dl>
                 )}
-                <div className='flex flex-wrap gap-3'>
+                <div className='flex flex-wrap gap-2.5'>
                   {cards.packs.length > 0 && (
                     <Button
-                      size='xl'
+                      size='lg'
                       className='text-night rounded-control bg-white font-semibold hover:bg-white/90'
                       nativeButton={false}
                       render={<a href='#video-card-packs' />}
@@ -267,7 +280,7 @@ export function VideoCards() {
                     </Button>
                   )}
                   <Button
-                    size='xl'
+                    size='lg'
                     variant='outline'
                     className='rounded-control font-semibold'
                     nativeButton={false}
@@ -282,7 +295,7 @@ export function VideoCards() {
                   </Button>
                 </div>
               </div>
-              <div className='flex flex-col items-center gap-3'>
+              <div className='relative flex flex-col items-center gap-3'>
                 <VideoCard
                   className='w-full max-w-md'
                   count={signedIn ? cards.cards : undefined}
@@ -291,7 +304,7 @@ export function VideoCards() {
                   fewestCards={range?.min}
                   flippable
                 />
-                <p className='text-caption text-white/65'>
+                <p className='text-caption text-white/65 lg:absolute lg:top-full lg:mt-2.5'>
                   {t('Click the card to see its back')}
                 </p>
               </div>

@@ -55,6 +55,8 @@ interface WalletProductsProps {
   /** Opens the online top-up; left out while every gateway is off. */
   onTopUp?: () => void
   onRedeem: () => void
+  /** Shows the packs on this page; left out while none is on offer. */
+  onGetCards?: () => void
 }
 
 /**
@@ -154,15 +156,16 @@ export function WalletProducts(props: WalletProductsProps) {
           />
         </ul>
         <div className='mt-auto flex flex-wrap gap-2.5'>
-          <Button
-            size='xl'
-            className={cn(WALLET_CARD_MAIN_ACTION, 'text-night')}
-            nativeButton={false}
-            render={<Link to='/video-cards' hash='video-card-packs' />}
-          >
-            <Plus aria-hidden />
-            {t('Get cards')}
-          </Button>
+          {props.onGetCards && (
+            <Button
+              size='xl'
+              className={cn(WALLET_CARD_MAIN_ACTION, 'text-night')}
+              onClick={props.onGetCards}
+            >
+              <Plus aria-hidden />
+              {t('Get cards')}
+            </Button>
+          )}
           <Button
             size='xl'
             variant='outline'
