@@ -916,10 +916,27 @@ var robotsDisallow = []string{
 	"/design", "/video-cards",
 }
 
+// robotsAllow are the sign-in-free read endpoints the public pages load their
+// content from. A crawler that renders a page must be able to fetch them:
+// with all of /api/ blocked, the model family pages rendered as "not found"
+// and Google reported them as soft 404s. The longer rule wins over
+// "Disallow: /api/", and "$" keeps a rule from covering deeper paths.
+var robotsAllow = []string{
+	"/api/status$", "/api/seo/", "/api/pricing$", "/api/membership$",
+	"/api/about$", "/api/user-agreement$", "/api/privacy-policy$",
+	"/api/refund-policy$", "/api/commercial-disclosure$",
+	"/api/home_page_content$", "/api/home_showcase$", "/api/studio_gallery$",
+}
+
 func serveRobotsTxt(c *gin.Context) {
 	snap := readSEOSnapshot(c)
 	var b strings.Builder
 	b.WriteString("User-agent: *\nAllow: /\n")
+	for _, path := range robotsAllow {
+		b.WriteString("Allow: ")
+		b.WriteString(path)
+		b.WriteString("\n")
+	}
 	for _, path := range robotsDisallow {
 		b.WriteString("Disallow: ")
 		b.WriteString(path)
