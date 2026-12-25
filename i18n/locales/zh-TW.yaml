@@ -164,6 +164,7 @@ user_error.generation_failed: "生成失敗，費用已退回。請將請求 ID 
 user_error.task_cancelled_admin: "該任務已被取消，費用已退回。如有疑問請聯絡客服。"
 user_error.task_result_unavailable: "無法取得任務結果，任務已結束，費用已退回，請重新提交。"
 user_error.material_duration: "參考音視訊的時長不符合該模型要求（過長或過短）。如已扣費，費用已退回，請裁剪後重新提交。"
+user_error.material_too_large: "有一個參考素材檔案過大，超出了該模型的大小上限。費用已退回，請壓縮或裁剪後重新提交。"
 user_error.material_duration_30s: "參考音視訊每段最長 30 秒。如已扣費，費用已退回，請裁剪後重新提交。"
 user_error.material_processing: "素材處理失敗。如已扣費，費用已退回，請重新上傳素材後再提交。"
 user_error.no_frames: "該模型目前不支援首幀/尾幀圖片。請移除首尾幀，改用參考圖，或更換模型。本次未扣費。"

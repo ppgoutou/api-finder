@@ -8283,6 +8283,7 @@
     "Downloading an asset timed out. Please upload it on this site and try again.": "素材のダウンロードがタイムアウトしました。このサイトにアップロードしてからもう一度お試しください。",
     "Downloading the assets took too long, so nothing was generated. Any charge has been refunded. Please submit again in a few minutes. If an asset is hosted on another site, upload it here first.": "素材のダウンロードに時間がかかりすぎたため、生成は行われませんでした。料金が発生していた場合は返金済みです。数分後にもう一度送信してください。素材が他のサイトにある場合は、先にこのサイトへアップロードしてください。",
     "The prompt produced a video of a different length from the one you chose. Your charge has been refunded. Please make the prompt and the chosen duration match, then submit again.": "プロンプトから生成された動画の長さが、選択した長さと異なりました。料金は返金済みです。プロンプトの内容と選択した長さを合わせてから、もう一度送信してください。",
+    "A reference file is too large for this model. Any charge has been refunded. Please compress or trim it and submit again.": "参照素材のファイルサイズが、このモデルの上限を超えています。料金は返金済みです。圧縮またはトリミングしてから、もう一度送信してください。",
     "Assets must use a publicly accessible http(s) link, or be uploaded on this site.": "素材には公開アクセス可能な http(s) リンクを使用するか、このサイトにアップロードしてください。",
     "Video assets must be 24-60 FPS. Please adjust and upload again.": "動画素材のフレームレートは 24〜60 FPS にしてください。調整してから再度アップロードしてください。",
     "An asset's resolution is too low or too high. Please adjust it and upload again.": "素材の解像度が低すぎるか高すぎます。調整してから再度アップロードしてください。",

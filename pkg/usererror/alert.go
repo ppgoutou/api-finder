@@ -110,6 +110,7 @@ var alertClasses = map[string]alertClass{
 	CodeMaterialPublicURL:         {SeverityUser, AlertCategoryMaterial},
 	CodeMaterialFrameRate:         {SeverityUser, AlertCategoryMaterial},
 	CodeMaterialDuration:          {SeverityUser, AlertCategoryMaterial},
+	CodeMaterialTooLarge:          {SeverityUser, AlertCategoryMaterial},
 	CodeRefVideoOverOutput:        {SeverityUser, AlertCategoryMaterial},
 	CodeMaterialDuration30s:       {SeverityUser, AlertCategoryMaterial},
 	CodeMaterialPixels:            {SeverityUser, AlertCategoryMaterial},
