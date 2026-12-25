@@ -57,6 +57,7 @@ import {
   markupRowCondition,
   markupTiersMissing,
   optionsWithdrawnBy,
+  ratioPriceRows,
   type PriceComparisonRow,
 } from '../../lib/onboarding-markup'
 import type {
@@ -82,6 +83,11 @@ export function UpstreamPriceDialog(props: {
   upstream: UpstreamModelPrice | undefined
   /** The line's cost when last handled, for a review of one supplier line. */
   baseline?: PricingValues
+  /**
+   * How far the line's one base price moved, for a model priced by hand as
+   * multiples of it: applying moves every tier by this ratio.
+   */
+  priceRatio?: number
   change: UpstreamPriceChange | undefined
   markup: OnboardingMarkup | undefined
   priceFactor: number
@@ -117,19 +123,29 @@ export function UpstreamPriceDialog(props: {
   const missingTiers = latest ? markupTiersMissing(props.markup, latest) : []
   // A schema that lacks the price's fields would misread its tiers.
   const schema = undeclared.length ? undefined : props.entry?.usage_schema
-  const rows =
-    latest && props.entry
-      ? comparePriceRows(
-          { ...props.entry, usage_schema: schema },
-          props.markup,
-          latest,
-          props.priceFactor
-        )
-      : []
+  // A price set by hand as multiples of the supplier's base follows the base
+  // as a whole: its tiers are not the supplier's, so nothing is compared.
+  const ratio =
+    props.priced && !props.markup && latest && props.entry && !ownCost
+      ? props.priceRatio
+      : undefined
+  let rows: PriceComparisonRow[] = []
+  if (ratio !== undefined && props.entry) {
+    rows = ratioPriceRows(props.entry, ratio, props.priceFactor)
+  } else if (latest && props.entry) {
+    rows = comparePriceRows(
+      { ...props.entry, usage_schema: schema },
+      props.markup,
+      latest,
+      props.priceFactor
+    )
+  }
   // Keeping the sale price needs the current final price of some tier.
-  const canKeepSalePrice = rows.some(
-    (row) => row.currentFinal !== undefined && row.latestSupply !== undefined
-  )
+  const canKeepSalePrice =
+    ratio !== undefined ||
+    rows.some(
+      (row) => row.currentFinal !== undefined && row.latestSupply !== undefined
+    )
   const [mode, setMode] = useState<'follow' | 'keep_sale'>('follow')
   // Each review starts from the default: the final price follows.
   const [wasOpen, setWasOpen] = useState(props.open)
@@ -160,6 +176,7 @@ export function UpstreamPriceDialog(props: {
   // supplier or stop selling, not how to carry a price change over.
   const reshaped =
     !ownCost &&
+    ratio === undefined &&
     props.priced &&
     (gone ||
       undeclared.length > 0 ||
@@ -186,6 +203,7 @@ export function UpstreamPriceDialog(props: {
     undeclared.length === 0 &&
     (missingTiers.length === 0 || dropsTiers)
   const applyMarkup = (): UpstreamApplyMarkup | undefined => {
+    if (ratio !== undefined) return undefined
     if (keepSalePrice) return keepSalePriceMarkup(rows, props.priceFactor)
     if (!dropsTiers) return undefined
     return {
@@ -281,8 +299,19 @@ export function UpstreamPriceDialog(props: {
             )}
             {canApply && (
               <Button
-                disabled={props.busy}
-                onClick={() => props.onApply(applyMarkup())}
+                disabled={
+                  props.busy ||
+                  (ratio !== undefined && keepSalePrice && !props.onAcknowledge)
+                }
+                onClick={() => {
+                  // With no cost to rewrite, keeping the sale price of a
+                  // price that follows a base only accepts the new base.
+                  if (ratio !== undefined && keepSalePrice) {
+                    props.onAcknowledge?.()
+                  } else {
+                    props.onApply(applyMarkup())
+                  }
+                }}
               >
                 {applyLabel}
               </Button>
@@ -354,6 +383,14 @@ export function UpstreamPriceDialog(props: {
                 )}
               </p>
             )}
+          {ratio !== undefined && (
+            <p role='note' className='text-sm'>
+              {t(
+                'The supplier lists one base price for this model, and its tiers are set by hand as multiples of it. The base moved by {{change}}: following it moves every tier by the same ratio, and keeping the sale price only accepts the new base.',
+                { change: formatPercent((ratio - 1) * 100) }
+              )}
+            </p>
+          )}
           {latest &&
             undeclared.length === 0 &&
             canKeepSalePrice &&
@@ -396,7 +433,7 @@ export function UpstreamPriceDialog(props: {
               priceFactor={props.priceFactor}
             />
           )}
-          {latest && !ownCost && (
+          {latest && !ownCost && (ratio === undefined || rows.length > 0) && (
             <PriceComparison
               modelName={props.modelName}
               entry={props.entry}
@@ -405,6 +442,7 @@ export function UpstreamPriceDialog(props: {
               schema={schema}
               rows={rows}
               keepSalePrice={keepSalePrice}
+              byRatio={ratio !== undefined}
             />
           )}
         </div>
@@ -493,6 +531,8 @@ function PriceComparison(props: {
   schema: BillingUsageSchema | undefined
   rows: PriceComparisonRow[]
   keepSalePrice: boolean
+  /** The rows hold final prices alone: every tier follows one base price. */
+  byRatio?: boolean
 }) {
   const { t, i18n } = useTranslation()
   useSystemConfigStore((s) => s.config.currency)
@@ -572,7 +612,9 @@ function PriceComparison(props: {
       header: t('Final price after applying'),
       cellClassName: 'font-mono font-medium',
       cell: (row) => {
-        const final = appliedFinalPrice(row, props.keepSalePrice)
+        const final = props.byRatio
+          ? ratioFinalPrice(row, props.keepSalePrice)
+          : appliedFinalPrice(row, props.keepSalePrice)
         const loss =
           final !== undefined &&
           row.latestSupply !== undefined &&
@@ -607,6 +649,8 @@ function PriceComparison(props: {
       },
     },
   ]
+  // A price that follows one base price has no supply price per tier.
+  const finalOnly = ['condition', 'current-final', 'latest-final']
   return (
     <section className='space-y-2'>
       <StaticDataTable
@@ -614,7 +658,11 @@ function PriceComparison(props: {
         headerRowClassName='hover:bg-transparent'
         data={rows}
         getRowKey={(row) => row.row.tier}
-        columns={columns}
+        columns={
+          props.byRatio
+            ? columns.filter((column) => finalOnly.includes(column.id))
+            : columns
+        }
       />
       <p className='text-muted-foreground text-xs'>
         {t(
@@ -623,6 +671,14 @@ function PriceComparison(props: {
       </p>
     </section>
   )
+}
+
+/** What a tier that follows the base price charges once it is handled. */
+function ratioFinalPrice(
+  row: PriceComparisonRow,
+  keepSalePrice: boolean
+): number | undefined {
+  return keepSalePrice ? row.currentFinal : row.latestFinal
 }
 
 /** The share of the final price kept as profit, in percent. */

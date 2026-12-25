@@ -2514,3 +2514,45 @@ func TestSupplierFlatPriceReadsOnTheTiersTheMarkupWasBuiltOn(t *testing.T) {
 		})
 	}
 }
+
+func TestSupplierBaseRatioMovesAHandPricedModelWithItsBase(t *testing.T) {
+	expr := func(expression string) model.PricingValues {
+		return model.PricingValues{"billing_setting.billing_mode": "tiered_expr", "billing_setting.billing_expr": expression}
+	}
+	byQuality := `u("quality") == "standard" ? tier("standard", u("image_count") * 0.24 / 6.8) : tier("premium", u("image_count") * 0.48 / 6.8)`
+	base := func(tier, price string) string { return `tier("` + tier + `", u("image_count") * ` + price + `)` }
+	cases := []struct {
+		name            string
+		charged         string
+		handled, latest string
+		want            float64 // 0 when the model does not follow a base
+	}{
+		{"the base fell by a tenth", byQuality, base("default", "0.02"), base("default", "0.018"), 0.9},
+		{"the base rose", byQuality, base("base", "0.02"), base("base", "0.025"), 1.25},
+		{"an unchanged base", byQuality, base("default", "0.02"), base("default", "0.02"), 1},
+		{"a single charged tier is the supplier price itself", base("request", "0.02"), base("default", "0.02"), base("default", "0.018"), 0},
+		{"the supplier tier is an option, not a base", byQuality, base("1K", "0.02"), base("1K", "0.018"), 0},
+		{"the supplier renamed its tier", byQuality, base("default", "0.02"), base("base", "0.018"), 0},
+		{"the supplier prices several tiers", byQuality, base("default", "0.02"), `u("resolution") == "1K" ? tier("1K", u("image_count") * 0.018) : tier("2K", u("image_count") * 0.03)`, 0},
+		{"a charged tier named like the base", `u("quality") == "standard" ? tier("default", u("image_count") * 0.24) : tier("premium", u("image_count") * 0.48)`, base("default", "0.02"), base("default", "0.018"), 0},
+		{"another usage field", `u("quality") == "standard" ? tier("standard", u("videos") * 0.24) : tier("premium", u("videos") * 0.48)`, base("default", "0.02"), base("default", "0.018"), 0},
+		{"a base that was free", byQuality, base("default", "0"), base("default", "0.018"), 0},
+		{"never handled", byQuality, "", base("default", "0.018"), 0},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			ratio, ok := supplierBaseRatio(expr(tc.charged), expr(tc.handled), expr(tc.latest))
+
+			assert.Equal(t, tc.want != 0, ok)
+			assert.InDelta(t, tc.want, ratio.InexactFloat64(), 1e-12)
+		})
+	}
+
+	// Applying the supplier price moves every tier by the ratio and keeps
+	// the expression as it was written.
+	ratio, ok := supplierBaseRatio(expr(byQuality), expr(base("default", "0.02")), expr(base("default", "0.018")))
+	require.True(t, ok)
+	scaled, err := billingexpr.ScalePrices(byQuality, ratio)
+	require.NoError(t, err)
+	assert.Equal(t, `u("quality") == "standard" ? tier("standard", u("image_count") * 0.216 / 6.8) : tier("premium", u("image_count") * 0.432 / 6.8)`, scaled)
+}
