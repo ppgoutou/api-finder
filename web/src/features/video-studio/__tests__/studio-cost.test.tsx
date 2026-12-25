@@ -21,6 +21,7 @@ import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
+import { StudioCardCost } from '../components/studio-card-cost'
 import { StudioCost, StudioShortfallBadge } from '../components/studio-cost'
 
 vi.mock('@tanstack/react-router', () => ({
@@ -120,5 +121,24 @@ describe('studio shortfall badge', () => {
     render(<StudioShortfallBadge shortfallUSD={null} />)
 
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+})
+
+describe('studio card cost', () => {
+  it('writes out how many cards are held when the request takes more', () => {
+    render(<StudioCardCost cards={2} held={0} />)
+
+    expect(screen.getByText('You have 0 cards')).toBeVisible()
+    expect(screen.getByRole('link')).toHaveAttribute('href', '/video-cards')
+  })
+
+  it('keeps the held count to the hover text when there are enough cards', () => {
+    render(<StudioCardCost cards={2} held={5} />)
+
+    expect(screen.queryByText(/You have \d+ cards/)).toBeNull()
+    expect(screen.getByRole('link')).toHaveAttribute(
+      'title',
+      'You have 5, 3 left after this'
+    )
   })
 })

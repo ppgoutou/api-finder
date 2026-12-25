@@ -34,6 +34,7 @@ import { usePricingData } from '@/features/pricing/hooks/use-pricing-data'
 import { getModelType } from '@/features/pricing/lib/filters'
 import { toIntlLocale } from '@/i18n/languages'
 import { formatQuotaWithCurrency } from '@/lib/currency'
+import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
 
 import { useChatReplyUsage } from '../hooks/use-chat-reply-usage'
@@ -158,9 +159,18 @@ export function StudioChat(props: StudioChatProps) {
     0
   )
 
+  const started = hasMessages || state.isLoadingMessages
+
+  // A phone shows the box below the fold, so sending brings it back in view.
+  const rootRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!chat.isGenerating) return
+    rootRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+  }, [chat.isGenerating])
+
   return (
-    <div className='flex flex-col gap-3'>
-      {hasMessages || state.isLoadingMessages ? (
+    <div ref={rootRef} className='flex flex-col gap-3'>
+      {started ? (
         <div className='bg-card rounded-panel flex flex-col overflow-hidden border'>
           <div className='text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-2.5 text-xs'>
             <span className='text-foreground text-sm font-semibold'>
@@ -176,7 +186,7 @@ export function StudioChat(props: StudioChatProps) {
               })}
             </span>
           </div>
-          <div className='flex h-[min(60svh,36rem)] min-h-0 flex-col'>
+          <div className='flex h-[min(60svh,36rem)] min-h-0 flex-col max-md:h-[45svh]'>
             <PlaygroundChat
               messages={state.messages}
               isLoadingMessages={state.isLoadingMessages}
@@ -211,29 +221,35 @@ export function StudioChat(props: StudioChatProps) {
           onSelectPrompt={conversation.handleSendMessage}
         />
       )}
-      <PlaygroundInput
-        config={state.config}
-        disabled={chat.isGenerating}
-        groups={state.groups}
-        groupValue={state.config.group}
-        isGenerating={chat.isGenerating}
-        isModelLoading={options.isLoadingModels || pricing.isLoading}
-        modelValue={state.config.model}
-        models={state.models}
-        onGroupChange={(value) => state.updateConfig('group', value)}
-        onConfigChange={state.updateConfig}
-        onClearMessages={() => {
-          conversation.handleEditOpenChange(false)
-          state.clearMessages()
-        }}
-        onModelChange={(value) => state.updateConfig('model', value)}
-        onParameterEnabledChange={state.updateParameterEnabled}
-        onStop={chat.stopGeneration}
-        onSubmit={conversation.handleSendMessage}
-        parameterEnabled={state.parameterEnabled}
-        hasMessages={hasMessages}
-        imageInput={imageInput}
-      />
+      {/* Before the first message a phone leads with the box, not the model cards. */}
+      <div
+        data-testid='studio-chat-input'
+        className={cn(!started && 'max-md:order-first')}
+      >
+        <PlaygroundInput
+          config={state.config}
+          disabled={chat.isGenerating}
+          groups={state.groups}
+          groupValue={state.config.group}
+          isGenerating={chat.isGenerating}
+          isModelLoading={options.isLoadingModels || pricing.isLoading}
+          modelValue={state.config.model}
+          models={state.models}
+          onGroupChange={(value) => state.updateConfig('group', value)}
+          onConfigChange={state.updateConfig}
+          onClearMessages={() => {
+            conversation.handleEditOpenChange(false)
+            state.clearMessages()
+          }}
+          onModelChange={(value) => state.updateConfig('model', value)}
+          onParameterEnabledChange={state.updateParameterEnabled}
+          onStop={chat.stopGeneration}
+          onSubmit={conversation.handleSendMessage}
+          parameterEnabled={state.parameterEnabled}
+          hasMessages={hasMessages}
+          imageInput={imageInput}
+        />
+      </div>
       <p className='text-muted-foreground text-center text-xs'>
         {t(
           'This conversation is kept in this browser only. Replies are charged to your balance by tokens used.'
