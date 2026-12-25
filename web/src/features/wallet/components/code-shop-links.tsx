@@ -39,9 +39,9 @@ function CodeShopTickets(props: { items: CodeShopItem[]; className?: string }) {
                 href={item.url}
                 target='_blank'
                 rel='noopener noreferrer'
-                className='shop-ticket group rounded-card focus-visible:outline-ring flex h-full min-h-24 transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none @2xl:min-h-28'
+                className='shop-ticket group rounded-card focus-visible:outline-ring flex h-full min-h-16 transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none @2xl:min-h-18'
               >
-                <span className='shop-ticket-body bg-card flex min-w-0 flex-1 flex-col justify-center gap-0.5 py-3 pr-2 pl-3 @2xl:pl-5'>
+                <span className='shop-ticket-body bg-card flex min-w-0 flex-1 flex-col justify-center py-2 pr-2 pl-3 @2xl:pl-4.5'>
                   <span className='text-xl font-bold tabular-nums @2xl:text-2xl'>
                     {item.cards > 0
                       ? t('{{count}} cards', { count: item.cards })
@@ -51,7 +51,7 @@ function CodeShopTickets(props: { items: CodeShopItem[]; className?: string }) {
                     {item.cards > 0 ? price : t('Balance code')}
                   </span>
                 </span>
-                <span className='shop-ticket-stub text-brand-hover dark:text-brand-on-dark group-hover:bg-brand flex w-14 shrink-0 flex-col items-center justify-center gap-1.5 text-sm font-semibold transition-colors group-hover:text-white motion-reduce:transition-none @2xl:w-21'>
+                <span className='shop-ticket-stub text-brand-hover dark:text-brand-on-dark group-hover:bg-brand flex max-w-18 min-w-15 shrink-0 flex-wrap content-center items-center justify-center gap-1 px-1.5 text-sm font-semibold transition-colors group-hover:text-white motion-reduce:transition-none @2xl:max-w-none @2xl:min-w-22 @2xl:gap-1.5 @2xl:px-3'>
                   {t('Buy')}
                   <ExternalLink className='size-3.5' aria-hidden='true' />
                 </span>

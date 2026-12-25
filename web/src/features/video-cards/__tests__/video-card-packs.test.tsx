@@ -117,7 +117,7 @@ test('a pack shows both extras and is paid for in USDT with the total said first
   expect(screen.getByText('Most you can get').parentElement).toHaveTextContent(
     '25 cards'
   )
-  await user.click(screen.getByRole('button', { name: /^Buy for/ }))
+  await user.click(screen.getByRole('button', { name: /Stripe \/ USDT$/ }))
   const dialog = await screen.findByRole('dialog')
   expect(within(dialog).getByText(/Cards cannot be refunded/)).toBeVisible()
   // Stripe comes first: 20 cards and 3 for a first payment.
@@ -192,16 +192,45 @@ test('a pack the shop sells too is also paid for there, other shop products are 
   })
   renderWithClient(<VideoCardPacks returnPage='wallet' />)
 
-  expect(await screen.findByRole('button', { name: /online/ })).toBeVisible()
+  expect(
+    await screen.findByRole('button', { name: /Stripe \/ USDT$/ })
+  ).toBeVisible()
   expect(
     screen.getByRole('link', { name: '¥50 WeChat / Alipay' })
   ).toHaveAttribute('href', 'https://shop.test/item/a')
+  expect(screen.getByText('You get a code. Redeem it below.')).toBeVisible()
   expect(screen.getByRole('link', { name: /25 cards/ })).toHaveAttribute(
     'href',
     'https://shop.test/item/b'
   )
   expect(screen.queryByRole('link', { name: /20 cards/ })).toBeNull()
   expect(screen.queryByRole('link', { name: /Buy redemption code/ })).toBeNull()
+})
+
+test('a pack the shop does not sell says nothing about codes, and one that cannot be paid online is off', async () => {
+  const data = (await getVideoCards()).data
+  vi.mocked(getVideoCards).mockResolvedValue({
+    success: true,
+    data: {
+      ...data,
+      open: true,
+      code_enabled: true,
+      packs: [{ cards: 20, price_cny: 50, price_usd: 7.36, quota: 1_000_000 }],
+      pay_methods: [],
+    },
+  })
+  renderWithClient(<VideoCardPacks returnPage='wallet' />)
+
+  expect(await screen.findByText('20 cards')).toBeVisible()
+  expect(
+    screen.getByText('Online payment is not available right now.')
+  ).toBeVisible()
+  expect(screen.queryByText('You get a code. Redeem it below.')).toBeNull()
+  expect(screen.queryByRole('link', { name: /WeChat/ })).toBeNull()
+  // The redeem button waits for a code; the pack's button has nothing to open.
+  for (const button of screen.getAllByRole('button')) {
+    expect(button).toBeDisabled()
+  }
 })
 
 test('the way back waits for the bought cards, not for others', async () => {
@@ -312,7 +341,7 @@ test('a visitor reads the offer once cards are open to everyone, not cards of th
   })
   renderWithClient(<VideoCardPacks returnPage='wallet' />)
 
-  expect(await screen.findByRole('button', { name: /Buy for/ })).toBeVisible()
+  expect(await screen.findByRole('button', { name: /Stripe$/ })).toBeVisible()
   expect(getVideoCards).not.toHaveBeenCalled()
   site.status.video_cards_open = false
 })
@@ -322,5 +351,5 @@ test('a visitor asks for no packs while cards are in testing', () => {
   renderWithClient(<VideoCardPacks returnPage='wallet' />)
 
   expect(getVideoCardOffer).not.toHaveBeenCalled()
-  expect(screen.queryByRole('button', { name: /Buy for/ })).toBeNull()
+  expect(screen.queryByRole('button', { name: /Stripe/ })).toBeNull()
 })

@@ -37,8 +37,6 @@ interface ProductSwitchProps {
    * about how it is paid; one that is not known yet is left out.
    */
   funds?: Partial<Record<ModelProduct, string>>
-  /** Names the tiles by what the page does with each product. */
-  titles?: Record<ModelProduct, string>
   className?: string
 }
 
@@ -69,7 +67,7 @@ export function ProductSwitch(props: ProductSwitchProps) {
           aria-hidden
         />
       ),
-      title: props.titles?.standard ?? t('Model Square'),
+      title: t('Model Square'),
       note: t('Paid from your balance, by usage'),
     },
     {
@@ -80,7 +78,7 @@ export function ProductSwitch(props: ProductSwitchProps) {
           <CardGlyph className='h-5 w-[30px]' />
         </span>
       ),
-      title: props.titles?.cards ?? t('Fun video cards'),
+      title: t('Fun video cards'),
       note: range
         ? t('Paid with video cards, from {{count}} per video', {
             count: range.min,
