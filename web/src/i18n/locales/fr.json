@@ -10821,6 +10821,8 @@
     "Card income": "Revenu des cartes",
     "{{cards}} cards": "{{cards}} cartes",
     "Under the {{floor}} floor": "Sous le plancher de {{floor}}",
-    "Paid with video cards, the same for every group": "Payé avec des cartes vidéo, identique pour tous les groupes"
+    "Paid with video cards, the same for every group": "Payé avec des cartes vidéo, identique pour tous les groupes",
+    "{{count}} video card models are left out: their price follows the supplier cost by itself.": "{{count}} modèles à cartes vidéo ne figurent pas ici : leur prix suit de lui-même le coût fournisseur.",
+    "Sold for video cards: nobody pays this price. It follows the supplier cost by itself, so there is nothing to set here. Change how many cards a video takes instead.": "Vendu contre des cartes vidéo : personne ne paie ce prix. Il suit de lui-même le coût fournisseur, il n’y a donc rien à régler ici. Modifiez plutôt le nombre de cartes par vidéo."
   }
 }

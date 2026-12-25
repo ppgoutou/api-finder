@@ -481,6 +481,11 @@ export type UpstreamPriceReport = {
   /** Every watched supplier line of each model, serving lines first. */
   lines?: Record<string, UpstreamModelLine[]>
   markups?: Record<string, OnboardingMarkup>
+  /**
+   * Models sold for video cards alone: their price follows the supplier cost
+   * by itself and is not set by hand.
+   */
+  card_models?: string[]
   /** The default group ratio customers pay. */
   price_factor?: number
   /** Option values no longer sold, per model: usage field → values. */

@@ -10821,6 +10821,8 @@
     "Card income": "卡收入",
     "{{cards}} cards": "{{cards}} 张卡",
     "Under the {{floor}} floor": "低于 {{floor}} 底线",
-    "Paid with video cards, the same for every group": "用视频卡付款，所有用户组一样"
+    "Paid with video cards, the same for every group": "用视频卡付款，所有用户组一样",
+    "{{count}} video card models are left out: their price follows the supplier cost by itself.": "{{count}} 个视频卡模型不在这里：它们的余额价会跟着供应商成本自动生成。",
+    "Sold for video cards: nobody pays this price. It follows the supplier cost by itself, so there is nothing to set here. Change how many cards a video takes instead.": "这是视频卡模型：没有人按这个价格付款，它会跟着供应商成本自动生成，这里不用设置。要改的是每条视频扣几张卡。"
   }
 }

@@ -17,6 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { RefreshCw, Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -25,6 +26,7 @@ import { toast } from 'sonner'
 import { EmptyState } from '@/components/empty-state'
 import { ErrorState } from '@/components/error-state'
 import { LoadingState } from '@/components/loading-state'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -413,6 +415,19 @@ export function PricesSection(props: {
   if (!pricing.data || !report.data || !served.data) return <LoadingState />
 
   const groups = Object.keys(groupRatios).sort()
+  // A model sold for video cards alone is not priced by hand: it shows only
+  // on its own page, for a supplier change that needs a decision.
+  const cardModels = new Set(report.data.card_models ?? [])
+  const cardModelsLink = (
+    <Link
+      to='/models/$section'
+      params={{ section: 'metadata' }}
+      search={{ view: 'cards' }}
+      className='text-primary underline-offset-4 hover:underline'
+    >
+      {t('Video card models')}
+    </Link>
+  )
   const keyword = search.trim().toLowerCase()
   const lines = report.data.lines ?? {}
   const priceFactor = report.data.price_factor ?? 1
@@ -435,7 +450,8 @@ export function PricesSection(props: {
   const shown = priced.filter((model) =>
     props.modelName
       ? model.entry.model_name === props.modelName
-      : (sale === ALL || model.sale === sale) &&
+      : !cardModels.has(model.entry.model_name) &&
+        (sale === ALL || model.sale === sale) &&
         upstreamMatches(model.entry.model_name) &&
         (group === ALL || model.groups.includes(group)) &&
         (channel === ALL || model.channels.includes(channel)) &&
@@ -586,6 +602,25 @@ export function PricesSection(props: {
           {t('Fetch all latest prices')}
         </Button>
       </div>
+      {!props.modelName && cardModels.size > 0 && (
+        <p className='text-muted-foreground text-sm'>
+          {t(
+            '{{count}} video card models are left out: their price follows the supplier cost by itself.',
+            { count: cardModels.size }
+          )}{' '}
+          {cardModelsLink}
+        </p>
+      )}
+      {props.modelName && cardModels.has(props.modelName) && (
+        <Alert>
+          <AlertDescription>
+            {t(
+              'Sold for video cards: nobody pays this price. It follows the supplier cost by itself, so there is nothing to set here. Change how many cards a video takes instead.'
+            )}{' '}
+            {cardModelsLink}
+          </AlertDescription>
+        </Alert>
+      )}
       {shown.length === 0 ? (
         <EmptyState
           title={

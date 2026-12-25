@@ -19,6 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { pricingOptions } from '@/features/model-pricing/pricing'
@@ -26,6 +27,14 @@ import { api } from '@/lib/api'
 import { useAuthStore } from '@/stores/auth-store'
 
 import { PricesSection } from '../components/prices-section'
+
+// The section links to the video card models; the test has no router.
+vi.mock('@tanstack/react-router', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@tanstack/react-router')>()),
+  Link: (props: { children?: ReactNode }) => (
+    <a href='/models/metadata'>{props.children}</a>
+  ),
+}))
 
 const secondSchema = {
   seconds: { type: 'number', unit: 'second' },
@@ -209,6 +218,20 @@ describe('PricesSection', () => {
     expect(await screen.findByText('video-a')).toBeTruthy()
     expect(screen.getByText('video-b')).toBeTruthy()
     expect(screen.queryByText('chat')).toBeNull()
+  })
+
+  it('leaves out a model sold for video cards and points to its own page', async () => {
+    mockApi({ ...emptyReport, card_models: ['video-b'] })
+    renderSection()
+
+    expect(await screen.findByText('video-a')).toBeTruthy()
+    expect(screen.queryByText('video-b')).toBeNull()
+    expect(
+      screen.getByText(
+        '1 video card models are left out: their price follows the supplier cost by itself.'
+      )
+    ).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Video card models' })).toBeTruthy()
   })
 
   it('hides models off sale until the off-sale status is picked', async () => {

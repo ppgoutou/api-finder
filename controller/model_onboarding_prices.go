@@ -948,6 +948,19 @@ func upstreamPriceReport(rows []upstreamPriceChannel) (gin.H, error) {
 	if err != nil {
 		return nil, err
 	}
+	cards := operation_setting.GetVideoCardSetting()
+	cardModels := make([]string, 0)
+	for _, item := range model.GetPricing() {
+		if cards.SoldForCardsAlone(item.ModelName) {
+			cardModels = append(cardModels, item.ModelName)
+		}
+	}
+	for name := range cards.Pool {
+		if cards.SoldForCardsAlone(name) && !slices.Contains(cardModels, name) {
+			cardModels = append(cardModels, name)
+		}
+	}
+	slices.Sort(cardModels)
 	return gin.H{
 		"channels": rows, "changes": changes, "models": prices,
 		"lines": lines,
@@ -958,7 +971,10 @@ func upstreamPriceReport(rows []upstreamPriceChannel) (gin.H, error) {
 		// Serving lines the supplier lists but cannot serve now.
 		"unavailable_lines": unavailable,
 		"markups":           readOnboardingOption[map[string]onboardingMarkup](onboardingMarkupOption),
-		"price_factor":      ratio_setting.PublicPriceFactor(),
+		// Models sold for video cards alone: their price is kept by the
+		// price check and is no one's to set.
+		"card_models":  cardModels,
+		"price_factor": ratio_setting.PublicPriceFactor(),
 		// Option values no longer sold, per model: usage field → values.
 		"withdrawn_options": model.GetModelWithdrawnOptions(),
 	}, nil
@@ -1255,6 +1271,7 @@ func checkUpstreamPricesOf(ctx context.Context, only []string) (upstreamPriceChe
 		acceptUpstreamBaseline(snapshots, applied)
 	}
 	lowered := lowerUpstreamCosts(rows, snapshots, applied)
+	followed := followCardModelCosts(rows, snapshots, applied)
 	if err := writeOnboardingOption(onboardingPriceSnapshotOption, snapshots); err != nil {
 		return upstreamPriceCheckResult{}, err
 	}
@@ -1268,7 +1285,9 @@ func checkUpstreamPricesOf(ctx context.Context, only []string) (upstreamPriceChe
 	}
 	lines := upstreamModelLines(rows, snapshots, nil)
 	rises := upstreamCostRises(lines)
-	notifyUpstreamCostRises(rises, snapshots)
+	// The rises of card models are handled already; the notice still tells
+	// once what their cards keep at the new cost.
+	notifyUpstreamCostRises(slices.Concat(rises, followed), snapshots)
 	gone := upstreamGoneLines(lines, snapshots)
 	notifyUpstreamGoneLines(gone)
 	syncUpstreamPromptLimits(rows, snapshots)
