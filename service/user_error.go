@@ -1,6 +1,8 @@
 package service
 
 import (
+	"net/http"
+
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/dto"
 	"github.com/QuantumNous/new-api/i18n"
@@ -24,6 +26,11 @@ func ApplyUserFacingTaskError(c *gin.Context, taskErr *dto.TaskError) {
 		ErrorCode:  taskErr.Code,
 		Model:      c.GetString("original_model"),
 	})
+	// A supplier that refuses the request itself often does so in an answer we
+	// report as a 502. The same request fails again, so tell clients not to retry.
+	if taskErr.StatusCode == http.StatusBadGateway && !result.Unrecognized() && result.AlertSeverity() == usererror.SeverityUser {
+		taskErr.StatusCode = http.StatusBadRequest
+	}
 	taskErr.Code = result.Code
 	taskErr.Message = result.Translate(i18n.StatedLang(c))
 	taskErr.MessageKey = result.Key()

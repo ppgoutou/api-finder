@@ -34,6 +34,7 @@ import {
 
 import { createVideoTask } from '../api'
 import { STUDIO_BALANCE_QUERY_KEY, STUDIO_WORKS_QUERY_KEY } from '../constants'
+import { withFirstFrameRatio } from '../lib/first-frame-ratio'
 import { rememberTaskPrompt } from '../lib/prompt-history'
 import type { VideoTaskRequest } from '../types'
 
@@ -92,10 +93,11 @@ export function useVideoSubmit() {
     onStarted?.()
     let created = 0
     try {
+      const body = await withFirstFrameRatio(request)
       for (const video of pending) {
         const taskId = confirmFlaggedReference
-          ? await createVideoTask(request, { confirmFlaggedReference })
-          : await createVideoTask(request)
+          ? await createVideoTask(body, { confirmFlaggedReference })
+          : await createVideoTask(body)
         rememberTaskPrompt(taskId, request, spec)
         pendingCreated(video.id, taskId)
         created += 1
